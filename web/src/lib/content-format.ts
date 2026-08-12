@@ -30,3 +30,9 @@ export function isLikelyHtml(value: string): boolean {
     value
   )
 }
+
+// 判断是否为完整 HTML 文档(含 <!doctype html> / <html> / <head>),而不是一个 HTML 片段。
+// 完整文档需要独立文档上下文渲染(iframe srcdoc),片段则嵌入父文档(Shadow DOM)即可。
+export function isFullHtmlDocument(value: string): boolean {
+  return /<!doctype html|<\s*html[\s>]|<head[\s>]/i.test(value)
+}
