@@ -31,6 +31,11 @@ export const Route = createFileRoute('/_authenticated')({
         search: { redirect: location.href },
       })
     }
+
+    // 激活制下未激活（临时）账号只能访问激活页，其余登录态页面一律拦回。
+    if (auth.user && auth.user.activated === false) {
+      throw redirect({ to: '/activate', replace: true })
+    }
   },
   component: AuthenticatedLayout,
 })
