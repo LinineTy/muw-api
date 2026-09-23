@@ -40,6 +40,10 @@ credit_score.at_full_score: "Your credit score is already at full score, no pled
 credit_score.pledge_disabled: "The pledge feature is not enabled."
 risk_control.invalid_adjust: "user_id and points are required, points cannot be 0."
 risk_control.suggestion_not_pending: "Only pending suggestions can be accepted."
+auth.access_token_expired: "Unauthorized, the access token has expired"
+auth.legacy_access_token_retired: "Legacy access tokens have been retired. Create a new access token in security settings"
+auth.access_token_scope_denied: "The access token lacks the required permission: {{.Scope}}"
+auth.access_token_limit: "You can create at most {{.Count}} access tokens"
 
 # Token messages
 token.name_too_long: "Token name is too long"

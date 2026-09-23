@@ -213,6 +213,11 @@ func InitDB() (err error) {
 		sqlDB.SetConnMaxLifetime(time.Second * time.Duration(common.GetEnvOrDefault("SQL_MAX_LIFETIME", 60)))
 
 		if !common.IsMasterNode {
+			// Only the master node migrates. A node that cannot read the deadline
+			// keeps rejecting legacy access tokens instead of refusing to start.
+			if err := EnsureLegacyAccessTokenRetireAt(common.GetTimestamp()); err != nil {
+				common.SysError("initialize legacy access token deadline: " + err.Error())
+			}
 			return nil
 		}
 		if common.UsingMainDatabase(common.DatabaseTypeMySQL) {
@@ -260,6 +265,11 @@ func InitLogDB() (err error) {
 		sqlDB.SetConnMaxLifetime(time.Second * time.Duration(common.GetEnvOrDefault("SQL_MAX_LIFETIME", 60)))
 
 		if !common.IsMasterNode {
+			// 非主节点不迁移，但仍要读到旧版访问令牌的退役期限：读失败只记日志，
+			// 不让节点起不来（此时旧令牌继续被拒，不会放宽）。
+			if err := EnsureLegacyAccessTokenRetireAt(common.GetTimestamp()); err != nil {
+				common.SysError("initialize legacy access token deadline: " + err.Error())
+			}
 			return nil
 		}
 		common.SysLog("database migration started")
@@ -318,6 +328,11 @@ func is64BitIntegerType(dbType common.DatabaseType, dataType string) bool {
 }
 
 func migrateDB() error {
+	// 旧版面板访问令牌的退役期限（LegacyAccessTokenRetireAt）：首次写入 now+30 天，
+	// 之后只读，幂等。放在这里而非迁移事务内，因为它读全局 DB（时钟传参）。
+	if err := EnsureLegacyAccessTokenRetireAt(common.GetTimestamp()); err != nil {
+		return fmt.Errorf("initialize legacy access token deadline: %w", err)
+	}
 	// 上游新增：旧库遗留的 PostgreSQL 唯一约束 / options 主键修复。三者都幂等，
 	// 且必须在 AutoMigrate 之前执行（AutoMigrate 会按当前 model 检查列与索引现状），
 	// 故放在最前面，跳过路径与完整路径都会跑。
@@ -646,6 +661,7 @@ func autoMigrateAll() error {
 		&CreditMarkerAnalysisLog{},
 		&CreditMarkerAnalyzedLog{},
 		&UserNotification{},
+		&UserAccessToken{},
 	)
 	if err != nil {
 		return err

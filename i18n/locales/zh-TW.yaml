@@ -41,6 +41,10 @@ credit_score.at_full_score: "信用分已滿，無需完成保證書"
 credit_score.pledge_disabled: "保證書功能未啟用"
 risk_control.invalid_adjust: "user_id 與 points 必填，points 不能為 0"
 risk_control.suggestion_not_pending: "僅 pending 狀態的建議可採用"
+auth.access_token_expired: "存取權杖已過期"
+auth.legacy_access_token_retired: "舊版存取權杖已停用，請在安全設定中建立新的存取權杖"
+auth.access_token_scope_denied: "存取權杖缺少所需權限：{{.Scope}}"
+auth.access_token_limit: "最多可建立 {{.Count}} 個存取權杖"
 
 # Token messages
 token.name_too_long: "令牌名稱過長"
