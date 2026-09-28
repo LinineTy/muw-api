@@ -10,6 +10,7 @@ import { cn } from '@/lib/utils'
 import { AppDrawer } from './app-drawer'
 import { AppHost } from './app-host'
 import { useAppInstancesStore } from './instance-store'
+import { getApp } from './manifest'
 import { useOpenApp } from './open-app'
 import { useShellRouting } from './use-shell-routing'
 
@@ -39,13 +40,13 @@ export function MobileShell() {
   return (
     <div className='relative flex h-svh flex-col'>
       {/* 状态栏：手机取横条形态 —— 360px 宽屏下占 6% 屏高，比竖条占 14% 屏宽划算 */}
-      <header className='flex h-11 shrink-0 items-center gap-1 border-b border-border/60 px-2'>
+      <header className='border-border/60 flex h-11 shrink-0 items-center gap-1 border-b px-2'>
         <button
           type='button'
           aria-label={t('Apps')}
           data-testid='open-drawer'
           onClick={() => setDrawerOpen(true)}
-          className='flex size-9 items-center justify-center rounded-lg hover:bg-accent'
+          className='hover:bg-accent flex size-9 items-center justify-center rounded-lg'
         >
           <LayoutGrid className='size-5' />
         </button>
@@ -58,7 +59,7 @@ export function MobileShell() {
             aria-label={t('Recent tasks')}
             data-testid='open-recents'
             onClick={() => setRecentsOpen(true)}
-            className='flex size-9 items-center justify-center rounded-lg hover:bg-accent'
+            className='hover:bg-accent flex size-9 items-center justify-center rounded-lg'
           >
             <Layers className='size-5' />
           </button>
@@ -67,7 +68,7 @@ export function MobileShell() {
           type='button'
           aria-label={t('Settings')}
           onClick={() => void navigate({ to: '/system-settings' } as never)}
-          className='flex size-9 items-center justify-center rounded-lg hover:bg-accent'
+          className='hover:bg-accent flex size-9 items-center justify-center rounded-lg'
         >
           <Settings className='size-5' />
         </button>
@@ -76,7 +77,7 @@ export function MobileShell() {
       <main className='relative min-h-0 flex-1 overflow-hidden'>
         {opened.length === 0 && (
           <div className='flex h-full items-center justify-center px-6'>
-            <p className='text-center text-sm text-muted-foreground'>
+            <p className='text-muted-foreground text-center text-sm'>
               {t('Open an app to get started')}
             </p>
           </div>
@@ -95,64 +96,71 @@ export function MobileShell() {
 
       {recentsOpen && (
         <div
-          className='absolute inset-0 z-[70] flex flex-col bg-background/95 backdrop-blur-sm'
+          className='bg-background/95 absolute inset-0 z-[70] flex flex-col backdrop-blur-sm'
           data-testid='recents-overlay'
         >
-          <div className='flex h-11 shrink-0 items-center gap-1 border-b border-border/60 px-2'>
+          <div className='border-border/60 flex h-11 shrink-0 items-center gap-1 border-b px-2'>
             <button
               type='button'
               aria-label={t('Back')}
               onClick={() => setRecentsOpen(false)}
-              className='flex size-9 items-center justify-center rounded-lg hover:bg-accent'
+              className='hover:bg-accent flex size-9 items-center justify-center rounded-lg'
             >
               <ArrowLeft className='size-5' />
             </button>
             <span className='text-sm font-medium'>{t('Recent tasks')}</span>
           </div>
           <div className='min-h-0 flex-1 overflow-y-auto p-2'>
-            {instances.map((instance) => (
-              <div
-                key={instance.id}
-                className={cn(
-                  'flex items-center gap-2 rounded-lg px-2 py-2',
-                  instance.id === activeId ? 'bg-accent' : 'hover:bg-accent/60'
-                )}
-              >
-                <button
-                  type='button'
-                  data-testid={`recent-${instance.appId}`}
-                  onClick={() => {
-                    activate(instance.id)
-                    setRecentsOpen(false)
-                  }}
-                  className='min-w-0 flex-1 truncate text-left text-sm'
+            {instances.map((instance) => {
+              const Icon = getApp(instance.appId)?.icon
+              return (
+                <div
+                  key={instance.id}
+                  className={cn(
+                    'flex items-center gap-2 rounded-lg px-2 py-2',
+                    instance.id === activeId
+                      ? 'bg-accent'
+                      : 'hover:bg-accent/60'
+                  )}
                 >
-                  {t(instance.title)}
-                </button>
-                <button
-                  type='button'
-                  aria-label={t('Close')}
-                  onClick={() => closeInstance(instance.id)}
-                  className='flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-background'
-                >
-                  <X className='size-4' />
-                </button>
-              </div>
-            ))}
+                  <button
+                    type='button'
+                    data-testid={`recent-${instance.appId}`}
+                    onClick={() => {
+                      activate(instance.id)
+                      setRecentsOpen(false)
+                    }}
+                    className='flex min-w-0 flex-1 items-center gap-2 text-left text-sm'
+                  >
+                    {Icon ? (
+                      <Icon className='size-4 shrink-0' aria-hidden='true' />
+                    ) : null}
+                    <span className='min-w-0 flex-1 truncate'>
+                      {t(instance.title)}
+                    </span>
+                  </button>
+                  <button
+                    type='button'
+                    aria-label={t('Close')}
+                    onClick={() => closeInstance(instance.id)}
+                    className='text-muted-foreground hover:bg-background flex size-7 items-center justify-center rounded-md'
+                  >
+                    <X className='size-4' />
+                  </button>
+                </div>
+              )
+            })}
           </div>
         </div>
       )}
 
       {drawerOpen && (
         <div
-          className='absolute inset-0 z-[70] bg-background/95 p-3 backdrop-blur-sm'
+          className='bg-background/95 absolute inset-0 z-[70] p-3 backdrop-blur-sm'
           onClick={() => setDrawerOpen(false)}
           data-testid='app-drawer-overlay'
         >
-          <div
-            className='h-full'
-            onClick={(event) => event.stopPropagation()}
-          >
+          <div className='h-full' onClick={(event) => event.stopPropagation()}>
             <AppDrawer
               onOpenApp={(app) => {
                 openApp(app)
