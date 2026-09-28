@@ -86,7 +86,14 @@ describe('legacy frontend route migration', () => {
     expect(resolveLegacyRoute('/console/removed?page=2#old')).toBe(
       '/os-desktop?page=2#old'
     )
-    expect(resolveLegacyRoute('/dashboard')).toBe(null)
     expect(resolveLegacyRoute('/api/status')).toBe(null)
+  })
+
+  test('sends retired overview links to the new shell', () => {
+    // 概览页已删除：/dashboard 的旧链接与书签落新版壳入口
+    expect(resolveLegacyRoute('/dashboard')).toBe('/next')
+    expect(resolveLegacyRoute('/dashboard/anything?page=2#old')).toBe(
+      '/next?page=2#old'
+    )
   })
 })

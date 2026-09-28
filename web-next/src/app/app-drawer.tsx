@@ -9,31 +9,26 @@ import { ROLE } from '@/lib/roles'
 import { cn } from '@/lib/utils'
 import { useAuthStore } from '@/stores/auth-store'
 
+import {
+  INDEX_LETTERS,
+  indexLetter,
+  sortForIndex,
+  usedLetters,
+} from './app-index'
 import type { AppEntry, AppScope } from './types'
 import { useVisibleApps } from './use-visible-apps'
 
-/** 按标题首字母分组，用于 A-Z 索引 */
-function groupByLetter(apps: AppEntry[], label: (app: AppEntry) => string) {
-  const groups = new Map<string, AppEntry[]>()
-  for (const app of apps) {
-    const letter = (label(app)[0] ?? '#').toUpperCase()
-    const bucket = groups.get(letter)
-    if (bucket) bucket.push(app)
-    else groups.set(letter, [app])
-  }
-  return [...groups.entries()]
-    .sort(([a], [b]) => a.localeCompare(b, 'en'))
-    .map(([letter, items]) => ({ letter, items }))
-}
-
 /**
- * 应用抽屉：一片图标 + 搜索 + A-Z。
+ * 应用抽屉：顶部 tab（仅管理员）+ 平铺图标网格 + 右侧 A-Z 索引条 + 底部搜索。
  *
- * 普通视图只放普通应用；管理员多一个入口切到管理视图，切换时整片图标替换，
- * 搜索与 A-Z 是共用部件、不随切换消失。搜索只搜应用名，也只搜当前视图。
+ * - 网格**平铺**，不按首字母分段（A-Z 条只是跳转索引）
+ * - A-Z 条固定 26 个拉丁字母，中文标题按拼音首字母归位（见 `app-index.ts`）
+ * - 普通用户没有顶部 tab；管理员用它在「应用 / 管理」两片图标间切换，
+ *   切换时搜索与 A-Z 照旧共用、不消失
+ * - 搜索只搜应用名，也只搜当前所在的视图
  */
 export function AppDrawer(props: { onOpenApp: (app: AppEntry) => void }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const [scope, setScope] = useState<AppScope>('user')
   const [query, setQuery] = useState('')
   const listRef = useRef<HTMLDivElement>(null)
@@ -50,99 +45,146 @@ export function AppDrawer(props: { onOpenApp: (app: AppEntry) => void }) {
     return apps.filter((app) => t(app.title).toLowerCase().includes(keyword))
   }, [apps, query, t])
 
-  const groups = useMemo(
-    () => groupByLetter(filtered, (app) => t(app.title)),
-    [filtered, t]
+  const sorted = useMemo(
+    () => sortForIndex(filtered, (app) => t(app.title), i18n.language),
+    [filtered, t, i18n.language]
+  )
+
+  /** 平铺的网格里，每个字母第一次出现的那块图标挂 `data-letter`，供 A-Z 跳转 */
+  const tiles = useMemo(() => {
+    let previous = ''
+    return sorted.map((app) => {
+      const letter = indexLetter(t(app.title))
+      const anchor = letter === previous ? undefined : letter
+      previous = letter
+      return { app, anchor }
+    })
+  }, [sorted, t])
+
+  const available = useMemo(
+    () => new Set(usedLetters(sorted, (app) => t(app.title))),
+    [sorted, t]
   )
 
   const scrollToLetter = (letter: string) => {
     const target = listRef.current?.querySelector<HTMLElement>(
       `[data-letter="${letter}"]`
     )
-    target?.scrollIntoView({ block: 'start' })
+    target?.scrollIntoView({ block: 'start', behavior: 'smooth' })
   }
 
   return (
     <div className='flex h-full min-h-0 flex-col'>
-      <div className='flex items-center gap-2 px-1 pb-3'>
-        <div className='relative flex-1'>
-          <Search className='pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground' />
-          <Input
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder={t('Search apps')}
-            className='pl-8'
-          />
+      {/* 顶部 tab：普通用户没有这排，管理员用它切「应用 / 管理」两片图标 */}
+      {isAdmin && (
+        <div
+          role='tablist'
+          data-testid='app-drawer-tabs'
+          className='border-border/60 flex items-center gap-1 border-b px-1'
+        >
+          {(['user', 'admin'] as const).map((value) => (
+            <button
+              key={value}
+              type='button'
+              role='tab'
+              aria-selected={scope === value}
+              onClick={() => setScope(value)}
+              data-testid={`app-drawer-tab-${value}`}
+              className={cn(
+                'relative px-3 py-2 text-sm transition-colors',
+                scope === value
+                  ? 'text-foreground font-medium'
+                  : 'text-muted-foreground hover:text-foreground'
+              )}
+            >
+              {value === 'user' ? t('Apps') : t('Admin')}
+              {scope === value && (
+                <span className='bg-primary absolute inset-x-3 bottom-0 h-0.5 rounded-full' />
+              )}
+            </button>
+          ))}
         </div>
-        {isAdmin && (
-          <button
-            type='button'
-            onClick={() => setScope((s) => (s === 'admin' ? 'user' : 'admin'))}
-            className={cn(
-              'h-9 shrink-0 rounded-md border px-3 text-sm transition-colors',
-              scope === 'admin'
-                ? 'border-transparent bg-primary text-primary-foreground'
-                : 'bg-background hover:bg-accent'
-            )}
-          >
-            {t('Admin')}
-          </button>
-        )}
-      </div>
+      )}
 
       <div className='relative flex min-h-0 flex-1'>
         <div
           ref={listRef}
-          className='flex-1 overflow-y-auto pr-6 pl-1'
           data-testid='app-drawer-list'
+          className='flex-1 overflow-y-auto px-1 py-3'
         >
-          {groups.map(({ letter, items }) => (
-            <section key={letter} data-letter={letter}>
-              <h3 className='sticky top-0 z-10 bg-background/95 py-1 text-xs font-medium text-muted-foreground backdrop-blur'>
-                {letter}
-              </h3>
-              <div className='grid grid-cols-4 gap-2 pb-4 sm:grid-cols-5 md:grid-cols-6'>
-                {items.map((app) => (
-                  <button
-                    key={app.id}
-                    type='button'
-                    onClick={() => props.onOpenApp(app)}
-                    className='flex flex-col items-center gap-2 rounded-xl p-2 transition-colors hover:bg-accent'
-                    data-testid={`app-tile-${app.id}`}
-                  >
-                    <span className='flex size-11 items-center justify-center rounded-2xl bg-muted'>
-                      <app.icon className='size-5' />
-                    </span>
-                    <span className='line-clamp-2 text-center text-xs leading-tight'>
-                      {t(app.title)}
-                    </span>
-                  </button>
-                ))}
-              </div>
-            </section>
-          ))}
-          {groups.length === 0 && (
-            <p className='py-8 text-center text-sm text-muted-foreground'>
-              {t('No results')}
+          <div className='grid grid-cols-4 gap-2 sm:grid-cols-5 md:grid-cols-6'>
+            {tiles.map(({ app, anchor }) => (
+              <button
+                key={app.id}
+                type='button'
+                data-letter={anchor}
+                onClick={() => props.onOpenApp(app)}
+                className='hover:bg-accent flex flex-col items-center gap-2 rounded-xl p-2 transition-colors'
+                data-testid={`app-tile-${app.id}`}
+              >
+                <span className='bg-muted flex size-11 items-center justify-center rounded-2xl'>
+                  <app.icon className='size-5' />
+                </span>
+                <span className='line-clamp-2 text-center text-xs leading-tight'>
+                  {t(app.title)}
+                </span>
+              </button>
+            ))}
+          </div>
+          {tiles.length === 0 && (
+            <p className='text-muted-foreground py-8 text-center text-sm'>
+              {t('No results found')}
             </p>
           )}
         </div>
 
         <nav
           aria-label={t('Index')}
-          className='flex w-5 flex-col items-center justify-center gap-px py-2'
+          data-testid='app-drawer-index'
+          className='my-auto flex w-5 shrink-0 flex-col items-center gap-px overflow-y-auto py-2'
         >
-          {groups.map(({ letter }) => (
+          {INDEX_LETTERS.map((letter) => {
+            const empty = !available.has(letter)
+            return (
+              <button
+                key={letter}
+                type='button'
+                disabled={empty}
+                onClick={() => scrollToLetter(letter)}
+                className={cn(
+                  'w-full text-[10px] leading-tight',
+                  empty
+                    ? 'text-muted-foreground/40'
+                    : 'text-muted-foreground hover:text-foreground'
+                )}
+              >
+                {letter}
+              </button>
+            )
+          })}
+          {available.has('#') && (
             <button
-              key={letter}
               type='button'
-              onClick={() => scrollToLetter(letter)}
-              className='w-full text-[10px] leading-tight text-muted-foreground hover:text-foreground'
+              onClick={() => scrollToLetter('#')}
+              className='text-muted-foreground hover:text-foreground w-full text-[10px] leading-tight'
             >
-              {letter}
+              #
             </button>
-          ))}
+          )}
         </nav>
+      </div>
+
+      <div className='border-border/60 border-t px-1 pt-3 pb-1'>
+        <div className='relative'>
+          <Search className='text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2' />
+          <Input
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder={t('Search apps')}
+            data-testid='app-drawer-search'
+            className='rounded-full pl-9'
+          />
+        </div>
       </div>
     </div>
   )
