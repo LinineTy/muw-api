@@ -17,7 +17,7 @@ import { useAppInstancesStore } from './instance-store'
 import { getApp } from './manifest'
 
 /**
- * 底部 Dock：已打开窗口的**图标球**（与旧壳 os-dock 同一套手感）。
+ * 底部 Dock：已打开窗口的**图标球**（与旧壳 os-dock 同一套手感、尺寸收小一号）。
  *
  * - 纯图标、无文字：应用名走悬浮气泡与 `title`
  * - 点击按 macOS 习惯：已最小化 → 唤起；当前激活 → 最小化；其余 → 置顶
@@ -26,14 +26,14 @@ import { getApp } from './manifest'
  */
 
 const BALL =
-  'text-muted-foreground hover:text-foreground relative flex size-10 items-center' +
-  ' justify-center rounded-xl pb-0.5 transition-all duration-200' +
-  ' ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-1.5 hover:bg-accent'
+  'text-muted-foreground hover:text-foreground relative flex size-8 items-center' +
+  ' justify-center rounded-lg pb-0.5 transition-all duration-200' +
+  ' ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-1 hover:bg-accent'
 
 const DOT = {
-  active: 'bg-foreground size-1.5',
-  minimized: 'bg-muted-foreground/40 size-1',
-  running: 'bg-muted-foreground/70 size-1',
+  active: 'bg-foreground size-1',
+  minimized: 'bg-muted-foreground/40 size-[3px]',
+  running: 'bg-muted-foreground/70 size-[3px]',
 } as const
 
 export function AppDock() {
@@ -71,7 +71,7 @@ export function AppDock() {
     <nav
       aria-label='Dock Windows'
       data-testid='dock'
-      className='bg-popover/70 border-border/60 fixed bottom-3 left-1/2 z-[60] flex -translate-x-1/2 items-end gap-1 rounded-2xl border px-2 py-1.5 shadow-[0_12px_40px_rgba(0,0,0,0.16)] saturate-150 backdrop-blur-[8px]'
+      className='bg-popover/70 border-border/60 fixed bottom-2 left-1/2 z-[60] flex -translate-x-1/2 items-end gap-0.5 rounded-xl border px-1.5 py-1 shadow-[0_12px_40px_rgba(0,0,0,0.16)] saturate-150 backdrop-blur-[8px]'
     >
       {instances.map((instance) => {
         const Icon = getApp(instance.appId)?.icon
@@ -95,9 +95,7 @@ export function AppDock() {
                   onMouseLeave={() => setHovered(null)}
                   className={cn(BALL, activeHere && 'text-foreground')}
                 >
-                  {Icon ? (
-                    <Icon className='size-[1.15rem]' aria-hidden='true' />
-                  ) : null}
+                  {Icon ? <Icon className='size-4' aria-hidden='true' /> : null}
                   <span
                     className={cn(
                       'absolute bottom-0.5 rounded-full transition-all',
