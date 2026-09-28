@@ -1,0 +1,251 @@
+// @muw-owned
+
+import { create } from 'zustand'
+
+/**
+ * 应用实例。
+ *
+ * 「打开一个功能」= 创建一个实例；同一应用再次打开时复用既有实例（有就切、
+ * 没有再开）。桌面 / 平板可同时显示多个实例，手机一次只显示一个、其余进
+ * 「最近任务」，两者底层用的是同一份实例列表。
+ */
+export type AppInstance = {
+  id: string
+  /** 应用 id，对应清单的 `AppEntry.id` */
+  appId: string
+  title: string
+  /** 实例内部地址（memory history 的当前路径） */
+  path: string
+  /** 打开时带入的参数 */
+  params: Record<string, string>
+  /** 窗口几何（桌面 / 平板生效） */
+  x: number
+  y: number
+  w: number
+  h: number
+  zIndex: number
+  minimized: boolean
+  /**
+   * 是否已经挂载过内容。刷新恢复出来的实例先不挂载：N 个实例同时渲染页面
+   * 会齐发请求，等用户唤起（激活 / 从最近任务点开）再挂。
+   */
+  mounted: boolean
+}
+
+type AppInstancesStore = {
+  instances: AppInstance[]
+  activeId: string | null
+  /** 打开应用：已有同应用实例则激活，否则新建 */
+  openApp: (
+    appId: string,
+    options?: { path?: string; title?: string; params?: Record<string, string> }
+  ) => string
+  activate: (id: string) => void
+  close: (id: string) => void
+  /** 实例内部跳转后回填地址与标题 */
+  syncPath: (id: string, path: string, title: string) => void
+  move: (id: string, x: number, y: number) => void
+  minimize: (id: string) => void
+  restore: (id: string) => void
+  /** 刷新后恢复上次打开的实例（全部收起、不预挂载） */
+  restoreFromSession: () => void
+  closeAll: () => void
+}
+
+const STORAGE_KEY = 'app-instances'
+
+/** 持久化只留重开需要的最小集：地址、标题、几何 */
+type PersistedInstance = Pick<
+  AppInstance,
+  'appId' | 'title' | 'path' | 'params' | 'x' | 'y' | 'w' | 'h'
+>
+
+function loadPersisted(): PersistedInstance[] {
+  try {
+    const raw = sessionStorage.getItem(STORAGE_KEY)
+    if (!raw) return []
+    const parsed = JSON.parse(raw)
+    return Array.isArray(parsed) ? (parsed as PersistedInstance[]) : []
+  } catch {
+    return []
+  }
+}
+
+function persist(instances: AppInstance[]) {
+  try {
+    sessionStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify(
+        instances.map(({ appId, title, path, params, x, y, w, h }) => ({
+          appId,
+          title,
+          path,
+          params,
+          x,
+          y,
+          w,
+          h,
+        }))
+      )
+    )
+  } catch {
+    /* 私密模式等场景静默失败 */
+  }
+}
+
+let sequence = 0
+function nextInstanceId(appId: string) {
+  sequence += 1
+  return `${appId}-${sequence}`
+}
+
+/**
+ * 窗口 z 序分配：区间 [10, Z_CAP]，窗口层压在弹窗之下；超过上限时按原相对
+ * 顺序紧凑重排，避免反复激活后无限爬升盖住浮层。
+ */
+const Z_BASE = 10
+const Z_CAP = 45
+let zCounter = Z_BASE
+
+function nextZ(instances: AppInstance[]): number {
+  if (zCounter < Z_CAP) return ++zCounter
+  const sorted = [...instances].sort((a, b) => a.zIndex - b.zIndex)
+  sorted.forEach((item, index) => {
+    item.zIndex = Z_BASE + index
+  })
+  zCounter = Z_BASE + sorted.length
+  return ++zCounter
+}
+
+/** 默认几何：约占七成屏、居中，多开时留出可辨认的错位 */
+function defaultGeometry(index: number) {
+  const vw = typeof window !== 'undefined' ? window.innerWidth : 1440
+  const vh = typeof window !== 'undefined' ? window.innerHeight : 900
+  const w = Math.round(Math.min(Math.max(vw * 0.72, 880), 1440))
+  const h = Math.round(Math.min(Math.max(vh * 0.72, 520), 940))
+  const k = index % 6
+  const offsetX = (((k + 1) % 3) - 1) * 34
+  const offsetY = (k % 2) * 26
+  const x = Math.min(Math.max((vw - w) / 2 + offsetX, 24), vw - w - 24)
+  const y = Math.min(Math.max((vh - h) / 2 + offsetY - 16, 16), vh - h - 16)
+  return { x, y, w, h }
+}
+
+export const useAppInstancesStore = create<AppInstancesStore>((set, get) => ({
+  instances: [],
+  activeId: null,
+
+  openApp: (appId, options) => {
+    const existing = get().instances.find((item) => item.appId === appId)
+    if (existing) {
+      set((state) => ({
+        activeId: existing.id,
+        instances: state.instances.map((item) =>
+          item.id === existing.id
+            ? {
+                ...item,
+                minimized: false,
+                mounted: true,
+                zIndex: nextZ(state.instances),
+              }
+            : item
+        ),
+      }))
+      return existing.id
+    }
+    const id = nextInstanceId(appId)
+    set((state) => {
+      const geometry = defaultGeometry(state.instances.length)
+      const instance: AppInstance = {
+        id,
+        appId,
+        title: options?.title ?? appId,
+        path: options?.path ?? '/',
+        params: options?.params ?? {},
+        ...geometry,
+        zIndex: nextZ(state.instances),
+        minimized: false,
+        mounted: true,
+      }
+      return { instances: [...state.instances, instance], activeId: id }
+    })
+    return id
+  },
+
+  activate: (id) => {
+    set((state) => {
+      if (!state.instances.some((item) => item.id === id)) return state
+      return {
+        activeId: id,
+        instances: state.instances.map((item) =>
+          item.id === id
+            ? {
+                ...item,
+                minimized: false,
+                mounted: true,
+                zIndex: nextZ(state.instances),
+              }
+            : item
+        ),
+      }
+    })
+  },
+
+  close: (id) => {
+    set((state) => {
+      const instances = state.instances.filter((item) => item.id !== id)
+      const activeId =
+        state.activeId === id ? (instances.at(-1)?.id ?? null) : state.activeId
+      return { instances, activeId }
+    })
+  },
+
+  syncPath: (id, path, title) => {
+    set((state) => ({
+      instances: state.instances.map((item) =>
+        item.id === id ? { ...item, path, title } : item
+      ),
+    }))
+  },
+
+  move: (id, x, y) => {
+    set((state) => ({
+      instances: state.instances.map((item) =>
+        item.id === id ? { ...item, x, y } : item
+      ),
+    }))
+  },
+
+  minimize: (id) => {
+    set((state) => ({
+      instances: state.instances.map((item) =>
+        item.id === id ? { ...item, minimized: true } : item
+      ),
+      activeId: state.activeId === id ? null : state.activeId,
+    }))
+  },
+
+  restore: (id) => get().activate(id),
+
+  restoreFromSession: () => {
+    const persisted = loadPersisted()
+    if (persisted.length === 0) return
+    set(() => {
+      const instances = persisted.map<AppInstance>((item, index) => ({
+        ...item,
+        id: nextInstanceId(item.appId),
+        zIndex: Z_BASE + index + 1,
+        // 恢复出来的实例先不挂内容、先收进 Dock：否则刷新即 N 个页面齐发请求
+        minimized: true,
+        mounted: false,
+      }))
+      zCounter = Z_BASE + instances.length
+      return { instances, activeId: null }
+    })
+  },
+
+  closeAll: () => set({ instances: [], activeId: null }),
+}))
+
+// 实例列表变化即落盘（sessionStorage），刷新后据此恢复
+useAppInstancesStore.subscribe((state) => persist(state.instances))

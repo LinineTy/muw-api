@@ -1,0 +1,167 @@
+// @muw-owned
+
+import { useNavigate } from '@tanstack/react-router'
+import { ArrowLeft, LayoutGrid, Layers, Settings, X } from 'lucide-react'
+import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
+
+import { cn } from '@/lib/utils'
+
+import { AppDrawer } from './app-drawer'
+import { AppHost } from './app-host'
+import { useAppInstancesStore } from './instance-store'
+import { useOpenApp } from './open-app'
+import { useShellRouting } from './use-shell-routing'
+
+/**
+ * 手机外壳：状态栏横条 + 单窗口 + 最近任务。
+ *
+ * 一次只显示一个实例，但已打开的实例都留在树里（只切 `hidden`）—— 切换回来
+ * 时页面状态、滚动位置都还在。跨应用打开走「覆盖当前」（旧实例退回最近任务，
+ * 不销毁），需要时再从最近任务里捞回来。
+ */
+export function MobileShell() {
+  const { t } = useTranslation()
+  const navigate = useNavigate()
+  const instances = useAppInstancesStore((state) => state.instances)
+  const activeId = useAppInstancesStore((state) => state.activeId)
+  const activate = useAppInstancesStore((state) => state.activate)
+  const closeInstance = useAppInstancesStore((state) => state.close)
+  const openApp = useOpenApp()
+  const [drawerOpen, setDrawerOpen] = useState(false)
+  const [recentsOpen, setRecentsOpen] = useState(false)
+
+  useShellRouting()
+
+  const active = instances.find((item) => item.id === activeId)
+  const opened = instances.filter((item) => item.mounted)
+
+  return (
+    <div className='relative flex h-svh flex-col'>
+      {/* 状态栏：手机取横条形态 —— 360px 宽屏下占 6% 屏高，比竖条占 14% 屏宽划算 */}
+      <header className='flex h-11 shrink-0 items-center gap-1 border-b border-border/60 px-2'>
+        <button
+          type='button'
+          aria-label={t('Apps')}
+          data-testid='open-drawer'
+          onClick={() => setDrawerOpen(true)}
+          className='flex size-9 items-center justify-center rounded-lg hover:bg-accent'
+        >
+          <LayoutGrid className='size-5' />
+        </button>
+        <span className='min-w-0 flex-1 truncate px-1 text-sm font-medium'>
+          {active ? t(active.title) : t('Apps')}
+        </span>
+        {opened.length > 0 && (
+          <button
+            type='button'
+            aria-label={t('Recent tasks')}
+            data-testid='open-recents'
+            onClick={() => setRecentsOpen(true)}
+            className='flex size-9 items-center justify-center rounded-lg hover:bg-accent'
+          >
+            <Layers className='size-5' />
+          </button>
+        )}
+        <button
+          type='button'
+          aria-label={t('Settings')}
+          onClick={() => void navigate({ to: '/system-settings' } as never)}
+          className='flex size-9 items-center justify-center rounded-lg hover:bg-accent'
+        >
+          <Settings className='size-5' />
+        </button>
+      </header>
+
+      <main className='relative min-h-0 flex-1 overflow-hidden'>
+        {opened.length === 0 && (
+          <div className='flex h-full items-center justify-center px-6'>
+            <p className='text-center text-sm text-muted-foreground'>
+              {t('Open an app to get started')}
+            </p>
+          </div>
+        )}
+        {opened.map((instance) => (
+          <div
+            key={instance.id}
+            hidden={instance.id !== activeId}
+            data-testid={`app-window-${instance.appId}`}
+            className='absolute inset-0'
+          >
+            <AppHost instance={instance} />
+          </div>
+        ))}
+      </main>
+
+      {recentsOpen && (
+        <div
+          className='absolute inset-0 z-[70] flex flex-col bg-background/95 backdrop-blur-sm'
+          data-testid='recents-overlay'
+        >
+          <div className='flex h-11 shrink-0 items-center gap-1 border-b border-border/60 px-2'>
+            <button
+              type='button'
+              aria-label={t('Back')}
+              onClick={() => setRecentsOpen(false)}
+              className='flex size-9 items-center justify-center rounded-lg hover:bg-accent'
+            >
+              <ArrowLeft className='size-5' />
+            </button>
+            <span className='text-sm font-medium'>{t('Recent tasks')}</span>
+          </div>
+          <div className='min-h-0 flex-1 overflow-y-auto p-2'>
+            {instances.map((instance) => (
+              <div
+                key={instance.id}
+                className={cn(
+                  'flex items-center gap-2 rounded-lg px-2 py-2',
+                  instance.id === activeId ? 'bg-accent' : 'hover:bg-accent/60'
+                )}
+              >
+                <button
+                  type='button'
+                  data-testid={`recent-${instance.appId}`}
+                  onClick={() => {
+                    activate(instance.id)
+                    setRecentsOpen(false)
+                  }}
+                  className='min-w-0 flex-1 truncate text-left text-sm'
+                >
+                  {t(instance.title)}
+                </button>
+                <button
+                  type='button'
+                  aria-label={t('Close')}
+                  onClick={() => closeInstance(instance.id)}
+                  className='flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-background'
+                >
+                  <X className='size-4' />
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {drawerOpen && (
+        <div
+          className='absolute inset-0 z-[70] bg-background/95 p-3 backdrop-blur-sm'
+          onClick={() => setDrawerOpen(false)}
+          data-testid='app-drawer-overlay'
+        >
+          <div
+            className='h-full'
+            onClick={(event) => event.stopPropagation()}
+          >
+            <AppDrawer
+              onOpenApp={(app) => {
+                openApp(app)
+                setDrawerOpen(false)
+              }}
+            />
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
