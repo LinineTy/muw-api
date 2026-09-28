@@ -32,6 +32,7 @@ import { Route as AuthenticatedChat2linkRouteImport } from './routes/_authentica
 import { Route as AuthenticatedOsDesktopRouteImport } from './routes/_authenticated/os-desktop'
 import { Route as AuthenticatedSystemSettingsRouteRouteImport } from './routes/_authenticated/system-settings/route'
 import { Route as AboutIndexRouteImport } from './routes/about/index'
+import { Route as ModelHealthIndexRouteImport } from './routes/model-health/index'
 import { Route as OauthProviderRouteImport } from './routes/oauth/$provider'
 import { Route as PricingIndexRouteImport } from './routes/pricing/index'
 import { Route as RankingsIndexRouteImport } from './routes/rankings/index'
@@ -44,7 +45,6 @@ import { Route as AuthenticatedChatChatIdRouteImport } from './routes/_authentic
 import { Route as AuthenticatedErrorsErrorRouteImport } from './routes/_authenticated/errors/$error'
 import { Route as AuthenticatedIpAnalysisIndexRouteImport } from './routes/_authenticated/ip-analysis/index'
 import { Route as AuthenticatedKeysIndexRouteImport } from './routes/_authenticated/keys/index'
-import { Route as AuthenticatedModelHealthIndexRouteImport } from './routes/_authenticated/model-health/index'
 import { Route as AuthenticatedModelsIndexRouteImport } from './routes/_authenticated/models/index'
 import { Route as AuthenticatedModelsSectionRouteImport } from './routes/_authenticated/models/$section'
 import { Route as AuthenticatedNextIndexRouteImport } from './routes/_authenticated/next/index'
@@ -198,6 +198,11 @@ const AboutIndexRoute = AboutIndexRouteImport.update({
   path: '/about/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ModelHealthIndexRoute = ModelHealthIndexRouteImport.update({
+  id: '/model-health/',
+  path: '/model-health/',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const OauthProviderRoute = OauthProviderRouteImport.update({
   id: '/oauth/$provider',
   path: '/oauth/$provider',
@@ -262,12 +267,6 @@ const AuthenticatedKeysIndexRoute = AuthenticatedKeysIndexRouteImport.update({
   path: '/keys/',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
-const AuthenticatedModelHealthIndexRoute =
-  AuthenticatedModelHealthIndexRouteImport.update({
-    id: '/model-health/',
-    path: '/model-health/',
-    getParentRoute: () => AuthenticatedRouteRoute,
-  } as any)
 const AuthenticatedModelsIndexRoute =
   AuthenticatedModelsIndexRouteImport.update({
     id: '/models/',
@@ -517,6 +516,7 @@ export interface FileRoutesByFullPath {
   '/os-desktop': typeof AuthenticatedOsDesktopRoute
   '/oauth/$provider': typeof OauthProviderRoute
   '/about/': typeof AboutIndexRoute
+  '/model-health/': typeof ModelHealthIndexRoute
   '/pricing/': typeof PricingIndexRoute
   '/rankings/': typeof RankingsIndexRoute
   '/setup/': typeof SetupIndexRoute
@@ -533,7 +533,6 @@ export interface FileRoutesByFullPath {
   '/channels/': typeof AuthenticatedChannelsIndexRoute
   '/ip-analysis/': typeof AuthenticatedIpAnalysisIndexRoute
   '/keys/': typeof AuthenticatedKeysIndexRoute
-  '/model-health/': typeof AuthenticatedModelHealthIndexRoute
   '/models/': typeof AuthenticatedModelsIndexRoute
   '/next/': typeof AuthenticatedNextIndexRoute
   '/operations-stats/': typeof AuthenticatedOperationsStatsIndexRoute
@@ -590,6 +589,7 @@ export interface FileRoutesByTo {
   '/os-desktop': typeof AuthenticatedOsDesktopRoute
   '/oauth/$provider': typeof OauthProviderRoute
   '/about': typeof AboutIndexRoute
+  '/model-health': typeof ModelHealthIndexRoute
   '/pricing': typeof PricingIndexRoute
   '/rankings': typeof RankingsIndexRoute
   '/setup': typeof SetupIndexRoute
@@ -606,7 +606,6 @@ export interface FileRoutesByTo {
   '/channels': typeof AuthenticatedChannelsIndexRoute
   '/ip-analysis': typeof AuthenticatedIpAnalysisIndexRoute
   '/keys': typeof AuthenticatedKeysIndexRoute
-  '/model-health': typeof AuthenticatedModelHealthIndexRoute
   '/models': typeof AuthenticatedModelsIndexRoute
   '/next': typeof AuthenticatedNextIndexRoute
   '/operations-stats': typeof AuthenticatedOperationsStatsIndexRoute
@@ -667,6 +666,7 @@ export interface FileRoutesById {
   '/_authenticated/os-desktop': typeof AuthenticatedOsDesktopRoute
   '/oauth/$provider': typeof OauthProviderRoute
   '/about/': typeof AboutIndexRoute
+  '/model-health/': typeof ModelHealthIndexRoute
   '/pricing/': typeof PricingIndexRoute
   '/rankings/': typeof RankingsIndexRoute
   '/setup/': typeof SetupIndexRoute
@@ -683,7 +683,6 @@ export interface FileRoutesById {
   '/_authenticated/channels/': typeof AuthenticatedChannelsIndexRoute
   '/_authenticated/ip-analysis/': typeof AuthenticatedIpAnalysisIndexRoute
   '/_authenticated/keys/': typeof AuthenticatedKeysIndexRoute
-  '/_authenticated/model-health/': typeof AuthenticatedModelHealthIndexRoute
   '/_authenticated/models/': typeof AuthenticatedModelsIndexRoute
   '/_authenticated/next/': typeof AuthenticatedNextIndexRoute
   '/_authenticated/operations-stats/': typeof AuthenticatedOperationsStatsIndexRoute
@@ -743,6 +742,7 @@ export interface FileRouteTypes {
     | '/os-desktop'
     | '/oauth/$provider'
     | '/about/'
+    | '/model-health/'
     | '/pricing/'
     | '/rankings/'
     | '/setup/'
@@ -759,7 +759,6 @@ export interface FileRouteTypes {
     | '/channels/'
     | '/ip-analysis/'
     | '/keys/'
-    | '/model-health/'
     | '/models/'
     | '/next/'
     | '/operations-stats/'
@@ -816,6 +815,7 @@ export interface FileRouteTypes {
     | '/os-desktop'
     | '/oauth/$provider'
     | '/about'
+    | '/model-health'
     | '/pricing'
     | '/rankings'
     | '/setup'
@@ -832,7 +832,6 @@ export interface FileRouteTypes {
     | '/channels'
     | '/ip-analysis'
     | '/keys'
-    | '/model-health'
     | '/models'
     | '/next'
     | '/operations-stats'
@@ -892,6 +891,7 @@ export interface FileRouteTypes {
     | '/_authenticated/os-desktop'
     | '/oauth/$provider'
     | '/about/'
+    | '/model-health/'
     | '/pricing/'
     | '/rankings/'
     | '/setup/'
@@ -908,7 +908,6 @@ export interface FileRouteTypes {
     | '/_authenticated/channels/'
     | '/_authenticated/ip-analysis/'
     | '/_authenticated/keys/'
-    | '/_authenticated/model-health/'
     | '/_authenticated/models/'
     | '/_authenticated/next/'
     | '/_authenticated/operations-stats/'
@@ -958,6 +957,7 @@ export interface RootRouteChildren {
   errors503Route: typeof errors503Route
   OauthProviderRoute: typeof OauthProviderRoute
   AboutIndexRoute: typeof AboutIndexRoute
+  ModelHealthIndexRoute: typeof ModelHealthIndexRoute
   PricingIndexRoute: typeof PricingIndexRoute
   RankingsIndexRoute: typeof RankingsIndexRoute
   SetupIndexRoute: typeof SetupIndexRoute
@@ -1127,6 +1127,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AboutIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/model-health/': {
+      id: '/model-health/'
+      path: '/model-health'
+      fullPath: '/model-health/'
+      preLoaderRoute: typeof ModelHealthIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/oauth/$provider': {
       id: '/oauth/$provider'
       path: '/oauth/$provider'
@@ -1209,13 +1216,6 @@ declare module '@tanstack/react-router' {
       path: '/keys'
       fullPath: '/keys/'
       preLoaderRoute: typeof AuthenticatedKeysIndexRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/model-health/': {
-      id: '/_authenticated/model-health/'
-      path: '/model-health'
-      fullPath: '/model-health/'
-      preLoaderRoute: typeof AuthenticatedModelHealthIndexRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/models/': {
@@ -1594,7 +1594,6 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedChannelsIndexRoute: typeof AuthenticatedChannelsIndexRoute
   AuthenticatedIpAnalysisIndexRoute: typeof AuthenticatedIpAnalysisIndexRoute
   AuthenticatedKeysIndexRoute: typeof AuthenticatedKeysIndexRoute
-  AuthenticatedModelHealthIndexRoute: typeof AuthenticatedModelHealthIndexRoute
   AuthenticatedModelsIndexRoute: typeof AuthenticatedModelsIndexRoute
   AuthenticatedNextIndexRoute: typeof AuthenticatedNextIndexRoute
   AuthenticatedOperationsStatsIndexRoute: typeof AuthenticatedOperationsStatsIndexRoute
@@ -1629,7 +1628,6 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedChannelsIndexRoute: AuthenticatedChannelsIndexRoute,
   AuthenticatedIpAnalysisIndexRoute: AuthenticatedIpAnalysisIndexRoute,
   AuthenticatedKeysIndexRoute: AuthenticatedKeysIndexRoute,
-  AuthenticatedModelHealthIndexRoute: AuthenticatedModelHealthIndexRoute,
   AuthenticatedModelsIndexRoute: AuthenticatedModelsIndexRoute,
   AuthenticatedNextIndexRoute: AuthenticatedNextIndexRoute,
   AuthenticatedOperationsStatsIndexRoute:
@@ -1666,6 +1664,7 @@ const rootRouteChildren: RootRouteChildren = {
   errors503Route: errors503Route,
   OauthProviderRoute: OauthProviderRoute,
   AboutIndexRoute: AboutIndexRoute,
+  ModelHealthIndexRoute: ModelHealthIndexRoute,
   PricingIndexRoute: PricingIndexRoute,
   RankingsIndexRoute: RankingsIndexRoute,
   SetupIndexRoute: SetupIndexRoute,

@@ -122,10 +122,6 @@ export function SidebarModulesSection({
         title: t('Task logs'),
         description: t('Background job tracker for queued work.'),
       },
-      model_health: {
-        title: t('Model Health'),
-        description: t('Track per-model success rate and latency trends.'),
-      },
     },
     personal: {
       topup: {

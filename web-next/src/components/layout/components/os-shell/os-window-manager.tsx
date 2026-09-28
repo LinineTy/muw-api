@@ -10,9 +10,8 @@ import {
 
 import { OsDesktopPlaceholder } from './os-desktop-placeholder'
 import {
-  isSettingsUrl,
+  isShellExemptUrl,
   isShellHomeUrl,
-  isStandaloneProtocolUrl,
   OS_SHELL_HOME,
 } from './os-open'
 import { OsWindowFrame } from './os-window'
@@ -85,14 +84,14 @@ export function OsWindowManager() {
     if (!isDesktopPath) {
       // 设置页已退出多窗口:回桌面壳空态,不开窗
       // 协议端点(同意页/回调)同样独立成页,不经壳
-      if (isSettingsUrl(path) || isStandaloneProtocolUrl(path)) {
+      if (isShellExemptUrl(path)) {
         navigate({ to: OS_SHELL_HOME, replace: true })
         return
       }
       // 深链:该页面开成窗口,主层回到桌面
       // 同时恢复上次会话的窗(全部最小化藏 Dock,不打扰深链窗)
       const persisted = readPersistedWindows().filter(
-        (p) => !isSettingsUrl(p.url)
+        (p) => !isShellExemptUrl(p.url)
       )
       if (persisted.length > 0) {
         restoreWindows(
@@ -115,7 +114,7 @@ export function OsWindowManager() {
     } else {
       // 恢复上次窗口(标题/图标用当前 nav 数据回填)
       const persisted = readPersistedWindows().filter(
-        (p) => !isSettingsUrl(p.url)
+        (p) => !isShellExemptUrl(p.url)
       )
       if (persisted.length > 0) {
         restoreWindows(

@@ -11,7 +11,7 @@
  * 自己的导航。两侧同源,能力挂在 window 上跨层取用,与 `os-open.ts` 的
  * `__osShellOpenWindow` 同一套注入方式。
  */
-import { isSettingsUrl, isStandaloneProtocolUrl } from './os-open'
+import { isShellExemptUrl } from './os-open'
 
 export type OsWindowAction = 'window' | 'open' | 'host'
 
@@ -43,7 +43,7 @@ export function resolveOsWindowAction(
 ): OsWindowAction {
   const { pathname } = splitOsShellUrl(url)
   if (deps.isShellHome(pathname)) return 'host'
-  if (isSettingsUrl(url) || isStandaloneProtocolUrl(url)) return 'host'
+  if (isShellExemptUrl(url)) return 'host'
   const scope = deps.routeScope(pathname)
   if (!scope.exists || !scope.inShell) return 'host'
   return deps.hasNavItem(pathname) ? 'window' : 'open'

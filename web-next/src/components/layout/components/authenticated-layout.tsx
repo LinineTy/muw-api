@@ -42,9 +42,8 @@ import { AppSidebar } from './app-sidebar'
 import { MobileNavFab } from './mobile-nav-fab'
 import { OsDock } from './os-shell/os-dock'
 import {
-  isSettingsUrl,
+  isShellExemptUrl,
   isShellHomeUrl,
-  isStandaloneProtocolUrl,
   type OsShellOpenWindow,
 } from './os-shell/os-open'
 import { OsSideStrip } from './os-shell/os-side-strip'
@@ -121,7 +120,7 @@ export function AuthenticatedLayout(props: AuthenticatedLayoutProps) {
   }
   // 壳内实例只出内容:站点骨架(顶栏 / 侧栏 / OS 宿主)只在主层挂一份
   if (inAppInstance) {
-    return <>{props.children ?? <AnimatedOutlet />}</>
+    return props.children ?? <AnimatedOutlet />
   }
   return <HostAuthenticatedLayout {...props} />
 }
@@ -132,9 +131,9 @@ function HostAuthenticatedLayout(props: AuthenticatedLayoutProps) {
   // 设置页退出多窗口:始终主层完整布局(侧栏分区导航复杂度高,窗口化收益低,
   // 且仅管理员可见)——多窗口只对非设置页生效
   const pathname = useLocation({ select: (s) => s.pathname })
-  const isSettingsRoute = isSettingsUrl(pathname)
+  const isSettingsRoute = isShellExemptUrl(pathname)
   // 协议端点(授权同意页/回调)独立成页:不挂壳、不留侧栏与顶栏
-  const isProtocolRoute = isStandaloneProtocolUrl(pathname)
+  
   useIframeTransparentBackground(IN_OS_WINDOW)
   useOsWindowUrlReport()
 
@@ -147,18 +146,6 @@ function HostAuthenticatedLayout(props: AuthenticatedLayoutProps) {
   // iframe 内容模式:OS 窗口内的页面 = 原布局去顶栏。
   // AppSidebar 只给系统设置类页面(/settings)——侧栏分区导航仅设置页需要,
   // 其他页面全宽铺窗口,避免每页都顶一条侧栏
-  if (isProtocolRoute) {
-    return (
-      <LayoutProvider>
-        <SearchProvider>
-          <SidebarProvider defaultOpen={defaultOpen} className='flex-col'>
-            {props.children ?? <AnimatedOutlet />}
-          </SidebarProvider>
-        </SearchProvider>
-      </LayoutProvider>
-    )
-  }
-
   if (IN_OS_WINDOW) {
     return (
       <LayoutProvider>
@@ -230,7 +217,7 @@ function OsShellDesktopHost() {
     }
 
     host.__osShellOpenWindow = (url: string) => {
-      if (isSettingsUrl(url) || isStandaloneProtocolUrl(url)) return false
+      if (isShellExemptUrl(url)) return false
       const nav = matchOsNavItem(items, url)
       openWindow({ url, title: nav?.title ?? url })
       return true

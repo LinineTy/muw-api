@@ -34,6 +34,24 @@ export function isStandaloneProtocolUrl(url: string) {
   return /^\/oauth\/[^/]+$/.test(path) && path !== '/oauth/applications'
 }
 
+/**
+ * 独立页（需登录、但不属于控制台壳）：形态与公开的模型广场一致 ——
+ * 顶层公开布局，自带站点顶栏，不进多窗口壳。
+ */
+export function isStandalonePageUrl(url: string) {
+  return url.split('?')[0].startsWith('/model-health')
+}
+
+/**
+ * 跳出控制台壳的页面：设置、协议端点、独立页。
+ * 这三类都要走主层完整布局、不进窗口 —— 集中在这一处判定，别再各写各的并列条件。
+ */
+export function isShellExemptUrl(url: string) {
+  return (
+    isSettingsUrl(url) || isStandaloneProtocolUrl(url) || isStandalonePageUrl(url)
+  )
+}
+
 export function getOsShellOpenWindow(): OsShellOpenWindow | undefined {
   return (window as unknown as { __osShellOpenWindow?: OsShellOpenWindow })
     .__osShellOpenWindow
