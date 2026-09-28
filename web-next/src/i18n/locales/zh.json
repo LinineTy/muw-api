@@ -8144,7 +8144,7 @@
     "os-shell.desktop-hint": "所有窗口已关闭 · 从底部 Dock 或左侧导航打开页面",
     "os-shell.desktop-only-hint": "OS 桌面需要更宽的屏幕，请在电脑上打开（5 秒后自动返回概览）",
     "os-shell.desktop-only-title": "该功能仅桌面端可用",
-    "os-shell.go-to-overview": "去看概览",
+    "os-shell.go-to-console": "前往控制台",
     "overall": "总体",
     "override": "覆盖",
     "overrides for matching model prefix.": "为匹配模型前缀的覆盖价。",

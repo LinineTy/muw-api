@@ -94,6 +94,10 @@ export function resolveLegacyRoute(rawHref: string): string | null {
     const chatID = pathname.slice('/console/chat/'.length)
     return buildTargetHref(chatID ? `/chat/${chatID}` : '/os-desktop', source)
   }
+  // 概览页已移除：旧链接与书签统一落到新版壳的入口
+  if (pathname === '/dashboard' || pathname.startsWith('/dashboard/')) {
+    return buildTargetHref('/next', source)
+  }
 
   const target = legacyConsoleRoutes[pathname]
   if (target) return buildTargetHref(target, source)

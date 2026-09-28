@@ -8144,7 +8144,7 @@
     "os-shell.desktop-hint": "すべてのウィンドウが閉じられています · 下部 Dock または左のレールからページを開けます",
     "os-shell.desktop-only-hint": "OS デスクトップにはより広い画面が必要です。パソコンで開いてください（5 秒後に概要へ自動的に戻ります）。",
     "os-shell.desktop-only-title": "デスクトップ専用の機能です",
-    "os-shell.go-to-overview": "概要を見る",
+    "os-shell.go-to-console": "コンソールへ移動",
     "overall": "全体",
     "override": "上書き",
     "overrides for matching model prefix.": "は一致するモデル接頭辞に上書きします。",

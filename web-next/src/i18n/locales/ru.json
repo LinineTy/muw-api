@@ -8144,7 +8144,7 @@
     "os-shell.desktop-hint": "Все окна закрыты · Открывайте страницы из дока или левой панели",
     "os-shell.desktop-only-hint": "Рабочий стол ОС требует более широкого экрана. Откройте его на компьютере. Возврат к обзору через 5 секунд.",
     "os-shell.desktop-only-title": "Только для компьютера",
-    "os-shell.go-to-overview": "К обзору",
+    "os-shell.go-to-console": "Перейти в консоль",
     "overall": "всего",
     "override": "переопределить",
     "overrides for matching model prefix.": "переопределяет цену по совпавшему префиксу модели.",

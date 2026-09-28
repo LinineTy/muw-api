@@ -8144,7 +8144,7 @@
     "os-shell.desktop-hint": "Toutes les fenêtres sont fermées · Ouvrez des pages depuis le Dock ou le rail de gauche",
     "os-shell.desktop-only-hint": "Le bureau OS nécessite un écran plus large. Ouvrez-le sur un ordinateur. Retour à la vue d'ensemble dans 5 secondes.",
     "os-shell.desktop-only-title": "Réservé au bureau",
-    "os-shell.go-to-overview": "Voir la vue d'ensemble",
+    "os-shell.go-to-console": "Aller à la console",
     "overall": "global",
     "override": "remplacer",
     "overrides for matching model prefix.": "remplace le tarif si le modèle a ce préfixe.",

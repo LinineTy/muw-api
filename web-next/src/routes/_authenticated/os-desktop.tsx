@@ -38,7 +38,7 @@ function OsDesktopRoute() {
       return
     }
     const timer = window.setTimeout(() => {
-      void navigate({ to: '/dashboard', replace: true })
+      void navigate({ to: '/keys', replace: true })
     }, DESKTOP_ONLY_REDIRECT_MS)
     return () => window.clearTimeout(timer)
   }, [isMobile, navigate])
@@ -58,10 +58,10 @@ function OsDesktopRoute() {
         </p>
       </div>
       <Link
-        to='/dashboard'
+        to='/keys'
         className='bg-primary text-primary-foreground hover:bg-primary/90 rounded-lg px-4 py-2 text-sm font-medium transition-colors'
       >
-        {t('os-shell.go-to-overview')}
+        {t('os-shell.go-to-console')}
       </Link>
     </div>
   )

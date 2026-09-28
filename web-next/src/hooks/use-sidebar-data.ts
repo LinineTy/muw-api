@@ -17,7 +17,6 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import {
-  Activity,
   AppWindow,
   BarChart3,
   Box,
@@ -28,7 +27,6 @@ import {
   HeartPulse,
   Key,
   KeyRound,
-  LayoutDashboard,
   ListTodo,
   MessageSquare,
   ImageUp,
@@ -81,16 +79,6 @@ export function useSidebarData(): SidebarData {
         id: 'general',
         title: t('General'),
         items: [
-          {
-            title: t('Overview'),
-            url: '/dashboard/overview',
-            icon: Activity,
-          },
-          {
-            title: t('Dashboard'),
-            url: '/dashboard/models',
-            icon: LayoutDashboard,
-          },
           {
             title: t('API Keys'),
             url: '/keys',
