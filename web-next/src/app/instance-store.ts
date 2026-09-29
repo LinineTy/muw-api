@@ -2,6 +2,8 @@
 
 import { create } from 'zustand'
 
+import { cascadeOffset } from './window-cascade'
+
 /**
  * 应用实例。
  *
@@ -117,17 +119,15 @@ function nextZ(instances: AppInstance[]): number {
   return ++zCounter
 }
 
-/** 默认几何：约占七成屏、居中，多开时留出可辨认的错位 */
+/** 默认几何：约占七成屏、居中，多开时按视口算出的落位依次错开 */
 function defaultGeometry(index: number) {
   const vw = typeof window !== 'undefined' ? window.innerWidth : 1440
   const vh = typeof window !== 'undefined' ? window.innerHeight : 900
   const w = Math.round(Math.min(Math.max(vw * 0.72, 880), 1440))
   const h = Math.round(Math.min(Math.max(vh * 0.72, 520), 940))
-  const k = index % 6
-  const offsetX = (((k + 1) % 3) - 1) * 34
-  const offsetY = (k % 2) * 26
-  const x = Math.min(Math.max((vw - w) / 2 + offsetX, 24), vw - w - 24)
-  const y = Math.min(Math.max((vh - h) / 2 + offsetY - 16, 16), vh - h - 16)
+  const { dx, dy } = cascadeOffset(index, vw, vh, w, h)
+  const x = Math.min(Math.max((vw - w) / 2 + dx, 24), vw - w - 24)
+  const y = Math.min(Math.max((vh - h) / 2 + dy, 16), vh - h - 16)
   return { x, y, w, h }
 }
 
