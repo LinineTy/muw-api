@@ -5817,6 +5817,7 @@
     "Restore global Auto": "グローバル Auto に戻す",
     "Restore notifications": "通知を再開",
     "Restore threshold (%)": "復帰しきい値(%)",
+    "Restore window": "ウィンドウを元に戻す",
     "Restored the marker analysis prompt to default": "Restored the marker analysis prompt to default",
     "Restored the vision fallback description prompt to default": "Restored the vision fallback description prompt to default",
     "Restores points for the selected sensitive-word deductions and removes the hit words from the sensitive-word library. Each affected user gets a single aggregated revert record.": "Restores points for the selected sensitive-word deductions and removes the hit words from the sensitive-word library. Each affected user gets a single aggregated revert record.",

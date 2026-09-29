@@ -1,9 +1,10 @@
 // @muw-owned
 
-import { Search } from 'lucide-react'
+import { Search, Settings } from 'lucide-react'
 import { useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { useOsShellNavigate } from '@/components/layout/components/os-shell/os-open'
 import {
   ContextMenu,
   ContextMenuContent,
@@ -47,6 +48,7 @@ export function AppDrawer(props: { onOpenApp: (app: AppEntry) => void }) {
   const apps = scope === 'admin' ? adminApps : userApps
   const desktopIcons = useDesktopIconsStore((s) => s.ids)
   const addIcon = useDesktopIconsStore((s) => s.add)
+  const osNavigate = useOsShellNavigate()
   const removeIcon = useDesktopIconsStore((s) => s.remove)
 
   const filtered = useMemo(() => {
@@ -85,36 +87,49 @@ export function AppDrawer(props: { onOpenApp: (app: AppEntry) => void }) {
 
   return (
     <div className='flex h-full min-h-0 flex-col'>
-      {/* 顶部 tab：普通用户没有这排，管理员用它切「应用 / 管理」两片图标 */}
-      {isAdmin && (
-        <div
-          role='tablist'
-          data-testid='app-drawer-tabs'
-          className='border-border/60 flex items-center gap-1 border-b px-1'
+      {/* 顶部一行：左边是 tab（仅管理员，切「应用 / 管理」两片图标），
+          右边是设置（齿轮）—— 位置照参考图右上角那颗 */}
+      <div className='border-border/60 flex items-center gap-1 border-b px-1'>
+        {isAdmin && (
+          <div
+            role='tablist'
+            data-testid='app-drawer-tabs'
+            className='flex items-center gap-1'
+          >
+            {(['user', 'admin'] as const).map((value) => (
+              <button
+                key={value}
+                type='button'
+                role='tab'
+                aria-selected={scope === value}
+                onClick={() => setScope(value)}
+                data-testid={`app-drawer-tab-${value}`}
+                className={cn(
+                  'relative px-3 py-2 text-sm transition-colors',
+                  scope === value
+                    ? 'text-foreground font-medium'
+                    : 'text-muted-foreground hover:text-foreground'
+                )}
+              >
+                {value === 'user' ? t('Apps') : t('Admin')}
+                {scope === value && (
+                  <span className='bg-primary absolute inset-x-3 bottom-0 h-0.5 rounded-full' />
+                )}
+              </button>
+            ))}
+          </div>
+        )}
+        <button
+          type='button'
+          aria-label={t('Settings')}
+          title={t('Settings')}
+          data-testid='app-drawer-settings'
+          onClick={() => osNavigate('/system-settings')}
+          className='text-muted-foreground hover:text-foreground hover:bg-accent ml-auto flex size-8 items-center justify-center rounded-lg'
         >
-          {(['user', 'admin'] as const).map((value) => (
-            <button
-              key={value}
-              type='button'
-              role='tab'
-              aria-selected={scope === value}
-              onClick={() => setScope(value)}
-              data-testid={`app-drawer-tab-${value}`}
-              className={cn(
-                'relative px-3 py-2 text-sm transition-colors',
-                scope === value
-                  ? 'text-foreground font-medium'
-                  : 'text-muted-foreground hover:text-foreground'
-              )}
-            >
-              {value === 'user' ? t('Apps') : t('Admin')}
-              {scope === value && (
-                <span className='bg-primary absolute inset-x-3 bottom-0 h-0.5 rounded-full' />
-              )}
-            </button>
-          ))}
-        </div>
-      )}
+          <Settings className='size-4' aria-hidden='true' />
+        </button>
+      </div>
 
       <div className='relative flex min-h-0 flex-1'>
         <div

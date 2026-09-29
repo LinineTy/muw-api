@@ -27,6 +27,10 @@ export type AppInstance = {
   h: number
   zIndex: number
   minimized: boolean
+  /** 是否处于最大化（还原时用 `prev` 里的几何） */
+  maximized: boolean
+  /** 最大化前的几何，供还原 */
+  prev?: { x: number; y: number; w: number; h: number }
   /**
    * 是否已经挂载过内容。刷新恢复出来的实例先不挂载：N 个实例同时渲染页面
    * 会齐发请求，等用户唤起（激活 / 从最近任务点开）再挂。
@@ -47,6 +51,18 @@ type AppInstancesStore = {
   /** 实例内部跳转后回填地址与标题 */
   syncPath: (id: string, path: string, title: string) => void
   move: (id: string, x: number, y: number) => void
+  /** 缩放：改窗口的宽高（拖右下角把手时连续调用） */
+  setGeometry: (
+    id: string,
+    geometry: Partial<Pick<AppInstance, 'x' | 'y' | 'w' | 'h'>>
+  ) => void
+  /** 最大化：记住当前几何再铺满可用区 */
+  maximizeWindow: (
+    id: string,
+    bounds: { x: number; y: number; w: number; h: number }
+  ) => void
+  /** 还原到最大化前的几何 */
+  restoreWindowSize: (id: string) => void
   minimize: (id: string) => void
   restore: (id: string) => void
   /** 刷新后恢复上次打开的实例（全部收起、不预挂载） */
@@ -165,6 +181,7 @@ export const useAppInstancesStore = create<AppInstancesStore>((set, get) => ({
         ...geometry,
         zIndex: nextZ(state.instances),
         minimized: false,
+        maximized: false,
         mounted: true,
       }
       return { instances: [...state.instances, instance], activeId: id }
@@ -216,6 +233,41 @@ export const useAppInstancesStore = create<AppInstancesStore>((set, get) => ({
     }))
   },
 
+  setGeometry: (id, geometry) => {
+    set((state) => ({
+      instances: state.instances.map((item) =>
+        item.id === id ? { ...item, ...geometry } : item
+      ),
+    }))
+  },
+
+  maximizeWindow: (id, bounds) => {
+    set((state) => ({
+      instances: state.instances.map((item) =>
+        item.id === id
+          ? {
+              ...item,
+              prev: item.maximized
+                ? item.prev
+                : { x: item.x, y: item.y, w: item.w, h: item.h },
+              maximized: true,
+              ...bounds,
+            }
+          : item
+      ),
+    }))
+  },
+
+  restoreWindowSize: (id) => {
+    set((state) => ({
+      instances: state.instances.map((item) =>
+        item.id === id
+          ? { ...item, ...(item.prev ?? {}), prev: undefined, maximized: false }
+          : item
+      ),
+    }))
+  },
+
   minimize: (id) => {
     set((state) => ({
       instances: state.instances.map((item) =>
@@ -237,6 +289,7 @@ export const useAppInstancesStore = create<AppInstancesStore>((set, get) => ({
         zIndex: Z_BASE + index + 1,
         // 恢复出来的实例先不挂内容、先收进 Dock：否则刷新即 N 个页面齐发请求
         minimized: true,
+        maximized: false,
         mounted: false,
       }))
       zCounter = Z_BASE + instances.length

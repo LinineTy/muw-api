@@ -5817,6 +5817,7 @@
     "Restore global Auto": "恢复全局 Auto",
     "Restore notifications": "恢复提醒",
     "Restore threshold (%)": "恢复阈值（%）",
+    "Restore window": "还原窗口",
     "Restored the marker analysis prompt to default": "已将标记词分析提示词恢复为默认",
     "Restored the vision fallback description prompt to default": "已将视觉兜底描述提示词恢复为默认",
     "Restores points for the selected sensitive-word deductions and removes the hit words from the sensitive-word library. Each affected user gets a single aggregated revert record.": "恢复所选敏感词扣分的分数，并从敏感词库删除命中的词。每个受影响用户只会生成一条聚合打回记录。",

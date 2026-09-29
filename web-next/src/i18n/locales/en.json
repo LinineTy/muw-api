@@ -5817,6 +5817,7 @@
     "Restore global Auto": "Restore global Auto",
     "Restore notifications": "Restore notifications",
     "Restore threshold (%)": "Restore threshold (%)",
+    "Restore window": "Restore window",
     "Restored the marker analysis prompt to default": "Restored the marker analysis prompt to default",
     "Restored the vision fallback description prompt to default": "Restored the vision fallback description prompt to default",
     "Restores points for the selected sensitive-word deductions and removes the hit words from the sensitive-word library. Each affected user gets a single aggregated revert record.": "Restores points for the selected sensitive-word deductions and removes the hit words from the sensitive-word library. Each affected user gets a single aggregated revert record.",

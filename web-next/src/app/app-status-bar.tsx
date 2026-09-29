@@ -1,13 +1,6 @@
 // @muw-owned
 
-import {
-  Bell,
-  Component,
-  Globe,
-  LayoutGrid,
-  MessageSquare,
-  Settings,
-} from 'lucide-react'
+import { Bell, Component, Globe, House, MessageSquare } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -57,20 +50,22 @@ export function AppStatusBar(props: { onOpenApps: () => void }) {
       aria-label={t('Status bar')}
       className='border-border/60 relative z-[60] flex w-12 shrink-0 flex-col items-center justify-between border-r py-3'
     >
-      <SystemBrand variant='icon' />
+      <div className='flex flex-col items-center gap-1'>
+        <SystemBrand variant='icon' />
+        <button
+          type='button'
+          aria-label={t('Apps')}
+          title={t('Apps')}
+          data-testid='open-drawer'
+          onClick={props.onOpenApps}
+          className={FAB_BALL_SM}
+        >
+          <House className={FAB_ICON_SM} aria-hidden='true' />
+        </button>
+      </div>
 
       <div className='flex flex-col items-center'>
         <div className='flex flex-col items-center gap-0.5'>
-          <button
-            type='button'
-            aria-label={t('Apps')}
-            title={t('Apps')}
-            data-testid='open-drawer'
-            onClick={props.onOpenApps}
-            className={FAB_BALL_SM}
-          >
-            <LayoutGrid className={FAB_ICON_SM} aria-hidden='true' />
-          </button>
           <QuickLinksBall />
           <NotificationsBall />
           <PreferencesBall />
@@ -115,15 +110,6 @@ export function AppStatusBar(props: { onOpenApps: () => void }) {
               />
             }
           />
-          <button
-            type='button'
-            aria-label={t('Settings')}
-            title={t('Settings')}
-            onClick={() => osNavigate('/system-settings')}
-            className={FAB_BALL_SM}
-          >
-            <Settings className={FAB_ICON_SM} aria-hidden='true' />
-          </button>
         </div>
       </div>
     </nav>
