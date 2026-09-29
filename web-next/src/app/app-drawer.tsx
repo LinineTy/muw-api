@@ -4,6 +4,12 @@ import { Search } from 'lucide-react'
 import { useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import {
+  ContextMenu,
+  ContextMenuContent,
+  ContextMenuItem,
+  ContextMenuTrigger,
+} from '@/components/ui/context-menu'
 import { Input } from '@/components/ui/input'
 import { ROLE } from '@/lib/roles'
 import { cn } from '@/lib/utils'
@@ -15,6 +21,7 @@ import {
   sortForIndex,
   usedLetters,
 } from './app-index'
+import { useDesktopIconsStore } from './desktop-icons'
 import type { AppEntry, AppScope } from './types'
 import { useVisibleApps } from './use-visible-apps'
 
@@ -38,6 +45,9 @@ export function AppDrawer(props: { onOpenApp: (app: AppEntry) => void }) {
   const userApps = useVisibleApps('user')
   const adminApps = useVisibleApps('admin')
   const apps = scope === 'admin' ? adminApps : userApps
+  const desktopIcons = useDesktopIconsStore((s) => s.ids)
+  const addIcon = useDesktopIconsStore((s) => s.add)
+  const removeIcon = useDesktopIconsStore((s) => s.remove)
 
   const filtered = useMemo(() => {
     const keyword = query.trim().toLowerCase()
@@ -113,23 +123,43 @@ export function AppDrawer(props: { onOpenApp: (app: AppEntry) => void }) {
           className='flex-1 overflow-y-auto px-1 py-3'
         >
           <div className='grid grid-cols-4 gap-2 sm:grid-cols-5 md:grid-cols-6'>
-            {tiles.map(({ app, anchor }) => (
-              <button
-                key={app.id}
-                type='button'
-                data-letter={anchor}
-                onClick={() => props.onOpenApp(app)}
-                className='hover:bg-accent flex flex-col items-center gap-2 rounded-xl p-2 transition-colors'
-                data-testid={`app-tile-${app.id}`}
-              >
-                <span className='bg-muted flex size-11 items-center justify-center rounded-2xl'>
-                  <app.icon className='size-5' />
-                </span>
-                <span className='line-clamp-2 text-center text-xs leading-tight'>
-                  {t(app.title)}
-                </span>
-              </button>
-            ))}
+            {tiles.map(({ app, anchor }) => {
+              const pinned = desktopIcons.includes(app.id)
+              return (
+                <ContextMenu key={app.id}>
+                  <ContextMenuTrigger
+                    render={
+                      <button
+                        type='button'
+                        data-letter={anchor}
+                        onClick={() => props.onOpenApp(app)}
+                        className='hover:bg-accent flex flex-col items-center gap-2 rounded-xl p-2 transition-colors'
+                        data-testid={`app-tile-${app.id}`}
+                      >
+                        <span className='bg-muted flex size-11 items-center justify-center rounded-2xl'>
+                          <app.icon className='size-5' />
+                        </span>
+                        <span className='line-clamp-2 text-center text-xs leading-tight'>
+                          {t(app.title)}
+                        </span>
+                      </button>
+                    }
+                  />
+                  <ContextMenuContent>
+                    <ContextMenuItem onClick={() => props.onOpenApp(app)}>
+                      {t('Open')}
+                    </ContextMenuItem>
+                    <ContextMenuItem
+                      onClick={() =>
+                        pinned ? removeIcon(app.id) : addIcon(app.id)
+                      }
+                    >
+                      {pinned ? t('Remove from desktop') : t('Add to desktop')}
+                    </ContextMenuItem>
+                  </ContextMenuContent>
+                </ContextMenu>
+              )
+            })}
           </div>
           {tiles.length === 0 && (
             <p className='text-muted-foreground py-8 text-center text-sm'>

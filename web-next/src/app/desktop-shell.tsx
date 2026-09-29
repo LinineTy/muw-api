@@ -1,8 +1,10 @@
 // @muw-owned
 
 import { useState } from 'react'
-import { useTranslation } from 'react-i18next'
 
+import { OsWhale } from '@/components/layout/components/os-shell/os-whale'
+
+import { AppDesktop } from './app-desktop'
 import { AppDock } from './app-dock'
 import { AppDrawer } from './app-drawer'
 import { AppStatusBar } from './app-status-bar'
@@ -20,7 +22,6 @@ import { useShellRouting } from './use-shell-routing'
  * 同一个应用再次打开时切回既有实例。
  */
 export function DesktopShell() {
-  const { t } = useTranslation()
   const instances = useAppInstancesStore((s) => s.instances)
   const openApp = useOpenApp()
   const [drawerOpen, setDrawerOpen] = useState(false)
@@ -34,19 +35,15 @@ export function DesktopShell() {
       <AppStatusBar onOpenApps={() => setDrawerOpen(true)} />
 
       <main className='relative min-w-0 flex-1 overflow-hidden'>
-        {instances.length === 0 && (
-          <div className='flex h-full items-center justify-center'>
-            <p className='text-muted-foreground text-sm'>
-              {t('Open an app to get started')}
-            </p>
-          </div>
-        )}
+        <AppDesktop />
         {instances.map((instance) => (
           <AppWindow key={instance.id} instance={instance} />
         ))}
       </main>
 
       {instances.length > 0 && <AppDock />}
+
+      <OsWhale />
 
       {drawerOpen && (
         <div
