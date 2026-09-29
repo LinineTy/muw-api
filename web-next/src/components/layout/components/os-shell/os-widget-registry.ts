@@ -6,6 +6,7 @@ import { OsDesktopModelHealth } from './os-desktop-model-health'
 import { OsDesktopNotices } from './os-desktop-notices'
 import { OsDesktopRequests } from './os-desktop-requests'
 import { OsDesktopSystemMetrics } from './os-desktop-system-metrics'
+import type { OsWidgetSize } from './os-widget'
 
 /**
  * OS 桌面 · 小组件注册表（**唯一来源**）
@@ -24,18 +25,36 @@ import { OsDesktopSystemMetrics } from './os-desktop-system-metrics'
 export interface OsWidgetEntry {
   id: string
   labelKey: string
+  /** 占几格（列 × 行）；桌面网格定位与拖拽吸附都按它算 */
+  size: OsWidgetSize
   Render: ComponentType
 }
 
 /** 顺序 = 桌面网格里的摆放顺序（行优先） */
 export const OS_WIDGETS: OsWidgetEntry[] = [
-  { id: 'system-load', labelKey: 'System Load', Render: OsDesktopSystemMetrics },
-  { id: 'model-health', labelKey: 'Model Health', Render: OsDesktopModelHealth },
-  { id: 'balance', labelKey: 'Balance', Render: OsDesktopBalance },
-  { id: 'requests', labelKey: 'Requests', Render: OsDesktopRequests },
+  {
+    id: 'system-load',
+    labelKey: 'System Load',
+    size: '2x1',
+    Render: OsDesktopSystemMetrics,
+  },
+  {
+    id: 'model-health',
+    labelKey: 'Model Health',
+    size: '1x1',
+    Render: OsDesktopModelHealth,
+  },
+  { id: 'balance', labelKey: 'Balance', size: '2x1', Render: OsDesktopBalance },
+  {
+    id: 'requests',
+    labelKey: 'Requests',
+    size: '1x1',
+    Render: OsDesktopRequests,
+  },
   {
     id: 'announcements',
     labelKey: 'System Announcements',
+    size: '3x2',
     Render: OsDesktopNotices,
   },
 ]
