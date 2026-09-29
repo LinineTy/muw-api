@@ -12,6 +12,7 @@ import { AppHost } from './app-host'
 import { useAppInstancesStore } from './instance-store'
 import { getApp } from './manifest'
 import { useOpenApp } from './open-app'
+import { useShellBridge } from './shell-bridge'
 import { useShellRouting } from './use-shell-routing'
 
 /**
@@ -33,6 +34,7 @@ export function MobileShell() {
   const [recentsOpen, setRecentsOpen] = useState(false)
 
   useShellRouting()
+  useShellBridge()
 
   const active = instances.find((item) => item.id === activeId)
   const opened = instances.filter((item) => item.mounted)

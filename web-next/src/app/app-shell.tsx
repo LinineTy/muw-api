@@ -1,5 +1,7 @@
 // @muw-owned
 
+import { SidebarProvider } from '@/components/ui/sidebar'
+import { LayoutProvider } from '@/context/layout-provider'
 import { useIsMobile } from '@/hooks/use-mobile'
 
 import { DesktopShell } from './desktop-shell'
@@ -10,8 +12,18 @@ import { MobileShell } from './mobile-shell'
  *
  * 两者用的是同一份实例列表与同一套地址语义（`?app=`），差别只在
  * 「同时可见几个」—— 桌面 / 平板多窗口，手机单窗口 + 最近任务。
+ *
+ * 外壳自带 `LayoutProvider` / `SidebarProvider`：状态栏里的品牌、主题抽屉等
+ * 都是旧壳的现成组件，它们要这两个上下文（设置页仍走站点布局、另有一份）。
  */
 export function AppShell() {
   const isMobile = useIsMobile()
-  return isMobile ? <MobileShell /> : <DesktopShell />
+
+  return (
+    <LayoutProvider>
+      <SidebarProvider defaultOpen={false} className='h-svh overflow-hidden'>
+        {isMobile ? <MobileShell /> : <DesktopShell />}
+      </SidebarProvider>
+    </LayoutProvider>
+  )
 }
