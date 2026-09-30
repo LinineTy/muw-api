@@ -10,6 +10,12 @@ export type OsNavItem = {
   title: string
   url: string
   icon?: React.ElementType
+  /**
+   * 该导航项同样代表的其它地址（侧栏 NavItem 的 activeUrls / configUrls 汇总）。
+   * 分区页（绘图日志、/dashboard/flow 之类）不在导航里单独登记，只有这些别名能把
+   * 窗口标题与图标认回所属应用；缺了它们标题会退化成原始路径、Dock 丢图标。
+   */
+  aliases?: string[]
 }
 
 /** 导航球弹卡用的分组结构(保留侧栏分组小标题) */
@@ -17,6 +23,19 @@ export type OsNavGroup = {
   id: string
   title: string
   items: OsNavItem[]
+}
+
+/**
+ * 导航项声明的其它地址(activeUrls / configUrls)归一成路径:
+ * 去查询串、去末尾斜杠、去重(对象形态的 LinkProps 在导航数据里没人用,只收字符串)。
+ */
+function collectAliases(item: NavItem): string[] | undefined {
+  const raw = [...(item.activeUrls ?? []), ...(item.configUrls ?? [])]
+  const paths = raw
+    .filter((entry): entry is string => typeof entry === 'string')
+    .map((entry) => entry.split(/[?#]/)[0].replace(/\/+$/, ''))
+    .filter((entry) => entry.length > 0)
+  return paths.length > 0 ? [...new Set(paths)] : undefined
 }
 
 /** 把 NavGroup 树展平成带 icon 的链接列表(可折叠组取其子项) */
@@ -28,7 +47,12 @@ function flattenNavItems(items: NavItem[], out: OsNavItem[]) {
       continue
     }
     if ('url' in item && item.url) {
-      out.push({ title: item.title, url: item.url as string, icon: item.icon })
+      out.push({
+        title: item.title,
+        url: item.url as string,
+        icon: item.icon,
+        aliases: collectAliases(item),
+      })
     }
   }
 }
@@ -79,12 +103,17 @@ export function matchOsNavItem(
   // 只认路径:窗口回填的地址会带上查询串(页面把 tab 这类状态放在 URL 上),
   // 直接拿去比会让标题栏与 Dock 的图标/标题全部匹配丢失
   const pathname = url.split(/[?#]/)[0]
-  const matches = items.filter(
-    (item) => pathname === item.url || pathname.startsWith(`${item.url}/`)
-  )
-  if (matches.length > 0) {
-    return matches.reduce((a, b) => (b.url.length > a.url.length ? b : a))
+
+  // 导航项声明的别名地址与它的 url 同等对待（侧栏靠 activeUrls 高亮同一个应用的
+  // 另一个分区，窗口标题与图标也该跟着认），命中多个时取路径最长的那个
+  let best: { item: OsNavItem; path: string } | undefined
+  for (const item of items) {
+    for (const path of [item.url, ...(item.aliases ?? [])]) {
+      if (pathname !== path && !pathname.startsWith(`${path}/`)) continue
+      if (!best || path.length > best.path.length) best = { item, path }
+    }
   }
+  if (best) return best.item
 
   const parent = pathname.replace(/\/+$/, '')
   if (parent === '' || parent === '/') return undefined
