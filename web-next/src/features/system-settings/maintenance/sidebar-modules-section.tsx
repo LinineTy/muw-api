@@ -102,6 +102,10 @@ export function SidebarModulesSection({
       },
     },
     console: {
+      detail: {
+        title: t('Dashboard'),
+        description: t('Aggregated usage metrics and trend charts.'),
+      },
       token: {
         title: t('Token management'),
         description: t('Create, revoke, and audit API tokens.'),

@@ -26,6 +26,7 @@ import {
   FlaskConical,
   Key,
   KeyRound,
+  LayoutDashboard,
   ListTodo,
   MessageSquare,
   ImageUp,
@@ -78,6 +79,12 @@ export function useSidebarData(): SidebarData {
         id: 'general',
         title: t('General'),
         items: [
+          {
+            title: t('Dashboard'),
+            url: '/dashboard/models',
+            activeUrls: ['/dashboard/flow', '/dashboard/users'],
+            icon: LayoutDashboard,
+          },
           {
             title: t('API Keys'),
             url: '/keys',

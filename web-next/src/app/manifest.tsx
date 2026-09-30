@@ -16,6 +16,7 @@ import {
   Info,
   Key,
   KeyRound,
+  LayoutDashboard,
   ListTodo,
   PlugZap,
   Radar,
@@ -43,7 +44,10 @@ import type { AppEntry, AppViewProps } from './types'
  * 删掉对应适配即可。
  */
 function appPage(
-  loader: () => Promise<{ default: ComponentType<Record<string, never>> } | { default: ComponentType<never> }>
+  loader: () => Promise<
+    | { default: ComponentType<Record<string, never>> }
+    | { default: ComponentType<never> }
+  >
 ) {
   return lazy(async () => {
     const mod = (await loader()) as {
@@ -62,6 +66,9 @@ const ApiKeys = appPage(() =>
 )
 const UsageLogs = appPage(() =>
   import('@/features/usage-logs').then((m) => ({ default: m.UsageLogs }))
+)
+const DashboardPage = appPage(() =>
+  import('@/features/dashboard').then((m) => ({ default: m.Dashboard }))
 )
 const OauthApplications = appPage(() =>
   import('@/features/oauth-provider/applications-page').then((m) => ({
@@ -93,7 +100,9 @@ const UsersPage = appPage(() =>
   import('@/features/users').then((m) => ({ default: m.Users }))
 )
 const Redemptions = appPage(() =>
-  import('@/features/redemption-codes').then((m) => ({ default: m.Redemptions }))
+  import('@/features/redemption-codes').then((m) => ({
+    default: m.Redemptions,
+  }))
 )
 const Subscriptions = appPage(() =>
   import('@/features/subscriptions').then((m) => ({ default: m.Subscriptions }))
@@ -174,6 +183,22 @@ export const APP_MANIFEST: AppEntry[] = [
     component: UsageLogs,
     entryPath: '/usage-logs/common',
     legacyPaths: ['/usage-logs', '/usage-logs/common'],
+  },
+  {
+    id: 'dashboard',
+    title: 'Dashboard',
+    icon: LayoutDashboard,
+    category: 'console',
+    scope: 'user',
+    visibility: { module: { section: 'console', module: 'detail' } },
+    component: DashboardPage,
+    entryPath: '/dashboard/models',
+    legacyPaths: [
+      '/dashboard',
+      '/dashboard/models',
+      '/dashboard/flow',
+      '/dashboard/users',
+    ],
   },
   {
     id: 'wallet',
