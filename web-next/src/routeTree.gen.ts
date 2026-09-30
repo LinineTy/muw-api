@@ -49,7 +49,6 @@ import { Route as AuthenticatedIpAnalysisIndexRouteImport } from './routes/_auth
 import { Route as AuthenticatedKeysIndexRouteImport } from './routes/_authenticated/keys/index'
 import { Route as AuthenticatedModelsIndexRouteImport } from './routes/_authenticated/models/index'
 import { Route as AuthenticatedModelsSectionRouteImport } from './routes/_authenticated/models/$section'
-import { Route as AuthenticatedNextIndexRouteImport } from './routes/_authenticated/next/index'
 import { Route as AuthenticatedOauthApplicationsRouteImport } from './routes/_authenticated/oauth/applications'
 import { Route as AuthenticatedOauthConsentRouteImport } from './routes/_authenticated/oauth/consent'
 import { Route as AuthenticatedOperationsStatsIndexRouteImport } from './routes/_authenticated/operations-stats/index'
@@ -69,6 +68,8 @@ import { Route as AuthenticatedUsageLogsAuditRouteImport } from './routes/_authe
 import { Route as AuthenticatedUsersIndexRouteImport } from './routes/_authenticated/users/index'
 import { Route as AuthenticatedWalletIndexRouteImport } from './routes/_authenticated/wallet/index'
 import { Route as PricingModelIdIndexRouteImport } from './routes/pricing/$modelId/index'
+import { Route as AuthenticatedNextAppIndexRouteImport } from './routes/_authenticated/next/app/index'
+import { Route as AuthenticatedNextAppAppIdRouteImport } from './routes/_authenticated/next/app/$appId'
 import { Route as AuthenticatedSystemSettingsAuthIndexRouteImport } from './routes/_authenticated/system-settings/auth/index'
 import { Route as AuthenticatedSystemSettingsAuthSectionRouteImport } from './routes/_authenticated/system-settings/auth/$section'
 import { Route as AuthenticatedSystemSettingsBillingIndexRouteImport } from './routes/_authenticated/system-settings/billing/index'
@@ -293,11 +294,6 @@ const AuthenticatedModelsSectionRoute =
     path: '/models/$section',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
-const AuthenticatedNextIndexRoute = AuthenticatedNextIndexRouteImport.update({
-  id: '/next/',
-  path: '/next/',
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
 const AuthenticatedOauthApplicationsRoute =
   AuthenticatedOauthApplicationsRouteImport.update({
     id: '/oauth/applications',
@@ -410,6 +406,18 @@ const PricingModelIdIndexRoute = PricingModelIdIndexRouteImport.update({
   path: '/pricing/$modelId/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedNextAppIndexRoute =
+  AuthenticatedNextAppIndexRouteImport.update({
+    id: '/next/app/',
+    path: '/next/app/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedNextAppAppIdRoute =
+  AuthenticatedNextAppAppIdRouteImport.update({
+    id: '/next/app/$appId',
+    path: '/next/app/$appId',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedSystemSettingsAuthIndexRoute =
   AuthenticatedSystemSettingsAuthIndexRouteImport.update({
     id: '/auth/',
@@ -550,7 +558,6 @@ export interface FileRoutesByFullPath {
   '/ip-analysis/': typeof AuthenticatedIpAnalysisIndexRoute
   '/keys/': typeof AuthenticatedKeysIndexRoute
   '/models/': typeof AuthenticatedModelsIndexRoute
-  '/next/': typeof AuthenticatedNextIndexRoute
   '/operations-stats/': typeof AuthenticatedOperationsStatsIndexRoute
   '/orders/': typeof AuthenticatedOrdersIndexRoute
   '/playground/': typeof AuthenticatedPlaygroundIndexRoute
@@ -566,6 +573,7 @@ export interface FileRoutesByFullPath {
   '/users/': typeof AuthenticatedUsersIndexRoute
   '/wallet/': typeof AuthenticatedWalletIndexRoute
   '/pricing/$modelId/': typeof PricingModelIdIndexRoute
+  '/next/app/$appId': typeof AuthenticatedNextAppAppIdRoute
   '/system-settings/auth/$section': typeof AuthenticatedSystemSettingsAuthSectionRoute
   '/system-settings/billing/$section': typeof AuthenticatedSystemSettingsBillingSectionRoute
   '/system-settings/content/$section': typeof AuthenticatedSystemSettingsContentSectionRoute
@@ -574,6 +582,7 @@ export interface FileRoutesByFullPath {
   '/system-settings/request-policies/$section': typeof AuthenticatedSystemSettingsRequestPoliciesSectionRoute
   '/system-settings/security/$section': typeof AuthenticatedSystemSettingsSecuritySectionRoute
   '/system-settings/site/$section': typeof AuthenticatedSystemSettingsSiteSectionRoute
+  '/next/app/': typeof AuthenticatedNextAppIndexRoute
   '/system-settings/auth/': typeof AuthenticatedSystemSettingsAuthIndexRoute
   '/system-settings/billing/': typeof AuthenticatedSystemSettingsBillingIndexRoute
   '/system-settings/content/': typeof AuthenticatedSystemSettingsContentIndexRoute
@@ -625,7 +634,6 @@ export interface FileRoutesByTo {
   '/ip-analysis': typeof AuthenticatedIpAnalysisIndexRoute
   '/keys': typeof AuthenticatedKeysIndexRoute
   '/models': typeof AuthenticatedModelsIndexRoute
-  '/next': typeof AuthenticatedNextIndexRoute
   '/operations-stats': typeof AuthenticatedOperationsStatsIndexRoute
   '/orders': typeof AuthenticatedOrdersIndexRoute
   '/playground': typeof AuthenticatedPlaygroundIndexRoute
@@ -641,6 +649,7 @@ export interface FileRoutesByTo {
   '/users': typeof AuthenticatedUsersIndexRoute
   '/wallet': typeof AuthenticatedWalletIndexRoute
   '/pricing/$modelId': typeof PricingModelIdIndexRoute
+  '/next/app/$appId': typeof AuthenticatedNextAppAppIdRoute
   '/system-settings/auth/$section': typeof AuthenticatedSystemSettingsAuthSectionRoute
   '/system-settings/billing/$section': typeof AuthenticatedSystemSettingsBillingSectionRoute
   '/system-settings/content/$section': typeof AuthenticatedSystemSettingsContentSectionRoute
@@ -649,6 +658,7 @@ export interface FileRoutesByTo {
   '/system-settings/request-policies/$section': typeof AuthenticatedSystemSettingsRequestPoliciesSectionRoute
   '/system-settings/security/$section': typeof AuthenticatedSystemSettingsSecuritySectionRoute
   '/system-settings/site/$section': typeof AuthenticatedSystemSettingsSiteSectionRoute
+  '/next/app': typeof AuthenticatedNextAppIndexRoute
   '/system-settings/auth': typeof AuthenticatedSystemSettingsAuthIndexRoute
   '/system-settings/billing': typeof AuthenticatedSystemSettingsBillingIndexRoute
   '/system-settings/content': typeof AuthenticatedSystemSettingsContentIndexRoute
@@ -704,7 +714,6 @@ export interface FileRoutesById {
   '/_authenticated/ip-analysis/': typeof AuthenticatedIpAnalysisIndexRoute
   '/_authenticated/keys/': typeof AuthenticatedKeysIndexRoute
   '/_authenticated/models/': typeof AuthenticatedModelsIndexRoute
-  '/_authenticated/next/': typeof AuthenticatedNextIndexRoute
   '/_authenticated/operations-stats/': typeof AuthenticatedOperationsStatsIndexRoute
   '/_authenticated/orders/': typeof AuthenticatedOrdersIndexRoute
   '/_authenticated/playground/': typeof AuthenticatedPlaygroundIndexRoute
@@ -720,6 +729,7 @@ export interface FileRoutesById {
   '/_authenticated/users/': typeof AuthenticatedUsersIndexRoute
   '/_authenticated/wallet/': typeof AuthenticatedWalletIndexRoute
   '/pricing/$modelId/': typeof PricingModelIdIndexRoute
+  '/_authenticated/next/app/$appId': typeof AuthenticatedNextAppAppIdRoute
   '/_authenticated/system-settings/auth/$section': typeof AuthenticatedSystemSettingsAuthSectionRoute
   '/_authenticated/system-settings/billing/$section': typeof AuthenticatedSystemSettingsBillingSectionRoute
   '/_authenticated/system-settings/content/$section': typeof AuthenticatedSystemSettingsContentSectionRoute
@@ -728,6 +738,7 @@ export interface FileRoutesById {
   '/_authenticated/system-settings/request-policies/$section': typeof AuthenticatedSystemSettingsRequestPoliciesSectionRoute
   '/_authenticated/system-settings/security/$section': typeof AuthenticatedSystemSettingsSecuritySectionRoute
   '/_authenticated/system-settings/site/$section': typeof AuthenticatedSystemSettingsSiteSectionRoute
+  '/_authenticated/next/app/': typeof AuthenticatedNextAppIndexRoute
   '/_authenticated/system-settings/auth/': typeof AuthenticatedSystemSettingsAuthIndexRoute
   '/_authenticated/system-settings/billing/': typeof AuthenticatedSystemSettingsBillingIndexRoute
   '/_authenticated/system-settings/content/': typeof AuthenticatedSystemSettingsContentIndexRoute
@@ -782,7 +793,6 @@ export interface FileRouteTypes {
     | '/ip-analysis/'
     | '/keys/'
     | '/models/'
-    | '/next/'
     | '/operations-stats/'
     | '/orders/'
     | '/playground/'
@@ -798,6 +808,7 @@ export interface FileRouteTypes {
     | '/users/'
     | '/wallet/'
     | '/pricing/$modelId/'
+    | '/next/app/$appId'
     | '/system-settings/auth/$section'
     | '/system-settings/billing/$section'
     | '/system-settings/content/$section'
@@ -806,6 +817,7 @@ export interface FileRouteTypes {
     | '/system-settings/request-policies/$section'
     | '/system-settings/security/$section'
     | '/system-settings/site/$section'
+    | '/next/app/'
     | '/system-settings/auth/'
     | '/system-settings/billing/'
     | '/system-settings/content/'
@@ -857,7 +869,6 @@ export interface FileRouteTypes {
     | '/ip-analysis'
     | '/keys'
     | '/models'
-    | '/next'
     | '/operations-stats'
     | '/orders'
     | '/playground'
@@ -873,6 +884,7 @@ export interface FileRouteTypes {
     | '/users'
     | '/wallet'
     | '/pricing/$modelId'
+    | '/next/app/$appId'
     | '/system-settings/auth/$section'
     | '/system-settings/billing/$section'
     | '/system-settings/content/$section'
@@ -881,6 +893,7 @@ export interface FileRouteTypes {
     | '/system-settings/request-policies/$section'
     | '/system-settings/security/$section'
     | '/system-settings/site/$section'
+    | '/next/app'
     | '/system-settings/auth'
     | '/system-settings/billing'
     | '/system-settings/content'
@@ -935,7 +948,6 @@ export interface FileRouteTypes {
     | '/_authenticated/ip-analysis/'
     | '/_authenticated/keys/'
     | '/_authenticated/models/'
-    | '/_authenticated/next/'
     | '/_authenticated/operations-stats/'
     | '/_authenticated/orders/'
     | '/_authenticated/playground/'
@@ -951,6 +963,7 @@ export interface FileRouteTypes {
     | '/_authenticated/users/'
     | '/_authenticated/wallet/'
     | '/pricing/$modelId/'
+    | '/_authenticated/next/app/$appId'
     | '/_authenticated/system-settings/auth/$section'
     | '/_authenticated/system-settings/billing/$section'
     | '/_authenticated/system-settings/content/$section'
@@ -959,6 +972,7 @@ export interface FileRouteTypes {
     | '/_authenticated/system-settings/request-policies/$section'
     | '/_authenticated/system-settings/security/$section'
     | '/_authenticated/system-settings/site/$section'
+    | '/_authenticated/next/app/'
     | '/_authenticated/system-settings/auth/'
     | '/_authenticated/system-settings/billing/'
     | '/_authenticated/system-settings/content/'
@@ -1272,13 +1286,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedModelsSectionRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/_authenticated/next/': {
-      id: '/_authenticated/next/'
-      path: '/next'
-      fullPath: '/next/'
-      preLoaderRoute: typeof AuthenticatedNextIndexRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
     '/_authenticated/oauth/applications': {
       id: '/_authenticated/oauth/applications'
       path: '/oauth/applications'
@@ -1411,6 +1418,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/pricing/$modelId/'
       preLoaderRoute: typeof PricingModelIdIndexRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/_authenticated/next/app/': {
+      id: '/_authenticated/next/app/'
+      path: '/next/app'
+      fullPath: '/next/app/'
+      preLoaderRoute: typeof AuthenticatedNextAppIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/next/app/$appId': {
+      id: '/_authenticated/next/app/$appId'
+      path: '/next/app/$appId'
+      fullPath: '/next/app/$appId'
+      preLoaderRoute: typeof AuthenticatedNextAppAppIdRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/system-settings/auth/': {
       id: '/_authenticated/system-settings/auth/'
@@ -1637,7 +1658,6 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedIpAnalysisIndexRoute: typeof AuthenticatedIpAnalysisIndexRoute
   AuthenticatedKeysIndexRoute: typeof AuthenticatedKeysIndexRoute
   AuthenticatedModelsIndexRoute: typeof AuthenticatedModelsIndexRoute
-  AuthenticatedNextIndexRoute: typeof AuthenticatedNextIndexRoute
   AuthenticatedOperationsStatsIndexRoute: typeof AuthenticatedOperationsStatsIndexRoute
   AuthenticatedOrdersIndexRoute: typeof AuthenticatedOrdersIndexRoute
   AuthenticatedPlaygroundIndexRoute: typeof AuthenticatedPlaygroundIndexRoute
@@ -1651,6 +1671,8 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedUsageLogsIndexRoute: typeof AuthenticatedUsageLogsIndexRoute
   AuthenticatedUsersIndexRoute: typeof AuthenticatedUsersIndexRoute
   AuthenticatedWalletIndexRoute: typeof AuthenticatedWalletIndexRoute
+  AuthenticatedNextAppAppIdRoute: typeof AuthenticatedNextAppAppIdRoute
+  AuthenticatedNextAppIndexRoute: typeof AuthenticatedNextAppIndexRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
@@ -1673,7 +1695,6 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedIpAnalysisIndexRoute: AuthenticatedIpAnalysisIndexRoute,
   AuthenticatedKeysIndexRoute: AuthenticatedKeysIndexRoute,
   AuthenticatedModelsIndexRoute: AuthenticatedModelsIndexRoute,
-  AuthenticatedNextIndexRoute: AuthenticatedNextIndexRoute,
   AuthenticatedOperationsStatsIndexRoute:
     AuthenticatedOperationsStatsIndexRoute,
   AuthenticatedOrdersIndexRoute: AuthenticatedOrdersIndexRoute,
@@ -1689,6 +1710,8 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedUsageLogsIndexRoute: AuthenticatedUsageLogsIndexRoute,
   AuthenticatedUsersIndexRoute: AuthenticatedUsersIndexRoute,
   AuthenticatedWalletIndexRoute: AuthenticatedWalletIndexRoute,
+  AuthenticatedNextAppAppIdRoute: AuthenticatedNextAppAppIdRoute,
+  AuthenticatedNextAppIndexRoute: AuthenticatedNextAppIndexRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =

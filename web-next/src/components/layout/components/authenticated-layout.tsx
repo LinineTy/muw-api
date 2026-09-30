@@ -24,11 +24,11 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import { useEffect, useRef } from 'react'
 
+import { AppShell } from '@/app/app-shell'
+import { useInAppInstance } from '@/app/instance-context'
 import { AnimatedOutlet } from '@/components/page-transition'
 import { SkipToMain } from '@/components/skip-to-main'
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar'
-import { useInAppInstance } from '@/app/instance-context'
-import { AppShell } from '@/app/app-shell'
 import { LayoutProvider } from '@/context/layout-provider'
 import { SearchProvider } from '@/context/search-provider'
 import { useIsMobile } from '@/hooks/use-mobile'
@@ -115,7 +115,7 @@ export function AuthenticatedLayout(props: AuthenticatedLayoutProps) {
   const inAppInstance = useInAppInstance()
   const pathname = useLocation({ select: (s) => s.pathname })
   // 新一代壳(组件化)自带骨架:不进站点布局,也不该带上旧壳的导航球之类部件
-  if (pathname === '/next' || pathname.startsWith('/next/')) {
+  if (pathname === '/next/app' || pathname.startsWith('/next/app/')) {
     return <AppShell />
   }
   // 壳内实例只出内容:站点骨架(顶栏 / 侧栏 / OS 宿主)只在主层挂一份
@@ -133,7 +133,7 @@ function HostAuthenticatedLayout(props: AuthenticatedLayoutProps) {
   const pathname = useLocation({ select: (s) => s.pathname })
   const isSettingsRoute = isShellExemptUrl(pathname)
   // 协议端点(授权同意页/回调)独立成页:不挂壳、不留侧栏与顶栏
-  
+
   useIframeTransparentBackground(IN_OS_WINDOW)
   useOsWindowUrlReport()
 
