@@ -93,8 +93,11 @@ export function ComboboxInput({
   // The dropdown is portaled so scrolling ancestors cannot clip it. It goes
   // into the enclosing dialog when there is one, which keeps a modal parent
   // from treating option clicks as outside presses.
+  // 定位坐标系跟随容器：容器里用它自己的坐标系（absolute），
+  // 没有容器（body）才用视口坐标（fixed）—— 见 measure() 里的说明。
   const [dropdown, setDropdown] = React.useState<{
     container: HTMLElement
+    position: 'absolute' | 'fixed'
     top: number
     left: number
     width: number
@@ -151,12 +154,22 @@ export function ComboboxInput({
     if (!input) return
     const container =
       input.closest<HTMLElement>('[role="dialog"]') ?? document.body
+    // 弹窗 / 抽屉内部用 absolute + 容器内相对坐标：
+    // 这类容器自己就是 fixed 定位的，又常带 translate（居中、进场动画）
+    // —— translate 会把它变成 fixed 后代的包含块，那时再用视口坐标会整体偏一个
+    // 容器位移，弹层被推到容器外、再被 overflow 裁掉（看起来就是"下拉弹不出来"）。
+    const inModal =
+      container !== document.body && container !== document.documentElement
     const measure = () => {
       const rect = input.getBoundingClientRect()
+      const box = inModal ? container.getBoundingClientRect() : null
       setDropdown({
         container,
-        top: rect.bottom + 4,
-        left: rect.left,
+        position: box ? 'absolute' : 'fixed',
+        top: box
+          ? rect.bottom + 4 - box.top + container.scrollTop
+          : rect.bottom + 4,
+        left: box ? rect.left - box.left + container.scrollLeft : rect.left,
         width: rect.width,
       })
     }
@@ -309,7 +322,7 @@ export function ComboboxInput({
           <div
             ref={dropdownRef}
             style={{
-              position: 'fixed',
+              position: dropdown.position,
               top: dropdown.top,
               left: dropdown.left,
               width: dropdown.width,
