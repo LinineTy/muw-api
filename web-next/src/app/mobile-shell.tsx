@@ -40,7 +40,7 @@ export function MobileShell() {
   const opened = instances.filter((item) => item.mounted)
 
   return (
-    <div className='relative flex h-svh flex-col'>
+    <div className='relative flex h-svh w-full flex-col'>
       {/* 状态栏：手机取横条形态 —— 360px 宽屏下占 6% 屏高，比竖条占 14% 屏宽划算 */}
       <header className='border-border/60 flex h-11 shrink-0 items-center gap-1 border-b px-2'>
         <button
