@@ -13,9 +13,21 @@ import { matchOsNavItem, type OsNavItem } from '../use-os-nav'
  */
 const ITEMS: OsNavItem[] = [
   { title: 'Overview', url: '/dashboard/overview', icon: () => null },
-  { title: 'Model Call Analytics', url: '/dashboard/models', icon: () => null },
+  {
+    title: 'Dashboard',
+    url: '/dashboard/models',
+    aliases: ['/dashboard/flow', '/dashboard/users'],
+    icon: () => null,
+  },
   { title: 'Usage Logs', url: '/usage-logs/common', icon: () => null },
   { title: 'Audit Logs', url: '/usage-logs/audit', icon: () => null },
+  {
+    title: 'Task Logs',
+    url: '/usage-logs/task',
+    aliases: ['/usage-logs/drawing'],
+    icon: () => null,
+  },
+  { title: 'Models', url: '/models/metadata', aliases: ['/models/vendors'] },
   { title: 'Accounts', url: '/accounts', icon: () => null },
 ]
 
@@ -33,6 +45,23 @@ describe('matchOsNavItem', () => {
     expect(matchOsNavItem(ITEMS, '/dashboard/')?.url).toBe(
       '/dashboard/overview'
     )
+  })
+
+  test('别名地址认回所属应用（分区页不单独登记在导航里）', () => {
+    // 任务日志的两个 tab：绘图日志靠 activeUrls 认到「任务日志」
+    expect(matchOsNavItem(ITEMS, '/usage-logs/drawing')?.title).toBe(
+      'Task Logs'
+    )
+    // 数据看板的分区页同理；别名命中要压过按父路径兜底拿到的「概览」
+    expect(matchOsNavItem(ITEMS, '/dashboard/flow')?.title).toBe('Dashboard')
+    expect(matchOsNavItem(ITEMS, '/dashboard/users')?.title).toBe('Dashboard')
+    expect(matchOsNavItem(ITEMS, '/models/vendors')?.title).toBe('Models')
+    // 别名同样吃子路径（详情页）
+    expect(matchOsNavItem(ITEMS, '/dashboard/users/42')?.title).toBe(
+      'Dashboard'
+    )
+    // 别名不参与父路径兜底：'/usage-logs' 仍落到导航顺序里的第一个子项
+    expect(matchOsNavItem(ITEMS, '/usage-logs')?.url).toBe('/usage-logs/common')
   })
 
   test('不是任何导航项（含根路径）就不匹配 —— 标题仍由调用方兜成 url', () => {
