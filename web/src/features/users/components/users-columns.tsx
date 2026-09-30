@@ -337,7 +337,7 @@ export function useUsersColumns({
             )}
             {inviterId > 0 && (
               <LongText className='text-muted-foreground'>
-                {t('Inviter')} ID: {inviterId}
+                {t('Inviter ID: {{id}}', { id: inviterId })}
               </LongText>
             )}
           </div>
