@@ -472,17 +472,24 @@ export function getApp(appId: string): AppEntry | undefined {
   return APP_MANIFEST.find((app) => app.id === appId)
 }
 
-/** 旧路径 → 应用（深链映射用，最长前缀优先） */
+/**
+ * 旧路径 → 应用（最长**命中**前缀优先）。
+ *
+ * ⚠️ 比的是这次真正命中的那条路径的长度，不是应用声明过的最长路径：日志那四个应用
+ * 共用同一批地址（usage-logs 声明了 `/usage-logs/common`、task-logs 声明了
+ * `/usage-logs/task`），按"声明过的最长"比就会把 `/usage-logs/task` 判给 usage-logs，
+ * 于是任务日志实例里一次自身导航被当成"跳到别的应用" ⇒ 两个实例互相开、路由递归
+ * （实测：Maximum call stack size exceeded）。
+ */
 export function matchAppByLegacyPath(pathname: string): AppEntry | undefined {
-  const matches = APP_MANIFEST.filter((app) =>
-    app.legacyPaths?.some(
-      (path) => pathname === path || pathname.startsWith(`${path}/`)
-    )
-  )
-  if (matches.length === 0) return undefined
-  return matches.reduce((a, b) => {
-    const longest = (app: AppEntry) =>
-      Math.max(...(app.legacyPaths ?? []).map((p) => p.length))
-    return longest(b) > longest(a) ? b : a
-  })
+  let best: { app: AppEntry; length: number } | undefined
+  for (const app of APP_MANIFEST) {
+    for (const path of app.legacyPaths ?? []) {
+      if (pathname !== path && !pathname.startsWith(`${path}/`)) continue
+      if (!best || path.length > best.length) {
+        best = { app, length: path.length }
+      }
+    }
+  }
+  return best?.app
 }
