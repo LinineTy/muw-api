@@ -49,6 +49,7 @@ import { Route as AuthenticatedIpAnalysisIndexRouteImport } from './routes/_auth
 import { Route as AuthenticatedKeysIndexRouteImport } from './routes/_authenticated/keys/index'
 import { Route as AuthenticatedModelsIndexRouteImport } from './routes/_authenticated/models/index'
 import { Route as AuthenticatedModelsSectionRouteImport } from './routes/_authenticated/models/$section'
+import { Route as AuthenticatedNextIndexRouteImport } from './routes/_authenticated/next/index'
 import { Route as AuthenticatedOauthApplicationsRouteImport } from './routes/_authenticated/oauth/applications'
 import { Route as AuthenticatedOauthConsentRouteImport } from './routes/_authenticated/oauth/consent'
 import { Route as AuthenticatedOperationsStatsIndexRouteImport } from './routes/_authenticated/operations-stats/index'
@@ -294,6 +295,11 @@ const AuthenticatedModelsSectionRoute =
     path: '/models/$section',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedNextIndexRoute = AuthenticatedNextIndexRouteImport.update({
+  id: '/next/',
+  path: '/next/',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedOauthApplicationsRoute =
   AuthenticatedOauthApplicationsRouteImport.update({
     id: '/oauth/applications',
@@ -558,6 +564,7 @@ export interface FileRoutesByFullPath {
   '/ip-analysis/': typeof AuthenticatedIpAnalysisIndexRoute
   '/keys/': typeof AuthenticatedKeysIndexRoute
   '/models/': typeof AuthenticatedModelsIndexRoute
+  '/next/': typeof AuthenticatedNextIndexRoute
   '/operations-stats/': typeof AuthenticatedOperationsStatsIndexRoute
   '/orders/': typeof AuthenticatedOrdersIndexRoute
   '/playground/': typeof AuthenticatedPlaygroundIndexRoute
@@ -634,6 +641,7 @@ export interface FileRoutesByTo {
   '/ip-analysis': typeof AuthenticatedIpAnalysisIndexRoute
   '/keys': typeof AuthenticatedKeysIndexRoute
   '/models': typeof AuthenticatedModelsIndexRoute
+  '/next': typeof AuthenticatedNextIndexRoute
   '/operations-stats': typeof AuthenticatedOperationsStatsIndexRoute
   '/orders': typeof AuthenticatedOrdersIndexRoute
   '/playground': typeof AuthenticatedPlaygroundIndexRoute
@@ -714,6 +722,7 @@ export interface FileRoutesById {
   '/_authenticated/ip-analysis/': typeof AuthenticatedIpAnalysisIndexRoute
   '/_authenticated/keys/': typeof AuthenticatedKeysIndexRoute
   '/_authenticated/models/': typeof AuthenticatedModelsIndexRoute
+  '/_authenticated/next/': typeof AuthenticatedNextIndexRoute
   '/_authenticated/operations-stats/': typeof AuthenticatedOperationsStatsIndexRoute
   '/_authenticated/orders/': typeof AuthenticatedOrdersIndexRoute
   '/_authenticated/playground/': typeof AuthenticatedPlaygroundIndexRoute
@@ -793,6 +802,7 @@ export interface FileRouteTypes {
     | '/ip-analysis/'
     | '/keys/'
     | '/models/'
+    | '/next/'
     | '/operations-stats/'
     | '/orders/'
     | '/playground/'
@@ -869,6 +879,7 @@ export interface FileRouteTypes {
     | '/ip-analysis'
     | '/keys'
     | '/models'
+    | '/next'
     | '/operations-stats'
     | '/orders'
     | '/playground'
@@ -948,6 +959,7 @@ export interface FileRouteTypes {
     | '/_authenticated/ip-analysis/'
     | '/_authenticated/keys/'
     | '/_authenticated/models/'
+    | '/_authenticated/next/'
     | '/_authenticated/operations-stats/'
     | '/_authenticated/orders/'
     | '/_authenticated/playground/'
@@ -1284,6 +1296,13 @@ declare module '@tanstack/react-router' {
       path: '/models/$section'
       fullPath: '/models/$section'
       preLoaderRoute: typeof AuthenticatedModelsSectionRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/next/': {
+      id: '/_authenticated/next/'
+      path: '/next'
+      fullPath: '/next/'
+      preLoaderRoute: typeof AuthenticatedNextIndexRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/oauth/applications': {
@@ -1658,6 +1677,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedIpAnalysisIndexRoute: typeof AuthenticatedIpAnalysisIndexRoute
   AuthenticatedKeysIndexRoute: typeof AuthenticatedKeysIndexRoute
   AuthenticatedModelsIndexRoute: typeof AuthenticatedModelsIndexRoute
+  AuthenticatedNextIndexRoute: typeof AuthenticatedNextIndexRoute
   AuthenticatedOperationsStatsIndexRoute: typeof AuthenticatedOperationsStatsIndexRoute
   AuthenticatedOrdersIndexRoute: typeof AuthenticatedOrdersIndexRoute
   AuthenticatedPlaygroundIndexRoute: typeof AuthenticatedPlaygroundIndexRoute
@@ -1695,6 +1715,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedIpAnalysisIndexRoute: AuthenticatedIpAnalysisIndexRoute,
   AuthenticatedKeysIndexRoute: AuthenticatedKeysIndexRoute,
   AuthenticatedModelsIndexRoute: AuthenticatedModelsIndexRoute,
+  AuthenticatedNextIndexRoute: AuthenticatedNextIndexRoute,
   AuthenticatedOperationsStatsIndexRoute:
     AuthenticatedOperationsStatsIndexRoute,
   AuthenticatedOrdersIndexRoute: AuthenticatedOrdersIndexRoute,
