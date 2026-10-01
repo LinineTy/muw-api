@@ -16,11 +16,11 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { getRouteApi, useNavigate } from '@tanstack/react-router'
 import { Eye, EyeOff } from 'lucide-react'
 import { useState, useCallback, useMemo, lazy, Suspense } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import type { AppViewProps } from '@/app/types'
 import { SectionPageLayout } from '@/components/layout'
 import { FadeIn } from '@/components/page-transition'
 import { Button } from '@/components/ui/button'
@@ -56,8 +56,6 @@ import type {
   QuotaDataItem,
   UserChartsFilters,
 } from './types'
-
-const route = getRouteApi('/_authenticated/dashboard/$section')
 
 const LOG_STAT_CARD_FALLBACK_KEYS = [
   'count',
@@ -187,13 +185,14 @@ const SECTION_META: Record<DashboardSectionId, { titleKey: string }> = {
   },
 }
 
-export function Dashboard() {
+export function Dashboard(props: Partial<AppViewProps>) {
   const { t } = useTranslation()
-  const navigate = useNavigate()
-  const params = route.useParams()
   const userRole = useAuthStore((state) => state.auth.user?.role)
-  const activeSection = (params.section ??
-    DASHBOARD_DEFAULT_SECTION) as DashboardSectionId
+  // 分区是组件自己的状态（打开时可由实例参数指定），不进地址：平铺的内部路径
+  // 只有 `/next/app/<id>` 这一层，没有"深链到某个 tab"
+  const [activeSection, setActiveSection] = useState<DashboardSectionId>(
+    (props.params?.section as DashboardSectionId) ?? DASHBOARD_DEFAULT_SECTION
+  )
 
   const [modelData, setModelData] = useState<QuotaDataItem[]>([])
   const [dataLoading, setDataLoading] = useState(false)
@@ -246,15 +245,9 @@ export function Dashboard() {
       DASHBOARD_SECTION_IDS.filter((section) => section !== 'users' || isAdmin),
     [isAdmin]
   )
-  const handleSectionChange = useCallback(
-    (section: string) => {
-      void navigate({
-        to: '/dashboard/$section',
-        params: { section: section as DashboardSectionId },
-      })
-    },
-    [navigate]
-  )
+  const handleSectionChange = useCallback((section: string) => {
+    setActiveSection(section as DashboardSectionId)
+  }, [])
   const showSectionTabs = visibleSections.length > 1
   const modelActions =
     activeSection === 'models' ? (

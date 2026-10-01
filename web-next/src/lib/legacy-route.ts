@@ -94,12 +94,6 @@ export function resolveLegacyRoute(rawHref: string): string | null {
     const chatID = pathname.slice('/console/chat/'.length)
     return buildTargetHref(chatID ? `/chat/${chatID}` : '/os-desktop', source)
   }
-  // 概览页已移除：/dashboard 与它的 overview 入口落到「数据看板」应用的默认分区；
-  // 其余 /dashboard/<分区> 现在本身就是路由，交给路由器
-  if (pathname === '/dashboard' || pathname === '/dashboard/overview') {
-    return buildTargetHref('/dashboard/models', source)
-  }
-
   const target = legacyConsoleRoutes[pathname]
   if (target) return buildTargetHref(target, source)
   if (pathname.startsWith('/console/')) {

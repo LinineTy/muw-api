@@ -89,14 +89,10 @@ describe('legacy frontend route migration', () => {
     expect(resolveLegacyRoute('/api/status')).toBe(null)
   })
 
-  test('sends retired overview links to the dashboard app', () => {
-    // 概览页已删除：/dashboard 与它的 overview 入口落到「数据看板」的默认分区；
-    // 其它 /dashboard/<分区> 本身就是路由，交给路由器（含未知分区的兜底重定向）
-    expect(resolveLegacyRoute('/dashboard')).toBe('/dashboard/models')
-    expect(resolveLegacyRoute('/dashboard/overview?page=2#old')).toBe(
-      '/dashboard/models?page=2#old'
-    )
-    expect(resolveLegacyRoute('/dashboard/flow')).toBe(null)
-    expect(resolveLegacyRoute('/dashboard/anything?page=2#old')).toBe(null)
+  test('旧路径一律不保留（重构后没有映射表）', () => {
+    // /dashboard 整棵随概览/数据看板迁进新壳（分区是组件内部状态），旧地址不再服务
+    expect(resolveLegacyRoute('/dashboard')).toBe(null)
+    expect(resolveLegacyRoute('/dashboard/overview?page=2#old')).toBe(null)
+    expect(resolveLegacyRoute('/dashboard/models')).toBe(null)
   })
 })

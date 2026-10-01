@@ -29,6 +29,8 @@ export type AppVisibility = {
   requiredRole?: number
   /** 后台模块开关位置；不填表示不参与开关控制 */
   module?: AppModuleKey
+  /** `/api/status` 里的开关名；为 false 时该应用不出现（如公告、FAQ 这类后台可关的内容） */
+  statusFlag?: string
 }
 
 /** 应用组件收到的 props */

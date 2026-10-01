@@ -18,6 +18,7 @@ import {
   KeyRound,
   LayoutDashboard,
   ListTodo,
+  Megaphone,
   PlugZap,
   Radar,
   Radio,
@@ -69,6 +70,9 @@ const UsageLogs = appPage(() =>
 )
 const DashboardPage = appPage(() =>
   import('@/features/dashboard').then((m) => ({ default: m.Dashboard }))
+)
+const Announcements = lazy(() =>
+  import('./apps/announcements').then((m) => ({ default: m.Announcements }))
 )
 const OauthApplications = appPage(() =>
   import('@/features/oauth-provider/applications-page').then((m) => ({
@@ -192,13 +196,21 @@ export const APP_MANIFEST: AppEntry[] = [
     scope: 'user',
     visibility: { module: { section: 'console', module: 'detail' } },
     component: DashboardPage,
-    entryPath: '/dashboard/models',
     legacyPaths: [
       '/dashboard',
       '/dashboard/models',
       '/dashboard/flow',
       '/dashboard/users',
     ],
+  },
+  {
+    id: 'announcements',
+    title: 'Announcements',
+    icon: Megaphone,
+    category: 'console',
+    scope: 'user',
+    visibility: { statusFlag: 'announcements_enabled' },
+    component: Announcements,
   },
   {
     id: 'wallet',
