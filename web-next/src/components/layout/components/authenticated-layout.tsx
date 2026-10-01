@@ -115,7 +115,7 @@ export function AuthenticatedLayout(props: AuthenticatedLayoutProps) {
   const inAppInstance = useInAppInstance()
   const pathname = useLocation({ select: (s) => s.pathname })
   // 新一代壳(组件化)自带骨架:不进站点布局,也不该带上旧壳的导航球之类部件
-  if (pathname === '/next/app' || pathname.startsWith('/next/app/')) {
+  if (pathname === '/next' || pathname.startsWith('/next/')) {
     return <AppShell />
   }
   // 壳内实例只出内容:站点骨架(顶栏 / 侧栏 / OS 宿主)只在主层挂一份
