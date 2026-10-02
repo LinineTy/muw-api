@@ -1,6 +1,7 @@
 // @muw-owned
 
 import { Search, Settings } from 'lucide-react'
+import type { Transition } from 'motion/react'
 import { useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -25,6 +26,28 @@ import {
 import { useDesktopIconsStore } from './desktop-icons'
 import type { AppEntry, AppScope } from './types'
 import { useVisibleApps } from './use-visible-apps'
+
+const DRAWER_EASE: [number, number, number, number] = [0.16, 1, 0.3, 1]
+
+/** 抽屉遮罩淡入淡出。 */
+export const APP_DRAWER_OVERLAY_TRANSITION: Transition = {
+  duration: 0.2,
+  ease: DRAWER_EASE,
+}
+
+/** 抽屉面板：自下而上升起，关闭反向下沉。 */
+export const APP_DRAWER_PANEL_TRANSITION: Transition = {
+  duration: 0.3,
+  ease: DRAWER_EASE,
+}
+
+/** 抽屉遮罩：铺满壳层、底对齐；桌面壳另加左右留边（`px-4`）。 */
+export const APP_DRAWER_OVERLAY_CLASS =
+  'bg-background/95 absolute inset-0 z-[70] flex flex-col justify-end backdrop-blur-sm'
+
+/** 抽屉面板外观：高度、顶角圆角、底色只写在这里，桌面壳与手机壳共用。 */
+export const APP_DRAWER_PANEL_CLASS =
+  'bg-background/70 ring-foreground/10 h-[88%] overflow-hidden rounded-t-2xl ring-1'
 
 /**
  * 应用抽屉：顶部 tab（仅管理员）+ 平铺图标网格 + 右侧 A-Z 索引条 + 底部搜索。
@@ -89,7 +112,7 @@ export function AppDrawer(props: { onOpenApp: (app: AppEntry) => void }) {
     <div className='flex h-full min-h-0 flex-col'>
       {/* 顶部一行：左边是 tab（仅管理员，切「应用 / 管理」两片图标），
           右边是设置（齿轮）—— 位置照参考图右上角那颗 */}
-      <div className='border-border/60 flex items-center gap-1 border-b px-1'>
+      <div className='border-border/60 flex items-center gap-1 border-b px-3 pt-3'>
         {isAdmin && (
           <div
             role='tablist'
@@ -135,7 +158,7 @@ export function AppDrawer(props: { onOpenApp: (app: AppEntry) => void }) {
         <div
           ref={listRef}
           data-testid='app-drawer-list'
-          className='flex-1 overflow-y-auto px-1 py-3'
+          className='flex-1 overflow-y-auto px-3 py-3'
         >
           <div className='grid grid-cols-4 gap-2 sm:grid-cols-5 md:grid-cols-6'>
             {tiles.map(({ app, anchor }) => {
@@ -219,7 +242,7 @@ export function AppDrawer(props: { onOpenApp: (app: AppEntry) => void }) {
         </nav>
       </div>
 
-      <div className='border-border/60 border-t px-1 pt-3 pb-1'>
+      <div className='border-border/60 border-t px-3 pt-3 pb-4'>
         <div className='relative'>
           <Search className='text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2' />
           <Input
@@ -227,7 +250,7 @@ export function AppDrawer(props: { onOpenApp: (app: AppEntry) => void }) {
             onChange={(event) => setQuery(event.target.value)}
             placeholder={t('Search apps')}
             data-testid='app-drawer-search'
-            className='rounded-full pl-9'
+            className='border-foreground/20 rounded-full pl-9'
           />
         </div>
       </div>

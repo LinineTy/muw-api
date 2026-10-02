@@ -2,12 +2,19 @@
 
 import { useNavigate } from '@tanstack/react-router'
 import { ArrowLeft, LayoutGrid, Layers, Settings, X } from 'lucide-react'
+import { AnimatePresence, motion } from 'motion/react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { cn } from '@/lib/utils'
 
-import { AppDrawer } from './app-drawer'
+import {
+  APP_DRAWER_OVERLAY_CLASS,
+  APP_DRAWER_OVERLAY_TRANSITION,
+  APP_DRAWER_PANEL_CLASS,
+  APP_DRAWER_PANEL_TRANSITION,
+  AppDrawer,
+} from './app-drawer'
 import { AppHost } from './app-host'
 import { useAppInstancesStore } from './instance-store'
 import { getApp } from './manifest'
@@ -156,22 +163,36 @@ export function MobileShell() {
         </div>
       )}
 
-      {drawerOpen && (
-        <div
-          className='bg-background/95 absolute inset-0 z-[70] p-3 backdrop-blur-sm'
-          onClick={() => setDrawerOpen(false)}
-          data-testid='app-drawer-overlay'
-        >
-          <div className='h-full' onClick={(event) => event.stopPropagation()}>
-            <AppDrawer
-              onOpenApp={(app) => {
-                openApp(app)
-                setDrawerOpen(false)
-              }}
-            />
-          </div>
-        </div>
-      )}
+      <AnimatePresence>
+        {drawerOpen && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={APP_DRAWER_OVERLAY_TRANSITION}
+            className={APP_DRAWER_OVERLAY_CLASS}
+            onClick={() => setDrawerOpen(false)}
+            data-testid='app-drawer-overlay'
+          >
+            <motion.div
+              data-slot='app-drawer-panel'
+              initial={{ y: '100%' }}
+              animate={{ y: 0 }}
+              exit={{ y: '100%' }}
+              transition={APP_DRAWER_PANEL_TRANSITION}
+              className={APP_DRAWER_PANEL_CLASS}
+              onClick={(event) => event.stopPropagation()}
+            >
+              <AppDrawer
+                onOpenApp={(app) => {
+                  openApp(app)
+                  setDrawerOpen(false)
+                }}
+              />
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   )
 }

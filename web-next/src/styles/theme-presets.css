@@ -1173,6 +1173,15 @@ body[data-theme-preset='liquid-glass']::before {
 ) {
   background-color: transparent;
 }
+
+/* 应用抽屉面板:画布底色在本主题下只有 10% 白,面板会糊在背景上 ⇒ 单独给它
+ * 70% 白/黑(仍非实底),留边与圆角才分得出来。 */
+[data-theme-preset='liquid-glass'] [data-slot='app-drawer-panel'] {
+  background-color: oklch(1 0 0 / 0.7);
+}
+.dark [data-theme-preset='liquid-glass'] [data-slot='app-drawer-panel'] {
+  background-color: oklch(0.22 0 0 / 0.72);
+}
 /* Dialog/AlertDialog 的 footer 是通栏圆角条(bg-muted/50 + -mx-4 -mb-4 +
  * rounded-b-xl),与 sideDrawer 的直角条形态不一致;背景已由上面规则置透明,
  * 这里只去掉圆角统一为直条(保留通栏贴底和上边框)。 */
