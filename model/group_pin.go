@@ -183,7 +183,7 @@ func PinUserGroupTx(tx *gorm.DB, userId int, group, source, note string, operato
 //  1. 锁行校验 active 钉存在，置 released；
 //  2. settle 重算：剩余锚点（active 订阅 upgrade_group，钉已释放不再贡献）取最高；
 //  3. 彻底断档时兜底 = 最近一条带组信息的 ended 订阅的降级目标（与其到期走同一
-//     drain 语义），没有 ended 订阅则 default；且只允许真降（同级也拦）。
+//     drain 语义），没有 ended 订阅则回落运营配置的默认用户分组；且只允许真降（同级也拦）。
 //
 // 返回收敛后的组与是否变更；调用方在变更后负责刷用户组缓存。
 func ReleaseGroupPinTx(tx *gorm.DB, pinId, operatorId int, reason string) (string, bool, error) {
@@ -218,19 +218,19 @@ func ReleaseGroupPinTx(tx *gorm.DB, pinId, operatorId int, reason string) (strin
 }
 
 // defaultGroupFallbackTx 断档兜底目标：最近一条带组信息的 ended 订阅按其降级目标
-// 兜底（与到期 drain 同语义）；没有 ended 订阅则 default，防幽灵高档。
+// 兜底（与到期 drain 同语义）；没有 ended 订阅则回落运营配置的默认用户分组，防幽灵高档。
 func defaultGroupFallbackTx(tx *gorm.DB, userId int) string {
 	var lastExpired UserSubscription
 	err := tx.Where("user_id = ? AND status = ? AND (downgrade_group <> '' OR upgrade_group <> '')",
 		userId, "expired").
 		Order("end_time desc, id desc").First(&lastExpired).Error
 	if err != nil {
-		return "default"
+		return defaultUserGroupFallback()
 	}
 	if target := subscriptionDrainGroup(&lastExpired); target != "" {
 		return target
 	}
-	return "default"
+	return defaultUserGroupFallback()
 }
 
 // GetGroupPinProductById 按主键读固定分组商品。

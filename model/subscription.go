@@ -12,6 +12,7 @@ import (
 
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/pkg/cachex"
+	"github.com/QuantumNous/new-api/setting/ratio_setting"
 	"github.com/samber/hot"
 	"github.com/shopspring/decimal"
 	"gorm.io/gorm"
@@ -913,6 +914,26 @@ func downgradeUserGroupForSubscriptionTx(tx *gorm.DB, sub *UserSubscription, now
 	return target, nil
 }
 
+// defaultUserGroupFallback 返回断档兜底的基座分组 = 运营配置的默认用户分组
+// （common.DefaultUserGroup，随系统设置 DefaultUserGroup 热更新）；未配置时退代码内建名。
+func defaultUserGroupFallback() string {
+	if g := strings.TrimSpace(common.DefaultUserGroup); g != "" {
+		return g
+	}
+	return "default"
+}
+
+// subscriptionGroupRecognized 报告组名当前是否仍然可用：在组优先级阶梯里，或仍在分组
+// 倍率配置里。两者都没有的组名 = 已下线/更名的历史组（如 tier0-trail、tier1-permanent），
+// 不允许再写回 users.group——用户停在那种组里既没有倍率、也没有可用分组。
+func subscriptionGroupRecognized(group string) bool {
+	g := strings.TrimSpace(group)
+	if g == "" {
+		return false
+	}
+	return HasGroupPriority(g) || ratio_setting.ContainsGroupRatio(g)
+}
+
 // subscriptionAnchorGroup 返回订阅当前贡献的用户组锚点（空串 = 不贡献）：
 // 仅 active 订阅贡献其 upgrade_group（订阅生效期间拿到的档）；expired/cancelled/deleted
 // 一律不贡献——"到期仍固定在档"的诉求由固定分组钉（GroupPin，见 group_pin.go）承载，
@@ -932,9 +953,9 @@ func subscriptionAnchorGroup(s *UserSubscription) string {
 }
 
 // subscriptionDrainGroup 返回订阅结束导致"彻底无锚"时的断档兜底组（仅锚点态使用）。
-// 按 downgrade_group → prev_user_group 回退；无降级目标/基底的阶梯订阅落 default
-// 兜底（防幽灵高档）。完全非阶梯订阅（三字段全空）返回空串 = 不移动组，避免清掉
-// 非订阅来源的手动分组。
+// 按 downgrade_group → prev_user_group 回退；无降级目标/基底的阶梯订阅落运营配置的
+// 默认用户分组兜底（防幽灵高档）。完全非阶梯订阅（三字段全空）返回空串 = 不移动组，
+// 避免清掉非订阅来源的手动分组。
 func subscriptionDrainGroup(s *UserSubscription) string {
 	if s == nil {
 		return ""
@@ -945,7 +966,7 @@ func subscriptionDrainGroup(s *UserSubscription) string {
 		if strings.TrimSpace(s.UpgradeGroup) == "" {
 			return ""
 		}
-		return "default"
+		return defaultUserGroupFallback()
 	}
 	if down != "" {
 		return down
@@ -958,7 +979,10 @@ func subscriptionDrainGroup(s *UserSubscription) string {
 // 与 activeGroupPinGroupTx）；现存无锚点（彻底断档）时按 drainTarget 兜底，且只允许
 // "真降"（目标优先级 < 当前，同级也拦——防错配把人在过期时平移到/抬到不该去的组）。
 // drainTarget 由调用方按事件语义给定（订阅结束 = subscriptionDrainGroup(ended)；
-// 解除固定分组钉 = 最近 ended 订阅的 drain 或 default），空串 = 断档时不移动组。
+// 解除固定分组钉 = 最近 ended 订阅的 drain 或默认分组），空串 = 断档时不移动组。
+// 已下线/更名的历史组（不在组优先级阶梯、也不在分组倍率配置里）不参与收敛：既不能作为
+// 锚点竞争，也不会作为兜底目标写回 users.group，否则用户会停在既没有倍率、也没有可用
+// 分组的孤儿组里；兜底目标归一为运营配置的默认用户分组。
 // 返回收敛后的组与是否变更；未变更不写库。事务内调用，只用 tx；调用方变更后刷用户组缓存。
 func settleUserSubscriptionGroupTx(tx *gorm.DB, userId int, drainTarget string) (string, bool, error) {
 	if tx == nil || userId <= 0 {
@@ -973,7 +997,9 @@ func settleUserSubscriptionGroupTx(tx *gorm.DB, userId int, drainTarget string) 
 	}
 	bestGroup, bestPriority := "", -1
 	for i := range subs {
-		if g := subscriptionAnchorGroup(&subs[i]); g != "" {
+		// 历史脏组不参与锚点竞争：锚点组已不可用时按无锚处理，交给 drain 兜底收敛，
+		// 而不是把人写进一个没有倍率、也没有可用分组的旧组。
+		if g := subscriptionAnchorGroup(&subs[i]); g != "" && subscriptionGroupRecognized(g) {
 			if p := GroupPriority(g); p > bestPriority {
 				bestGroup, bestPriority = g, p
 			}
@@ -982,7 +1008,7 @@ func settleUserSubscriptionGroupTx(tx *gorm.DB, userId int, drainTarget string) 
 	// 固定分组钉：永不消失的锚（不受订阅生命周期影响），与订阅锚点取 max。
 	if g, err := activeGroupPinGroupTx(tx, userId); err != nil {
 		return "", false, err
-	} else if g != "" {
+	} else if g != "" && subscriptionGroupRecognized(g) {
 		if p := GroupPriority(g); p > bestPriority {
 			bestGroup, bestPriority = g, p
 		}
@@ -996,6 +1022,15 @@ func settleUserSubscriptionGroupTx(tx *gorm.DB, userId int, drainTarget string) 
 	if target == "" {
 		target = drainTarget
 		fromDrain = true
+	}
+	// 兜底目标同样可能来自历史订阅行（旧组名）：归一为默认分组；归一目标也不可用时
+	// 宁可不改组，也不写一个用户根本用不了的组。
+	if target != "" && !subscriptionGroupRecognized(target) {
+		fallback := defaultUserGroupFallback()
+		if !subscriptionGroupRecognized(fallback) {
+			return currentGroup, false, nil
+		}
+		target = fallback
 	}
 	if target == "" || target == currentGroup {
 		return currentGroup, false, nil
