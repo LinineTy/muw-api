@@ -16,6 +16,8 @@ import {
   type ReactNode,
 } from 'react'
 
+import { LoadingState } from '@/components/loading-state'
+
 import { AppInstanceProvider } from './instance-context'
 import {
   resolveInstanceNavigation,
@@ -95,7 +97,7 @@ export function AppHost(props: { instance: HostInstance }) {
           data-testid='instance-content'
           className='@container/content flex h-full w-full flex-col overflow-y-auto overscroll-contain'
         >
-          <Suspense fallback={null}>
+          <Suspense fallback={<LoadingState className='h-full' />}>
             {getApp(props.instance.appId)?.entryPath ? (
               <InstanceRouter instance={props.instance} />
             ) : (
@@ -179,6 +181,7 @@ function InstanceRouter(props: { instance: HostInstance }) {
     return router.subscribe('onResolved', sync)
   }, [router])
 
-  if (!router) return null
+  // 路由表是动态载入的：没到手之前给转圈，别让窗口空着
+  if (!router) return <LoadingState className='h-full' />
   return <RouterProvider router={router} />
 }

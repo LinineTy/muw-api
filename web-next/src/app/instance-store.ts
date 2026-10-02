@@ -36,6 +36,8 @@ export type AppInstance = {
    * 会齐发请求，等用户唤起（激活 / 从最近任务点开）再挂。
    */
   mounted: boolean
+  /** 正在关窗：窗口据此播退场动画，动画走完由 store 真正移除 */
+  closing?: boolean
 }
 
 type AppInstancesStore = {
@@ -111,6 +113,19 @@ function persist(instances: AppInstance[]) {
   }
 }
 
+/** 关窗分两段：先标记 closing 让窗口播退场动画，到点再真正移除 */
+const CLOSE_ANIMATION_MS = 180
+const closeTimers = new Map<string, ReturnType<typeof setTimeout>>()
+
+/** 取消一个还没落地的关闭（动画期间又把同一个应用叫起来时用） */
+function cancelPendingClose(id: string) {
+  const timer = closeTimers.get(id)
+  if (timer !== undefined) {
+    clearTimeout(timer)
+    closeTimers.delete(id)
+  }
+}
+
 let sequence = 0
 function nextInstanceId(appId: string) {
   sequence += 1
@@ -154,6 +169,7 @@ export const useAppInstancesStore = create<AppInstancesStore>((set, get) => ({
   openApp: (appId, options) => {
     const existing = get().instances.find((item) => item.appId === appId)
     if (existing) {
+      cancelPendingClose(existing.id)
       set((state) => ({
         activeId: existing.id,
         instances: state.instances.map((item) =>
@@ -162,6 +178,7 @@ export const useAppInstancesStore = create<AppInstancesStore>((set, get) => ({
                 ...item,
                 minimized: false,
                 mounted: true,
+                closing: false,
                 zIndex: nextZ(state.instances),
               }
             : item
@@ -190,6 +207,7 @@ export const useAppInstancesStore = create<AppInstancesStore>((set, get) => ({
   },
 
   activate: (id) => {
+    cancelPendingClose(id)
     set((state) => {
       if (!state.instances.some((item) => item.id === id)) return state
       return {
@@ -200,6 +218,7 @@ export const useAppInstancesStore = create<AppInstancesStore>((set, get) => ({
                 ...item,
                 minimized: false,
                 mounted: true,
+                closing: false,
                 zIndex: nextZ(state.instances),
               }
             : item
@@ -209,12 +228,28 @@ export const useAppInstancesStore = create<AppInstancesStore>((set, get) => ({
   },
 
   close: (id) => {
-    set((state) => {
-      const instances = state.instances.filter((item) => item.id !== id)
-      const activeId =
-        state.activeId === id ? (instances.at(-1)?.id ?? null) : state.activeId
-      return { instances, activeId }
-    })
+    if (!get().instances.some((item) => item.id === id)) return
+    if (closeTimers.has(id)) return
+    set((state) => ({
+      instances: state.instances.map((item) =>
+        item.id === id ? { ...item, closing: true } : item
+      ),
+    }))
+    closeTimers.set(
+      id,
+      setTimeout(() => {
+        closeTimers.delete(id)
+        // 动画走完才真正移除（activeId 落到最后一个实例上，与原来一致）
+        useAppInstancesStore.setState((state) => {
+          const instances = state.instances.filter((item) => item.id !== id)
+          const activeId =
+            state.activeId === id
+              ? (instances.at(-1)?.id ?? null)
+              : state.activeId
+          return { instances, activeId }
+        })
+      }, CLOSE_ANIMATION_MS)
+    )
   },
 
   syncPath: (id, path, title) => {
@@ -297,7 +332,9 @@ export const useAppInstancesStore = create<AppInstancesStore>((set, get) => ({
     })
   },
 
-  closeAll: () => set({ instances: [], activeId: null }),
+  closeAll: () => {
+    for (const item of [...get().instances]) get().close(item.id)
+  },
 }))
 
 // 实例列表变化即落盘（sessionStorage），刷新后据此恢复
