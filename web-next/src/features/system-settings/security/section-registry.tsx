@@ -22,6 +22,7 @@ import { TokenLimitSection } from '../request-limits/token-limit-section'
 import type { SecuritySettings } from '../types'
 import { createSectionRegistry } from '../utils/section-registry'
 import { ActivationGuardSection } from './activation-guard-section'
+import { ProbeGuardSection } from './probe-guard-section'
 import { RiskControlSection } from './risk-control-section'
 
 const SECURITY_SECTIONS = [
@@ -131,15 +132,19 @@ const SECURITY_SECTIONS = [
           'credit_score_setting.marker_analysis_model':
             settings['credit_score_setting.marker_analysis_model'] ?? '',
           'credit_score_setting.marker_analysis_internal_group':
-            settings['credit_score_setting.marker_analysis_internal_group'] ?? '',
+            settings['credit_score_setting.marker_analysis_internal_group'] ??
+            '',
           'credit_score_setting.marker_analysis_threshold_enabled':
-            settings['credit_score_setting.marker_analysis_threshold_enabled'] ??
-            false,
+            settings[
+              'credit_score_setting.marker_analysis_threshold_enabled'
+            ] ?? false,
           'credit_score_setting.marker_analysis_threshold_count':
-            settings['credit_score_setting.marker_analysis_threshold_count'] ?? 150,
+            settings['credit_score_setting.marker_analysis_threshold_count'] ??
+            150,
           'credit_score_setting.marker_analysis_request_interval_ms':
-            settings['credit_score_setting.marker_analysis_request_interval_ms'] ??
-            1000,
+            settings[
+              'credit_score_setting.marker_analysis_request_interval_ms'
+            ] ?? 1000,
           'credit_score_setting.marker_analysis_prompt':
             settings['credit_score_setting.marker_analysis_prompt'] ?? '',
           'conversation_retention_setting.enabled':
@@ -169,6 +174,30 @@ const SECURITY_SECTIONS = [
           InviteTrapGraceSeconds: settings.InviteTrapGraceSeconds,
           ActivationHoneypotEnabled: settings.ActivationHoneypotEnabled,
           LoginChallengeEnabled: settings.LoginChallengeEnabled,
+        }}
+      />
+    ),
+  },
+  {
+    id: 'probe-guard',
+    titleKey: 'Probe Guard',
+    build: (settings: SecuritySettings) => (
+      <ProbeGuardSection
+        defaultValues={{
+          'probe_guard_setting.enabled':
+            settings['probe_guard_setting.enabled'] ?? true,
+          'probe_guard_setting.window_minutes':
+            settings['probe_guard_setting.window_minutes'] ?? 30,
+          'probe_guard_setting.min_models':
+            settings['probe_guard_setting.min_models'] ?? 8,
+          'probe_guard_setting.max_prompt_chars':
+            settings['probe_guard_setting.max_prompt_chars'] ?? 32,
+          'probe_guard_setting.action':
+            settings['probe_guard_setting.action'] ?? 'tag',
+          'probe_guard_setting.notify_root':
+            settings['probe_guard_setting.notify_root'] ?? true,
+          'probe_guard_setting.cooldown_minutes':
+            settings['probe_guard_setting.cooldown_minutes'] ?? 180,
         }}
       />
     ),

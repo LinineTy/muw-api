@@ -8410,6 +8410,16 @@
     "Dismiss": "Отклонить",
     "Disable user": "Отключить аккаунт",
     "No probe hits yet": "Обнаружений пока нет",
-    "Window": "Окно"
+    "Window": "Окно",
+    "Max prompt length": "Максимальная длина запроса",
+    "Cooldown (minutes)": "Пауза (минуты)",
+    "Notify the root user": "Уведомлять root",
+    "Send a site notification on every hit.": "Отправлять уведомление на сайте при каждом срабатывании.",
+    "Flag requests that repeat one very short prompt across many models. Hits are only recorded for review; nothing is changed unless the action below says so.": "Помечает запросы, повторяющие один и тот же очень короткий запрос по многим моделям. Срабатывания только записываются; ничего не меняется, если действие ниже не задано.",
+    "Minutes of the sliding window used to group identical prompts.": "Длина скользящего окна для группировки одинаковых запросов (минуты).",
+    "How many distinct models the same prompt must reach inside the window before it is flagged.": "Сколько разных моделей должен охватить один запрос в окне, чтобы сработало обнаружение.",
+    "Prompts longer than this are ignored, so translations and agent prompts never match.": "Более длинные запросы не учитываются — переводы и системные подсказки агентов не срабатывают.",
+    "What happens on a hit. Tagged only records it for review; disabling the account also cuts its access.": "Что делать при срабатывании. Только пометка — запись для проверки; отключение аккаунта также закрывает доступ.",
+    "Minutes before the same prompt from the same user can be flagged again.": "Через сколько минут тот же запрос того же пользователя может снова попасть в отчёт."
   }
 }

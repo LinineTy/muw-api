@@ -466,6 +466,13 @@ export type SecuritySettings = {
   'credit_score_setting.marker_analysis_threshold_count': number
   'credit_score_setting.marker_analysis_request_interval_ms': number
   'credit_score_setting.marker_analysis_prompt': string
+  'probe_guard_setting.enabled': boolean
+  'probe_guard_setting.window_minutes': number
+  'probe_guard_setting.min_models': number
+  'probe_guard_setting.max_prompt_chars': number
+  'probe_guard_setting.action': string
+  'probe_guard_setting.notify_root': boolean
+  'probe_guard_setting.cooldown_minutes': number
   'conversation_retention_setting.enabled': boolean
   'conversation_retention_setting.request_max_bytes': number
   'conversation_retention_setting.response_max_bytes': number

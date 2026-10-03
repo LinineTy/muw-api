@@ -8410,6 +8410,16 @@
     "Dismiss": "Rejeter",
     "Disable user": "Désactiver le compte",
     "No probe hits yet": "Aucune détection pour l’instant",
-    "Window": "Fenêtre"
+    "Window": "Fenêtre",
+    "Max prompt length": "Longueur maximale de la requête",
+    "Cooldown (minutes)": "Délai de récidive (minutes)",
+    "Notify the root user": "Notifier le root",
+    "Send a site notification on every hit.": "Envoyer une notification sur le site à chaque détection.",
+    "Flag requests that repeat one very short prompt across many models. Hits are only recorded for review; nothing is changed unless the action below says so.": "Signale les requêtes qui répètent une même requête très courte sur de nombreux modèles. Les détections sont seulement enregistrées ; rien n’est modifié sauf si l’action ci-dessous l’indique.",
+    "Minutes of the sliding window used to group identical prompts.": "Durée de la fenêtre glissante utilisée pour regrouper les requêtes identiques (minutes).",
+    "How many distinct models the same prompt must reach inside the window before it is flagged.": "Nombre de modèles distincts que la même requête doit atteindre dans la fenêtre pour être signalée.",
+    "Prompts longer than this are ignored, so translations and agent prompts never match.": "Les requêtes plus longues sont ignorées : les traductions et les prompts d’agent ne correspondent jamais.",
+    "What happens on a hit. Tagged only records it for review; disabling the account also cuts its access.": "Ce qui se passe lors d’une détection. Signaler enregistre seulement pour revue ; désactiver le compte coupe aussi son accès.",
+    "Minutes before the same prompt from the same user can be flagged again.": "Délai avant qu’une même requête du même utilisateur puisse être signalée à nouveau (minutes)."
   }
 }

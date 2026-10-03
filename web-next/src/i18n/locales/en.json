@@ -8410,6 +8410,16 @@
     "Dismiss": "Dismiss",
     "Disable user": "Disable user",
     "No probe hits yet": "No probe hits yet",
-    "Window": "Window"
+    "Window": "Window",
+    "Max prompt length": "Max prompt length",
+    "Cooldown (minutes)": "Cooldown (minutes)",
+    "Notify the root user": "Notify the root user",
+    "Send a site notification on every hit.": "Send a site notification on every hit.",
+    "Flag requests that repeat one very short prompt across many models. Hits are only recorded for review; nothing is changed unless the action below says so.": "Flag requests that repeat one very short prompt across many models. Hits are only recorded for review; nothing is changed unless the action below says so.",
+    "Minutes of the sliding window used to group identical prompts.": "Minutes of the sliding window used to group identical prompts.",
+    "How many distinct models the same prompt must reach inside the window before it is flagged.": "How many distinct models the same prompt must reach inside the window before it is flagged.",
+    "Prompts longer than this are ignored, so translations and agent prompts never match.": "Prompts longer than this are ignored, so translations and agent prompts never match.",
+    "What happens on a hit. Tagged only records it for review; disabling the account also cuts its access.": "What happens on a hit. Tagged only records it for review; disabling the account also cuts its access.",
+    "Minutes before the same prompt from the same user can be flagged again.": "Minutes before the same prompt from the same user can be flagged again."
   }
 }

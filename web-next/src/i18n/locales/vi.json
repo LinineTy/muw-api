@@ -8410,6 +8410,16 @@
     "Dismiss": "Bỏ qua",
     "Disable user": "Vô hiệu hóa tài khoản",
     "No probe hits yet": "Chưa có phát hiện nào",
-    "Window": "Cửa sổ"
+    "Window": "Cửa sổ",
+    "Max prompt length": "Độ dài câu lệnh tối đa",
+    "Cooldown (minutes)": "Thời gian chờ (phút)",
+    "Notify the root user": "Thông báo cho root",
+    "Send a site notification on every hit.": "Gửi thông báo trong site mỗi khi phát hiện.",
+    "Flag requests that repeat one very short prompt across many models. Hits are only recorded for review; nothing is changed unless the action below says so.": "Đánh dấu các yêu cầu lặp lại cùng một câu lệnh rất ngắn trên nhiều model. Chỉ ghi nhận để xem xét, không thay đổi gì trừ khi hành động bên dưới được đặt.",
+    "Minutes of the sliding window used to group identical prompts.": "Độ dài cửa sổ trượt dùng để gom các câu lệnh giống nhau (phút).",
+    "How many distinct models the same prompt must reach inside the window before it is flagged.": "Cùng một câu lệnh phải chạm bao nhiêu model khác nhau trong cửa sổ thì mới bị đánh dấu.",
+    "Prompts longer than this are ignored, so translations and agent prompts never match.": "Yêu cầu dài hơn mức này sẽ bị bỏ qua, nên bản dịch và prompt của agent không bao giờ khớp.",
+    "What happens on a hit. Tagged only records it for review; disabling the account also cuts its access.": "Hành động khi phát hiện. Chỉ đánh dấu là ghi lại để xem xét; vô hiệu hóa tài khoản cũng cắt quyền truy cập.",
+    "Minutes before the same prompt from the same user can be flagged again.": "Số phút trước khi cùng một câu lệnh của cùng người dùng có thể bị đánh dấu lại."
   }
 }

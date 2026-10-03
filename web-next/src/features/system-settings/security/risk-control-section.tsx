@@ -9,12 +9,16 @@ License, or (at your option) any later version.
 */
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Loader2, Plus, RotateCcw, Search, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useForm, useFieldArray } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import * as z from 'zod'
 
+import { ConfirmDialog } from '@/components/confirm-dialog'
+import { Button } from '@/components/ui/button'
+import { DraftNumberInput } from '@/components/ui/draft-number-input'
 import {
   Form,
   FormControl,
@@ -23,15 +27,13 @@ import {
   FormItem,
   FormLabel,
 } from '@/components/ui/form'
-import { Loader2, Plus, RotateCcw, Search, X } from 'lucide-react'
-import { Button } from '@/components/ui/button'
-import { DraftNumberInput } from '@/components/ui/draft-number-input'
 import { Input } from '@/components/ui/input'
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
 } from '@/components/ui/popover'
+import { Progress } from '@/components/ui/progress'
 import {
   Select,
   SelectContent,
@@ -39,11 +41,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import { Progress } from '@/components/ui/progress'
 import { Separator } from '@/components/ui/separator'
 import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
-
 import { getModels } from '@/features/models/api'
 import {
   fetchUpstreamModels,
@@ -54,8 +54,6 @@ import {
   resetCreditScores,
   resetMarkerAnalysisPrompt,
 } from '@/features/risk-control/api'
-
-import { ConfirmDialog } from '@/components/confirm-dialog'
 
 import {
   SettingsForm,
@@ -89,9 +87,7 @@ const riskControlSchema = z.object({
             .number()
             .int()
             .min(2, 'Occurrence number must be at least 2'),
-          multiplier: z.coerce
-            .number()
-            .min(1, 'Multiplier must be at least 1'),
+          multiplier: z.coerce.number().min(1, 'Multiplier must be at least 1'),
         })
       )
       .superRefine((tiers, ctx) => {
@@ -239,9 +235,8 @@ const buildFormDefaults = (
       d['credit_score_setting.marker_analysis_internal_group'] ?? '',
     marker_analysis_threshold_enabled:
       d['credit_score_setting.marker_analysis_threshold_enabled'] ?? false,
-    marker_analysis_threshold_count: num(
-      d['credit_score_setting.marker_analysis_threshold_count']
-    ) || 150,
+    marker_analysis_threshold_count:
+      num(d['credit_score_setting.marker_analysis_threshold_count']) || 150,
     marker_analysis_request_interval_ms: num(
       d['credit_score_setting.marker_analysis_request_interval_ms']
     ),
@@ -250,9 +245,12 @@ const buildFormDefaults = (
   },
   conversation_retention_setting: {
     enabled: d['conversation_retention_setting.enabled'],
-    request_max_mb: num(d['conversation_retention_setting.request_max_bytes']) / 1048576,
-    response_max_mb: num(d['conversation_retention_setting.response_max_bytes']) / 1048576,
-    max_total_gb: num(d['conversation_retention_setting.max_total_bytes']) / 1073741824,
+    request_max_mb:
+      num(d['conversation_retention_setting.request_max_bytes']) / 1048576,
+    response_max_mb:
+      num(d['conversation_retention_setting.response_max_bytes']) / 1048576,
+    max_total_gb:
+      num(d['conversation_retention_setting.max_total_bytes']) / 1073741824,
     ttl_days: num(d['conversation_retention_setting.ttl_days']),
   },
 })
@@ -386,7 +384,8 @@ export function RiskControlSection({ defaultValues }: RiskControlSectionProps) {
   // 接入方式预设：本站套娃（自动内部 base_url + 分组/模型联动 + 内部 token）vs 自定义端点。
   // 初始按已配置 base_url 判断：空/回环地址视为套娃预设，其它视为自定义。
   const [mode, setMode] = useState<'site' | 'custom'>(() => {
-    const b = defaultValues['credit_score_setting.marker_analysis_base_url'] ?? ''
+    const b =
+      defaultValues['credit_score_setting.marker_analysis_base_url'] ?? ''
     return b === '' || b.includes('127.0.0.1') || b.includes('localhost')
       ? 'site'
       : 'custom'
@@ -409,10 +408,7 @@ export function RiskControlSection({ defaultValues }: RiskControlSectionProps) {
     queryKey: ['models', 'all'],
     queryFn: () => getModels({ page_size: 1000, status: '1' }),
   })
-  const allModels = useMemo(
-    () => modelsData?.data?.items ?? [],
-    [modelsData]
-  )
+  const allModels = useMemo(() => modelsData?.data?.items ?? [], [modelsData])
   // 分组 → 模型联动：选分组后模型下拉只显示该分组下可用的模型（enable_groups）。
   const selectedGroup = form.watch(
     'credit_score_setting.marker_analysis_internal_group'
@@ -438,7 +434,8 @@ export function RiskControlSection({ defaultValues }: RiskControlSectionProps) {
     }
     return allModels
       .filter(
-        (m) => !m.enable_groups?.length || m.enable_groups.includes(selectedGroup)
+        (m) =>
+          !m.enable_groups?.length || m.enable_groups.includes(selectedGroup)
       )
       .map((m) => m.model_name)
   }, [allModels, selectedGroup])
@@ -467,9 +464,7 @@ export function RiskControlSection({ defaultValues }: RiskControlSectionProps) {
   // 自动获取分析模型（site 模式）：从当前分组下可用模型挑，custom 模式从本站全部模型挑。
   const handleAutoPickModel = () => {
     const names =
-      mode === 'site'
-        ? availableModelNames
-        : allModels.map((m) => m.model_name)
+      mode === 'site' ? availableModelNames : allModels.map((m) => m.model_name)
     if (names.length === 0) {
       toast.error(t('No model available for the selected group'))
       return
@@ -588,12 +583,12 @@ export function RiskControlSection({ defaultValues }: RiskControlSectionProps) {
   return (
     <Form {...form}>
       <SettingsForm onSubmit={form.handleSubmit(saveAll)}>
-          <SettingsPageFormActions
-            onSave={form.handleSubmit(saveAll)}
-            isSaving={updateOption.isPending}
-          />
-          <SettingsSection title={t('Credit Score')}>
-            <SettingsFormGrid>
+        <SettingsPageFormActions
+          onSave={form.handleSubmit(saveAll)}
+          isSaving={updateOption.isPending}
+        />
+        <SettingsSection title={t('Credit Score')}>
+          <SettingsFormGrid>
             <FormField
               control={form.control}
               name='credit_score_setting.enabled'
@@ -871,8 +866,7 @@ export function RiskControlSection({ defaultValues }: RiskControlSectionProps) {
                     form.formState.errors.credit_score_setting
                       ?.repeat_multiplier_tiers?.[index]
                   const rowFromError =
-                    tierErrors?.from?.message ??
-                    tierErrors?.multiplier?.message
+                    tierErrors?.from?.message ?? tierErrors?.multiplier?.message
                   return (
                     <div key={tierRowKeys[index]} className='space-y-1'>
                       <div className='flex items-center gap-2'>
@@ -1165,10 +1159,7 @@ export function RiskControlSection({ defaultValues }: RiskControlSectionProps) {
                 resetPromptMutation.mutate()
               }}
             />
-            <div
-              data-settings-form-span='full'
-              className='min-w-0 space-y-2'
-            >
+            <div data-settings-form-span='full' className='min-w-0 space-y-2'>
               <div className='text-sm font-medium'>
                 {t('Analysis connection')}
               </div>
@@ -1186,7 +1177,7 @@ export function RiskControlSection({ defaultValues }: RiskControlSectionProps) {
                   </SelectValue>
                 </SelectTrigger>
                 <SelectContent
-                  className='w-fit min-w-56 max-w-[80vw]'
+                  className='w-fit max-w-[80vw] min-w-56'
                   alignItemWithTrigger={false}
                 >
                   <SelectItem value='site'>
@@ -1238,7 +1229,7 @@ export function RiskControlSection({ defaultValues }: RiskControlSectionProps) {
                       value={
                         mode === 'site'
                           ? internalBaseUrl || field.value || ''
-                          : field.value ?? ''
+                          : (field.value ?? '')
                       }
                       onChange={field.onChange}
                       disabled={mode === 'site'}
@@ -1288,18 +1279,25 @@ export function RiskControlSection({ defaultValues }: RiskControlSectionProps) {
                       <FormLabel>{t('Marker analysis model')}</FormLabel>
                       <div className='flex items-center gap-2'>
                         <div className='min-w-0 flex-1'>
-                          <Select value={current} onValueChange={field.onChange}>
+                          <Select
+                            value={current}
+                            onValueChange={field.onChange}
+                          >
                             <FormControl>
                               <SelectTrigger>
-                                <SelectValue placeholder={t('Select a model')} />
+                                <SelectValue
+                                  placeholder={t('Select a model')}
+                                />
                               </SelectTrigger>
                             </FormControl>
                             <SelectContent
-                              className='w-fit min-w-56 max-w-[80vw] max-h-72'
+                              className='max-h-72 w-fit max-w-[80vw] min-w-56'
                               alignItemWithTrigger={false}
                             >
                               {currentMissing && (
-                                <SelectItem value={current}>{current}</SelectItem>
+                                <SelectItem value={current}>
+                                  {current}
+                                </SelectItem>
                               )}
                               {availableModelNames.map((name) => (
                                 <SelectItem key={name} value={name}>
@@ -1390,7 +1388,9 @@ export function RiskControlSection({ defaultValues }: RiskControlSectionProps) {
                             />
                             {upstreamModelList.length === 0 ? (
                               <p className='text-muted-foreground px-1 py-3 text-center text-sm'>
-                                {t('No models returned by the upstream endpoint')}
+                                {t(
+                                  'No models returned by the upstream endpoint'
+                                )}
                               </p>
                             ) : (
                               <div className='max-h-60 space-y-0.5 overflow-y-auto'>
@@ -1503,13 +1503,13 @@ export function RiskControlSection({ defaultValues }: RiskControlSectionProps) {
                 </div>
               </>
             )}
-            </SettingsFormGrid>
-          </SettingsSection>
+          </SettingsFormGrid>
+        </SettingsSection>
 
-          <Separator className='my-2' />
+        <Separator className='my-2' />
 
-          <SettingsSection title={t('Conversation Retention')}>
-            <SettingsFormGrid>
+        <SettingsSection title={t('Conversation Retention')}>
+          <SettingsFormGrid>
             <FormField
               control={form.control}
               name='conversation_retention_setting.enabled'
@@ -1618,9 +1618,9 @@ export function RiskControlSection({ defaultValues }: RiskControlSectionProps) {
                 </FormItem>
               )}
             />
-            </SettingsFormGrid>
-          </SettingsSection>
-        </SettingsForm>
+          </SettingsFormGrid>
+        </SettingsSection>
+      </SettingsForm>
     </Form>
   )
 }

@@ -8410,6 +8410,16 @@
     "Dismiss": "却下",
     "Disable user": "アカウントを停止",
     "No probe hits yet": "検知はまだありません",
-    "Window": "ウィンドウ"
+    "Window": "ウィンドウ",
+    "Max prompt length": "プロンプト長の上限",
+    "Cooldown (minutes)": "クールダウン（分）",
+    "Notify the root user": "root ユーザーに通知",
+    "Send a site notification on every hit.": "検知のたびに root へサイト内通知を送ります。",
+    "Flag requests that repeat one very short prompt across many models. Hits are only recorded for review; nothing is changed unless the action below says so.": "同一のごく短いプロンプトを短時間に多数のモデルへ送る要求を記録します。検知は記録のみで、下の動作を設定しない限り何も変更しません。",
+    "Minutes of the sliding window used to group identical prompts.": "同一プロンプトをまとめるスライディングウィンドウの長さ（分）。",
+    "How many distinct models the same prompt must reach inside the window before it is flagged.": "同一プロンプトがウィンドウ内で何個のモデルに届いたら検知とするか。",
+    "Prompts longer than this are ignored, so translations and agent prompts never match.": "これより長いプロンプトは判定対象外です。翻訳やエージェントのシステムプロンプトは一致しません。",
+    "What happens on a hit. Tagged only records it for review; disabling the account also cuts its access.": "検知時の動作。記録のみなら復核用に残すだけ、アカウント停止ならアクセスも遮断します。",
+    "Minutes before the same prompt from the same user can be flagged again.": "同じユーザーの同じプロンプトを再び記録するまでの待ち時間（分）。"
   }
 }

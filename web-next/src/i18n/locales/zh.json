@@ -8410,6 +8410,16 @@
     "Dismiss": "驳回",
     "Disable user": "停用账号",
     "No probe hits yet": "暂无测活命中",
-    "Window": "时间窗"
+    "Window": "时间窗",
+    "Max prompt length": "话术长度上限",
+    "Cooldown (minutes)": "冷却时间（分钟）",
+    "Notify the root user": "通知 root 用户",
+    "Send a site notification on every hit.": "每次命中都给 root 发一条站内消息。",
+    "Flag requests that repeat one very short prompt across many models. Hits are only recorded for review; nothing is changed unless the action below says so.": "把「同一句极短话术在短时间内跨多个模型重复」的请求标出来。命中只落记录供复核，除下方动作另有配置外不改动任何账号。",
+    "Minutes of the sliding window used to group identical prompts.": "用于归并「同一句话」的滑动窗口长度（分钟）。",
+    "How many distinct models the same prompt must reach inside the window before it is flagged.": "同一句话在窗口内至少要打到多少个模型才算命中。",
+    "Prompts longer than this are ignored, so translations and agent prompts never match.": "超过这个长度的请求不参与判定 —— 翻译类和 agent 的系统提示词天然不会命中。",
+    "What happens on a hit. Tagged only records it for review; disabling the account also cuts its access.": "命中后做什么：仅打标只落记录供复核；停用账号会同时切断它的访问。",
+    "Minutes before the same prompt from the same user can be flagged again.": "同一用户的同一句话术要隔多久才会再次落记录（防止重复刷表）。"
   }
 }
