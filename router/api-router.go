@@ -454,6 +454,14 @@ func SetApiRouter(router *gin.Engine) {
 			systemTaskRoute.GET("/current", controller.GetCurrentSystemTask)
 			systemTaskRoute.GET("/:task_id", controller.GetSystemTask)
 		}
+		// 测活检测（独立功能，不挂在风控中心页面下）：命中列表 + 复核。
+		probeGuardRoute := apiRouter.Group("/probe-guard")
+		probeGuardRoute.Use(middleware.RootAuth())
+		{
+			probeGuardRoute.GET("/flags", controller.GetProbeFlags)
+			probeGuardRoute.PUT("/flags/:id", controller.UpdateProbeFlag)
+			probeGuardRoute.GET("/stats", controller.GetProbeGuardStats)
+		}
 		riskControlRoute := apiRouter.Group("/risk-control")
 		riskControlRoute.Use(middleware.RootAuth())
 		{

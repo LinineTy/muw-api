@@ -205,6 +205,8 @@ var migrations = []Migration{
 	// oidc_access_logs 表（OIDC 协议调用的明细，含 IP/UA/结果）：纯建表，
 	// 存量库由 EnsureOIDCAccessLogTable 幂等补齐。
 	{Name: "260926-oidc-access-log", Up: func(db *gorm.DB) error { return nil }},
+	// probe_flags 表（测活检测命中的待处置记录）：纯建表，存量库由 EnsureProbeFlagTable 幂等补齐。
+	{Name: "261004-probe-flag", Up: func(db *gorm.DB) error { return nil }},
 }
 
 // ensureSchemaMigrationsTable 用纯 SQL 建 schema_migrations（主键 name，自带日期前缀），
