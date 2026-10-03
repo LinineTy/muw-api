@@ -218,6 +218,13 @@ func Relay(c *gin.Context, relayFormat types.RelayFormat) {
 	// 同一请求不重复拼 CombineText、不重复跑估算。
 	relayInfo.SetPricedTokenMeta(meta)
 
+	// 测活检测：同一句极短话术在滑动窗口内跨多个模型（拿站当模型可用性测试器）。
+	// 复用上面已算好的 CombineText，不重复拼文本；判定只在内存里做，命中后异步落表。
+	// 默认只打标（是否自动处置由设置项 probe_guard_setting.action 决定）。
+	if meta != nil && meta.CombineText != "" {
+		service.ProbeGuardInspect(c, relayInfo, meta.CombineText)
+	}
+
 	tokens, err := service.EstimateRequestToken(c, meta, relayInfo)
 	if err != nil {
 		newAPIError = types.NewError(err, types.ErrorCodeCountTokenFailed)
