@@ -8397,6 +8397,19 @@
     "{{calls}} calls · {{failed}} failed": "{{calls}} calls · {{failed}} failed",
     "{{calls}} calls · {{failed}} failed · {{users}} users": "{{calls}} calls · {{failed}} failed · {{users}} users",
     "All actions": "All actions",
-    "Usage appears here once an application starts signing users in.": "Usage appears here once an application starts signing users in."
+    "Usage appears here once an application starts signing users in.": "Usage appears here once an application starts signing users in.",
+    "Probe Guard": "Probe Guard",
+    "Probe Guard hits": "Probe Guard hits",
+    "Tagged": "Tagged",
+    "Confirmed": "Confirmed",
+    "Dismissed": "Dismissed",
+    "Sample prompt": "Sample prompt",
+    "Distinct models": "Distinct models",
+    "Score": "Score",
+    "Approve": "Approve",
+    "Dismiss": "Dismiss",
+    "Disable user": "Disable user",
+    "No probe hits yet": "No probe hits yet",
+    "Window": "Window"
   }
 }

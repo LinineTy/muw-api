@@ -8397,6 +8397,19 @@
     "{{calls}} calls · {{failed}} failed": "{{calls}} calls · {{failed}} failed",
     "{{calls}} calls · {{failed}} failed · {{users}} users": "{{calls}} calls · {{failed}} failed · {{users}} users",
     "All actions": "All actions",
-    "Usage appears here once an application starts signing users in.": "Usage appears here once an application starts signing users in."
+    "Usage appears here once an application starts signing users in.": "Usage appears here once an application starts signing users in.",
+    "Probe Guard": "Phát hiện thăm dò",
+    "Probe Guard hits": "Phát hiện thăm dò",
+    "Tagged": "Chờ xử lý",
+    "Confirmed": "Đã xác nhận",
+    "Dismissed": "Đã bỏ qua",
+    "Sample prompt": "Mẫu câu lệnh",
+    "Distinct models": "Số model khác nhau",
+    "Score": "Điểm",
+    "Approve": "Phê duyệt",
+    "Dismiss": "Bỏ qua",
+    "Disable user": "Vô hiệu hóa tài khoản",
+    "No probe hits yet": "Chưa có phát hiện nào",
+    "Window": "Cửa sổ"
   }
 }

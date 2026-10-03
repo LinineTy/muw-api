@@ -8397,6 +8397,19 @@
     "{{calls}} calls · {{failed}} failed": "{{calls}} calls · {{failed}} failed",
     "{{calls}} calls · {{failed}} failed · {{users}} users": "{{calls}} calls · {{failed}} failed · {{users}} users",
     "All actions": "All actions",
-    "Usage appears here once an application starts signing users in.": "Usage appears here once an application starts signing users in."
+    "Usage appears here once an application starts signing users in.": "Usage appears here once an application starts signing users in.",
+    "Probe Guard": "Détection de sondage",
+    "Probe Guard hits": "Détections de sondage",
+    "Tagged": "À traiter",
+    "Confirmed": "Confirmé",
+    "Dismissed": "Rejeté",
+    "Sample prompt": "Exemple de requête",
+    "Distinct models": "Modèles distincts",
+    "Score": "Score",
+    "Approve": "Approuver",
+    "Dismiss": "Rejeter",
+    "Disable user": "Désactiver le compte",
+    "No probe hits yet": "Aucune détection pour l’instant",
+    "Window": "Fenêtre"
   }
 }

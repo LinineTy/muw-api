@@ -133,6 +133,9 @@ const RiskControlPage = appPage(() =>
 const IpAnalysis = appPage(() =>
   import('@/features/ip-analysis').then((m) => ({ default: m.IpAnalysis }))
 )
+const ProbeGuard = appPage(() =>
+  import('@/features/probe-guard').then((m) => ({ default: m.ProbeGuard }))
+)
 
 // 概览页删除后独立出来的三块内容（纯组件，不经过路由）
 const ApiInfo = lazy(() =>
@@ -476,6 +479,15 @@ export const APP_MANIFEST: AppEntry[] = [
     component: IpAnalysis,
     entryPath: '/ip-analysis',
     legacyPaths: ['/ip-analysis'],
+  },
+  {
+    id: 'probe-guard',
+    title: 'Probe Guard',
+    icon: ShieldAlert,
+    category: 'addon',
+    scope: 'admin',
+    visibility: { requiredRole: ROLE.SUPER_ADMIN },
+    component: ProbeGuard,
   },
 ]
 

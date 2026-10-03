@@ -8397,6 +8397,19 @@
     "{{calls}} calls · {{failed}} failed": "{{calls}} 次呼叫 · {{failed}} 次失敗",
     "{{calls}} calls · {{failed}} failed · {{users}} users": "{{calls}} 次呼叫 · {{failed}} 次失敗 · {{users}} 位使用者",
     "All actions": "全部動作",
-    "Usage appears here once an application starts signing users in.": "有應用開始用它登入後，這裡會出現用量。"
+    "Usage appears here once an application starts signing users in.": "有應用開始用它登入後，這裡會出現用量。",
+    "Probe Guard": "測活檢測",
+    "Probe Guard hits": "測活命中",
+    "Tagged": "待處置",
+    "Confirmed": "已確認",
+    "Dismissed": "已駁回",
+    "Sample prompt": "樣本話術",
+    "Distinct models": "跨模型數",
+    "Score": "分值",
+    "Approve": "確認",
+    "Dismiss": "駁回",
+    "Disable user": "停用帳號",
+    "No probe hits yet": "暫無測活命中",
+    "Window": "時間窗"
   }
 }

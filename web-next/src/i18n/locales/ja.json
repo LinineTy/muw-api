@@ -8397,6 +8397,19 @@
     "{{calls}} calls · {{failed}} failed": "{{calls}} 回 · 失敗 {{failed}} 回",
     "{{calls}} calls · {{failed}} failed · {{users}} users": "{{calls}} 回 · 失敗 {{failed}} 回 · {{users}} ユーザー",
     "All actions": "すべてのアクション",
-    "Usage appears here once an application starts signing users in.": "アプリがこのログインを使い始めると、ここに利用状況が表示されます。"
+    "Usage appears here once an application starts signing users in.": "アプリがこのログインを使い始めると、ここに利用状況が表示されます。",
+    "Probe Guard": "プローブ検知",
+    "Probe Guard hits": "プローブ検知の記録",
+    "Tagged": "要確認",
+    "Confirmed": "確認済み",
+    "Dismissed": "却下",
+    "Sample prompt": "サンプル文",
+    "Distinct models": "モデル数",
+    "Score": "スコア",
+    "Approve": "承認",
+    "Dismiss": "却下",
+    "Disable user": "アカウントを停止",
+    "No probe hits yet": "検知はまだありません",
+    "Window": "ウィンドウ"
   }
 }

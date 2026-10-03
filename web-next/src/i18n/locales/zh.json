@@ -8397,6 +8397,19 @@
     "{{calls}} calls · {{failed}} failed": "{{calls}} 次调用 · {{failed}} 次失败",
     "{{calls}} calls · {{failed}} failed · {{users}} users": "{{calls}} 次调用 · {{failed}} 次失败 · {{users}} 个用户",
     "All actions": "全部动作",
-    "Usage appears here once an application starts signing users in.": "有应用开始用它登录后，这里会出现用量。"
+    "Usage appears here once an application starts signing users in.": "有应用开始用它登录后，这里会出现用量。",
+    "Probe Guard": "测活检测",
+    "Probe Guard hits": "测活命中",
+    "Tagged": "待处置",
+    "Confirmed": "已确认",
+    "Dismissed": "已驳回",
+    "Sample prompt": "样本话术",
+    "Distinct models": "跨模型数",
+    "Score": "分值",
+    "Approve": "确认",
+    "Dismiss": "驳回",
+    "Disable user": "停用账号",
+    "No probe hits yet": "暂无测活命中",
+    "Window": "时间窗"
   }
 }

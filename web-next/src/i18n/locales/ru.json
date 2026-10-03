@@ -8397,6 +8397,19 @@
     "{{calls}} calls · {{failed}} failed": "{{calls}} calls · {{failed}} failed",
     "{{calls}} calls · {{failed}} failed · {{users}} users": "{{calls}} calls · {{failed}} failed · {{users}} users",
     "All actions": "All actions",
-    "Usage appears here once an application starts signing users in.": "Usage appears here once an application starts signing users in."
+    "Usage appears here once an application starts signing users in.": "Usage appears here once an application starts signing users in.",
+    "Probe Guard": "Обнаружение проб",
+    "Probe Guard hits": "Срабатывания обнаружения",
+    "Tagged": "Ожидает проверки",
+    "Confirmed": "Подтверждено",
+    "Dismissed": "Отклонено",
+    "Sample prompt": "Пример запроса",
+    "Distinct models": "Разных моделей",
+    "Score": "Балл",
+    "Approve": "Подтвердить",
+    "Dismiss": "Отклонить",
+    "Disable user": "Отключить аккаунт",
+    "No probe hits yet": "Обнаружений пока нет",
+    "Window": "Окно"
   }
 }
