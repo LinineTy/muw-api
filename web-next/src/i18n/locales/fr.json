@@ -6491,6 +6491,7 @@
     "Status Code": "Code de statut",
     "Status Code Mapping": "Mappage des codes d'état",
     "Status Page Slug": "Slug de la page d'état",
+    "Status bar": "Barre d'état",
     "Status change": "Changement de statut",
     "Status code mapping must use valid HTTP status codes": "Le mappage des codes d'état doit utiliser des codes d'état HTTP valides",
     "Status is outside the retry rules": "Code hors des règles de reprise",

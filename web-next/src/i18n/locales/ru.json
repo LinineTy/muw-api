@@ -6491,6 +6491,7 @@
     "Status Code": "Код статуса",
     "Status Code Mapping": "Сопоставление кодов состояния",
     "Status Page Slug": "Slug страницы статуса",
+    "Status bar": "Строка состояния",
     "Status change": "Изменение статуса",
     "Status code mapping must use valid HTTP status codes": "Сопоставление кодов состояния должно использовать допустимые HTTP-коды",
     "Status is outside the retry rules": "Код состояния не входит в правила повторов",

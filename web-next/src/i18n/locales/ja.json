@@ -6491,6 +6491,7 @@
     "Status Code": "ステータスコード",
     "Status Code Mapping": "ステータスコードマッピング",
     "Status Page Slug": "ステータスページスラッグ",
+    "Status bar": "ステータスバー",
     "Status change": "状態の変更",
     "Status code mapping must use valid HTTP status codes": "ステータスコードマッピングには有効な HTTP ステータスコードを使用する必要があります",
     "Status is outside the retry rules": "ステータスが再試行ルールの対象外",

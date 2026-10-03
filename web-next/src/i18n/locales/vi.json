@@ -6491,6 +6491,7 @@
     "Status Code": "Mã trạng thái",
     "Status Code Mapping": "Ánh xạ mã trạng thái",
     "Status Page Slug": "Đường dẫn phụ trang trạng thái",
+    "Status bar": "Thanh trạng thái",
     "Status change": "Thay đổi trạng thái",
     "Status code mapping must use valid HTTP status codes": "Ánh xạ mã trạng thái phải dùng mã trạng thái HTTP hợp lệ",
     "Status is outside the retry rules": "Mã trạng thái ngoài quy tắc thử lại",

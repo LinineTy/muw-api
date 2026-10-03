@@ -6491,6 +6491,7 @@
     "Status Code": "状态码",
     "Status Code Mapping": "状态码映射",
     "Status Page Slug": "状态页面 Slug",
+    "Status bar": "状态栏",
     "Status change": "状态变化",
     "Status code mapping must use valid HTTP status codes": "状态码映射必须使用有效的 HTTP 状态码",
     "Status is outside the retry rules": "状态码未命中重试规则",
