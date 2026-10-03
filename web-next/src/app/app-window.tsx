@@ -1,0 +1,283 @@
+// @muw-owned
+
+import { Copy, Minus, Square, X } from 'lucide-react'
+import { useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+
+import {
+  ContextMenu,
+  ContextMenuContent,
+  ContextMenuItem,
+  ContextMenuSeparator,
+  ContextMenuTrigger,
+} from '@/components/ui/context-menu'
+import { cn } from '@/lib/utils'
+
+import { AppHost } from './app-host'
+import { useAppInstancesStore, type AppInstance } from './instance-store'
+
+/** 窗口拖动时的最小可见边距（避免整窗拖出视野找不回来） */
+const EDGE_KEEP = 40
+/** 缩放的最小尺寸：再小内容就没法看了 */
+const MIN_W = 480
+const MIN_H = 320
+
+/**
+ * 应用窗口。
+ *
+ * 内容直接渲染应用组件（不再用 iframe 承载）：最小化只改 `display`，React 树
+ * 保留在原处，实例内部的页面状态、滚动位置都还在，恢复即所见。
+ *
+ * 交互照桌面系统：标题栏拖动 / 双击最大化、右上角 最小化·最大化·关闭、
+ * 标题栏右键菜单（最小化 / 最大化 / 关闭 / 关闭其它 / 全部关闭）、
+ * 右下角把手缩放。
+ */
+export function AppWindow(props: { instance: AppInstance }) {
+  const { instance } = props
+  const { t } = useTranslation()
+  const sectionRef = useRef<HTMLElement>(null)
+  const activate = useAppInstancesStore((s) => s.activate)
+  const closeInstance = useAppInstancesStore((s) => s.close)
+  const closeAll = useAppInstancesStore((s) => s.closeAll)
+  const minimizeInstance = useAppInstancesStore((s) => s.minimize)
+  const move = useAppInstancesStore((s) => s.move)
+  const setGeometry = useAppInstancesStore((s) => s.setGeometry)
+  const maximizeWindow = useAppInstancesStore((s) => s.maximizeWindow)
+  const restoreWindowSize = useAppInstancesStore((s) => s.restoreWindowSize)
+  const instances = useAppInstancesStore((s) => s.instances)
+  const activeId = useAppInstancesStore((s) => s.activeId)
+  const [dragging, setDragging] = useState(false)
+
+  const isActive = activeId === instance.id
+
+  /** 可用区 = 窗口所在容器（`main`），最大化就是铺满它 */
+  const availableBounds = () => {
+    const host = sectionRef.current?.parentElement
+    if (!host) return { x: 0, y: 0, w: instance.w, h: instance.h }
+    return { x: 0, y: 0, w: host.clientWidth, h: host.clientHeight }
+  }
+
+  const toggleMaximize = () => {
+    if (instance.maximized) restoreWindowSize(instance.id)
+    else maximizeWindow(instance.id, availableBounds())
+  }
+
+  const onTitleDown = (event: React.PointerEvent<HTMLDivElement>) => {
+    if ((event.target as HTMLElement).closest('button')) return
+    activate(instance.id)
+    if (instance.maximized) return
+
+    // 指针事件挂在 window 上而不是靠 setPointerCapture：捕获失败（合成事件、
+    // 指针移出元素）时事件会落到指针下方的元素上，拖动会静默失效。
+    const startX = event.clientX
+    const startY = event.clientY
+    const originX = instance.x
+    const originY = instance.y
+    const clampX = (value: number) =>
+      Math.min(
+        Math.max(value, -(instance.w - EDGE_KEEP)),
+        window.innerWidth - EDGE_KEEP
+      )
+    const clampY = (value: number) =>
+      Math.min(Math.max(value, 0), window.innerHeight - EDGE_KEEP)
+
+    const onMove = (moveEvent: PointerEvent) => {
+      move(
+        instance.id,
+        clampX(originX + moveEvent.clientX - startX),
+        clampY(originY + moveEvent.clientY - startY)
+      )
+    }
+    const onUp = () => {
+      window.removeEventListener('pointermove', onMove)
+      window.removeEventListener('pointerup', onUp)
+      window.removeEventListener('pointercancel', onUp)
+      setDragging(false)
+    }
+
+    setDragging(true)
+    window.addEventListener('pointermove', onMove)
+    window.addEventListener('pointerup', onUp)
+    window.addEventListener('pointercancel', onUp)
+  }
+
+  /** 右下角把手：缩放（最小尺寸与容器范围都收在 clamp 里） */
+  const onResizeDown = (event: React.PointerEvent<HTMLDivElement>) => {
+    event.stopPropagation()
+    activate(instance.id)
+    const startX = event.clientX
+    const startY = event.clientY
+    const originW = instance.w
+    const originH = instance.h
+    const host = sectionRef.current?.parentElement
+    const maxW = host?.clientWidth ?? window.innerWidth
+    const maxH = host?.clientHeight ?? window.innerHeight
+
+    const onMove = (moveEvent: PointerEvent) => {
+      setGeometry(instance.id, {
+        w: Math.min(
+          Math.max(originW + moveEvent.clientX - startX, MIN_W),
+          maxW
+        ),
+        h: Math.min(
+          Math.max(originH + moveEvent.clientY - startY, MIN_H),
+          maxH
+        ),
+      })
+    }
+    const onUp = () => {
+      window.removeEventListener('pointermove', onMove)
+      window.removeEventListener('pointerup', onUp)
+      window.removeEventListener('pointercancel', onUp)
+    }
+
+    window.addEventListener('pointermove', onMove)
+    window.addEventListener('pointerup', onUp)
+    window.addEventListener('pointercancel', onUp)
+  }
+
+  const closeOthers = () => {
+    for (const item of instances) {
+      if (item.id !== instance.id) closeInstance(item.id)
+    }
+  }
+
+  return (
+    <section
+      ref={sectionRef}
+      aria-label={t(instance.title)}
+      data-testid={`app-window-${instance.appId}`}
+      hidden={instance.minimized}
+      onPointerDown={() => {
+        if (!isActive) activate(instance.id)
+      }}
+      style={{
+        left: instance.x,
+        top: instance.y,
+        width: instance.w,
+        height: instance.h,
+        zIndex: instance.zIndex,
+      }}
+      className={cn(
+        'bg-card/70 absolute flex flex-col overflow-hidden border border-border/60 backdrop-blur-[8px] saturate-150',
+        // 开/关窗动画走 CSS 关键帧：动画结束即回到无 transform 状态，
+        // 不会像常驻 transform 那样给窗口内 fixed 浮层再造一层包含块。
+        instance.closing
+          ? 'animate-out fade-out-0 zoom-out-95 fill-mode-forwards duration-150'
+          : 'animate-in fade-in-0 zoom-in-95 duration-200',
+        instance.maximized ? 'rounded-none' : 'rounded-2xl',
+        isActive
+          ? 'border-primary/40 ring-primary/25 shadow-[0_24px_80px_rgba(0,0,0,0.22)] ring-1'
+          : 'opacity-95 shadow-[0_12px_40px_rgba(0,0,0,0.12)]',
+        dragging && 'select-none'
+      )}
+    >
+      <ContextMenu>
+        <ContextMenuTrigger
+          render={
+            <div
+              onPointerDown={onTitleDown}
+              onDoubleClick={toggleMaximize}
+              className={cn(
+                'flex h-9 shrink-0 touch-none items-center gap-2 border-b border-border/60 px-3',
+                dragging ? 'cursor-grabbing' : 'cursor-grab'
+              )}
+            >
+              <span className='truncate text-xs font-medium'>
+                {t(instance.title)}
+              </span>
+              <div className='ml-auto flex items-center'>
+                <button
+                  type='button'
+                  aria-label={t('Minimize window')}
+                  title={t('Minimize window')}
+                  onClick={() => minimizeInstance(instance.id)}
+                  className='text-muted-foreground hover:bg-accent hover:text-foreground flex size-6 items-center justify-center rounded-md'
+                >
+                  <Minus className='size-3' aria-hidden='true' />
+                </button>
+                <button
+                  type='button'
+                  aria-label={
+                    instance.maximized
+                      ? t('Restore window')
+                      : t('Maximize window')
+                  }
+                  title={
+                    instance.maximized
+                      ? t('Restore window')
+                      : t('Maximize window')
+                  }
+                  onClick={toggleMaximize}
+                  className='text-muted-foreground hover:bg-accent hover:text-foreground flex size-6 items-center justify-center rounded-md'
+                >
+                  {instance.maximized ? (
+                    <Copy className='size-3' aria-hidden='true' />
+                  ) : (
+                    <Square className='size-3' aria-hidden='true' />
+                  )}
+                </button>
+                <button
+                  type='button'
+                  aria-label={t('Close window')}
+                  title={t('Close window')}
+                  onClick={() => closeInstance(instance.id)}
+                  className='text-muted-foreground hover:bg-accent hover:text-foreground flex size-6 items-center justify-center rounded-md'
+                >
+                  <X className='size-3' aria-hidden='true' />
+                </button>
+              </div>
+            </div>
+          }
+        />
+        <ContextMenuContent>
+          <ContextMenuItem onClick={() => minimizeInstance(instance.id)}>
+            {t('Minimize window')}
+          </ContextMenuItem>
+          <ContextMenuItem onClick={toggleMaximize}>
+            {instance.maximized ? t('Restore window') : t('Maximize window')}
+          </ContextMenuItem>
+          <ContextMenuSeparator />
+          <ContextMenuItem onClick={() => closeInstance(instance.id)}>
+            {t('Close window')}
+          </ContextMenuItem>
+          <ContextMenuItem onClick={closeOthers}>
+            {t('Close other windows')}
+          </ContextMenuItem>
+          <ContextMenuItem onClick={closeAll}>
+            {t('Close all windows')}
+          </ContextMenuItem>
+        </ContextMenuContent>
+      </ContextMenu>
+
+      <div className='relative min-h-0 flex-1 overflow-hidden'>
+        {/* 刷新恢复出来的实例先不挂载内容，唤起（激活）时才挂 */}
+        {instance.mounted ? <AppHost instance={instance} /> : null}
+      </div>
+
+      {!instance.maximized && (
+        <div
+          role='presentation'
+          data-testid={`app-window-resize-${instance.appId}`}
+          onPointerDown={onResizeDown}
+          className='absolute right-0 bottom-0 size-4 cursor-nwse-resize'
+        >
+          {/* 书名号弧线：与窗口圆角平行的一道细弧，提示"这儿能拉" */}
+          <svg
+            viewBox='0 0 16 16'
+            className='text-muted-foreground/50 size-full'
+            aria-hidden='true'
+          >
+            <path
+              d='M15 5.5A9.5 9.5 0 0 1 5.5 15'
+              fill='none'
+              stroke='currentColor'
+              strokeWidth='1.5'
+              strokeLinecap='round'
+            />
+          </svg>
+        </div>
+      )}
+    </section>
+  )
+}

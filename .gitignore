@@ -86,3 +86,7 @@ UPSTREAM_SYNC_TODO.md
 
 # 会话本地笔记（不做提交）
 OIDC_TODO.md
+
+# 新一代前端（，与上游 web/ 隔离）
+web-next/dist
+web-next/node_modules
