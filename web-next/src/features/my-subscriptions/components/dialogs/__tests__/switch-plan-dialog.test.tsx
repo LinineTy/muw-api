@@ -135,6 +135,9 @@ describe('calcSubscriptionRemainingValue', () => {
 
 describe('SwitchPlanDialog', () => {
   beforeEach(() => {
+    // 固定时钟：金额按「此刻」折算，不固定就会随真实日期漂移（曾因此在 09-20 之后变红）
+    vi.useFakeTimers()
+    vi.setSystemTime(NOW)
     paySubscriptionBalance.mockReset()
     refresh.mockReset()
     paySubscriptionBalance.mockResolvedValue({ success: true, data: {} })
@@ -168,10 +171,19 @@ describe('SwitchPlanDialog', () => {
     return document.querySelector('[data-slot="switch-plan-confirm-step"]')
   }
 
+  /** 第一步那行金额的可见文本（退差额带 - 号，补差额带 + 号） */
+  function amountText() {
+    return (
+      document
+        .querySelector('[data-slot="switch-plan-amount"]')
+        ?.textContent?.trim() ?? ''
+    )
+  }
+
   test('第一步就按后端封顶后的金额显示应退金额', () => {
     renderDialog()
-    expect(screen.getByText('$6.37')).toBeTruthy()
-    expect(screen.queryByText('$14.09')).toBeNull()
+    expect(amountText()).toBe('-$6.37') // 后端封顶值，不是按时间折算的 14.09
+    expect(amountText()).not.toContain('14.09')
     expect(confirmStep()).toBeNull()
   })
 
@@ -193,7 +205,7 @@ describe('SwitchPlanDialog', () => {
       screen.getByRole('button', { name: 'Cancel' }).click()
     })
     expect(confirmStep()).toBeNull()
-    expect(screen.getByText('$6.37')).toBeTruthy()
+    expect(amountText()).toBe('-$6.37')
     expect(paySubscriptionBalance).not.toHaveBeenCalled()
   })
 
@@ -260,6 +272,6 @@ describe('SwitchPlanDialog', () => {
       )
     })
     expect(confirmStep()).toBeNull()
-    expect(screen.getByText('$6.37')).toBeTruthy()
+    expect(amountText()).toBe('-$6.37')
   })
 })

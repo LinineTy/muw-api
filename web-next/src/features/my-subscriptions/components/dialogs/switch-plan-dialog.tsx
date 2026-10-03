@@ -242,7 +242,10 @@ export function SwitchPlanDialog(props: Props) {
             </div>
             <div className='flex items-center justify-between font-medium'>
               <span className='text-muted-foreground'>{amountLabel}</span>
-              <span className={amountClassName}>
+              <span
+                className={amountClassName}
+                data-slot='switch-plan-amount'
+              >
                 {payAmount ? '+' : refundAmount ? '-' : ''}$
                 {diffAbs.toFixed(2)}
               </span>
