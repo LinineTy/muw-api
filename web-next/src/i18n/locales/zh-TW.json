@@ -8420,6 +8420,7 @@
     "How many distinct models the same prompt must reach inside the window before it is flagged.": "同一句話在視窗內至少要打到多少個模型才算命中。",
     "Prompts longer than this are ignored, so translations and agent prompts never match.": "超過這個長度的請求不參與判定 —— 翻譯類與 agent 的系統提示詞天然不會命中。",
     "What happens on a hit. Tagged only records it for review; disabling the account also cuts its access.": "命中後做什麼：僅打標只落記錄供複核；停用帳號會同時切斷它的存取。",
-    "Minutes before the same prompt from the same user can be flagged again.": "同一使用者的同一句話術要隔多久才會再次落記錄（避免重複寫入）。"
+    "Minutes before the same prompt from the same user can be flagged again.": "同一使用者的同一句話術要隔多久才會再次落記錄（避免重複寫入）。",
+    "Save probe guard": "儲存測活檢測"
   }
 }

@@ -8420,6 +8420,7 @@
     "How many distinct models the same prompt must reach inside the window before it is flagged.": "How many distinct models the same prompt must reach inside the window before it is flagged.",
     "Prompts longer than this are ignored, so translations and agent prompts never match.": "Prompts longer than this are ignored, so translations and agent prompts never match.",
     "What happens on a hit. Tagged only records it for review; disabling the account also cuts its access.": "What happens on a hit. Tagged only records it for review; disabling the account also cuts its access.",
-    "Minutes before the same prompt from the same user can be flagged again.": "Minutes before the same prompt from the same user can be flagged again."
+    "Minutes before the same prompt from the same user can be flagged again.": "Minutes before the same prompt from the same user can be flagged again.",
+    "Save probe guard": "Save probe guard"
   }
 }

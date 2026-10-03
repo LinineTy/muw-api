@@ -8420,6 +8420,7 @@
     "How many distinct models the same prompt must reach inside the window before it is flagged.": "Nombre de modèles distincts que la même requête doit atteindre dans la fenêtre pour être signalée.",
     "Prompts longer than this are ignored, so translations and agent prompts never match.": "Les requêtes plus longues sont ignorées : les traductions et les prompts d’agent ne correspondent jamais.",
     "What happens on a hit. Tagged only records it for review; disabling the account also cuts its access.": "Ce qui se passe lors d’une détection. Signaler enregistre seulement pour revue ; désactiver le compte coupe aussi son accès.",
-    "Minutes before the same prompt from the same user can be flagged again.": "Délai avant qu’une même requête du même utilisateur puisse être signalée à nouveau (minutes)."
+    "Minutes before the same prompt from the same user can be flagged again.": "Délai avant qu’une même requête du même utilisateur puisse être signalée à nouveau (minutes).",
+    "Save probe guard": "Enregistrer la détection de sondage"
   }
 }
