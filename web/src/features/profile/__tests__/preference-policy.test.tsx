@@ -79,7 +79,7 @@ describe('admin preference policy', () => {
   it('没有下发策略时两项都可自由切换、无标记', () => {
     renderCard({
       ...baseProfile,
-      preference_policy: {},
+      preference_policy: { force_on: [], locked: [] },
       setting: JSON.stringify({
         accept_unset_model_ratio_model: true,
         upstream_model_update_notify_enabled: true,
@@ -103,7 +103,11 @@ describe('admin preference policy', () => {
   })
 
   it('普通用户看不到管理员专属偏好项', () => {
-    renderCard({ ...baseProfile, role: ROLE.USER, preference_policy: {} })
+    renderCard({
+      ...baseProfile,
+      role: ROLE.USER,
+      preference_policy: { force_on: [], locked: [] },
+    })
     openPreferencesTab()
 
     expect(
