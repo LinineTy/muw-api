@@ -27,21 +27,26 @@ export const sideDrawerContentClassName = (className?: string) =>
     className
   )
 
+/**
+ * 侧抽屉的头/尾:不再用「border + 实心底」把自己切成一条横带——
+ * 面板内部不画线,层次靠留白与滚动边缘的渐隐表达(见 sideDrawerFormClassName)。
+ */
 export const sideDrawerHeaderClassName = (className?: string) =>
-  cn(
-    'border-border/70 bg-background/95 border-b px-4 py-3 text-start sm:px-6 sm:py-4',
-    className
-  )
+  cn('px-4 py-3 text-start sm:px-6 sm:py-4', className)
 
 export const sideDrawerFormClassName = (className?: string) =>
   cn(
     'flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto overscroll-contain px-4 py-4 sm:px-6 sm:py-5',
+    // 滚动区底边渐隐:内容滚到尾部时柔和收口,替代原来那条 border-t 的"切一刀"
+    '[mask-image:linear-gradient(to_bottom,#000_calc(100%-1.25rem),transparent)]',
     className
   )
 
 export const sideDrawerFooterClassName = (className?: string) =>
   cn(
-    'border-border/70 bg-background/95 grid grid-cols-2 gap-2 border-t px-4 py-3 sm:flex sm:flex-row sm:justify-end sm:px-6 sm:py-4',
+    // 尾部本来就在滚动区之外(SheetContent 是 flex-col,表单区自己滚),所以不需要吸底;
+    // 去掉 border-t 后它和面板是同一块表面,不想要的那条分界线就没了。
+    'grid grid-cols-2 gap-2 px-4 py-3 sm:flex sm:flex-row sm:justify-end sm:px-6 sm:py-4',
     className
   )
 
