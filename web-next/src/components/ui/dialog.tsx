@@ -117,8 +117,10 @@ function DialogFooter({
   return (
     <div
       data-slot='dialog-footer'
+      // 面板内部不画线:原来这里是「bg-muted/50 横带 + border-t」,和侧抽屉
+      // 的处理(单一表面、靠留白分层)不一致。footer 就是面板里的最后一行内容。
       className={cn(
-        'bg-muted/50 -mx-4 -mb-4 flex flex-col-reverse gap-2 rounded-b-xl border-t p-4 sm:flex-row sm:justify-end',
+        'flex flex-col-reverse gap-2 sm:flex-row sm:justify-end',
         className
       )}
       {...props}
