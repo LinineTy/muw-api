@@ -33,7 +33,13 @@ for (const file of walk(ROOT)) {
     const bad = [...new Set(m[3].match(SURFACE) ?? [])]
     if (!bad.length) continue
     const line = text.slice(0, m.index).split('\n').length
-    hits.push({ key: `${rel}:${line}`, tag: m[1], classes: bad.slice(0, 4) })
+    // key 用"文件+组件+类名"而不是行号:改别处导致的换行不该算成新越权
+    hits.push({
+      key: `${rel}::${m[1]}::${bad.slice(0, 4).join(',')}`,
+      line,
+      tag: m[1],
+      classes: bad.slice(0, 4),
+    })
   }
 }
 
@@ -48,7 +54,7 @@ if (update) {
 }
 const fresh = hits.filter((h) => !baseline.has(h.key))
 console.log(`surface overrides: ${hits.length} total, ${fresh.length} new`)
-for (const h of fresh.slice(0, 40)) console.log(`  ${h.key}  <${h.tag}> ${h.classes.join(' ')}`)
+for (const h of fresh.slice(0, 40)) console.log(`  ${h.key}  (line ${h.line})`)
 if (fresh.length) {
   console.log('\nPass layout/size classes only; put colour/border/radius/shadow/padding in the primitive.')
   process.exit(1)
