@@ -11,9 +11,32 @@ import path from 'node:path'
 const ROOT = path.resolve('src')
 const BASELINE = path.resolve('scripts/surface-baseline.json')
 const SKIP = ['components/ui/', 'components/data-table/', 'components/layout/']
+// 只拦「表面颜色」——主题该管、业务不该自己写的那一类。
+// 线宽/线型(border-t / border-2 / border-dashed)、圆角、投影、内边距、文字色都是
+// 局部合理的排版/布局选择,不在此列(一刀切会淹掉真问题:实测噪声比约 4:1)。
 const SURFACE =
-  // 只拦「表面颜色」——主题该管、业务不该自己写的那一类:
-  //   bg-<颜色>[/透明度]、border-<颜色>[/透明度]、ring-<颜色>
+  /(?<![\w-])(bg-[a-z0-9-]+(?:\/\d+)?|border-[a-z0-9-]+(?:\/\d+)?|ring-[a-z0-9-]+(?:\/\d+)?)(?![\w-])/g
+// 不是颜色的后缀:方向/宽度/线型/描边位置/背景绘制区域
+const NON_COLOUR = new Set([
+  't', 'r', 'b', 'l', 'x', 'y', 's', 'e',
+  'none', 'dashed', 'dotted', 'solid', 'double', 'hidden',
+  'inset', 'offset', 'transparent', 'current', 'inherit',
+  'clip-padding', 'clip-border', 'clip-content', 'clip-text',
+  'origin-border', 'origin-padding', 'origin-content',
+  'no-repeat', 'repeat', 'repeat-x', 'repeat-y',
+  'cover', 'contain', 'center', 'top', 'bottom', 'left', 'right',
+  'fixed', 'local', 'scroll', 'auto',
+])
+const isColour = (cls) => {
+  const m = /^(bg|border|ring)-(.+?)(?:\/\d+)?$/.exec(cls)
+  if (!m) return false
+  const suffix = m[2]
+  if (NON_COLOUR.has(suffix)) return false
+  if (/^\d+$/.test(suffix)) return false // border-2 / ring-1
+  if (suffix.startsWith('[')) return false // 任意值:交给人工判断
+  if (suffix.startsWith('gradient-')) return false
+  return true
+}
   // 不拦:裸 border / border-t / border-dashed / border-0(线宽线型)、rounded-*(圆角)、
   //       shadow-*(投影)、p*-*(内边距)、text-*(排版配色) —— 这些是局部合理的排版/布局选择,
   //       一刀切会淹掉真问题(实测噪声比约 4:1)。
@@ -35,7 +58,7 @@ for (const file of walk(ROOT)) {
   if (SKIP.some((s) => rel.includes(s))) continue
   const text = fs.readFileSync(file, 'utf8')
   for (const m of text.matchAll(JSX)) {
-    const bad = [...new Set(m[3].match(SURFACE) ?? [])]
+    const bad = [...new Set(m[3].match(SURFACE) ?? [])].filter(isColour)
     if (!bad.length) continue
     const line = text.slice(0, m.index).split('\n').length
     // key 用"文件+组件+类名"而不是行号:改别处导致的换行不该算成新越权
@@ -53,7 +76,8 @@ const baseline = fs.existsSync(BASELINE)
   ? new Set(JSON.parse(fs.readFileSync(BASELINE, 'utf8')))
   : new Set()
 if (update) {
-  fs.writeFileSync(BASELINE, JSON.stringify(hits.map((h) => h.key).sort(), null, 0) + '\n')
+  const uniq = [...new Set(hits.map((h) => h.key))].sort()
+  fs.writeFileSync(BASELINE, JSON.stringify(uniq, null, 0) + '\n')
   console.log(`baseline updated: ${hits.length} sites`)
   process.exit(0)
 }

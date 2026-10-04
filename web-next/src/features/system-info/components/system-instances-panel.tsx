@@ -304,10 +304,7 @@ function SystemInstancesList(props: SystemInstancesTableProps) {
                               className='inline-flex shrink-0 rounded-full focus-visible:ring-2 focus-visible:outline-none'
                               aria-label={t('Configure NODE_NAME')}
                             >
-                              <Badge
-                                variant='outline'
-                                className='border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-500/30 dark:bg-amber-500/15 dark:text-amber-300'
-                              >
+                              <Badge variant='warning'>
                                 <AlertTriangle
                                   className='size-3'
                                   aria-hidden='true'

@@ -107,7 +107,7 @@ export function DatabaseStep({ status }: DatabaseStepProps) {
       </div>
 
       {status?.database_type === 'sqlite' && (
-        <Alert className='border-amber-200 bg-amber-50 dark:border-amber-900/60 dark:bg-amber-950/40'>
+        <Alert variant='warning'>
           <AlertTitle className='flex items-center gap-2'>
             <HardDrive className='size-4 text-amber-500' />
             {t('Persist your data file')}
