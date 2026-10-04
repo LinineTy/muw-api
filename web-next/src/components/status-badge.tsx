@@ -104,10 +104,14 @@ export type StatusBadgeType = 'badge' | 'text' | 'underline'
 export const StatusBadgeTypeContext =
   React.createContext<StatusBadgeType>('badge')
 
+/**
+ * 胶囊尺寸与 components/ui/badge.tsx 的 Badge 保持同一套(h-5 / px-2 / text-xs),
+ * 否则"同一用途的标签"在界面里会有 12px 与 14px 两种样子。
+ */
 const sizeMap = {
-  sm: 'h-5 gap-1 px-1.5 text-sm leading-none',
-  md: 'h-5 gap-1 px-1.5 text-sm leading-none',
-  lg: 'h-6 gap-1.5 px-2 text-sm leading-none',
+  sm: 'h-5 gap-1 px-2 py-0.5 text-xs leading-none',
+  md: 'h-5 gap-1 px-2 py-0.5 text-xs leading-none',
+  lg: 'h-6 gap-1.5 px-2.5 text-xs leading-none',
 } as const
 
 const textSizeMap = {

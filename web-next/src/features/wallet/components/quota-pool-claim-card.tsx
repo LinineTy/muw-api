@@ -12,6 +12,7 @@ import { useCallback, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -349,10 +350,10 @@ export function QuotaPoolClaimCard({
                     {t('Quota Pool')}
                   </h3>
                   {claimedToday && (
-                    <div className='inline-flex items-center gap-1 rounded-md bg-emerald-500/10 px-2 py-0.5 text-[11px] font-medium text-emerald-600 @md/content:gap-1.5 @md/content:px-2.5 @md/content:text-xs dark:text-emerald-400'>
-                      <Sparkles className='h-2.5 w-2.5 @md/content:h-3 @md/content:w-3' />
+                    <Badge variant='success' className='gap-1'>
+                      <Sparkles className='size-3' />
                       {t('Claimed today')}
-                    </div>
+                    </Badge>
                   )}
                   {!claimedToday && checkedInToday && (
                     <div className='inline-flex items-center gap-1 rounded-md bg-sky-500/10 px-2 py-0.5 text-[11px] font-medium text-sky-600 @md/content:gap-1.5 @md/content:px-2.5 @md/content:text-xs dark:text-sky-400'>
