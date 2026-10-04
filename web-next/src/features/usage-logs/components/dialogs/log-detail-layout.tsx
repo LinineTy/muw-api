@@ -29,13 +29,13 @@ export function DetailRow(props: {
   muted?: boolean
 }) {
   return (
-    <div className='grid min-w-0 grid-cols-[5.25rem_minmax(0,1fr)] gap-2 text-sm @lg/content:grid-cols-[7rem_minmax(0,1fr)] @lg/content:gap-3'>
+    <div className='grid min-w-0 grid-cols-[5.25rem_minmax(0,1fr)] gap-2 text-sm @md/content:grid-cols-[7rem_minmax(0,1fr)] @md/content:gap-3'>
       <span className='text-muted-foreground min-w-0 text-xs'>
         {props.label}
       </span>
       <span
         className={cn(
-          'max-w-full min-w-0 text-xs break-all @lg/content:wrap-break-word',
+          'max-w-full min-w-0 text-xs break-all @md/content:wrap-break-word',
           props.mono && 'font-mono',
           props.muted && 'text-muted-foreground'
         )}

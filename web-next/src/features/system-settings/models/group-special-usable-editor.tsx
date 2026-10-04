@@ -241,7 +241,7 @@ function GroupSection(props: GroupSectionProps) {
             {props.items.map((rule) => (
               <div
                 key={rule._id}
-                className='grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-lg border p-3 @lg/content:grid-cols-[130px_minmax(0,1fr)_minmax(0,1fr)_auto] @lg/content:border-0 @lg/content:p-0'
+                className='grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-lg border p-3 @md/content:grid-cols-[130px_minmax(0,1fr)_minmax(0,1fr)_auto] @md/content:border-0 @md/content:p-0'
               >
                 <Select
                   value={rule.visible ? 'visible' : 'hidden'}
@@ -251,7 +251,7 @@ function GroupSection(props: GroupSectionProps) {
                   }
                 >
                   <SelectTrigger
-                    className='w-full @lg/content:w-[130px]'
+                    className='w-full @md/content:w-[130px]'
                     aria-label={t('Group visibility')}
                   >
                     <SelectValue>
@@ -281,7 +281,7 @@ function GroupSection(props: GroupSectionProps) {
                     </SelectGroup>
                   </SelectContent>
                 </Select>
-                <div className='col-start-1 row-start-2 flex min-w-0 items-center gap-1.5 @lg/content:col-start-auto @lg/content:row-start-auto'>
+                <div className='col-start-1 row-start-2 flex min-w-0 items-center gap-1.5 @md/content:col-start-auto @md/content:row-start-auto'>
                   <GroupSelect
                     className='min-w-0 flex-1'
                     options={props.groupOptions}
@@ -301,7 +301,7 @@ function GroupSection(props: GroupSectionProps) {
                 </div>
                 {rule.visible ? (
                   <Input
-                    className='col-start-1 row-start-3 min-w-0 @lg/content:col-start-auto @lg/content:row-start-auto'
+                    className='col-start-1 row-start-3 min-w-0 @md/content:col-start-auto @md/content:row-start-auto'
                     aria-label={t('Description')}
                     value={rule.description}
                     placeholder={t('Description')}
@@ -310,14 +310,14 @@ function GroupSection(props: GroupSectionProps) {
                     }
                   />
                 ) : (
-                  <div className='text-muted-foreground hidden px-3 text-sm @lg/content:block'>
+                  <div className='text-muted-foreground hidden px-3 text-sm @md/content:block'>
                     -
                   </div>
                 )}
                 <Button
                   variant='ghost'
                   size='sm'
-                  className='text-destructive col-start-2 row-start-1 size-8 p-0 @lg/content:col-start-auto @lg/content:row-start-auto'
+                  className='text-destructive col-start-2 row-start-1 size-8 p-0 @md/content:col-start-auto @md/content:row-start-auto'
                   aria-label={t('Delete rule')}
                   onClick={() => props.onRemove(rule._id)}
                 >
@@ -447,7 +447,7 @@ export function GroupSpecialUsableRulesEditor(
 
           <div className='flex items-center justify-center pt-2'>
             <GroupSelect
-              className='w-full @lg/content:w-72'
+              className='w-full @md/content:w-72'
               options={newGroupCandidates}
               value=''
               placeholder={t('Add rules for a user group')}

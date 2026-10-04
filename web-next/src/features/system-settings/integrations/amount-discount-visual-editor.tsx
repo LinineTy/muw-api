@@ -115,7 +115,7 @@ export function AmountDiscountVisualEditor({
 
   return (
     <div className='space-y-4'>
-      <div className='flex flex-col gap-3 @lg/content:flex-row @lg/content:items-center @lg/content:justify-between'>
+      <div className='flex flex-col gap-3 @md/content:flex-row @md/content:items-center @md/content:justify-between'>
         <p className='text-muted-foreground text-sm'>
           {t('Configure discount rates based on recharge amounts')}
         </p>
@@ -127,10 +127,10 @@ export function AmountDiscountVisualEditor({
             handleAdd()
           }}
           size='sm'
-          className='w-full @lg/content:w-auto'
+          className='w-full @md/content:w-auto'
         >
-          <Plus className='h-4 w-4 @lg/content:mr-2' />
-          <span className='@lg/content:inline'>{t('Add discount tier')}</span>
+          <Plus className='h-4 w-4 @md/content:mr-2' />
+          <span className='@md/content:inline'>{t('Add discount tier')}</span>
         </Button>
       </div>
 
@@ -144,7 +144,7 @@ export function AmountDiscountVisualEditor({
         <div className='rounded-md border'>
           {/* Desktop table view */}
           <StaticDataTable
-            className='hidden rounded-none border-0 @lg/content:block'
+            className='hidden rounded-none border-0 @md/content:block'
             data={discounts}
             getRowKey={(discount) => discount.amount}
             columns={[
@@ -196,7 +196,7 @@ export function AmountDiscountVisualEditor({
           />
 
           {/* Mobile card view */}
-          <div className='divide-y @lg/content:hidden'>
+          <div className='divide-y @md/content:hidden'>
             {discounts.map((discount) => (
               <div key={discount.amount} className='p-4'>
                 <div className='mb-3 flex items-start justify-between'>

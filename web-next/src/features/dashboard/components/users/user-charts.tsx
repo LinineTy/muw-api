@@ -158,7 +158,7 @@ export function UserCharts(props: UserChartsProps) {
 
   return (
     <div className='space-y-3'>
-      <div className='flex items-center gap-1.5 overflow-x-auto pb-1 @lg/content:gap-2'>
+      <div className='flex items-center gap-1.5 overflow-x-auto pb-1 @md/content:gap-2'>
         <Tabs
           value={String(selectedRange)}
           onValueChange={(value) => handleRangeChange(Number(value))}
@@ -232,14 +232,14 @@ export function UserCharts(props: UserChartsProps) {
               key={chart.value}
               className='overflow-hidden rounded-lg border'
             >
-              <div className='flex w-full items-center gap-2 border-b px-3 py-2 @lg/content:px-5 @lg/content:py-3'>
+              <div className='flex w-full items-center gap-2 border-b px-3 py-2 @md/content:px-5 @md/content:py-3'>
                 <IconBadge tone='info' size='sm'>
                   <Users />
                 </IconBadge>
                 <div className='text-sm font-semibold'>{t(chart.labelKey)}</div>
               </div>
 
-              <div className='h-[300px] p-1.5 @lg/content:h-96 @lg/content:p-2'>
+              <div className='h-[300px] p-1.5 @md/content:h-96 @md/content:p-2'>
                 {isLoading ? (
                   <Skeleton className='h-full w-full' />
                 ) : (

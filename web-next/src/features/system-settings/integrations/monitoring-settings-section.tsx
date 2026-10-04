@@ -218,7 +218,7 @@ export function MonitoringSettingsSection({
             </p>
           </div>
 
-          <div className='grid grid-cols-1 gap-4 @xl/content:grid-cols-4'>
+          <div className='grid grid-cols-1 gap-4 @lg/content:grid-cols-4'>
             <FormField
               control={form.control}
               name='perf_metrics_setting.enabled'

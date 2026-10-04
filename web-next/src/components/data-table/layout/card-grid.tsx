@@ -90,7 +90,7 @@ export interface DataTableCardGridProps<TData> {
 }
 
 const DEFAULT_GRID_CLASSNAME =
-  'grid grid-cols-1 gap-3 @lg/content:gap-4 @xl/content:grid-cols-2 @3xl/content:grid-cols-3'
+  'grid grid-cols-1 gap-3 @md/content:gap-4 @lg/content:grid-cols-2 @xl/content:grid-cols-3'
 
 function CardGridSkeleton(props: {
   gridClassName?: string

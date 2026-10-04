@@ -73,8 +73,8 @@ export function Security() {
     )
   } else {
     content = (
-      <div className='grid gap-4 @lg/content:gap-5 @5xl/content:grid-cols-[minmax(0,1fr)_minmax(360px,0.46fr)] @5xl/content:items-start'>
-        <div className='min-w-0 space-y-4 @lg/content:space-y-6'>
+      <div className='grid gap-4 @md/content:gap-5 @2xl/content:grid-cols-[minmax(0,1fr)_minmax(360px,0.46fr)] @2xl/content:items-start'>
+        <div className='min-w-0 space-y-4 @md/content:space-y-6'>
           <section
             aria-labelledby='security-authentication'
             className='space-y-3'
@@ -91,10 +91,10 @@ export function Security() {
             <TitledCard
               title={t('Account Bindings')}
               icon={<Link2 className='size-4' />}
-              headerClassName='px-3 py-2.5 !pb-2.5 @lg/content:px-4 @lg/content:py-2.5 @lg/content:!pb-2.5'
-              contentClassName='p-3 @lg/content:p-3'
-              titleClassName='text-sm @lg/content:text-sm'
-              iconClassName='size-7 @lg/content:size-7'
+              headerClassName='px-3 py-2.5 !pb-2.5 @md/content:px-4 @md/content:py-2.5 @md/content:!pb-2.5'
+              contentClassName='p-3 @md/content:p-3'
+              titleClassName='text-sm @md/content:text-sm'
+              iconClassName='size-7 @md/content:size-7'
               disableHoverEffect
             >
               <AccountBindings profile={profile} onUpdate={refreshProfile} />
@@ -116,7 +116,7 @@ export function Security() {
         </div>
         <aside
           aria-labelledby='security-verification'
-          className='min-w-0 space-y-4 @lg/content:space-y-6 @5xl/content:sticky @5xl/content:top-0'
+          className='min-w-0 space-y-4 @md/content:space-y-6 @2xl/content:sticky @2xl/content:top-0'
         >
           <div className='space-y-3'>
             <h3 id='security-verification' className='text-sm font-semibold'>

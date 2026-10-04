@@ -241,7 +241,7 @@ export function IpGeoSection() {
             ) : null}
           </div>
 
-          <div className='grid gap-2 @lg/content:grid-cols-2'>
+          <div className='grid gap-2 @md/content:grid-cols-2'>
             {renderDb('IPv4', status?.v4)}
             {renderDb('IPv6', status?.v6)}
           </div>

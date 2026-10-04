@@ -227,7 +227,7 @@ export function DataTableBulkActions<TData>({
             >
               {selectedCount}
             </Badge>{' '}
-            <span className='hidden @lg/content:inline'>
+            <span className='hidden @md/content:inline'>
               {t(entityName, { count: selectedCount })}
             </span>{' '}
             {t('selected')}

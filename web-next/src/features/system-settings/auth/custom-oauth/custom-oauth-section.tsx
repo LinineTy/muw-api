@@ -82,7 +82,7 @@ export function CustomOAuthSection(props: CustomOAuthSectionProps) {
               'Use this callback URL pattern when registering a custom OAuth provider.'
             )}
           </p>
-          <div className='flex min-w-0 flex-col gap-1.5 @lg/content:flex-row @lg/content:items-center @lg/content:justify-between'>
+          <div className='flex min-w-0 flex-col gap-1.5 @md/content:flex-row @md/content:items-center @md/content:justify-between'>
             <span className='text-muted-foreground shrink-0'>
               {t('OAuth callback URL')}
             </span>

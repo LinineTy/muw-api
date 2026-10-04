@@ -533,7 +533,7 @@ export function AccountBindings({ profile, onUpdate }: AccountBindingsProps) {
     <>
       <ul
         aria-label={t('Account Bindings')}
-        className='grid grid-cols-1 gap-2 @lg/content:grid-cols-2 @3xl/content:grid-cols-3'
+        className='grid grid-cols-1 gap-2 @md/content:grid-cols-2 @xl/content:grid-cols-3'
       >
         {bindings.map((binding) => {
           let actionLabel = t('Bind')

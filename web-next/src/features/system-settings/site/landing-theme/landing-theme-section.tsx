@@ -169,13 +169,13 @@ export function LandingPageThemeSection() {
       </div>
 
       {isLoading ? (
-        <div className='grid grid-cols-1 gap-3 @lg/content:grid-cols-2'>
+        <div className='grid grid-cols-1 gap-3 @md/content:grid-cols-2'>
           {[0, 1, 2].map((index) => (
             <Skeleton key={index} className='h-64 w-full rounded-lg' />
           ))}
         </div>
       ) : (
-        <div className='grid grid-cols-1 gap-3 @lg/content:grid-cols-2'>
+        <div className='grid grid-cols-1 gap-3 @md/content:grid-cols-2'>
           {defaultVisible && (
             <ThemeCard
               name={t('Default Theme')}

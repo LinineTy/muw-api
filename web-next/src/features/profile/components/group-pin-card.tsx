@@ -61,7 +61,7 @@ export function GroupPinCard({ profile, loading }: GroupPinCardProps) {
   if (loading) {
     return (
       <Card data-card-hover='false' className='gap-0 overflow-hidden py-0'>
-        <CardContent className='space-y-3 p-3 @lg/content:p-5'>
+        <CardContent className='space-y-3 p-3 @md/content:p-5'>
           <Skeleton className='h-4 w-28' />
           <Skeleton className='h-16 w-full' />
           <Skeleton className='h-10 w-full' />
@@ -116,7 +116,7 @@ export function GroupPinCard({ profile, loading }: GroupPinCardProps) {
 
   return (
     <Card data-card-hover='false' className='gap-0 overflow-hidden py-0'>
-      <CardContent className='space-y-3 p-3 @lg/content:p-5'>
+      <CardContent className='space-y-3 p-3 @md/content:p-5'>
         <div className='space-y-0.5'>
           <div className='text-sm font-semibold'>{t('Group & Pin')}</div>
           <div className='text-muted-foreground text-xs'>

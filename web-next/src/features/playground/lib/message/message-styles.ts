@@ -52,13 +52,13 @@ export function getMessageContentStyles() {
     'leading-6',
     'break-words',
     'whitespace-pre-wrap',
-    '@lg/content:text-[0.975rem]',
-    '@lg/content:leading-7',
+    '@md/content:text-[0.975rem]',
+    '@md/content:leading-7',
 
     // Cap user bubble width so it does not look like a banner
     'group-[.is-user]:max-w-[85%]',
-    '@lg/content:group-[.is-user]:max-w-[62ch]',
-    '@xl/content:group-[.is-user]:max-w-[68ch]',
-    '@3xl/content:group-[.is-user]:max-w-[72ch]',
+    '@md/content:group-[.is-user]:max-w-[62ch]',
+    '@lg/content:group-[.is-user]:max-w-[68ch]',
+    '@xl/content:group-[.is-user]:max-w-[72ch]',
   ].join(' ')
 }

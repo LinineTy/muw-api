@@ -211,7 +211,7 @@ export function ModelPricingPanel(props: {
               ) : (
                 effectivePricing.quota_type === 0 &&
                 Number.isFinite(effectivePricing.model_ratio) && (
-                  <dl className='grid grid-cols-2 gap-x-4 gap-y-2 text-xs @lg/content:grid-cols-3'>
+                  <dl className='grid grid-cols-2 gap-x-4 gap-y-2 text-xs @md/content:grid-cols-3'>
                     {details.map((row) => (
                       <div key={row.key}>
                         <dt className='text-muted-foreground'>{row.label}</dt>

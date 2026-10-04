@@ -42,8 +42,8 @@ export function Profile() {
 
   return (
     <Main>
-      <div className='min-h-0 flex-1 overflow-auto px-3 py-3 @lg/content:px-4 @lg/content:py-6'>
-        <CardStaggerContainer className='mx-auto flex w-full max-w-7xl flex-col gap-4 @lg/content:gap-6'>
+      <div className='min-h-0 flex-1 overflow-auto px-3 py-3 @md/content:px-4 @md/content:py-6'>
+        <CardStaggerContainer className='mx-auto flex w-full max-w-7xl flex-col gap-4 @md/content:gap-6'>
           <CardStaggerItem>
             <ProfileHeader
               profile={profile}
@@ -56,8 +56,8 @@ export function Profile() {
             {/* 双列主侧：左=云空间/设置/边栏模块，右=分组与固定/风控分/容量。
                 分组信息单一来源在右栏分组卡，header 不再重复展示组/钉。
                 云空间在最上：账号设置类卡片是低频入口。 */}
-            <div className='grid gap-4 @lg/content:gap-5 @5xl/content:grid-cols-[minmax(0,1fr)_22rem] @5xl/content:items-start'>
-              <div className='space-y-4 @lg/content:space-y-6'>
+            <div className='grid gap-4 @md/content:gap-5 @2xl/content:grid-cols-[minmax(0,1fr)_22rem] @2xl/content:items-start'>
+              <div className='space-y-4 @md/content:space-y-6'>
                 <CloudSpaceCard space={space} onChanged={refreshSpace} />
                 <ProfileSettingsCard
                   profile={profile}
@@ -67,7 +67,7 @@ export function Profile() {
                 {canConfigureSidebar && <SidebarModulesCard />}
               </div>
 
-              <div className='space-y-4 @lg/content:space-y-6 @5xl/content:sticky @5xl/content:top-6'>
+              <div className='space-y-4 @md/content:space-y-6 @2xl/content:sticky @2xl/content:top-6'>
                 <GroupPinCard profile={profile} loading={loading} />
                 <CreditScoreCard />
                 <SpaceStorageCard space={space} onPurchased={refreshSpace} />

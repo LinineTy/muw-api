@@ -79,7 +79,7 @@ export function WalletStatsCard(props: WalletStatsCardProps) {
 
   return (
     <div className='bg-card overflow-hidden rounded-xl border shadow-xs'>
-      <div className='p-4 @lg/content:p-5'>
+      <div className='p-4 @md/content:p-5'>
         {/* 标题行：与充值卡「Add Funds」同款轻量小标题，右上角消费偏好 + 兑换码按钮 */}
         <div className='flex flex-wrap items-center justify-between gap-3'>
           <h2 className='text-muted-foreground text-sm font-semibold tracking-tight'>
@@ -99,12 +99,12 @@ export function WalletStatsCard(props: WalletStatsCardProps) {
             )}
           </div>
         </div>
-        <div className='mt-2 flex flex-wrap items-end justify-between gap-x-6 gap-y-2 @lg/content:mt-3'>
+        <div className='mt-2 flex flex-wrap items-end justify-between gap-x-6 gap-y-2 @md/content:mt-3'>
           <div className='min-w-0'>
             {props.loading ? (
               <Skeleton className='h-8 w-40' />
             ) : (
-              <div className='text-foreground truncate font-mono text-2xl font-bold tracking-tight @lg/content:text-3xl'>
+              <div className='text-foreground truncate font-mono text-2xl font-bold tracking-tight @md/content:text-3xl'>
                 {formatQuota(props.user?.quota ?? 0)}
               </div>
             )}

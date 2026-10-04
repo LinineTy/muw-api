@@ -261,7 +261,7 @@ export function PricingSection({ defaultValues }: PricingSectionProps) {
             )}
 
             {displayType === 'CUSTOM' && (
-              <div className='grid gap-4 @lg/content:grid-cols-2'>
+              <div className='grid gap-4 @md/content:grid-cols-2'>
                 <FormField
                   control={form.control}
                   name='general_setting.custom_currency_symbol'

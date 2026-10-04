@@ -284,7 +284,7 @@ export function RequestSimulation(props: RequestSimulationProps) {
             </Field>
           )
         })}
-        <div className='grid gap-4 @lg/content:grid-cols-2'>
+        <div className='grid gap-4 @md/content:grid-cols-2'>
           <Field>
             <FieldLabel htmlFor={bodyId}>
               {t('Simulated request body')}
@@ -320,7 +320,7 @@ export function RequestSimulation(props: RequestSimulationProps) {
               { value: 'fixed', label: t('Specified time') },
             ]}
           >
-            <SelectTrigger id={timeId} className='w-full @lg/content:w-56'>
+            <SelectTrigger id={timeId} className='w-full @md/content:w-56'>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>

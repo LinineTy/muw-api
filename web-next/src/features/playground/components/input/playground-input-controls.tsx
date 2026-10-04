@@ -92,8 +92,8 @@ export function PlaygroundInputControls({
         variant='secondary'
       >
         <SquareIcon className='fill-current' size={16} />
-        <span className='hidden @lg/content:inline'>{t('Stop')}</span>
-        <span className='sr-only @lg/content:hidden'>{t('Stop')}</span>
+        <span className='hidden @md/content:inline'>{t('Stop')}</span>
+        <span className='sr-only @md/content:hidden'>{t('Stop')}</span>
       </PromptInputButton>
     ) : (
       <PromptInputButton
@@ -103,25 +103,25 @@ export function PlaygroundInputControls({
         variant='default'
       >
         <SendIcon size={16} />
-        <span className='hidden @lg/content:inline'>{t('Send')}</span>
-        <span className='sr-only @lg/content:hidden'>{t('Send')}</span>
+        <span className='hidden @md/content:inline'>{t('Send')}</span>
+        <span className='sr-only @md/content:hidden'>{t('Send')}</span>
       </PromptInputButton>
     )
 
   return (
-    <div className='flex w-full flex-col gap-2.5 @xl/content:flex-row @xl/content:items-center @xl/content:justify-between'>
-      <div className='flex min-w-0 items-center justify-end @xl/content:hidden'>
+    <div className='flex w-full flex-col gap-2.5 @lg/content:flex-row @lg/content:items-center @lg/content:justify-between'>
+      <div className='flex min-w-0 items-center justify-end @lg/content:hidden'>
         {renderSelector()}
       </div>
 
-      <div className='flex items-center justify-between gap-2 @xl/content:justify-start'>
+      <div className='flex items-center justify-between gap-2 @lg/content:justify-start'>
         {tools}
-        <div className='flex items-center gap-1.5 @xl/content:hidden'>
+        <div className='flex items-center gap-1.5 @lg/content:hidden'>
           {renderSubmitButton()}
         </div>
       </div>
 
-      <div className='hidden min-w-0 items-center gap-2 @xl/content:flex'>
+      <div className='hidden min-w-0 items-center gap-2 @lg/content:flex'>
         {renderSelector()}
         {renderSubmitButton()}
       </div>

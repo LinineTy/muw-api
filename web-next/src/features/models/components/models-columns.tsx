@@ -241,7 +241,7 @@ export function useModelsColumns(
                     tabIndex={0}
                     title={t(state.description)}
                     aria-description={t(state.description)}
-                    className='block whitespace-normal @lg/content:truncate'
+                    className='block whitespace-normal @md/content:truncate'
                   />
                 }
               >

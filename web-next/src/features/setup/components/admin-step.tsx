@@ -54,7 +54,7 @@ export function AdminStep({ form, rootInitialized }: AdminStepProps) {
   }
 
   return (
-    <div className='grid gap-4 @lg/content:grid-cols-2'>
+    <div className='grid gap-4 @md/content:grid-cols-2'>
       <FormField
         control={form.control}
         name='username'
@@ -103,7 +103,7 @@ export function AdminStep({ form, rootInitialized }: AdminStepProps) {
         control={form.control}
         name='confirmPassword'
         render={({ field }) => (
-          <FormItem className='@lg/content:col-span-2'>
+          <FormItem className='@md/content:col-span-2'>
             <FormLabel>{t('Confirm password')}</FormLabel>
             <FormControl>
               <PasswordInput

@@ -231,11 +231,11 @@ export function OperationsStats() {
       </SectionPageLayout.Actions>
       <SectionPageLayout.Content>
 
-        <div className='grid grid-cols-2 gap-3 @xl/content:grid-cols-3 @5xl/content:grid-cols-6'>
+        <div className='grid grid-cols-2 gap-3 @lg/content:grid-cols-3 @2xl/content:grid-cols-6'>
           {cards.map((card) => (
             <div
               key={card.labelKey}
-              className='rounded-lg border p-3 @lg/content:p-4'
+              className='rounded-lg border p-3 @md/content:p-4'
             >
               <div className='flex items-center gap-2'>
                 <IconBadge tone={card.tone} size='sm'>
@@ -252,7 +252,7 @@ export function OperationsStats() {
           ))}
         </div>
 
-        <div className='mt-4 grid gap-3 @3xl/content:grid-cols-2'>
+        <div className='mt-4 grid gap-3 @xl/content:grid-cols-2'>
           <ChartCard isLoading={!themeReady || trendsQuery.isLoading}>
             {trendSpec && (
               <VChart
@@ -281,7 +281,7 @@ export function OperationsStats() {
           </ChartCard>
         </div>
 
-        <div className='mt-4 grid gap-3 @3xl/content:grid-cols-3'>
+        <div className='mt-4 grid gap-3 @xl/content:grid-cols-3'>
           <ChartCard isLoading={!themeReady || distributionsQuery.isLoading}>
             {sourceSpec && (
               <VChart
@@ -310,7 +310,7 @@ export function OperationsStats() {
           />
         </div>
 
-        <div className='mt-4 grid gap-3 @3xl/content:grid-cols-2'>
+        <div className='mt-4 grid gap-3 @xl/content:grid-cols-2'>
           <RankingCard
             title={t('Model Usage Ranking')}
             icon={ServerCog}
@@ -356,7 +356,7 @@ function ChartCard(props: {
 }) {
   return (
     <div className='overflow-hidden rounded-lg border'>
-      <div className='h-[300px] p-1.5 @lg/content:h-80 @lg/content:p-2'>
+      <div className='h-[300px] p-1.5 @md/content:h-80 @md/content:p-2'>
         {(() => {
           if (props.isLoading) {
             return (
@@ -380,7 +380,7 @@ function DistributionCard(props: {
   const { t } = useTranslation()
   const total = props.rows.reduce((acc, r) => acc + r.count, 0)
   return (
-    <div className='rounded-lg border p-3 @lg/content:p-4'>
+    <div className='rounded-lg border p-3 @md/content:p-4'>
       <div className='text-sm font-semibold'>{props.title}</div>
       <div className='mt-3 grid gap-2'>
         {(() => {
@@ -452,7 +452,7 @@ function RankingCard(props: {
   }
 
   return (
-    <div className='rounded-lg border p-3 @lg/content:p-4'>
+    <div className='rounded-lg border p-3 @md/content:p-4'>
       <div className='flex items-center gap-2'>
         <IconBadge tone='info' size='sm'>
           <props.icon />

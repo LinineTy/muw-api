@@ -63,7 +63,7 @@ export function LongText({
 
   return (
     <>
-      <div className='hidden @lg/content:block'>
+      <div className='hidden @md/content:block'>
         <TooltipProvider delay={0}>
           <Tooltip>
             <TooltipTrigger
@@ -77,7 +77,7 @@ export function LongText({
           </Tooltip>
         </TooltipProvider>
       </div>
-      <div className='@lg/content:hidden'>
+      <div className='@md/content:hidden'>
         <Popover>
           <PopoverTrigger
             render={<div ref={ref} className={cn('truncate', className)} />}

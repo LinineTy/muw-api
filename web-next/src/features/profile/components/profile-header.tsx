@@ -90,9 +90,9 @@ export function ProfileHeader({
   if (loading) {
     return (
       <Card data-card-hover='false' className='gap-0 overflow-hidden py-0'>
-        <CardContent className='flex flex-col gap-3 p-4 @lg/content:flex-row @lg/content:items-center @lg/content:justify-between @lg/content:gap-4 @lg/content:px-5'>
-          <div className='flex items-center gap-3 @lg/content:gap-4'>
-            <Skeleton className='h-12 w-12 rounded-xl @lg/content:h-16 @lg/content:w-16 @lg/content:rounded-2xl' />
+        <CardContent className='flex flex-col gap-3 p-4 @md/content:flex-row @md/content:items-center @md/content:justify-between @md/content:gap-4 @md/content:px-5'>
+          <div className='flex items-center gap-3 @md/content:gap-4'>
+            <Skeleton className='h-12 w-12 rounded-xl @md/content:h-16 @md/content:w-16 @md/content:rounded-2xl' />
             <div className='space-y-2'>
               <Skeleton className='h-6 w-40' />
               <Skeleton className='h-4 w-24' />
@@ -135,15 +135,15 @@ export function ProfileHeader({
 
   return (
     <Card data-card-hover='false' className='gap-0 overflow-hidden py-0'>
-      <CardContent className='flex flex-col gap-3 p-4 @lg/content:flex-row @lg/content:items-center @lg/content:justify-between @lg/content:gap-4 @lg/content:px-5'>
-        <div className='flex items-center gap-3 text-left @lg/content:gap-4'>
+      <CardContent className='flex flex-col gap-3 p-4 @md/content:flex-row @md/content:items-center @md/content:justify-between @md/content:gap-4 @md/content:px-5'>
+        <div className='flex items-center gap-3 text-left @md/content:gap-4'>
           <div className='group/avatar-edit relative shrink-0'>
-            <Avatar className='ring-background h-12 w-12 rounded-xl text-sm ring-2 @lg/content:h-14 @lg/content:w-14 @lg/content:rounded-2xl @lg/content:text-base @lg/content:ring-4'>
+            <Avatar className='ring-background h-12 w-12 rounded-xl text-sm ring-2 @md/content:h-14 @md/content:w-14 @md/content:rounded-2xl @md/content:text-base @md/content:ring-4'>
               {profile.avatar ? (
                 <AvatarImage src={profile.avatar} alt={displayName} />
               ) : null}
               <AvatarFallback
-                className='rounded-xl font-semibold text-white @lg/content:rounded-2xl'
+                className='rounded-xl font-semibold text-white @md/content:rounded-2xl'
                 style={avatarFallbackStyle}
               >
                 {avatarFallback}
@@ -155,7 +155,7 @@ export function ProfileHeader({
               disabled={uploading}
               title={t('Change avatar')}
               aria-label={t('Change avatar')}
-              className='bg-background/60 ring-background absolute inset-0 flex items-center justify-center rounded-xl text-white opacity-0 ring-2 transition-opacity group-hover/avatar-edit:opacity-100 @lg/content:rounded-2xl'
+              className='bg-background/60 ring-background absolute inset-0 flex items-center justify-center rounded-xl text-white opacity-0 ring-2 transition-opacity group-hover/avatar-edit:opacity-100 @md/content:rounded-2xl'
             >
               <Camera className='size-5' />
             </button>
@@ -191,7 +191,7 @@ export function ProfileHeader({
         </div>
 
         {/* 统计横排右置：与身份同行,整卡单行紧凑(2026-09-10 改版,对照既定 mock) */}
-        <div className='flex items-center gap-5 @lg/content:gap-6'>
+        <div className='flex items-center gap-5 @md/content:gap-6'>
           {stats.map((item) => (
             <div key={item.label} className='min-w-0'>
               <div className='text-muted-foreground truncate text-[11px] font-medium tracking-wider uppercase'>

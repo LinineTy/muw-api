@@ -89,7 +89,7 @@ export function SubscriptionsTable() {
           renderCard={(row, { isSelected }) => (
             <PlanCard row={row} isSelected={isSelected} />
           )}
-          cardGridClassName='grid grid-cols-1 gap-3 @lg/content:gap-4 @3xl/content:grid-cols-3'
+          cardGridClassName='grid grid-cols-1 gap-3 @md/content:gap-4 @xl/content:grid-cols-3'
           toolbarProps={{
             searchPlaceholder: t('Filter plans...'),
           }}

@@ -50,7 +50,7 @@ function PanelHeader(props: {
   )
 
   return (
-    <div className='border-b px-4 py-3 @lg/content:px-5'>
+    <div className='border-b px-4 py-3 @md/content:px-5'>
       {props.actions != null ? (
         <div className='flex items-start justify-between gap-2'>
           {heading}
@@ -76,7 +76,7 @@ export function PanelWrapper(props: PanelWrapperProps) {
     return (
       <div className={frameClassName}>
         <PanelHeader title={props.title} description={props.description} />
-        <div className={cn('p-4 @lg/content:p-5', props.contentClassName)}>
+        <div className={cn('p-4 @md/content:p-5', props.contentClassName)}>
           <Skeleton className={`w-full ${height}`} />
         </div>
       </div>
@@ -107,7 +107,7 @@ export function PanelWrapper(props: PanelWrapperProps) {
         description={props.description}
         actions={props.headerActions}
       />
-      <div className={cn('p-4 @lg/content:p-5', props.contentClassName)}>
+      <div className={cn('p-4 @md/content:p-5', props.contentClassName)}>
         {props.children}
       </div>
     </div>

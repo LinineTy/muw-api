@@ -44,14 +44,14 @@ export function PlaygroundEmptyState({
   const { t } = useTranslation()
 
   return (
-    <div className='flex min-h-[min(520px,calc(100svh-18rem))] items-center justify-center px-1 py-8 @xl/content:py-12'>
+    <div className='flex min-h-[min(520px,calc(100svh-18rem))] items-center justify-center px-1 py-8 @lg/content:py-12'>
       <div className='grid w-full max-w-2xl gap-5 text-center'>
         <div className='bg-muted/50 text-muted-foreground mx-auto flex size-11 items-center justify-center rounded-xl border'>
           <MessageSquarePlusIcon className='size-5' aria-hidden='true' />
         </div>
 
         <div className='grid gap-2'>
-          <h2 className='text-xl font-semibold tracking-tight text-balance @xl/content:text-2xl'>
+          <h2 className='text-xl font-semibold tracking-tight text-balance @lg/content:text-2xl'>
             {t('Start a playground chat')}
           </h2>
           <p className='text-muted-foreground mx-auto max-w-lg text-sm leading-6 text-balance'>
@@ -61,7 +61,7 @@ export function PlaygroundEmptyState({
           </p>
         </div>
 
-        <div className='grid gap-2 @lg/content:grid-cols-2'>
+        <div className='grid gap-2 @md/content:grid-cols-2'>
           {starterPrompts.map(({ icon: Icon, text }) => {
             const prompt = t(text)
 

@@ -200,7 +200,7 @@ function AffinitySettings() {
                 aria-label={t('Session behavior')}
                 value={field.value || 'prefer'}
                 onValueChange={field.onChange}
-                className='gap-2 @lg/content:grid-cols-3'
+                className='gap-2 @md/content:grid-cols-3'
               >
                 {(['off', 'prefer', 'strict'] as const).map((mode) => (
                   <div key={mode} className='rounded-lg border'>
@@ -287,7 +287,7 @@ function AffinitySettings() {
           keepMounted
         >
           <div className='space-y-4'>
-            <div className='grid gap-4 @lg/content:grid-cols-2'>
+            <div className='grid gap-4 @md/content:grid-cols-2'>
               {(
                 [
                   {
