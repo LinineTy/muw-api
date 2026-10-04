@@ -102,7 +102,8 @@ function CardFooter({ className, ...props }: React.ComponentProps<'div'>) {
     <div
       data-slot='card-footer'
       className={cn(
-        'bg-muted/50 flex items-center rounded-b-xl border-t p-4 group-data-[size=sm]/card:p-3',
+        // 面板内部不画线:卡片的 footer 就是卡里最后一行,不用横带+分割线
+        'flex items-center p-4 group-data-[size=sm]/card:p-3',
         className
       )}
       {...props}

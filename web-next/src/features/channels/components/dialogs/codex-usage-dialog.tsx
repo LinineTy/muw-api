@@ -1297,7 +1297,7 @@ export function CodexUsageDialog({
           </CollapsibleTrigger>
           <CollapsibleContent>
             <>
-              <div className='flex justify-end border-t px-3 py-2'>
+              <div className='flex justify-end px-3 py-2'>
                 <Button
                   type='button'
                   variant='outline'

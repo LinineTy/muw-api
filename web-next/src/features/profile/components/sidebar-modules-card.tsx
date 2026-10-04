@@ -375,7 +375,7 @@ export function SidebarModulesCard() {
           )
         })}
 
-        <div className='flex flex-col-reverse gap-2 border-t pt-4 @md/content:flex-row @md/content:justify-end'>
+        <div className='flex flex-col-reverse gap-2 pt-4 @md/content:flex-row @md/content:justify-end'>
           <Button variant='outline' onClick={handleReset}>
             {t('Reset to Default')}
           </Button>
