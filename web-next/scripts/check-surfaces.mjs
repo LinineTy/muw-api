@@ -1,0 +1,55 @@
+// @muw-owned
+// Guards surface ownership: feature code may only pass layout/size utilities to
+// design-system primitives. Colours, borders, radii, shadows, ring and padding
+// belong to the primitives and the theme layer.
+//
+//   node scripts/check-surfaces.mjs                  # report, fail on new sites
+//   node scripts/check-surfaces.mjs --update-baseline
+import fs from 'node:fs'
+import path from 'node:path'
+
+const ROOT = path.resolve('src')
+const BASELINE = path.resolve('scripts/surface-baseline.json')
+const SKIP = ['components/ui/', 'components/data-table/', 'components/layout/']
+const SURFACE =
+  /(?<![\w-])(bg-[a-z0-9-]+(?:\/[0-9]+)?|text-[a-z0-9-]+(?:\/[0-9]+)?|border(?:-[a-z0-9-]+)?(?:\/[0-9]+)?|rounded(?:-[a-z0-9]+)?|shadow(?:-[a-z0-9-]+)?|ring(?:-[a-z0-9-]+)?(?:\/[0-9]+)?|p[trblxy]?-(?:\d|\[)|backdrop-[a-z0-9-]+|opacity-\d+)(?![\w-])/g
+const JSX = /<([A-Z][A-Za-z0-9]*)\b[^>]*?className=(?:\{cn\(\s*)?(['"`])([^'"`]*)/gs
+
+function walk(dir, out = []) {
+  for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+    const p = path.join(dir, e.name)
+    if (e.isDirectory()) walk(p, out)
+    else if (/\.(tsx|ts)$/.test(e.name)) out.push(p)
+  }
+  return out
+}
+
+const hits = []
+for (const file of walk(ROOT)) {
+  const rel = path.relative(path.resolve('.'), file)
+  if (SKIP.some((s) => rel.includes(s))) continue
+  const text = fs.readFileSync(file, 'utf8')
+  for (const m of text.matchAll(JSX)) {
+    const bad = [...new Set(m[3].match(SURFACE) ?? [])]
+    if (!bad.length) continue
+    const line = text.slice(0, m.index).split('\n').length
+    hits.push({ key: `${rel}:${line}`, tag: m[1], classes: bad.slice(0, 4) })
+  }
+}
+
+const update = process.argv.includes('--update-baseline')
+const baseline = fs.existsSync(BASELINE)
+  ? new Set(JSON.parse(fs.readFileSync(BASELINE, 'utf8')))
+  : new Set()
+if (update) {
+  fs.writeFileSync(BASELINE, JSON.stringify(hits.map((h) => h.key).sort(), null, 0) + '\n')
+  console.log(`baseline updated: ${hits.length} sites`)
+  process.exit(0)
+}
+const fresh = hits.filter((h) => !baseline.has(h.key))
+console.log(`surface overrides: ${hits.length} total, ${fresh.length} new`)
+for (const h of fresh.slice(0, 40)) console.log(`  ${h.key}  <${h.tag}> ${h.classes.join(' ')}`)
+if (fresh.length) {
+  console.log('\nPass layout/size classes only; put colour/border/radius/shadow/padding in the primitive.')
+  process.exit(1)
+}
