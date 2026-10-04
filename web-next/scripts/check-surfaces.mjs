@@ -12,7 +12,12 @@ const ROOT = path.resolve('src')
 const BASELINE = path.resolve('scripts/surface-baseline.json')
 const SKIP = ['components/ui/', 'components/data-table/', 'components/layout/']
 const SURFACE =
-  /(?<![\w-])(bg-[a-z0-9-]+(?:\/[0-9]+)?|text-[a-z0-9-]+(?:\/[0-9]+)?|border(?:-[a-z0-9-]+)?(?:\/[0-9]+)?|rounded(?:-[a-z0-9]+)?|shadow(?:-[a-z0-9-]+)?|ring(?:-[a-z0-9-]+)?(?:\/[0-9]+)?|p[trblxy]?-(?:\d|\[)|backdrop-[a-z0-9-]+|opacity-\d+)(?![\w-])/g
+  // 只拦「表面颜色」——主题该管、业务不该自己写的那一类:
+  //   bg-<颜色>[/透明度]、border-<颜色>[/透明度]、ring-<颜色>
+  // 不拦:裸 border / border-t / border-dashed / border-0(线宽线型)、rounded-*(圆角)、
+  //       shadow-*(投影)、p*-*(内边距)、text-*(排版配色) —— 这些是局部合理的排版/布局选择,
+  //       一刀切会淹掉真问题(实测噪声比约 4:1)。
+  /(?<![\w-])(bg-[a-z0-9-]+(?:\/\d+)?|border-[a-z0-9-]+(?:\/\d+)?|ring-[a-z0-9-]+(?:\/\d+)?)(?![\w-])/g
 const JSX = /<([A-Z][A-Za-z0-9]*)\b[^>]*?className=(?:\{cn\(\s*)?(['"`])([^'"`]*)/gs
 
 function walk(dir, out = []) {
