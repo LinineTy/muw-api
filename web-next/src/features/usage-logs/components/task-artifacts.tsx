@@ -365,7 +365,7 @@ function TaskArtifacts(props: TaskArtifactsProps) {
     <div
       className={cn(
         'grid gap-3',
-        artifactsQuery.data.artifacts.length > 1 && 'lg:grid-cols-2'
+        artifactsQuery.data.artifacts.length > 1 && '@5xl/content:grid-cols-2'
       )}
     >
       {artifactsQuery.data.artifacts.map((artifact) => (
@@ -473,10 +473,10 @@ export function TaskArtifactsCell(props: { log: TaskLog }) {
           )
         }
         contentClassName={
-          previewMode === 'legacy-video' ? 'sm:max-w-xl' : 'sm:max-w-4xl'
+          previewMode === 'legacy-video' ? '@2xl/content:max-w-xl' : '@2xl/content:max-w-4xl'
         }
         contentHeight='auto'
-        bodyClassName='pr-2 sm:pr-4'
+        bodyClassName='pr-2 @2xl/content:pr-4'
       >
         <TaskArtifacts
           taskId={props.log.task_id}

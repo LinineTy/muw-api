@@ -113,22 +113,22 @@ const LazyFlowCharts = lazy(() =>
 function LogStatCardsFallback() {
   return (
     <div className='overflow-hidden rounded-lg border'>
-      <div className='divide-border/60 grid grid-cols-2 divide-x sm:grid-cols-3 lg:grid-cols-5'>
+      <div className='divide-border/60 grid grid-cols-2 divide-x @2xl/content:grid-cols-3 @5xl/content:grid-cols-5'>
         {LOG_STAT_CARD_FALLBACK_KEYS.map((key, index) => (
           <div
             key={key}
             className={cn(
-              'px-2.5 py-1.5 sm:px-5 sm:py-4',
+              'px-2.5 py-1.5 @2xl/content:px-5 @2xl/content:py-4',
               index === LOG_STAT_CARD_FALLBACK_KEYS.length - 1 &&
-                'col-span-2 sm:col-span-1'
+                'col-span-2 @2xl/content:col-span-1'
             )}
           >
-            <div className='flex items-center gap-1.5 sm:gap-2'>
-              <Skeleton className='size-4 rounded-sm sm:size-7 sm:rounded-md' />
+            <div className='flex items-center gap-1.5 @2xl/content:gap-2'>
+              <Skeleton className='size-4 rounded-sm @2xl/content:size-7 @2xl/content:rounded-md' />
               <Skeleton className='h-4 w-16' />
             </div>
-            <Skeleton className='mt-1 h-5 w-16 sm:mt-2 sm:h-7 sm:w-20' />
-            <Skeleton className='mt-1 hidden h-3.5 w-28 md:block' />
+            <Skeleton className='mt-1 h-5 w-16 @2xl/content:mt-2 @2xl/content:h-7 @2xl/content:w-20' />
+            <Skeleton className='mt-1 hidden h-3.5 w-28 @3xl/content:block' />
           </div>
         ))}
       </div>
@@ -139,7 +139,7 @@ function LogStatCardsFallback() {
 function ModelChartsFallback() {
   return (
     <div className='overflow-hidden rounded-lg border'>
-      <div className='flex items-center justify-between border-b px-4 py-3 sm:px-5'>
+      <div className='flex items-center justify-between border-b px-4 py-3 @2xl/content:px-5'>
         <Skeleton className='h-5 w-32' />
         <Skeleton className='h-8 w-72' />
       </div>
@@ -153,7 +153,7 @@ function ModelChartsFallback() {
 function PerformanceOverviewFallback() {
   return (
     <div className='overflow-hidden rounded-lg border'>
-      <div className='flex flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3 sm:px-5'>
+      <div className='flex flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3 @2xl/content:px-5'>
         <div className='flex items-center gap-2'>
           <Skeleton className='h-4 w-24' />
         </div>
@@ -307,8 +307,8 @@ export function Dashboard(props: Partial<AppViewProps>) {
     <SectionPageLayout>
       <SectionPageLayout.Title>{t(meta.titleKey)}</SectionPageLayout.Title>
       <SectionPageLayout.Content>
-        <div className='space-y-3 sm:space-y-4'>
-          <div className='flex flex-wrap items-center justify-between gap-1.5 sm:gap-2'>
+        <div className='space-y-3 @2xl/content:space-y-4'>
+          <div className='flex flex-wrap items-center justify-between gap-1.5 @2xl/content:gap-2'>
             {showSectionTabs ? (
               <Tabs value={activeSection} onValueChange={handleSectionChange}>
                 <TabsList className='max-w-full flex-wrap justify-start group-data-horizontal/tabs:h-auto'>
@@ -323,7 +323,7 @@ export function Dashboard(props: Partial<AppViewProps>) {
               <div />
             )}
             {sectionActions != null && (
-              <div className='flex shrink-0 flex-wrap items-center gap-1.5 sm:gap-2'>
+              <div className='flex shrink-0 flex-wrap items-center gap-1.5 @2xl/content:gap-2'>
                 {sectionActions}
               </div>
             )}

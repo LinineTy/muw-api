@@ -203,7 +203,7 @@ export function SubscriptionSummaryCard() {
     <TooltipProvider delay={100}>
       {/* 封闭卡片：四边全边框，无卡内分割线，与左右列卡片一致 */}
       <div className='bg-card overflow-hidden rounded-xl border shadow-xs'>
-        <div className='flex flex-wrap items-center justify-between gap-2 px-4 pt-4 pb-2 sm:px-5 sm:pt-5 sm:pb-2'>
+        <div className='flex flex-wrap items-center justify-between gap-2 px-4 pt-4 pb-2 @2xl/content:px-5 @2xl/content:pt-5 @2xl/content:pb-2'>
           {/* 标题 + 套餐下拉 + 状态一行，右侧剩余天数 pill（hover 显示到期时间） */}
           <div className='flex min-w-0 flex-wrap items-center gap-2'>
             <h3 className='text-sm font-semibold tracking-tight'>
@@ -260,7 +260,7 @@ export function SubscriptionSummaryCard() {
         </div>
 
         {/* 限额单列列表 */}
-        <div className='flex flex-col px-4 sm:px-5'>
+        <div className='flex flex-col px-4 @2xl/content:px-5'>
           {limitRows.length > 0 ? (
             limitRows.map((row) => <LimitRow key={row.rowKey} {...row} />)
           ) : (
@@ -271,7 +271,7 @@ export function SubscriptionSummaryCard() {
         </div>
 
         {/* 操作区：续费/取消/自动续费 + 右侧状态小徽标（已停售/到期取消） */}
-        <div className='flex flex-wrap items-center gap-2 px-4 pt-2 pb-4 sm:px-5 sm:pb-5'>
+        <div className='flex flex-wrap items-center gap-2 px-4 pt-2 pb-4 @2xl/content:px-5 @2xl/content:pb-5'>
           {!cancelledAtEnd && (
             <Button
               size='sm'

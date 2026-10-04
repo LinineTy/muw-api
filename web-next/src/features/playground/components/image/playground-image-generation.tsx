@@ -375,7 +375,7 @@ export function PlaygroundImageGeneration({
               <p className='text-muted-foreground text-xs'>
                 {item.model} · {item.prompt}
               </p>
-              <div className='grid grid-cols-2 gap-3 md:grid-cols-3'>
+              <div className='grid grid-cols-2 gap-3 @3xl/content:grid-cols-3'>
                 {item.images.map((image) => (
                   <div
                     className='bg-muted/30 group relative overflow-hidden rounded-lg border border-border/60'
@@ -444,7 +444,7 @@ export function PlaygroundImageGeneration({
           </p>
         )}
         {!galleryLoading && gallery.length > 0 && (
-          <div className='grid grid-cols-2 gap-3 md:grid-cols-4'>
+          <div className='grid grid-cols-2 gap-3 @3xl/content:grid-cols-4'>
             {gallery.map((item) => (
               <GalleryImage
                 item={item}

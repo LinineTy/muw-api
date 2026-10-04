@@ -166,7 +166,7 @@ export function UsagePanel({ scope }: { scope: OAuthUsageScope }) {
         ) : null}
       </div>
 
-      <div className='grid gap-3 xl:grid-cols-2'>
+      <div className='grid gap-3 @7xl/content:grid-cols-2'>
         <Card>
           <CardContent className='py-4'>
             <p className='mb-3 text-sm font-medium'>{t('Calls per day')}</p>

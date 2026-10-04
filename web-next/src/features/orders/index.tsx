@@ -63,7 +63,7 @@ export function Orders({ tab, onTabChange }: OrdersProps) {
         )}
       </SectionPageLayout.Actions>
       <SectionPageLayout.Content>
-        <div className='mx-auto flex w-full max-w-7xl flex-col gap-4 sm:gap-5'>
+        <div className='mx-auto flex w-full max-w-7xl flex-col gap-4 @2xl/content:gap-5'>
           <Tabs
             value={tab}
             onValueChange={(value) => onTabChange(value as OrderTab)}

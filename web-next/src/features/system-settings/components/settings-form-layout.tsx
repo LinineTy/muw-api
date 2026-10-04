@@ -53,11 +53,11 @@ export function SettingsFormGrid(props: SettingsFormGridProps) {
     <div
       data-settings-form-span='full'
       className={cn(
-        'grid min-w-0 gap-x-5 gap-y-6 lg:grid-cols-2',
-        'lg:[&>[data-settings-form-span=full]]:col-span-2',
+        'grid min-w-0 gap-x-5 gap-y-6 @5xl/content:grid-cols-2',
+        '@5xl/content:[&>[data-settings-form-span=full]]:col-span-2',
         '[&>[data-slot=form-item]]:min-w-0',
-        'lg:[&>[data-slot=form-item]:has(textarea)]:col-span-2',
-        'lg:[&>[data-slot=form-item]:has([data-slot=switch])]:col-span-2',
+        '@5xl/content:[&>[data-slot=form-item]:has(textarea)]:col-span-2',
+        '@5xl/content:[&>[data-slot=form-item]:has([data-slot=switch])]:col-span-2',
         props.className
       )}
     >
@@ -72,7 +72,7 @@ export function SettingsFormGridItem(props: SettingsFormGridItemProps) {
       data-settings-form-span={props.span === 'full' ? 'full' : undefined}
       className={cn(
         'min-w-0',
-        props.span === 'full' && 'lg:col-span-2',
+        props.span === 'full' && '@5xl/content:col-span-2',
         props.className
       )}
     >
@@ -185,13 +185,13 @@ export function SettingsForm({ className, ...props }: ComponentProps<'form'>) {
   return (
     <form
       className={cn(
-        'grid min-w-0 gap-x-5 gap-y-6 lg:grid-cols-2',
-        'lg:[&>*:not([data-slot=form-item])]:col-span-2',
-        'lg:[&>[data-settings-form-span=full]]:col-span-2',
-        'lg:[&>[data-slot=alert]]:col-span-2',
+        'grid min-w-0 gap-x-5 gap-y-6 @5xl/content:grid-cols-2',
+        '@5xl/content:[&>*:not([data-slot=form-item])]:col-span-2',
+        '@5xl/content:[&>[data-settings-form-span=full]]:col-span-2',
+        '@5xl/content:[&>[data-slot=alert]]:col-span-2',
         '[&>[data-slot=form-item]]:min-w-0',
-        'lg:[&>[data-slot=form-item]:has(textarea)]:col-span-2',
-        'lg:[&>[data-slot=form-item]:has([data-slot=switch])]:col-span-2',
+        '@5xl/content:[&>[data-slot=form-item]:has(textarea)]:col-span-2',
+        '@5xl/content:[&>[data-slot=form-item]:has([data-slot=switch])]:col-span-2',
         className
       )}
       {...props}

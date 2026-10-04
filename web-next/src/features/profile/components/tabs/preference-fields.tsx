@@ -67,7 +67,7 @@ export function PreferenceFields(props: PreferenceFieldsProps) {
 
       {/* Receive Upstream Model Update Notifications (admin only) */}
       {isAdmin && (
-        <div className='flex items-start justify-between gap-3 rounded-lg border p-3 sm:items-center sm:p-4'>
+        <div className='flex items-start justify-between gap-3 rounded-lg border p-3 @2xl/content:items-center @2xl/content:p-4'>
           <div className='space-y-0.5'>
             <div className='flex flex-wrap items-center gap-2'>
               <Label htmlFor='upstreamModelUpdateNotify'>
@@ -78,7 +78,7 @@ export function PreferenceFields(props: PreferenceFieldsProps) {
                 locked={lockedSet.has(PREFERENCE_KEY_UPSTREAM_NOTIFY)}
               />
             </div>
-            <p className='text-muted-foreground line-clamp-3 text-xs sm:line-clamp-none sm:text-sm'>
+            <p className='text-muted-foreground line-clamp-3 text-xs @2xl/content:line-clamp-none @2xl/content:text-sm'>
               {t(
                 'Only available for admins. When enabled, you will receive a summary notification via your selected method when the scheduled model check detects upstream model changes or check failures.'
               )}
@@ -103,7 +103,7 @@ export function PreferenceFields(props: PreferenceFieldsProps) {
       )}
 
       {/* Accept Unset Model Price */}
-      <div className='flex items-start justify-between gap-3 rounded-lg border p-3 sm:items-center sm:p-4'>
+      <div className='flex items-start justify-between gap-3 rounded-lg border p-3 @2xl/content:items-center @2xl/content:p-4'>
         <div className='space-y-0.5'>
           <div className='flex flex-wrap items-center gap-2'>
             <Label htmlFor='acceptUnsetPrice'>{t('Accept Unpriced Models')}</Label>
@@ -112,7 +112,7 @@ export function PreferenceFields(props: PreferenceFieldsProps) {
               locked={lockedSet.has(PREFERENCE_KEY_ACCEPT_UNPRICED)}
             />
           </div>
-          <p className='text-muted-foreground text-xs sm:text-sm'>
+          <p className='text-muted-foreground text-xs @2xl/content:text-sm'>
             {t('Allow using models without price configuration')}
           </p>
         </div>

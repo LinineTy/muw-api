@@ -59,14 +59,14 @@ export function CompleteStep({ status, values }: CompleteStepProps) {
         <h2 className='text-2xl font-semibold tracking-tight'>
           {t('Ready to initialize')}
         </h2>
-        <p className='text-muted-foreground max-w-lg text-sm sm:text-base'>
+        <p className='text-muted-foreground max-w-lg text-sm @2xl/content:text-base'>
           {t(
             'Double check the configuration below. Your system will be locked until initialization is complete.'
           )}
         </p>
       </div>
 
-      <div className='bg-card w-full rounded-xl border p-6 text-left shadow-sm sm:p-8'>
+      <div className='bg-card w-full rounded-xl border p-6 text-left shadow-sm @2xl/content:p-8'>
         <dl className='grid gap-6'>
           <div className='space-y-1.5'>
             <dt className='text-muted-foreground text-xs font-medium tracking-wide uppercase'>

@@ -58,7 +58,7 @@ export function ImageCard({ image }: ImageCardProps) {
               {t('Video')}
             </Badge>
           )}
-          <div className='bg-background/85 absolute top-1.5 right-1.5 flex items-center gap-1 rounded-lg p-0.5 opacity-100 shadow-sm backdrop-blur-sm transition-opacity sm:opacity-0 sm:group-hover:opacity-100'>
+          <div className='bg-background/85 absolute top-1.5 right-1.5 flex items-center gap-1 rounded-lg p-0.5 opacity-100 shadow-sm backdrop-blur-sm transition-opacity @2xl/content:opacity-0 @2xl/content:group-hover:opacity-100'>
             <CopyButton
               value={absoluteUrl}
               size='icon'

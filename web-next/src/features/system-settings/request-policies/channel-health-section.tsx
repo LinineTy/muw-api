@@ -411,7 +411,7 @@ export function ChannelHealthSection({
                 <SettingsControlChildren
                   role='group'
                   aria-label={t('Scheduled test options')}
-                  className='grid gap-x-5 gap-y-4 lg:grid-cols-2'
+                  className='grid gap-x-5 gap-y-4 @5xl/content:grid-cols-2'
                 >
                   <FormField
                     control={form.control}

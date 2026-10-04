@@ -179,7 +179,7 @@ function TaskBillingPreview(props: TaskBillingPreviewProps) {
         </Field>
       ) : null}
       {enumFields.length + numberFields.length > 0 ? (
-        <div className='grid gap-3 sm:grid-cols-2'>
+        <div className='grid gap-3 @2xl/content:grid-cols-2'>
           {enumFields.map(([field, definition]) => {
             const items = (definition.enum ?? []).map((value) => ({
               value,
@@ -440,7 +440,7 @@ export const TaskUsagePricingEditor = memo(function TaskUsagePricingEditor(
         destructive={!rawMatrix}
         handleConfirm={handleConfirmVisualSwitch}
       />
-      <div className='grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end'>
+      <div className='grid gap-3 @2xl/content:grid-cols-[minmax(0,1fr)_auto] @2xl/content:items-end'>
         <Field className='gap-2'>
           <FieldLabel>{t('Editor mode')}</FieldLabel>
           <Select
@@ -455,7 +455,7 @@ export const TaskUsagePricingEditor = memo(function TaskUsagePricingEditor(
           >
             <SelectTrigger
               aria-label={t('Editor mode')}
-              className='w-full sm:w-56'
+              className='w-full @2xl/content:w-56'
               size='sm'
             >
               <SelectValue />
@@ -515,7 +515,7 @@ export const TaskUsagePricingEditor = memo(function TaskUsagePricingEditor(
                     <Label className='text-xs font-medium'>
                       {t('Usage prices')}
                     </Label>
-                    <div className='grid gap-3 sm:grid-cols-2'>
+                    <div className='grid gap-3 @2xl/content:grid-cols-2'>
                       {numberFields.map(([field, definition]) => {
                         const description = taskPriceLabel(
                           definition.description,

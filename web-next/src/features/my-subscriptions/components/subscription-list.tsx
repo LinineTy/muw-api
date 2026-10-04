@@ -79,7 +79,7 @@ function LimitMiniCard({
   }
   const showResetLine = noReset || (!!resetAt && resetAt > 0)
   return (
-    <div className='bg-background/60 rounded-lg border px-2.5 py-2 sm:rounded-xl sm:p-3'>
+    <div className='bg-background/60 rounded-lg border px-2.5 py-2 @2xl/content:rounded-xl @2xl/content:p-3'>
       <div className='text-muted-foreground truncate text-[11px]'>{label}</div>
       <div className='mt-1 truncate font-mono text-sm font-semibold tabular-nums'>
         {formatQuota(used)}
@@ -275,7 +275,7 @@ function SubscriptionItem({
             </span>
           </div>
         ) : (
-          <div className='grid grid-cols-1 gap-2 sm:grid-cols-2 sm:gap-3 xl:grid-cols-3'>
+          <div className='grid grid-cols-1 gap-2 @2xl/content:grid-cols-2 @2xl/content:gap-3 @7xl/content:grid-cols-3'>
             {windowPairs.map(({ w, state }) => {
               // 周期 >= 有效期的窗口是封顶上限：只显示额度，不暴露周期（如 "12 个月"）。
               const isCap = isCapWindow(w, plan)
@@ -438,8 +438,8 @@ export function SubscriptionList({
   return (
     // 单个订阅时全宽大卡片（一般只同时持有一个，规则多也不怕）；多个时才并排。
     <div
-      className={`grid grid-cols-1 gap-3 sm:gap-4 ${
-        subscriptions.length > 1 ? 'md:grid-cols-2 xl:grid-cols-3' : ''
+      className={`grid grid-cols-1 gap-3 @2xl/content:gap-4 ${
+        subscriptions.length > 1 ? '@3xl/content:grid-cols-2 @7xl/content:grid-cols-3' : ''
       }`}
     >
       {subscriptions.map((sub) => {

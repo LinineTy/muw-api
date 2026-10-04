@@ -209,7 +209,7 @@ export function EmailSettingsSection({
             )}
           />
 
-          <div className='grid gap-6 md:grid-cols-2'>
+          <div className='grid gap-6 @3xl/content:grid-cols-2'>
             <FormField
               control={form.control}
               name='SMTPPort'

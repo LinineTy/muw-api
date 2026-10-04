@@ -92,8 +92,8 @@ export function PlaygroundInputControls({
         variant='secondary'
       >
         <SquareIcon className='fill-current' size={16} />
-        <span className='hidden sm:inline'>{t('Stop')}</span>
-        <span className='sr-only sm:hidden'>{t('Stop')}</span>
+        <span className='hidden @2xl/content:inline'>{t('Stop')}</span>
+        <span className='sr-only @2xl/content:hidden'>{t('Stop')}</span>
       </PromptInputButton>
     ) : (
       <PromptInputButton
@@ -103,25 +103,25 @@ export function PlaygroundInputControls({
         variant='default'
       >
         <SendIcon size={16} />
-        <span className='hidden sm:inline'>{t('Send')}</span>
-        <span className='sr-only sm:hidden'>{t('Send')}</span>
+        <span className='hidden @2xl/content:inline'>{t('Send')}</span>
+        <span className='sr-only @2xl/content:hidden'>{t('Send')}</span>
       </PromptInputButton>
     )
 
   return (
-    <div className='flex w-full flex-col gap-2.5 md:flex-row md:items-center md:justify-between'>
-      <div className='flex min-w-0 items-center justify-end md:hidden'>
+    <div className='flex w-full flex-col gap-2.5 @3xl/content:flex-row @3xl/content:items-center @3xl/content:justify-between'>
+      <div className='flex min-w-0 items-center justify-end @3xl/content:hidden'>
         {renderSelector()}
       </div>
 
-      <div className='flex items-center justify-between gap-2 md:justify-start'>
+      <div className='flex items-center justify-between gap-2 @3xl/content:justify-start'>
         {tools}
-        <div className='flex items-center gap-1.5 md:hidden'>
+        <div className='flex items-center gap-1.5 @3xl/content:hidden'>
           {renderSubmitButton()}
         </div>
       </div>
 
-      <div className='hidden min-w-0 items-center gap-2 md:flex'>
+      <div className='hidden min-w-0 items-center gap-2 @3xl/content:flex'>
         {renderSelector()}
         {renderSubmitButton()}
       </div>

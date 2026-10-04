@@ -163,7 +163,7 @@ export function MessageActions({
     <>
       <TooltipProvider delay={300}>
         <div
-          className={`hidden items-center gap-0.5 transition-opacity md:flex ${visibilityClass} ${className}`}
+          className={`hidden items-center gap-0.5 transition-opacity @3xl/content:flex ${visibilityClass} ${className}`}
         >
           {actions.map((action) => (
             <MessageActionButton
@@ -179,7 +179,7 @@ export function MessageActions({
         </div>
       </TooltipProvider>
 
-      <div className={`md:hidden ${className}`}>
+      <div className={`@3xl/content:hidden ${className}`}>
         <DropdownMenu modal={false}>
           <DropdownMenuTrigger
             render={

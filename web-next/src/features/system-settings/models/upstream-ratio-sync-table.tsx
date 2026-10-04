@@ -210,7 +210,7 @@ export function UpstreamRatioSyncTable(props: UpstreamRatioSyncTableProps) {
       <div className='flex h-full min-h-0 flex-col gap-3'>
         <div className='flex shrink-0 flex-wrap items-center gap-2'>
           {props.toolbar}
-          <div className='relative min-w-40 flex-1 sm:max-w-72'>
+          <div className='relative min-w-40 flex-1 @2xl/content:max-w-72'>
             <Search
               className='text-muted-foreground absolute top-1/2 left-2 size-4 -translate-y-1/2'
               aria-hidden
@@ -249,7 +249,7 @@ export function UpstreamRatioSyncTable(props: UpstreamRatioSyncTableProps) {
               ))}
             </SelectContent>
           </Select>
-          <span className='text-muted-foreground text-xs sm:ml-auto'>
+          <span className='text-muted-foreground text-xs @2xl/content:ml-auto'>
             USD / {t('1M token')}
           </span>
         </div>

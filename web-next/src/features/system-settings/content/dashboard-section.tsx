@@ -122,7 +122,7 @@ export function DashboardSection({ defaultValues }: DashboardSectionProps) {
             )}
           />
 
-          <div className='grid gap-6 sm:grid-cols-2'>
+          <div className='grid gap-6 @2xl/content:grid-cols-2'>
             <FormField
               control={form.control}
               name='DataExportInterval'

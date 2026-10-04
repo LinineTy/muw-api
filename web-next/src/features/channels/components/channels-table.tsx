@@ -426,7 +426,7 @@ export function ChannelsTable() {
       renderCard={(row, { isSelected }) => (
         <ChannelCard row={row} isSelected={isSelected} />
       )}
-      cardGridClassName='grid grid-cols-1 gap-3 sm:gap-4 lg:grid-cols-3'
+      cardGridClassName='grid grid-cols-1 gap-3 @2xl/content:gap-4 @5xl/content:grid-cols-3'
       applyHeaderSize
       toolbarProps={{
         collapsibleOnMobile: true,
@@ -442,7 +442,7 @@ export function ChannelsTable() {
             onChange={onModelFilterInputChange}
             onCompositionStart={onModelFilterCompositionStart}
             onCompositionEnd={onModelFilterCompositionEnd}
-            className='w-full sm:w-[150px] lg:w-[180px]'
+            className='w-full @2xl/content:w-[150px] @5xl/content:w-[180px]'
           />
         ),
         filters: [

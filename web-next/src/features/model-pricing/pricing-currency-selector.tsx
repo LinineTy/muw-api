@@ -59,7 +59,7 @@ export function PricingCurrencySelector(props: {
         <FieldLabel htmlFor={id}>{t('Pricing currency')}</FieldLabel>
         <Dialog
           title={t('About pricing currency')}
-          contentClassName='sm:max-w-lg'
+          contentClassName='@2xl/content:max-w-lg'
           trigger={
             <Button
               type='button'
@@ -97,7 +97,7 @@ export function PricingCurrencySelector(props: {
       >
         <SelectTrigger
           id={id}
-          className='w-full sm:w-64'
+          className='w-full @2xl/content:w-64'
           aria-describedby={
             props.siteCurrency && !available ? `${id}-error` : undefined
           }

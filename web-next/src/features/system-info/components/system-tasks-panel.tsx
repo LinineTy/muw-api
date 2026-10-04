@@ -57,7 +57,7 @@ export function SystemTasksPanel() {
 
   return (
     <section className='bg-card overflow-hidden rounded-lg border shadow-xs'>
-      <div className='flex flex-col gap-3 border-b px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5'>
+      <div className='flex flex-col gap-3 border-b px-4 py-3 @2xl/content:flex-row @2xl/content:items-center @2xl/content:justify-between @2xl/content:px-5'>
         <div className='min-w-0'>
           <div className='flex items-center gap-2'>
             <span className='bg-muted text-muted-foreground inline-flex size-7 items-center justify-center rounded-md'>
@@ -111,7 +111,7 @@ export function SystemTasksPanel() {
 
       <div aria-busy={tasksQuery.isFetching}>
         {loading && (
-          <div className='space-y-2 p-4 sm:p-5'>
+          <div className='space-y-2 p-4 @2xl/content:p-5'>
             <Skeleton className='h-9 w-full rounded-md' />
             <Skeleton className='h-9 w-full rounded-md' />
             <Skeleton className='h-9 w-full rounded-md' />
@@ -133,7 +133,7 @@ export function SystemTasksPanel() {
           />
         )}
         {!loading && !tasksQuery.isError && (
-          <div className='space-y-4 p-4 sm:p-5'>
+          <div className='space-y-4 p-4 @2xl/content:p-5'>
             <div>
               <div className='mb-2 flex items-center justify-between gap-3'>
                 <div>
@@ -155,7 +155,7 @@ export function SystemTasksPanel() {
           </div>
         )}
       </div>
-      <div className='p-4 pt-0 sm:p-5 sm:pt-0'>
+      <div className='p-4 pt-0 @2xl/content:p-5 @2xl/content:pt-0'>
         <SystemTaskHistory activeRefreshAt={tasksQuery.dataUpdatedAt} />
       </div>
     </section>

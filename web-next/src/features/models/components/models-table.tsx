@@ -230,7 +230,7 @@ export function ModelsTable({ batchMode }: { batchMode: boolean }) {
       renderCard={(row, { isSelected }) => (
         <ModelCard row={row} isSelected={isSelected} />
       )}
-      cardGridClassName='grid grid-cols-1 gap-3 sm:gap-4 lg:grid-cols-3'
+      cardGridClassName='grid grid-cols-1 gap-3 @2xl/content:gap-4 @5xl/content:grid-cols-3'
       applyHeaderSize
       toolbarProps={{
         searchPlaceholder: t('Filter by model name...'),

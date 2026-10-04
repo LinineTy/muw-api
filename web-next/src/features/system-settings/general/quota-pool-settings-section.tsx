@@ -384,7 +384,7 @@ export function QuotaPoolSettingsSection({
               {/* 发放设置 */}
               <SettingsControlGroup>
                 <GroupLabel>{t('Grant Settings')}</GroupLabel>
-                <div className='grid gap-6 sm:grid-cols-2'>
+                <div className='grid gap-6 @2xl/content:grid-cols-2'>
                   <FormField
                     control={form.control}
                     name='amountType'
@@ -474,7 +474,7 @@ export function QuotaPoolSettingsSection({
               </SettingsControlGroup>
 
               {/* 全站 / 单用户 并排分开 */}
-              <div className='grid gap-4 lg:grid-cols-2'>
+              <div className='grid gap-4 @5xl/content:grid-cols-2'>
                 <SettingsControlGroup>
                   <GroupLabel>{t('Global')}</GroupLabel>
                   <FormField
@@ -611,7 +611,7 @@ export function QuotaPoolSettingsSection({
                     control={form.control}
                     name='balanceLimit'
                     render={({ field }) => (
-                      <FormItem className='sm:max-w-xs'>
+                      <FormItem className='@2xl/content:max-w-xs'>
                         <FormLabel>{t('Balance Threshold')}</FormLabel>
                         <FormControl>
                           <Input

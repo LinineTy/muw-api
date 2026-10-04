@@ -277,7 +277,7 @@ export function SubscriptionSettingsSection({
             isSaving={updateOption.isPending}
           />
 
-          <div className='grid min-w-0 gap-6 lg:grid-cols-2'>
+          <div className='grid min-w-0 gap-6 @5xl/content:grid-cols-2'>
             <FormField
               control={form.control}
               name='SubscriptionAutoRenewEnabled'

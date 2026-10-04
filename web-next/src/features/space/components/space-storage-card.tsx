@@ -306,7 +306,7 @@ export function SpaceStorageCard({ space, onPurchased }: SpaceStorageCardProps) 
             {t('Buy storage')}
           </>
         }
-        contentClassName='max-sm:w-[calc(100vw-1.5rem)] sm:max-w-md'
+        contentClassName='@max-2xl/content:w-[calc(100vw-1.5rem)] @2xl/content:max-w-md'
         titleClassName='flex items-center gap-2'
         contentHeight='auto'
         bodyClassName='space-y-4'
@@ -345,7 +345,7 @@ export function SpaceStorageCard({ space, onPurchased }: SpaceStorageCardProps) 
         ) : (
           <>
             {/* 费用信息卡：数量 / 成本 / 单次上限 */}
-            <div className='bg-muted/50 space-y-2.5 rounded-lg border p-3 sm:space-y-3 sm:p-4'>
+            <div className='bg-muted/50 space-y-2.5 rounded-lg border p-3 @2xl/content:space-y-3 @2xl/content:p-4'>
               <div className='flex items-center justify-between gap-2'>
                 <span className='text-muted-foreground text-sm'>MB</span>
                 <Input

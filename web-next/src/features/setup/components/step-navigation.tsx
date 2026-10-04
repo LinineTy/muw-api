@@ -43,8 +43,8 @@ export function StepNavigation({
   const isLastStep = currentStep === totalSteps - 1
 
   return (
-    <div className='flex w-full flex-col gap-3 sm:flex-row sm:items-center'>
-      <div className='flex justify-end gap-2 sm:justify-start'>
+    <div className='flex w-full flex-col gap-3 @2xl/content:flex-row @2xl/content:items-center'>
+      <div className='flex justify-end gap-2 @2xl/content:justify-start'>
         {!isFirstStep && (
           <Button type='button' variant='outline' onClick={onBack}>
             {t('Back')}

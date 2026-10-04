@@ -363,7 +363,7 @@ export function CodingPlanQuotaCell({
         description={[providerLabel(account.coding_plan_provider), data?.level]
           .filter(Boolean)
           .join(' · ')}
-        contentClassName='sm:max-w-md'
+        contentClassName='@2xl/content:max-w-md'
       >
         <div className='flex flex-col gap-5'>
           {tiers.map((tier) => (

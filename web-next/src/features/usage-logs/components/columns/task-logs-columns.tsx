@@ -141,7 +141,7 @@ export function useTaskLogsColumns(
                   setUserInfoDialogOpen(true)
                 }}
               >
-                <Avatar className='ring-border/60 size-6 ring-1 max-sm:hidden'>
+                <Avatar className='ring-border/60 size-6 ring-1 @max-2xl/content:hidden'>
                   <AvatarFallback
                     className={cn(
                       'text-[11px] font-semibold',

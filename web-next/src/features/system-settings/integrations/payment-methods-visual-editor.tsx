@@ -214,7 +214,7 @@ export function PaymentMethodsVisualEditor({
 
   return (
     <div className='space-y-4'>
-      <div className='flex flex-col gap-3 sm:flex-row sm:items-center'>
+      <div className='flex flex-col gap-3 @2xl/content:flex-row @2xl/content:items-center'>
         <div className='relative flex-1'>
           <Search className='text-muted-foreground absolute top-2.5 left-2.5 h-4 w-4' />
           <Input
@@ -228,11 +228,11 @@ export function PaymentMethodsVisualEditor({
           <Popover>
             <PopoverTrigger
               render={
-                <Button variant='outline' className='flex-1 sm:flex-none' />
+                <Button variant='outline' className='flex-1 @2xl/content:flex-none' />
               }
             >
-              <Lightbulb className='h-4 w-4 sm:mr-2' />
-              <span className='sm:inline'>{t('Templates')}</span>
+              <Lightbulb className='h-4 w-4 @2xl/content:mr-2' />
+              <span className='@2xl/content:inline'>{t('Templates')}</span>
             </PopoverTrigger>
             <PopoverContent className='w-60'>
               <div className='space-y-2'>
@@ -267,10 +267,10 @@ export function PaymentMethodsVisualEditor({
               e.stopPropagation()
               handleAdd()
             }}
-            className='flex-1 sm:flex-none'
+            className='flex-1 @2xl/content:flex-none'
           >
-            <Plus className='h-4 w-4 sm:mr-2' />
-            <span className='sm:inline'>{t('Add method')}</span>
+            <Plus className='h-4 w-4 @2xl/content:mr-2' />
+            <span className='@2xl/content:inline'>{t('Add method')}</span>
           </Button>
         </div>
       </div>
@@ -287,7 +287,7 @@ export function PaymentMethodsVisualEditor({
         <div className='rounded-md border'>
           {/* Desktop table view */}
           <StaticDataTable
-            className='hidden rounded-none border-0 md:block'
+            className='hidden rounded-none border-0 @3xl/content:block'
             data={filteredMethods}
             getRowKey={(method, index) => `${method.type}-${index}`}
             columns={[
@@ -359,7 +359,7 @@ export function PaymentMethodsVisualEditor({
           />
 
           {/* Mobile card view */}
-          <div className='divide-y md:hidden'>
+          <div className='divide-y @3xl/content:hidden'>
             {filteredMethods.map((method) => {
               const iconName = getEffectiveIconName(method)
               const methodKey = [

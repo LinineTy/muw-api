@@ -95,7 +95,7 @@ function AdminSystemUpdateAction(props: SystemUpdateActionProps) {
           aria-hidden='true'
         />
       )}
-      <span className={cn(compact && 'hidden lg:inline')}>{label}</span>
+      <span className={cn(compact && 'hidden @5xl/content:inline')}>{label}</span>
     </>
   )
   if (versionPresentation) {
@@ -147,7 +147,7 @@ function AdminSystemUpdateAction(props: SystemUpdateActionProps) {
               'text-muted-foreground size-8 px-0 @min-[22rem]/system-brand:h-7 @min-[22rem]/system-brand:w-auto @min-[22rem]/system-brand:gap-1.5 @min-[22rem]/system-brand:px-1.5',
             !versionPresentation &&
               compact &&
-              'size-8 px-0 lg:w-auto lg:gap-1.5 lg:px-2.5',
+              'size-8 px-0 @5xl/content:w-auto @5xl/content:gap-1.5 @5xl/content:px-2.5',
             !versionPresentation &&
               update.shouldNotify &&
               'border-primary/40 bg-primary/10 text-primary'
@@ -161,7 +161,7 @@ function AdminSystemUpdateAction(props: SystemUpdateActionProps) {
                 'absolute -end-0.5 -top-0.5 size-1.5 min-w-0 p-0',
                 versionPresentation
                   ? '@min-[22rem]/system-brand:hidden'
-                  : 'lg:hidden'
+                  : '@5xl/content:hidden'
               )}
             />
           )}

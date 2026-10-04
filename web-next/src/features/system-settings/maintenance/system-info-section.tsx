@@ -77,7 +77,7 @@ export function SystemInfoSection() {
         <p className='text-muted-foreground text-sm'>{t('Loading...')}</p>
       ) : (
         <>
-          <div className='grid grid-cols-1 gap-4 md:grid-cols-3'>
+          <div className='grid grid-cols-1 gap-4 @3xl/content:grid-cols-3'>
             <div className='rounded-lg border p-4'>
               <p className='text-sm font-medium'>{t('CPU Usage')}</p>
               <Progress value={roundPercent(status?.cpu_usage)} className='mt-2' />
@@ -113,7 +113,7 @@ export function SystemInfoSection() {
             <p className='mb-3 text-sm font-medium'>
               {t('System Information')}
             </p>
-            <div className='grid grid-cols-2 gap-x-4 gap-y-2 text-xs md:grid-cols-3'>
+            <div className='grid grid-cols-2 gap-x-4 gap-y-2 text-xs @3xl/content:grid-cols-3'>
               <div className='min-w-0'>
                 <span className='text-muted-foreground'>
                   {t('Operating System')}:

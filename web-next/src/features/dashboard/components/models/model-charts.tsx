@@ -120,7 +120,7 @@ export function ModelCharts(props: ModelChartsProps) {
 
   return (
     <div className='overflow-hidden rounded-lg border'>
-      <div className='flex w-full flex-col gap-1.5 border-b px-3 py-2 sm:gap-3 sm:px-5 sm:py-3 lg:flex-row lg:items-center lg:justify-between'>
+      <div className='flex w-full flex-col gap-1.5 border-b px-3 py-2 @2xl/content:gap-3 @2xl/content:px-5 @2xl/content:py-3 @5xl/content:flex-row @5xl/content:items-center @5xl/content:justify-between'>
         <div className='flex items-center gap-2'>
           <IconBadge tone='chart-4' size='sm'>
             <PieChartIcon />
@@ -133,7 +133,7 @@ export function ModelCharts(props: ModelChartsProps) {
           </span>
         </div>
 
-        <div className='bg-muted/60 inline-flex h-7 w-full overflow-x-auto rounded-lg border p-0.5 sm:h-8 sm:w-auto'>
+        <div className='bg-muted/60 inline-flex h-7 w-full overflow-x-auto rounded-lg border p-0.5 @2xl/content:h-8 @2xl/content:w-auto'>
           {MODEL_ANALYTICS_CHART_OPTIONS.map((tab) => (
             <button
               key={tab.value}
@@ -151,7 +151,7 @@ export function ModelCharts(props: ModelChartsProps) {
         </div>
       </div>
 
-      <div className='h-[300px] p-1.5 sm:h-96 sm:p-2'>
+      <div className='h-[300px] p-1.5 @2xl/content:h-96 @2xl/content:p-2'>
         {themeReady && spec && (
           <VChart
             key={chartKey}

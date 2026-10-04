@@ -256,7 +256,7 @@ export function DataTableToolbar<TData>(props: DataTableToolbarProps<TData>) {
       onChange={handleSearchChange}
       onCompositionStart={handleSearchCompositionStart}
       onCompositionEnd={handleSearchCompositionEnd}
-      className='w-full sm:w-[200px] lg:w-[240px]'
+      className='w-full @2xl/content:w-[200px] @5xl/content:w-[240px]'
     />
   )
 
@@ -377,24 +377,24 @@ export function DataTableToolbar<TData>(props: DataTableToolbarProps<TData>) {
   if (hasLeftActions) {
     return (
       <div className={cn('flex flex-col gap-2', props.className)}>
-        <div className='flex flex-wrap items-center gap-2 sm:gap-3'>
+        <div className='flex flex-wrap items-center gap-2 @2xl/content:gap-3'>
           {props.customSearch !== undefined ? props.customSearch : searchInput}
           {props.additionalSearch}
           {filterChips}
-          <div className='ms-auto flex shrink-0 items-center gap-1.5 sm:gap-2'>
+          <div className='ms-auto flex shrink-0 items-center gap-1.5 @2xl/content:gap-2'>
             {expandToggle}
           </div>
         </div>
 
         {expanded && hasExpandable && (
-          <div className='flex flex-wrap items-center gap-2 sm:gap-3'>
+          <div className='flex flex-wrap items-center gap-2 @2xl/content:gap-3'>
             {props.expandable}
           </div>
         )}
 
-        <div className='flex flex-wrap items-center gap-2 sm:gap-3'>
+        <div className='flex flex-wrap items-center gap-2 @2xl/content:gap-3'>
           {props.leftActions}
-          <div className='ms-auto flex shrink-0 items-center gap-1.5 sm:gap-2'>
+          <div className='ms-auto flex shrink-0 items-center gap-1.5 @2xl/content:gap-2'>
             {props.preActions}
             {resetButton}
             {searchButton}
@@ -409,7 +409,7 @@ export function DataTableToolbar<TData>(props: DataTableToolbarProps<TData>) {
   return (
     <div
       className={cn(
-        'flex flex-wrap items-center gap-2 sm:gap-3',
+        'flex flex-wrap items-center gap-2 @2xl/content:gap-3',
         props.className
       )}
     >
@@ -418,7 +418,7 @@ export function DataTableToolbar<TData>(props: DataTableToolbarProps<TData>) {
       {filterChips}
       {expanded && hasExpandable && props.expandable}
 
-      <div className='ms-auto flex shrink-0 items-center gap-1.5 sm:gap-2'>
+      <div className='ms-auto flex shrink-0 items-center gap-1.5 @2xl/content:gap-2'>
         {props.preActions}
         {resetButton}
         {searchButton}

@@ -317,15 +317,15 @@ export function SidebarModulesCard() {
 
   return (
     <Card data-card-hover='false' className='gap-0 overflow-hidden py-0'>
-      <CardHeader className='border-b p-3 !pb-3 sm:p-5 sm:!pb-5'>
+      <CardHeader className='border-b p-3 !pb-3 @2xl/content:p-5 @2xl/content:!pb-5'>
         <CardTitle className='text-sm font-semibold'>
           {t('Sidebar Personal Settings')}
         </CardTitle>
-        <CardDescription className='text-xs sm:text-sm'>
+        <CardDescription className='text-xs @2xl/content:text-sm'>
           {t('Customize sidebar display content')}
         </CardDescription>
       </CardHeader>
-      <CardContent className='space-y-4 p-3 sm:space-y-5 sm:p-5'>
+      <CardContent className='space-y-4 p-3 @2xl/content:space-y-5 @2xl/content:p-5'>
         {sectionDefs.map((section) => {
           const sectionEnabled = config[section.key]?.enabled !== false
           return (
@@ -345,7 +345,7 @@ export function SidebarModulesCard() {
                   onCheckedChange={(v) => toggleSection(section.key, v)}
                 />
               </div>
-              <div className='mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-1'>
+              <div className='mt-3 grid grid-cols-1 gap-2 @2xl/content:grid-cols-2 @5xl/content:grid-cols-3 @7xl/content:grid-cols-1'>
                 {section.modules.map((mod) => (
                   <div
                     key={mod.key}
@@ -375,7 +375,7 @@ export function SidebarModulesCard() {
           )
         })}
 
-        <div className='flex flex-col-reverse gap-2 border-t pt-4 sm:flex-row sm:justify-end'>
+        <div className='flex flex-col-reverse gap-2 border-t pt-4 @2xl/content:flex-row @2xl/content:justify-end'>
           <Button variant='outline' onClick={handleReset}>
             {t('Reset to Default')}
           </Button>

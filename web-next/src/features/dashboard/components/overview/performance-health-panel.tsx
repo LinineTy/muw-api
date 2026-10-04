@@ -62,7 +62,7 @@ export function PerformanceHealthPanel() {
 
   return (
     <section className='bg-card h-full overflow-hidden rounded-2xl border shadow-xs'>
-      <div className='flex items-center gap-2 border-b px-4 py-3 sm:px-5'>
+      <div className='flex items-center gap-2 border-b px-4 py-3 @2xl/content:px-5'>
         <IconBadge tone='success' size='sm'>
           <HeartPulse />
         </IconBadge>
@@ -72,7 +72,7 @@ export function PerformanceHealthPanel() {
         </span>
       </div>
 
-      <div className='space-y-3 p-4 sm:p-5'>
+      <div className='space-y-3 p-4 @2xl/content:p-5'>
         <div className='grid grid-cols-3 gap-2'>
           <MetricCell
             icon={HeartPulse}
@@ -112,7 +112,7 @@ export function PerformanceHealthPanel() {
               <span className='text-muted-foreground mb-1 block text-[11px] font-medium'>
                 {t('Top models by traffic')}
               </span>
-              <div className='grid grid-cols-1 gap-x-4 sm:grid-cols-2'>
+              <div className='grid grid-cols-1 gap-x-4 @2xl/content:grid-cols-2'>
                 {topModels.map((model) => (
                   <div
                     key={model.model_name}

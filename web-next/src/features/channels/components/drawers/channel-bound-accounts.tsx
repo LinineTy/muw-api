@@ -272,7 +272,7 @@ export function ChannelBoundAccounts(props: ChannelBoundAccountsProps) {
       {(!isEditing || hasBoundAccount) &&
         (isEditing || credentialMode === 'account') && (
           <div className='border-border/60 bg-muted/10 flex flex-col gap-2 rounded-lg border p-3'>
-            <div className='flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between'>
+            <div className='flex flex-col gap-2 @2xl/content:flex-row @2xl/content:items-center @2xl/content:justify-between'>
               <button
                 type='button'
                 onClick={() => setAccountsExpanded(!accountsOpen)}
@@ -301,7 +301,7 @@ export function ChannelBoundAccounts(props: ChannelBoundAccountsProps) {
                   if (v !== null) addBoundAccount(Number(v))
                 }}
               >
-                <SelectTrigger size='sm' className='w-full sm:w-64'>
+                <SelectTrigger size='sm' className='w-full @2xl/content:w-64'>
                   <SelectValue placeholder={t('Add account')} />
                 </SelectTrigger>
                 <SelectContent alignItemWithTrigger={false}>
@@ -372,7 +372,7 @@ export function ChannelBoundAccounts(props: ChannelBoundAccountsProps) {
                             {t('Disabled')}
                           </span>
                         )}
-                        <span className='text-muted-foreground hidden truncate font-mono text-xs sm:inline'>
+                        <span className='text-muted-foreground hidden truncate font-mono text-xs @2xl/content:inline'>
                           {meta?.key_masked ||
                             bindingMetaById.get(binding.account_id)
                               ?.key_masked ||

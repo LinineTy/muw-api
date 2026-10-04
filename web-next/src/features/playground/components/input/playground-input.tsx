@@ -115,7 +115,7 @@ export function PlaygroundInput({
   }
 
   return (
-    <div className='grid shrink-0 gap-4 px-1 md:pb-4'>
+    <div className='grid shrink-0 gap-4 px-1 @3xl/content:pb-4'>
       <PromptInput
         accept='image/*'
         className='relative'
@@ -132,7 +132,7 @@ export function PlaygroundInput({
           autoCorrect='off'
           autoCapitalize='off'
           spellCheck={false}
-          className='min-h-20 px-5 pt-4 pb-3 leading-7 md:min-h-24 md:text-base'
+          className='min-h-20 px-5 pt-4 pb-3 leading-7 @3xl/content:min-h-24 @3xl/content:text-base'
           disabled={disabled}
           onChange={(event) => setText(event.target.value)}
           placeholder={t('Ask anything')}

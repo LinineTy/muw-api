@@ -18,7 +18,7 @@ function ImageLibrary() {
 
   if (isLoading) {
     return (
-      <div className='grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4'>
+      <div className='grid grid-cols-2 gap-3 @2xl/content:grid-cols-3 @5xl/content:grid-cols-4'>
         {[0, 1, 2, 3, 4, 5, 6, 7].map((index) => (
           <Skeleton key={index} className='aspect-[4/3] w-full rounded-lg' />
         ))}
@@ -35,7 +35,7 @@ function ImageLibrary() {
   }
 
   return (
-    <div className='grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4'>
+    <div className='grid grid-cols-2 gap-3 @2xl/content:grid-cols-3 @5xl/content:grid-cols-4'>
       {images.map((image) => (
         <ImageCard key={image.id} image={image} />
       ))}
