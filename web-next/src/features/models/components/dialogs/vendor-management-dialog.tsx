@@ -165,7 +165,7 @@ export function VendorManagementDialog({
         {sortedVendors.map((vendor) => {
           const status = statusConfig[vendor.status as 0 | 1] || statusConfig[0]
           return (
-            <Card key={vendor.id} className='border-border/60'>
+            <Card key={vendor.id}>
               <CardHeader className='flex flex-row items-start justify-between gap-4'>
                 <div className='space-y-2'>
                   <CardTitle className='flex flex-wrap items-center gap-2'>

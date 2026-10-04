@@ -881,7 +881,7 @@ function ResetCreditsPanel(props: {
       ) : null}
 
       {props.resetSuccessMessage ? (
-        <Alert className='border-success/40 bg-success/10 text-success'>
+        <Alert variant='success'>
           <Check />
           <AlertTitle>{t('Reset completed')}</AlertTitle>
           <AlertDescription>{props.resetSuccessMessage}</AlertDescription>

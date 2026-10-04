@@ -193,7 +193,7 @@ export function PrefillGroupManagementDialog({
     groupsContent = (
       <div className='space-y-3'>
         {normalizedGroups.map(({ group, meta, parsedItems }) => (
-          <Card key={group.id} className='border-border/60'>
+          <Card key={group.id}>
             <CardHeader className='flex flex-row items-start justify-between gap-4'>
               <div className='space-y-2'>
                 <CardTitle className='flex flex-wrap items-center gap-2'>
