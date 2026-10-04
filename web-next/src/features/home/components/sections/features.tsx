@@ -74,7 +74,7 @@ export function Features(_props: FeaturesProps) {
       visual: (
         <div className='mt-4 flex items-center justify-center'>
           <div className='relative'>
-            <div className='flex size-16 items-center justify-center rounded-2xl border border-emerald-500/20 bg-emerald-500/5'>
+            <div className='flex size-16 items-center justify-center rounded-xl border border-emerald-500/20 bg-emerald-500/5'>
               <Shield
                 className='size-7 text-emerald-500/70'
                 strokeWidth={1.5}

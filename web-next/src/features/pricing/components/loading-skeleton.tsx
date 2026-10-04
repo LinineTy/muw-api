@@ -44,7 +44,7 @@ export function LoadingSkeleton() {
           </div>
           <div className='grid grid-cols-1 gap-3 md:grid-cols-[repeat(auto-fill,minmax(min(100%,420px),1fr))]'>
             {Array.from({ length: section === 0 ? 4 : 2 }).map((_, i) => (
-              <div key={i} className='space-y-3 rounded-2xl border p-5'>
+              <div key={i} className='space-y-3 rounded-xl border p-5'>
                 <div className='flex items-center gap-2.5'>
                   <Skeleton className='size-9 rounded-lg' />
                   <Skeleton className='h-5 w-44' />

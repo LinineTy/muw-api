@@ -56,7 +56,7 @@ export function ChannelHealthTile({
     <div
       data-slot='channel-health-tile'
       data-channel-id={row.channel_id}
-      className='bg-card flex flex-col gap-1.5 rounded-[10px] px-2.5 py-2 ring-1 ring-foreground/[0.07]'
+      className='bg-card flex flex-col gap-1.5 rounded-lg px-2.5 py-2 ring-1 ring-foreground/[0.07]'
     >
       <div className='flex min-w-0 items-center gap-1.5'>
         {isAdmin ? (

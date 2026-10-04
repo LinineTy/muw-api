@@ -58,7 +58,7 @@ export function AuthCardBadge({ kind, label }: AuthCardBadgeProps) {
     >
       <span
         className={cn(
-          'grid size-[30px] shrink-0 place-items-center rounded-[10px]',
+          'grid size-[30px] shrink-0 place-items-center rounded-lg',
           BADGE_TONE[kind]
         )}
       >
