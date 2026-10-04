@@ -328,7 +328,7 @@ export function ComboboxInput({
               width: dropdown.width,
             }}
             className={cn(
-              'bg-popover text-popover-foreground z-100 rounded-md border shadow-md',
+              'bg-[var(--surface-dialog)] text-popover-foreground z-100 rounded-md border shadow-md',
               popupClassName
             )}
           >

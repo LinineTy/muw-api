@@ -156,13 +156,6 @@ For commercial licensing, please contact support@quantumnous.com
   /* ---- 语义表面层:全站的"表面"只认这几个变量(改一处全改) ----
    * 原语(components/ui)引用它们,主题只负责给它们赋值;业务代码不直接写 bg-card/bg-popover。
    * 默认值指向现有 token ⇒ 除琉璃外的预设行为不变;琉璃预设用自己的配方覆盖（见 theme-presets.css）。 */
-  --surface-canvas: var(--background);
-  --surface-panel: var(--card);
-  --surface-dialog: var(--popover);
-  --surface-drawer: var(--background);
-  --surface-control: var(--input);
-  --surface-muted: var(--muted);
-  --line-panel: var(--border);
   --table-row: var(--background);
   --table-header: color-mix(
     in oklch,
@@ -191,6 +184,13 @@ For commercial licensing, please contact support@quantumnous.com
     var(--foreground) 16%,
     var(--background)
   );
+  --surface-canvas: oklch(1 0 0);
+  --surface-drawer: oklch(1 0 0);
+  --surface-panel: oklch(1 0 0);
+  --surface-dialog: oklch(1 0 0);
+  --surface-muted: oklch(0.97 0 0);
+  --line-panel: oklch(0.93 0 0);
+  --surface-control-strength: 0%;
 }
 
 .dark {
@@ -240,13 +240,6 @@ For commercial licensing, please contact support@quantumnous.com
   /* ---- 语义表面层:全站的"表面"只认这几个变量(改一处全改) ----
    * 原语(components/ui)引用它们,主题只负责给它们赋值;业务代码不直接写 bg-card/bg-popover。
    * 默认值指向现有 token ⇒ 除琉璃外的预设行为不变;琉璃预设用自己的配方覆盖（见 theme-presets.css）。 */
-  --surface-canvas: var(--background);
-  --surface-panel: var(--card);
-  --surface-dialog: var(--popover);
-  --surface-drawer: var(--background);
-  --surface-control: var(--input);
-  --surface-muted: var(--muted);
-  --line-panel: var(--border);
   --table-row: var(--background);
   --table-header: color-mix(in oklch, var(--foreground) 6%, var(--background));
   --table-header-hover: color-mix(
@@ -269,4 +262,11 @@ For commercial licensing, please contact support@quantumnous.com
     var(--foreground) 24%,
     var(--background)
   );
+  --surface-canvas: oklch(0.235 0 0);
+  --surface-drawer: oklch(0.235 0 0);
+  --surface-panel: oklch(0.285 0 0);
+  --surface-dialog: oklch(0.305 0 0);
+  --surface-muted: oklch(0.305 0 0);
+  --line-panel: oklch(1 0 0 / 10%);
+  --surface-control-strength: 30%;
 }
