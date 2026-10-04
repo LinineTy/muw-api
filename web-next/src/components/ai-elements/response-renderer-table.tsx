@@ -77,7 +77,7 @@ export function renderTable(
       key={key}
     >
       <table className='my-0 w-full min-w-max border-separate border-spacing-0 text-sm'>
-        <thead className='bg-muted/60'>
+        <thead className='surface-tint-60'>
           <tr className='border-border/70'>
             {node.header.cells.map((cell, index) =>
               renderTableCell(cell, getNodeKey(cell, index), options)

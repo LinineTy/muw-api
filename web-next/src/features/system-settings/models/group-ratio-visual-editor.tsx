@@ -446,7 +446,7 @@ export const GroupRatioVisualEditor = memo(function GroupRatioVisualEditor({
                 </Reorder.Group>
               )}
             </div>
-            <div className='bg-muted/20 flex min-w-0 flex-col gap-4 self-start rounded-lg border p-4'>
+            <div className='surface-tint-20 flex min-w-0 flex-col gap-4 self-start rounded-lg border p-4'>
               {defaultUseAutoGroupField}
               <Separator />
               {maxTokenAutoGroupsField}

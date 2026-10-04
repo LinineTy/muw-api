@@ -98,7 +98,7 @@ export function PlaygroundInputTools({
                   render={
                     <PromptInputButton
                       aria-label={t('Attach')}
-                      className='text-muted-foreground hover:text-foreground hover:bg-muted/70 font-medium'
+                      className='text-muted-foreground hover:text-foreground hover:surface-tint-70 font-medium'
                       disabled={disabled}
                       variant='ghost'
                     />
@@ -130,7 +130,7 @@ export function PlaygroundInputTools({
             render={
               <PromptInputButton
                 aria-label={t('Search')}
-                className='text-muted-foreground hover:text-foreground hover:bg-muted/70 font-medium'
+                className='text-muted-foreground hover:text-foreground hover:surface-tint-70 font-medium'
                 disabled={disabled}
                 onClick={handleSearchAction}
                 variant='ghost'

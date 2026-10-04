@@ -222,7 +222,7 @@ function PermanentImageCard({
   }, [item.url])
 
   let body = (
-    <div className='bg-muted/40 aspect-square w-full animate-pulse' />
+    <div className='surface-tint-40 aspect-square w-full animate-pulse' />
   )
   if (dataUrl) {
     body = (

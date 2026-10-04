@@ -55,7 +55,7 @@ export function FailReasonDialog({
             <Label className='text-sm font-semibold'>
               {t('Error Message')}
             </Label>
-            <div className='bg-muted/50 relative rounded-md border border-red-200 p-3'>
+            <div className='surface-tint-50 relative rounded-md border border-red-200 p-3'>
               <Button
                 variant='ghost'
                 size='sm'

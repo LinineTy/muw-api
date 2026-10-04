@@ -502,7 +502,7 @@ function CodeSamplesSection(props: {
       <div className='flex flex-wrap items-center gap-2'>
         {endpoints.length > 1 && (
           <Tabs value={endpointType} onValueChange={setEndpointType}>
-            <TabsList className='bg-muted/40 h-8 p-0.5'>
+            <TabsList className='surface-tint-40 h-8 p-0.5'>
               {endpoints.map((ep) => (
                 <TabsTrigger
                   key={ep.type}
@@ -521,7 +521,7 @@ function CodeSamplesSection(props: {
           onValueChange={(v) => setLang(v as Lang)}
           className='ml-auto'
         >
-          <TabsList className='bg-muted/40 h-8 p-0.5'>
+          <TabsList className='surface-tint-40 h-8 p-0.5'>
             {(Object.keys(LANG_LABELS) as Lang[]).map((l) => (
               <TabsTrigger key={l} value={l} className='h-7 px-2.5 text-xs'>
                 {LANG_LABELS[l]}
@@ -569,7 +569,7 @@ function SupportedParametersSection(props: { model: PricingModel }) {
         headerRowClassName={tableStyles.mutedHeaderRow}
         data={params}
         getRowKey={(param) => param.name}
-        getRowClassName={() => 'hover:bg-muted/20'}
+        getRowClassName={() => 'hover:surface-tint-20'}
         columns={[
           {
             id: 'parameter',
@@ -679,7 +679,7 @@ function RateLimitsSection(props: { model: PricingModel }) {
         headerRowClassName={tableStyles.mutedHeaderRow}
         data={limits}
         getRowKey={(limit) => limit.group}
-        getRowClassName={() => 'hover:bg-muted/20'}
+        getRowClassName={() => 'hover:surface-tint-20'}
         columns={[
           {
             id: 'group',
@@ -729,7 +729,7 @@ function AuthSection() {
   return (
     <section>
       <SectionTitle icon={KeyRound}>{t('Authentication')}</SectionTitle>
-      <div className='border-border/60 bg-muted/20 flex items-start gap-2 rounded-lg border p-3'>
+      <div className='border-border/60 surface-tint-20 flex items-start gap-2 rounded-lg border p-3'>
         <ChevronRight className='text-muted-foreground mt-0.5 size-3.5 shrink-0' />
         <div className='space-y-1.5 text-xs leading-relaxed'>
           <p>

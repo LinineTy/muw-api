@@ -324,7 +324,7 @@ export function ChannelAffinitySection(props: Props) {
           </TabsContent>
         </Tabs>
         <Separator />
-        <div className='bg-muted/25 flex flex-wrap items-center justify-between gap-3 px-4 py-3 @md/content:px-5'>
+        <div className='surface-tint-25 flex flex-wrap items-center justify-between gap-3 px-4 py-3 @md/content:px-5'>
           <div
             role='status'
             className='flex min-w-0 items-center gap-2 text-sm'

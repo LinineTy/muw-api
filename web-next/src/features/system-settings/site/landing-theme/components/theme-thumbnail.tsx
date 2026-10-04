@@ -94,7 +94,7 @@ export function ThemeThumbnail({
   className,
 }: ThemeThumbnailProps) {
   const boxClass = cn(
-    'bg-muted/40 relative shrink-0 overflow-hidden rounded-md border',
+    'surface-tint-40 relative shrink-0 overflow-hidden rounded-md border',
     className
   )
 

@@ -231,7 +231,7 @@ export function RechargeFormCard({
                     placeholder={`Minimum ${minTopup}`}
                     className='h-9 text-base @md/content:h-10 @md/content:text-lg'
                   />
-                  <div className='bg-muted/30 flex min-h-9 items-center justify-between gap-2 rounded-md border px-3 @xl/content:min-w-52'>
+                  <div className='surface-tint-30 flex min-h-9 items-center justify-between gap-2 rounded-md border px-3 @xl/content:min-w-52'>
                     <span className='text-muted-foreground truncate text-xs'>
                       {t('Amount to pay:')}
                     </span>

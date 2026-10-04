@@ -132,7 +132,7 @@ export function ConsumptionDistributionChart(
           </span>
         </div>
 
-        <div className='bg-muted/60 inline-flex h-7 w-full overflow-x-auto rounded-lg border p-0.5 @md/content:h-8 @md/content:w-auto'>
+        <div className='surface-tint-60 inline-flex h-7 w-full overflow-x-auto rounded-lg border p-0.5 @md/content:h-8 @md/content:w-auto'>
           {CONSUMPTION_DISTRIBUTION_CHART_OPTIONS.map((item) => {
             const Icon = CHART_TYPE_ICONS[item.value]
             return (

@@ -378,7 +378,7 @@ export function PlaygroundImageGeneration({
               <div className='grid grid-cols-2 gap-3 @lg/content:grid-cols-3'>
                 {item.images.map((image) => (
                   <div
-                    className='bg-muted/30 group relative overflow-hidden rounded-lg border border-border/60'
+                    className='surface-tint-30 group relative overflow-hidden rounded-lg border border-border/60'
                     key={image.id}
                   >
                     <img
@@ -524,11 +524,11 @@ function GalleryImage({ item, onDelete, onDownload }: GalleryImageProps) {
       />
     )
   } else {
-    content = <div className='bg-muted/40 aspect-square w-full animate-pulse' />
+    content = <div className='surface-tint-40 aspect-square w-full animate-pulse' />
   }
 
   return (
-    <div className='bg-muted/30 group relative overflow-hidden rounded-lg border border-border/60'>
+    <div className='surface-tint-30 group relative overflow-hidden rounded-lg border border-border/60'>
       {content}
       <div className='absolute inset-x-0 bottom-0 flex items-center justify-end gap-1 bg-gradient-to-t from-black/60 to-transparent p-1.5 opacity-0 transition-opacity group-hover:opacity-100'>
         <Button

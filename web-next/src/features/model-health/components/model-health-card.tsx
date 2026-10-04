@@ -203,7 +203,7 @@ export function ModelHealthCard({
       {!hideChannels && (
         <div
           ref={gridRef}
-          className='bg-muted/40 grid gap-1.5 border-t p-3'
+          className='surface-tint-40 grid gap-1.5 border-t p-3'
           style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}
         >
           {visible.map((row) => (

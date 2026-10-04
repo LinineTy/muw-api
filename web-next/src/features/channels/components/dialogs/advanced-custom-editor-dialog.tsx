@@ -836,7 +836,7 @@ export function AdvancedCustomEditorDialog({
                   render={
                     <button
                       type='button'
-                      className='hover:bg-muted/50 focus-visible:ring-ring/50 flex min-h-11 w-full items-center gap-3 rounded-md px-3 py-2 text-left outline-none focus-visible:ring-3'
+                      className='hover:surface-tint-50 focus-visible:ring-ring/50 flex min-h-11 w-full items-center gap-3 rounded-md px-3 py-2 text-left outline-none focus-visible:ring-3'
                     />
                   }
                 >
@@ -1171,7 +1171,7 @@ function RouteGroupEditor({
       )}
     >
       {!hideHeader ? (
-        <div className='bg-muted/20 flex flex-col gap-3 p-3 lg:flex-row lg:items-center lg:justify-between'>
+        <div className='surface-tint-20 flex flex-col gap-3 p-3 lg:flex-row lg:items-center lg:justify-between'>
           <div className='flex min-w-0 flex-1 flex-col gap-2'>
             <div className='flex flex-wrap items-center gap-2'>
               <span className='text-sm font-medium'>{t('Route group')}</span>
@@ -1246,7 +1246,7 @@ function RouteGroupEditor({
 
       <div
         className={cn(
-          'text-muted-foreground hidden items-center gap-2 border-t bg-muted/10 px-3 py-2 text-xs font-medium lg:grid',
+          'text-muted-foreground hidden items-center gap-2 border-t surface-tint-10 px-3 py-2 text-xs font-medium lg:grid',
           routeEditorGridClassName
         )}
       >

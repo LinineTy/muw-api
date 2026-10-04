@@ -34,7 +34,7 @@ export function GroupCollapsibleSection({
           <button
             type='button'
             data-press-scale='false'
-            className='hover:bg-muted/40 flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left transition-colors'
+            className='hover:surface-tint-40 flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left transition-colors'
           />
         }
       >

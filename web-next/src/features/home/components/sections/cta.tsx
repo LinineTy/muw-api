@@ -80,7 +80,7 @@ export function CTA(props: CTAProps) {
           </Button>
           <Button
             variant='outline'
-            className='border-border/50 hover:border-border hover:bg-muted/50 rounded-lg'
+            className='border-border/50 hover:border-border hover:surface-tint-50 rounded-lg'
             render={<Link to='/pricing' />}
           >
             {t('View Pricing')}

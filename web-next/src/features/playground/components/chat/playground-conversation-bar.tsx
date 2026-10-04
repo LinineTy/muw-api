@@ -93,7 +93,7 @@ export function PlaygroundConversationBar({
   return (
     <div className='mx-auto flex w-full max-w-4xl flex-wrap items-center gap-1.5 px-4 py-2'>
       {/* Mode switch */}
-      <div className='bg-muted/50 border-border/60 flex items-center rounded-lg border p-0.5'>
+      <div className='surface-tint-50 border-border/60 flex items-center rounded-lg border p-0.5'>
         <Button
           className='h-6 px-2 text-xs'
           disabled={disabled}

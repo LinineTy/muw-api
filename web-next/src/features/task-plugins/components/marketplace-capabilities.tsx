@@ -224,7 +224,7 @@ export function MarketplaceCapabilities(props: MarketplaceCapabilitiesProps) {
       </section>
       <section className='space-y-3' aria-label={t('Connection settings')}>
         <h3 className='text-sm font-medium'>{t('Connection settings')}</h3>
-        <dl className='bg-muted/20 grid gap-x-6 gap-y-4 rounded-lg border p-4 @md/content:grid-cols-2'>
+        <dl className='surface-tint-20 grid gap-x-6 gap-y-4 rounded-lg border p-4 @md/content:grid-cols-2'>
           {connections.map((connection, index) => (
             <div
               key={connection.title}

@@ -145,7 +145,7 @@ export function CancelSubscriptionDialog(props: Props) {
         </div>
       ) : (
         <div className='space-y-3'>
-          <div className='bg-muted/50 rounded-lg border px-3 py-2 text-sm'>
+          <div className='surface-tint-50 rounded-lg border px-3 py-2 text-sm'>
             <span className='text-muted-foreground'>{t('Plan Name')}: </span>
             <span className='font-medium'>{planLabel}</span>
           </div>
@@ -159,7 +159,7 @@ export function CancelSubscriptionDialog(props: Props) {
                   'w-full rounded-lg border p-3 text-left transition-colors',
                   mode === opt.value
                     ? 'border-primary bg-primary/5'
-                    : 'bg-card hover:bg-muted/50'
+                    : 'bg-card hover:surface-tint-50'
                 )}
               >
                 <div className='text-sm font-medium'>{opt.title}</div>

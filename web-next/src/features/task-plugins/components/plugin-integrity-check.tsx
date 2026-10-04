@@ -122,7 +122,7 @@ export function PluginIntegrityCheck(props: PluginIntegrityCheckProps) {
             />
           </CollapsibleTrigger>
           <CollapsibleContent>
-            <div className='bg-muted/20 mt-2 flex min-w-0 items-start gap-2 rounded-lg border p-3'>
+            <div className='surface-tint-20 mt-2 flex min-w-0 items-start gap-2 rounded-lg border p-3'>
               <code className='min-w-0 flex-1 text-xs leading-relaxed break-all'>
                 {props.expected}
               </code>

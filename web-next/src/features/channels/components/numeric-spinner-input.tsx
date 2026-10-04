@@ -144,8 +144,8 @@ export function NumericSpinnerInput({
         onBlur={handleControlBlur}
         className={cn(
           'group/spinner border-input inline-flex h-7 items-center gap-0 rounded-md border transition-colors',
-          !disabled && 'hover:bg-muted/60',
-          editing && 'bg-muted/60 ring-primary/30 ring-1'
+          !disabled && 'hover:surface-tint-60',
+          editing && 'surface-tint-60 ring-primary/30 ring-1'
         )}
       >
         <button

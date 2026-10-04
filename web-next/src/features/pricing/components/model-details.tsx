@@ -139,7 +139,7 @@ function UnconfiguredTaskPricingNotice(props: { model: PricingModel }) {
   const enumFields = getTaskEnumFields(props.model.billing_usage_schema)
 
   return (
-    <div className='bg-muted/20 flex flex-col gap-3 rounded-lg border p-3'>
+    <div className='surface-tint-20 flex flex-col gap-3 rounded-lg border p-3'>
       <p className='text-muted-foreground text-sm'>
         {t(
           'This model is billed by usage, but the administrator has not configured its pricing yet.'
@@ -280,7 +280,7 @@ function OverviewSummaryGrid(props: { model: PricingModel }) {
   const avgLatency = summary?.avg_latency_ms ?? 0
 
   return (
-    <div className='bg-muted/20 grid overflow-hidden rounded-lg border sm:grid-cols-3 sm:divide-x'>
+    <div className='surface-tint-20 grid overflow-hidden rounded-lg border sm:grid-cols-3 sm:divide-x'>
       <OverviewMetric
         icon={Timer}
         label='TPS'
@@ -426,7 +426,7 @@ function ModelBackendQuickStats(props: { model: PricingModel }) {
   if (stats.length === 0) return null
 
   return (
-    <div className='bg-muted/20 grid grid-cols-2 gap-px overflow-hidden rounded-lg border @md/details:grid-cols-3 @2xl/details:grid-cols-5'>
+    <div className='surface-tint-20 grid grid-cols-2 gap-px overflow-hidden rounded-lg border @md/details:grid-cols-3 @2xl/details:grid-cols-5'>
       {stats.map((stat) => {
         const Icon = stat.icon
         return (
@@ -774,7 +774,7 @@ function PriceSection(props: {
               return (
                 <div
                   key={entry.key}
-                  className='bg-muted/20 rounded-lg border p-3'
+                  className='surface-tint-20 rounded-lg border p-3'
                 >
                   <div className='text-muted-foreground text-xs'>
                     <DynamicPriceEntryLabel entry={entry} />
@@ -797,7 +797,7 @@ function PriceSection(props: {
           </p>
         )}
         {dynamicSummary.secondaryEntries.length > 0 && (
-          <div className='bg-muted/20 mt-3 rounded-lg border px-3 py-2.5'>
+          <div className='surface-tint-20 mt-3 rounded-lg border px-3 py-2.5'>
             <div className='space-y-1.5'>
               {dynamicSummary.secondaryEntries.map((entry) => {
                 const unitLabelKey = getDynamicPriceUnitLabelKey(entry)
@@ -886,7 +886,7 @@ function PriceSection(props: {
       <SectionTitle>{t('Base Price')}</SectionTitle>
       <div className='grid grid-cols-2 gap-2'>
         {primaryPriceTypes.map((item) => (
-          <div key={item.type} className='bg-muted/20 rounded-lg border p-3'>
+          <div key={item.type} className='surface-tint-20 rounded-lg border p-3'>
             <div className='text-muted-foreground text-xs'>{item.label}</div>
             <div className='text-foreground mt-1 font-mono text-base font-semibold tabular-nums'>
               {renderPrice(item.type)}
@@ -895,7 +895,7 @@ function PriceSection(props: {
         ))}
       </div>
       {secondaryItems.length > 0 && (
-        <div className='bg-muted/20 mt-3 rounded-lg border px-3 py-2.5'>
+        <div className='surface-tint-20 mt-3 rounded-lg border px-3 py-2.5'>
           <div className='space-y-1.5'>
             {secondaryItems.map((item) => (
               <div
@@ -1197,7 +1197,7 @@ function ProviderGroupPricingSection(
 
             return (
               <div key={group} className='overflow-hidden rounded-lg border'>
-                <div className='bg-muted/20 flex items-center justify-between gap-3 border-b px-3 py-2'>
+                <div className='surface-tint-20 flex items-center justify-between gap-3 border-b px-3 py-2'>
                   <GroupBadge group={group} size='sm' />
                   <span className='text-muted-foreground font-mono text-xs'>
                     {ratio}x
@@ -1491,7 +1491,7 @@ export function ModelDetailsContent(props: ModelDetailsContentProps) {
       <ModelHeader model={props.model} />
 
       <Tabs defaultValue='overview' className='gap-4'>
-        <TabsList className='bg-muted/60 grid w-full grid-cols-3 gap-1 rounded-lg p-1 group-data-horizontal/tabs:h-auto'>
+        <TabsList className='surface-tint-60 grid w-full grid-cols-3 gap-1 rounded-lg p-1 group-data-horizontal/tabs:h-auto'>
           {TAB_VALUES.map((value) => {
             const Icon = TAB_META[value].icon
             return (

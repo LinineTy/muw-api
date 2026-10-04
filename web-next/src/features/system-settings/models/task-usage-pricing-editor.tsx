@@ -140,7 +140,7 @@ function TaskBillingPreview(props: TaskBillingPreviewProps) {
   const formula = `${formulaLeft} = ${formatPricingAmount(result?.total ?? 0, props.currency)}`
 
   return (
-    <div className='bg-muted/30 flex flex-col gap-3 rounded-md border p-3'>
+    <div className='surface-tint-30 flex flex-col gap-3 rounded-md border p-3'>
       <div className='flex flex-col gap-1'>
         <h4 className='text-sm font-medium'>{t('Cost calculator')}</h4>
         <p className='text-muted-foreground text-xs'>
@@ -479,7 +479,7 @@ export const TaskUsagePricingEditor = memo(function TaskUsagePricingEditor(
         </AlertDescription>
       </Alert>
 
-      <div className='bg-muted/30 space-y-3 rounded-md border p-3'>
+      <div className='surface-tint-30 space-y-3 rounded-md border p-3'>
         {editorMode === 'visual' ? (
           <>
             {enumFields.length > 0 ? (

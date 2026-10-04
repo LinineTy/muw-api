@@ -217,7 +217,7 @@ function TaskArtifactCard(props: { artifact: TaskArtifact }) {
   let cardContent = (
     <div
       className={cn(
-        'bg-muted/40 text-muted-foreground flex items-center justify-center rounded-md',
+        'surface-tint-40 text-muted-foreground flex items-center justify-center rounded-md',
         isVisualArtifact ? 'aspect-video min-h-48' : 'min-h-20'
       )}
     >

@@ -103,7 +103,7 @@ export function PlaygroundSystemPromptDialog({
               <div className='flex max-h-40 flex-col gap-1 overflow-y-auto'>
                 {presets.map((preset) => (
                   <div
-                    className='bg-muted/40 flex items-center gap-1 rounded-md px-2 py-1'
+                    className='surface-tint-40 flex items-center gap-1 rounded-md px-2 py-1'
                     key={preset.id}
                   >
                     <Button

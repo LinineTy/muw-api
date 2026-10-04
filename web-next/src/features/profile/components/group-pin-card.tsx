@@ -124,7 +124,7 @@ export function GroupPinCard({ profile, loading }: GroupPinCardProps) {
           </div>
         </div>
 
-        <div className='bg-muted/40 flex items-center justify-between rounded-lg p-3'>
+        <div className='surface-tint-40 flex items-center justify-between rounded-lg p-3'>
           <div>
             <div className='text-muted-foreground text-xs'>
               {t('Current group')}

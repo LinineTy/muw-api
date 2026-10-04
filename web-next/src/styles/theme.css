@@ -191,6 +191,8 @@ For commercial licensing, please contact support@quantumnous.com
   --surface-muted: oklch(0.97 0 0);
   --line-panel: oklch(0.93 0 0);
   --surface-control-strength: 0%;
+  --surface-control-strength-disabled: 50%;
+  --surface-control-strength-hover: 0%;
 }
 
 .dark {
@@ -269,4 +271,6 @@ For commercial licensing, please contact support@quantumnous.com
   --surface-muted: oklch(0.305 0 0);
   --line-panel: oklch(1 0 0 / 10%);
   --surface-control-strength: 30%;
+  --surface-control-strength-disabled: 80%;
+  --surface-control-strength-hover: 50%;
 }

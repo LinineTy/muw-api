@@ -191,7 +191,7 @@ export function LoginResultScreen(props: { search: LoginResultSearch }) {
 
             {/* 登录会话：设备 / 来源 / IP / 时间 四行，各带图标 */}
             {isSuccess && session ? (
-              <div className='border-border bg-muted/30 grid gap-2.5 rounded-xl border px-3.5 py-3'>
+              <div className='border-border surface-tint-30 grid gap-2.5 rounded-xl border px-3.5 py-3'>
                 <div className='flex items-center gap-2.5'>
                   <HugeiconsIcon
                     icon={LaptopIcon}
@@ -234,7 +234,7 @@ export function LoginResultScreen(props: { search: LoginResultSearch }) {
 
             {/* 失败原因 */}
             {!isSuccess && failDetail ? (
-              <div className='border-border bg-muted/30 flex items-start gap-2.5 rounded-xl border px-3.5 py-3'>
+              <div className='border-border surface-tint-30 flex items-start gap-2.5 rounded-xl border px-3.5 py-3'>
                 <CircleAlert
                   className='text-destructive mt-0.5 size-4 shrink-0'
                   aria-hidden='true'

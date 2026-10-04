@@ -206,7 +206,7 @@ function AffinitySettings() {
                   <div key={mode} className='rounded-lg border'>
                     <Label
                       htmlFor={`global-session-${mode}`}
-                      className='hover:bg-muted/30 flex h-full cursor-pointer items-center gap-3 rounded-lg px-4 py-3 font-normal'
+                      className='hover:surface-tint-30 flex h-full cursor-pointer items-center gap-3 rounded-lg px-4 py-3 font-normal'
                     >
                       <RadioGroupItem
                         id={`global-session-${mode}`}

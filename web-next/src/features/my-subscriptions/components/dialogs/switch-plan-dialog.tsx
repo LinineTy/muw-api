@@ -218,7 +218,7 @@ export function SwitchPlanDialog(props: Props) {
         </div>
       ) : (
         <div className='space-y-3'>
-          <div className='bg-muted/50 space-y-2.5 rounded-lg border p-3 text-sm'>
+          <div className='surface-tint-50 space-y-2.5 rounded-lg border p-3 text-sm'>
             <div className='flex justify-between'>
               <span className='text-muted-foreground'>→ {t('New Plan')}</span>
               <span className='font-medium'>{plan.title}</span>

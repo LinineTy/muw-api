@@ -216,7 +216,7 @@ export function NotificationFields(props: NotificationFieldsProps) {
               {t('Priority level from 0 (lowest) to 10 (highest), default is 5')}
             </p>
           </div>
-          <div className='bg-muted/50 rounded-lg border p-3 @md/content:p-4'>
+          <div className='surface-tint-50 rounded-lg border p-3 @md/content:p-4'>
             <h5 className='mb-1.5 text-sm font-medium @md/content:mb-2'>
               {t('Setup Instructions')}
             </h5>

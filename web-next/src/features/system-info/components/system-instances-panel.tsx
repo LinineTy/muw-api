@@ -241,7 +241,7 @@ function SystemInstancesList(props: SystemInstancesTableProps) {
     <div className='overflow-x-auto rounded-md border'>
       <Table className='min-w-[1230px]'>
         <TableHeader>
-          <TableRow className='bg-muted/40 hover:bg-muted/40'>
+          <TableRow className='surface-tint-40 hover:surface-tint-40'>
             <TableHead className='h-9 min-w-[240px] px-4 text-xs'>
               {t('Instances')}
             </TableHead>
@@ -283,7 +283,7 @@ function SystemInstancesList(props: SystemInstancesTableProps) {
               props.isDeletingInstance &&
               props.deletingNodeName === instance.node_name
             return (
-              <TableRow key={instance.node_name} className='hover:bg-muted/30'>
+              <TableRow key={instance.node_name} className='hover:surface-tint-30'>
                 <TableCell className='px-4 py-2.5 align-middle'>
                   <div className='flex min-w-0 items-center gap-2'>
                     <span

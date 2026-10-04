@@ -409,7 +409,7 @@ export function EditTagDialog({ open, onOpenChange }: EditTagDialogProps) {
                   key={group}
                   group={group}
                   className={`cursor-pointer rounded-sm transition-opacity hover:opacity-70 ${
-                    selectedGroups.includes(group) ? 'bg-muted/70 px-1' : ''
+                    selectedGroups.includes(group) ? 'surface-tint-70 px-1' : ''
                   }`}
                   onClick={() => handleToggleGroup(group)}
                 />

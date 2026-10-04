@@ -235,7 +235,7 @@ export function ProductPurchaseDialog(props: Props) {
         </div>
       ) : (
         <div className='space-y-3 sm:space-y-4'>
-          <div className='bg-muted/50 space-y-2.5 rounded-lg border p-3 sm:space-y-3 sm:p-4'>
+          <div className='surface-tint-50 space-y-2.5 rounded-lg border p-3 sm:space-y-3 sm:p-4'>
             {props.summaryRows.map((row) => (
               <div key={row.key} className='flex items-center justify-between'>
                 <span className='text-muted-foreground text-sm'>

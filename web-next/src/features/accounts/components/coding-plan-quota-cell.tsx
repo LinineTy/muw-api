@@ -143,7 +143,7 @@ function QuotaTierRow({
       aria-label={`${label} · ${t('Remaining')} ${formatPercent(remaining)} · ${title}`}
       className={cn(
         TIER_ROW_CLASS,
-        'hover:bg-muted/60 focus-visible:ring-ring/50 w-full cursor-pointer rounded-sm px-0.5 text-left focus-visible:ring-2 focus-visible:outline-hidden'
+        'hover:surface-tint-60 focus-visible:ring-ring/50 w-full cursor-pointer rounded-sm px-0.5 text-left focus-visible:ring-2 focus-visible:outline-hidden'
       )}
     >
       <span className='text-muted-foreground min-w-8 shrink-0 text-[11px] whitespace-nowrap'>
@@ -329,7 +329,7 @@ export function CodingPlanQuotaCell({
           {providerLabel(account.coding_plan_provider)}
         </span>
         {data?.level ? (
-          <span className='bg-muted/60 text-muted-foreground shrink-0 rounded px-1 py-0.5 text-[10px] font-medium'>
+          <span className='surface-tint-60 text-muted-foreground shrink-0 rounded px-1 py-0.5 text-[10px] font-medium'>
             {data.level}
           </span>
         ) : null}

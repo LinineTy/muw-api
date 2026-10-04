@@ -148,7 +148,7 @@ export function useAdminSubscriptionsColumns(options?: {
                   Math.round((r.used / r.total) * 100)
                 )
                 // 用量级着色：>=90 红 / >=70 琥珀 / 其余中性，无进度条也一眼可见。
-                let tone = 'border-border bg-muted/50 text-foreground'
+                let tone = 'border-border surface-tint-50 text-foreground'
                 if (pct >= 90) {
                   tone =
                     'border-destructive/30 bg-destructive/10 text-destructive'

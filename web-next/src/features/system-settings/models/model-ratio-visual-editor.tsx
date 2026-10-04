@@ -767,7 +767,7 @@ const ModelRatioVisualEditorComponent = forwardRef<
                   row={row}
                   className={
                     editData?.name === row.original.name
-                      ? 'bg-muted/45 hover:bg-muted/50 data-[state=selected]:bg-muted group'
+                      ? 'surface-tint-45 hover:surface-tint-50 data-[state=selected]:bg-muted group'
                       : 'group'
                   }
                   getColumnClassName={(columnId) =>

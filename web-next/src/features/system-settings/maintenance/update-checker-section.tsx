@@ -83,7 +83,7 @@ function ChangelogHistoryRow({ entry }: { entry: ChangelogHistoryEntry }) {
           <button
             type='button'
             data-press-scale='false'
-            className='hover:bg-muted/40 flex w-full items-center justify-between gap-x-3 rounded-md px-3 py-2 text-left transition-colors'
+            className='hover:surface-tint-40 flex w-full items-center justify-between gap-x-3 rounded-md px-3 py-2 text-left transition-colors'
             aria-expanded={open}
           />
         }

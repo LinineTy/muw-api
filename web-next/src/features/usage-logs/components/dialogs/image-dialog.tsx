@@ -73,7 +73,7 @@ export function ImageDialog({
     >
       <ScrollArea className='max-h-[600px]'>
         <div className='py-4'>
-          <div className='bg-muted/50 relative flex min-h-[300px] items-center justify-center rounded-lg border'>
+          <div className='surface-tint-50 relative flex min-h-[300px] items-center justify-center rounded-lg border'>
             {/* Skeleton - show when loading or error */}
             {(isLoading || hasError) && (
               <Skeleton className='absolute inset-0 h-full w-full rounded-lg' />

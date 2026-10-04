@@ -213,7 +213,7 @@ export function MissingModelsDialog({
                 ))}
               </div>
 
-              <div className='bg-muted/40 flex items-center justify-between border-t px-3 py-2 text-sm'>
+              <div className='surface-tint-40 flex items-center justify-between border-t px-3 py-2 text-sm'>
                 <div className='text-muted-foreground text-sm'>
                   {t('Page {{current}} of {{total}}', {
                     current: currentPage,

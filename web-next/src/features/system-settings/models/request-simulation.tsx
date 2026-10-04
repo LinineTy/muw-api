@@ -349,7 +349,7 @@ export function RequestSimulation(props: RequestSimulationProps) {
         {success && (
           <div
             role='status'
-            className='bg-muted/40 space-y-2 rounded-md border p-3 text-sm'
+            className='surface-tint-40 space-y-2 rounded-md border p-3 text-sm'
           >
             <p className='font-medium'>
               {t('Simulated request cost')}:{' '}

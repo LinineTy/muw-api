@@ -33,7 +33,7 @@ export function ImageCard({ image }: ImageCardProps) {
   return (
     <Card size='sm' className='group overflow-hidden'>
       <CardContent className='p-0'>
-        <div className='bg-muted/30 relative aspect-[4/3] overflow-hidden'>
+        <div className='surface-tint-30 relative aspect-[4/3] overflow-hidden'>
           {isVideo ? (
             <video
               src={image.url}

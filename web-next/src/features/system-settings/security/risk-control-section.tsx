@@ -716,7 +716,7 @@ export function RiskControlSection({ defaultValues }: RiskControlSectionProps) {
                   className={`rounded-md border p-2 text-xs ${
                     resetStatus.last.error
                       ? 'border-destructive/40'
-                      : 'bg-muted/40'
+                      : 'surface-tint-40'
                   }`}
                 >
                   {resetStatus.last.error ? (

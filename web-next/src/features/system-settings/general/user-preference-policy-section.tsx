@@ -137,7 +137,7 @@ export function UserPreferencePolicySection({
         )}
       </p>
       <div className='min-w-0 space-y-3'>
-        <div className='bg-muted/20 rounded-xl border px-3 py-2.5'>
+        <div className='surface-tint-20 rounded-xl border px-3 py-2.5'>
           <div className='flex items-center justify-between gap-3 text-xs font-medium text-muted-foreground'>
             <span>{t('Preference')}</span>
             <div className='flex items-center gap-6 pr-1'>
@@ -152,7 +152,7 @@ export function UserPreferencePolicySection({
           return (
             <div
               key={entry.key}
-              className='bg-muted/20 flex items-center justify-between gap-4 rounded-xl border px-4 py-3'
+              className='surface-tint-20 flex items-center justify-between gap-4 rounded-xl border px-4 py-3'
             >
               <div className='min-w-0 space-y-0.5'>
                 <Label className='text-sm font-medium'>

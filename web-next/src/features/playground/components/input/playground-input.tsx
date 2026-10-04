@@ -145,7 +145,7 @@ export function PlaygroundInput({
           )}
         </PromptInputAttachments>
 
-        <PromptInputFooter className='border-border/60 bg-muted/20 dark:bg-muted/10 border-t px-3 py-2.5 backdrop-blur'>
+        <PromptInputFooter className='border-border/60 surface-tint-20 dark:surface-tint-10 border-t px-3 py-2.5 backdrop-blur'>
           <PlaygroundInputControls
             disabled={disabled}
             groups={groups}

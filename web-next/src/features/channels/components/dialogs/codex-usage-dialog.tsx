@@ -578,7 +578,7 @@ function RateLimitGroupSection(props: RateLimitGroupSectionProps) {
   const statusBadge = getUsageStatusBadge(props.source?.rate_limit, t)
 
   return (
-    <section className='bg-muted/40 flex flex-col gap-3 rounded-xl p-3'>
+    <section className='surface-tint-40 flex flex-col gap-3 rounded-xl p-3'>
       <SectionHeading title={props.title} description={props.description}>
         {statusBadge}
       </SectionHeading>
@@ -848,7 +848,7 @@ function ResetCreditsPanel(props: {
         </Button>
       </div>
 
-      <div className='bg-muted/30 flex flex-col gap-3 rounded-lg border p-3 sm:flex-row sm:items-center sm:justify-between'>
+      <div className='surface-tint-30 flex flex-col gap-3 rounded-lg border p-3 sm:flex-row sm:items-center sm:justify-between'>
         <div className='min-w-0'>
           <div className='text-sm font-semibold'>{t('Reset usage window')}</div>
           <div className='text-muted-foreground mt-1 text-xs leading-5'>
@@ -1108,7 +1108,7 @@ export function CodexUsageDialog({
           </div>
         )}
 
-        <Card size='sm' className='bg-muted/30 gap-0 py-0'>
+        <Card size='sm' className='surface-tint-30 gap-0 py-0'>
           <CardHeader className='p-4 pb-2'>
             <CardTitle className='text-muted-foreground text-xs font-medium'>
               {t('Codex Account Status')}
@@ -1187,7 +1187,7 @@ export function CodexUsageDialog({
             render={
               <button
                 type='button'
-                className='hover:bg-muted/40 flex w-full items-start justify-between gap-3 p-3 text-left transition-colors'
+                className='hover:surface-tint-40 flex w-full items-start justify-between gap-3 p-3 text-left transition-colors'
                 aria-expanded={showResetCredits}
               />
             }
@@ -1283,7 +1283,7 @@ export function CodexUsageDialog({
             render={
               <button
                 type='button'
-                className='hover:bg-muted/40 flex w-full items-center justify-between gap-2 p-3 transition-colors'
+                className='hover:surface-tint-40 flex w-full items-center justify-between gap-2 p-3 transition-colors'
                 aria-expanded={showRawJson}
               />
             }
@@ -1314,7 +1314,7 @@ export function CodexUsageDialog({
                 </Button>
               </div>
               <ScrollArea className='max-h-[50vh]'>
-                <pre className='bg-muted/30 m-0 p-3 text-xs break-words whitespace-pre-wrap'>
+                <pre className='surface-tint-30 m-0 p-3 text-xs break-words whitespace-pre-wrap'>
                   {rawJsonText || '-'}
                 </pre>
               </ScrollArea>
@@ -1333,7 +1333,7 @@ export function CodexUsageDialog({
                 'Use one available reset credit for this channel. The reset request is sent only after confirmation.'
               )}
             </p>
-            <div className='bg-muted/50 rounded-lg border px-3 py-2 text-xs'>
+            <div className='surface-tint-50 rounded-lg border px-3 py-2 text-xs'>
               <div className='font-medium'>{channelLabel}</div>
               <div className='text-muted-foreground mt-1'>
                 {t('Available reset credits')}: {resetCreditsText}

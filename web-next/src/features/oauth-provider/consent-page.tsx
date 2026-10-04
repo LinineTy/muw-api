@@ -156,7 +156,7 @@ export function OAuthConsentPage({ request }: { request: string }) {
   )
 
   const permissionList = (
-    <ul className='bg-muted/40 space-y-2 rounded-xl p-3'>
+    <ul className='surface-tint-40 space-y-2 rounded-xl p-3'>
       {preview.scopes.map((scope) => (
         <li key={scope} className='flex items-center gap-2 text-sm'>
           <Check className='text-success size-4 shrink-0' />

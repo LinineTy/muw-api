@@ -56,7 +56,7 @@ export function PromptDialog({
           {/* Original Prompt */}
           <div className='space-y-2'>
             <Label className='text-sm font-semibold'>{t('Prompt')}</Label>
-            <div className='bg-muted/50 relative rounded-md border p-3'>
+            <div className='surface-tint-50 relative rounded-md border p-3'>
               <Button
                 variant='ghost'
                 size='sm'
@@ -82,7 +82,7 @@ export function PromptDialog({
               <Label className='text-sm font-semibold'>
                 {t('Prompt (EN)')}
               </Label>
-              <div className='bg-muted/50 relative rounded-md border p-3'>
+              <div className='surface-tint-50 relative rounded-md border p-3'>
                 <Button
                   variant='ghost'
                   size='sm'

@@ -42,7 +42,7 @@ export function ApiInfoItemComponent(props: ApiInfoItemProps) {
   const status = props.status
 
   return (
-    <div className='group hover:bg-muted/40 flex items-center justify-between gap-2 px-3 py-2.5 transition-colors @md/content:gap-3 @md/content:px-5 @md/content:py-3'>
+    <div className='group hover:surface-tint-40 flex items-center justify-between gap-2 px-3 py-2.5 transition-colors @md/content:gap-3 @md/content:px-5 @md/content:py-3'>
       <div className='flex min-w-0 flex-1 items-center gap-2 @md/content:gap-3'>
         <span
           className={cn(

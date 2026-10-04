@@ -89,7 +89,7 @@ export function SystemTasksTable(props: SystemTasksTableProps) {
   return (
     <StaticDataTable tableClassName='min-w-[900px]'>
       <TableHeader>
-        <TableRow className='bg-muted/40 hover:bg-muted/40'>
+        <TableRow className='surface-tint-40 hover:surface-tint-40'>
           <TableHead className='h-9 w-[260px] px-4 text-xs'>
             {t('Type')}
           </TableHead>
@@ -112,7 +112,7 @@ export function SystemTasksTable(props: SystemTasksTableProps) {
         {props.tasks.map((task) => {
           const progress = getProgress(task)
           return (
-            <TableRow key={task.task_id} className='hover:bg-muted/30'>
+            <TableRow key={task.task_id} className='hover:surface-tint-30'>
               <TableCell className='px-4 py-3 align-middle'>
                 <div className='space-y-0.5'>
                   <div className='font-medium'>

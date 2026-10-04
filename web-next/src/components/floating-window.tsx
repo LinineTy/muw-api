@@ -467,7 +467,7 @@ export function FloatingWindow(props: FloatingWindowProps) {
           {props.footer}
         </footer>
       )}
-      <div className='border-border/50 bg-muted/30 text-muted-foreground flex h-8 shrink-0 items-center justify-end border-t pr-9 pl-4 text-xs select-none'>
+      <div className='border-border/50 surface-tint-30 text-muted-foreground flex h-8 shrink-0 items-center justify-end border-t pr-9 pl-4 text-xs select-none'>
         {t('Drag to resize')}
       </div>
       {RESIZE_DIRECTIONS.map((direction) => (

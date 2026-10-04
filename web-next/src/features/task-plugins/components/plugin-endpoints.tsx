@@ -121,7 +121,7 @@ export function PluginEndpoints(props: {
         // visible on the group header rather than dropping them silently.
         const hasCreateRow = endpoints.some((endpoint) => endpoint.modeBearing)
         return (
-          <div key={name} className='bg-muted/30 space-y-1.5 rounded-md p-3'>
+          <div key={name} className='surface-tint-30 space-y-1.5 rounded-md p-3'>
             <div className='flex flex-wrap items-center gap-x-2 gap-y-1'>
               <span className='text-muted-foreground min-w-0 font-mono text-xs break-all'>
                 {name}
@@ -155,7 +155,7 @@ export function PluginEndpoints(props: {
       })}
       {props.routesNote}
       {routes.length > 0 ? (
-        <div className='bg-muted/30 space-y-1.5 rounded-md p-3'>
+        <div className='surface-tint-30 space-y-1.5 rounded-md p-3'>
           <p className='text-muted-foreground text-xs'>
             {t('Plugin-defined interfaces')}
           </p>

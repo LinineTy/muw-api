@@ -318,7 +318,7 @@ export const ModelCard = memo(function ModelCard(props: ModelCardProps) {
         {bottomItems.map((item) => (
           <span
             key={item}
-            className='bg-muted/60 text-muted-foreground rounded-full px-1.5 py-px text-[10px] leading-4'
+            className='surface-tint-60 text-muted-foreground rounded-full px-1.5 py-px text-[10px] leading-4'
           >
             {item}
           </span>

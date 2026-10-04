@@ -3215,7 +3215,7 @@ export function ChannelMutateDrawer({
     <div className='scroll-mt-4'>
       <ChannelModelsSection>
         <div className='space-y-5'>
-          <div className='border-border/60 bg-muted/10 rounded-lg border p-4'>
+          <div className='border-border/60 surface-tint-10 rounded-lg border p-4'>
             {currentType === CHANNEL_TYPE_NEW_API &&
               canBindTaskPlugin &&
               taskPluginOptionsQuery.isSuccess &&
@@ -3769,7 +3769,7 @@ export function ChannelMutateDrawer({
       <ChannelApiAccessSection>
         {/* 上游地址以账户为准（Channel.GetBaseURL）：绑了账户就没有输入框，只读展示 */}
         {addressFromAccount && (
-          <div className='border-border/60 bg-muted/10 flex items-start justify-between gap-3 rounded-lg border p-3'>
+          <div className='border-border/60 surface-tint-10 flex items-start justify-between gap-3 rounded-lg border p-3'>
             <div className='min-w-0'>
               <div className='text-muted-foreground text-xs font-medium'>
                 {t('Upstream address')}
@@ -3906,7 +3906,7 @@ export function ChannelMutateDrawer({
 
         {/* 类型特定凭证输入 + 身份验证区：凭证真相源在账户时整体不渲染（否则会剩空卡片） */}
         {!addressFromAccount && (
-          <div className='border-border/60 bg-muted/10 rounded-lg border p-4'>
+          <div className='border-border/60 surface-tint-10 rounded-lg border p-4'>
             <fieldset
               disabled={sensitiveLocked}
               className='space-y-4 disabled:opacity-60'

@@ -166,7 +166,7 @@ export function AutoGroupOrderEditor(props: AutoGroupOrderEditorProps) {
               <span
                 data-slot='global-auto-order-chip'
                 title={option.desc}
-                className='bg-muted/30 flex min-w-0 items-center gap-1.5 rounded-md border px-2 py-1'
+                className='surface-tint-30 flex min-w-0 items-center gap-1.5 rounded-md border px-2 py-1'
               >
                 <span
                   data-slot='global-auto-order-index'

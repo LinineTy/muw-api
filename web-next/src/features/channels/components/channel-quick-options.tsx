@@ -190,7 +190,7 @@ export function ChannelQuickOptions(props: ChannelQuickOptionsProps) {
                 ? option.description
                 : undefined
             }
-            className='border-border/60 bg-muted/30 flex items-center gap-2 rounded-md border px-2.5 py-1.5'
+            className='border-border/60 surface-tint-30 flex items-center gap-2 rounded-md border px-2.5 py-1.5'
           >
             <Switch
               id={`${id}-${option.key}`}

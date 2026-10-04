@@ -283,7 +283,7 @@ export function SetupWizard() {
   }
 
   return (
-    <div className='bg-muted/40 relative min-h-svh py-10'>
+    <div className='surface-tint-40 relative min-h-svh py-10'>
       <div className='absolute top-4 right-4 @md/content:top-6 @md/content:right-6'>
         <LanguageSwitcher />
       </div>

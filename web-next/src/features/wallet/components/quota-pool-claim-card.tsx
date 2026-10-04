@@ -548,7 +548,7 @@ export function QuotaPoolClaimCard({
                 </div>
 
                 {/* Footer rules hint */}
-                <div className='bg-muted/30 text-muted-foreground rounded-lg border p-3 text-xs'>
+                <div className='surface-tint-30 text-muted-foreground rounded-lg border p-3 text-xs'>
                   <ul className='list-disc space-y-1 pl-5'>
                     <li>
                       {t('Quota rewards are added directly to your balance')}

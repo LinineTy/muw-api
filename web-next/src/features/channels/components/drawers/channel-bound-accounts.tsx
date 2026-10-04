@@ -271,7 +271,7 @@ export function ChannelBoundAccounts(props: ChannelBoundAccountsProps) {
       {/* 账户绑定（N:N）：顺序即轮询顺序，每个绑定可在本渠道单独停用 */}
       {(!isEditing || hasBoundAccount) &&
         (isEditing || credentialMode === 'account') && (
-          <div className='border-border/60 bg-muted/10 flex flex-col gap-2 rounded-lg border p-3'>
+          <div className='border-border/60 surface-tint-10 flex flex-col gap-2 rounded-lg border p-3'>
             <div className='flex flex-col gap-2 @md/content:flex-row @md/content:items-center @md/content:justify-between'>
               <button
                 type='button'

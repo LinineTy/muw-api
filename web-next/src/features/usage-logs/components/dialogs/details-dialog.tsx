@@ -1333,7 +1333,7 @@ export function DetailsDialog(props: DetailsDialogProps) {
         {details && (
           <div className='space-y-1.5'>
             <Label className='text-xs font-semibold'>{t('Content')}</Label>
-            <div className='bg-muted/30 relative min-w-0 overflow-hidden rounded-md border p-2.5'>
+            <div className='surface-tint-30 relative min-w-0 overflow-hidden rounded-md border p-2.5'>
               <Button
                 variant='ghost'
                 size='sm'

@@ -939,3 +939,27 @@ html.os-in-window [data-slot='sidebar-gap'] {
   transform: none;
   filter: none;
 }
+
+/* SURFACE-UTILS-BEGIN (generated) */
+/* 语义表面工具类:数值与原来的 bg-muted/N、border-border/N 逐一等价。
+ * 想整体调深浅(或让主题改一档),只改这里 —— 特性层不再自己写透明度。 */
+@utility surface-tint-10 { background-color: color-mix(in oklab, var(--muted) 10%, transparent); }
+@utility surface-tint-15 { background-color: color-mix(in oklab, var(--muted) 15%, transparent); }
+@utility surface-tint-20 { background-color: color-mix(in oklab, var(--muted) 20%, transparent); }
+@utility surface-tint-25 { background-color: color-mix(in oklab, var(--muted) 25%, transparent); }
+@utility surface-tint-30 { background-color: color-mix(in oklab, var(--muted) 30%, transparent); }
+@utility surface-tint-35 { background-color: color-mix(in oklab, var(--muted) 35%, transparent); }
+@utility surface-tint-40 { background-color: color-mix(in oklab, var(--muted) 40%, transparent); }
+@utility surface-tint-45 { background-color: color-mix(in oklab, var(--muted) 45%, transparent); }
+@utility surface-tint-50 { background-color: color-mix(in oklab, var(--muted) 50%, transparent); }
+@utility surface-tint-55 { background-color: color-mix(in oklab, var(--muted) 55%, transparent); }
+@utility surface-tint-60 { background-color: color-mix(in oklab, var(--muted) 60%, transparent); }
+@utility surface-tint-70 { background-color: color-mix(in oklab, var(--muted) 70%, transparent); }
+@utility surface-tint-80 { background-color: color-mix(in oklab, var(--muted) 80%, transparent); }
+@utility line-30 { border-color: color-mix(in oklab, var(--border) 30%, transparent); }
+@utility line-40 { border-color: color-mix(in oklab, var(--border) 40%, transparent); }
+@utility line-50 { border-color: color-mix(in oklab, var(--border) 50%, transparent); }
+@utility line-60 { border-color: color-mix(in oklab, var(--border) 60%, transparent); }
+@utility line-70 { border-color: color-mix(in oklab, var(--border) 70%, transparent); }
+@utility line-80 { border-color: color-mix(in oklab, var(--border) 80%, transparent); }
+/* SURFACE-UTILS-END */

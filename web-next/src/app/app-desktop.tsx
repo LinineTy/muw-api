@@ -184,7 +184,7 @@ export function AppDesktop() {
               className={cn(
                 'relative h-full w-full',
                 editing &&
-                  'bg-muted/15 rounded-xl outline-1 outline-dashed outline-border'
+                  'surface-tint-15 rounded-xl outline-1 outline-dashed outline-border'
               )}
             >
               {items.map((item) => {

@@ -94,7 +94,7 @@ export function SessionRulesTable(props: SessionRulesTableProps) {
       }}
       tableProps={{ withContainer: false }}
       tableClassName='min-w-[960px] table-fixed [&_th]:px-4 [&_th]:text-muted-foreground [&_td]:px-4 [&_td]:py-4 [&_code]:font-mono!'
-      headerRowClassName='bg-muted/35 hover:bg-muted/35'
+      headerRowClassName='surface-tint-35 hover:surface-tint-35'
       data={props.rules}
       getRowKey={(rule) => rule.id ?? rule.name}
       columns={[

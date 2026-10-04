@@ -62,7 +62,7 @@ function DetailSection(props: {
         {props.icon}
         {props.label}
       </Label>
-      <div className='bg-muted/30 min-w-0 space-y-1.5 rounded-md border p-2.5'>
+      <div className='surface-tint-30 min-w-0 space-y-1.5 rounded-md border p-2.5'>
         {props.children}
       </div>
     </section>

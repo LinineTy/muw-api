@@ -1319,7 +1319,7 @@ function RevertKeywordDialog({
         </DialogHeader>
         {log && (
           <div className='space-y-3 text-sm'>
-            <div className='bg-muted/50 rounded-md border p-2.5 text-xs'>
+            <div className='surface-tint-50 rounded-md border p-2.5 text-xs'>
               <div className='flex flex-wrap items-center gap-x-3 gap-y-1'>
                 <span>
                   {t('User')} #{log.user_id}
@@ -1340,7 +1340,7 @@ function RevertKeywordDialog({
                 {hitWords.map((word) => (
                   <label
                     key={word}
-                    className='hover:bg-muted/50 flex cursor-pointer items-center gap-2 rounded px-1 py-0.5'
+                    className='hover:surface-tint-50 flex cursor-pointer items-center gap-2 rounded px-1 py-0.5'
                   >
                     <Checkbox
                       checked={checkedWords.includes(word)}
@@ -1675,7 +1675,7 @@ function ConversationDetailDialog({
                           render={
                             <button
                               type='button'
-                              className='group hover:bg-muted/40 flex w-full items-center justify-between gap-2 p-2 text-left'
+                              className='group hover:surface-tint-40 flex w-full items-center justify-between gap-2 p-2 text-left'
                             />
                           }
                         >
@@ -1693,7 +1693,7 @@ function ConversationDetailDialog({
                         </CollapsibleTrigger>
                         <CollapsibleContent>
                           {body ? (
-                            <div className='bg-muted/50 max-h-60 overflow-auto rounded-md p-3'>
+                            <div className='surface-tint-50 max-h-60 overflow-auto rounded-md p-3'>
                               <Markdown breaks>{beautifyDropped(body)}</Markdown>
                             </div>
                           ) : (
@@ -1732,13 +1732,13 @@ function ConversationDetailDialog({
                   {parsed.thinking && (
                     <Collapsible
                       defaultOpen
-                      className='bg-muted/50 rounded-md border border-dashed'
+                      className='surface-tint-50 rounded-md border border-dashed'
                     >
                       <CollapsibleTrigger
                         render={
                           <button
                             type='button'
-                            className='group hover:bg-muted/60 flex w-full items-center justify-between gap-2 p-2 text-left'
+                            className='group hover:surface-tint-60 flex w-full items-center justify-between gap-2 p-2 text-left'
                           />
                         }
                       >
@@ -1767,13 +1767,13 @@ function ConversationDetailDialog({
                       {parsed.toolCalls.map((tc) => (
                         <Collapsible
                           key={tc.id || tc.name}
-                          className='bg-muted/50 rounded-md border border-dashed'
+                          className='surface-tint-50 rounded-md border border-dashed'
                         >
                           <CollapsibleTrigger
                             render={
                               <button
                                 type='button'
-                                className='group hover:bg-muted/60 flex w-full items-center justify-between gap-2 p-2 text-left'
+                                className='group hover:surface-tint-60 flex w-full items-center justify-between gap-2 p-2 text-left'
                               />
                             }
                           >
@@ -2159,7 +2159,7 @@ function FullReanalysisCard() {
         {body}
         {data?.last && !running && (
           <div
-            className={`bg-muted/40 rounded-md border p-2.5 text-xs ${
+            className={`surface-tint-40 rounded-md border p-2.5 text-xs ${
               data.last.error ? 'border-destructive/40' : ''
             }`}
           >
@@ -2398,7 +2398,7 @@ function MarkersTab() {
               {analysisLogs.items.map((log) => (
                 <div
                   key={log.id}
-                  className='bg-muted/40 rounded-md border p-2.5 text-xs'
+                  className='surface-tint-40 rounded-md border p-2.5 text-xs'
                 >
                   <div className='flex flex-wrap items-center gap-x-3 gap-y-1'>
                     <span className='text-muted-foreground'>
@@ -2768,7 +2768,7 @@ function HitChart({
             {t('Total:')} {total}
           </span>
         </div>
-        <div className='bg-muted/60 inline-flex h-7 w-full overflow-x-auto rounded-lg border p-0.5 sm:h-8 sm:w-auto'>
+        <div className='surface-tint-60 inline-flex h-7 w-full overflow-x-auto rounded-lg border p-0.5 sm:h-8 sm:w-auto'>
           {HIT_CHART_TYPE_OPTIONS.map((opt) => (
             <button
               key={opt.value}

@@ -208,7 +208,7 @@ function MarketplaceInstallContent(
   const sourcePreview = sourceQuery.data ? (
     <JavaScriptViewer
       value={sourceQuery.data.text}
-      className='bg-muted/30 h-[min(22rem,35vh)] min-w-0 overflow-hidden rounded-lg border text-xs'
+      className='surface-tint-30 h-[min(22rem,35vh)] min-w-0 overflow-hidden rounded-lg border text-xs'
     />
   ) : null
 
@@ -367,7 +367,7 @@ function MarketplaceInstallContent(
                 <SourceDiff
                   before={installedQuery.data.source}
                   after={sourceQuery.data.text}
-                  className='bg-muted/30 max-h-[min(22rem,35vh)]'
+                  className='surface-tint-30 max-h-[min(22rem,35vh)]'
                 />
               )}
           </TabsContent>

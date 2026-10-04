@@ -345,7 +345,7 @@ export function SpaceStorageCard({ space, onPurchased }: SpaceStorageCardProps) 
         ) : (
           <>
             {/* 费用信息卡：数量 / 成本 / 单次上限 */}
-            <div className='bg-muted/50 space-y-2.5 rounded-lg border p-3 @md/content:space-y-3 @md/content:p-4'>
+            <div className='surface-tint-50 space-y-2.5 rounded-lg border p-3 @md/content:space-y-3 @md/content:p-4'>
               <div className='flex items-center justify-between gap-2'>
                 <span className='text-muted-foreground text-sm'>MB</span>
                 <Input

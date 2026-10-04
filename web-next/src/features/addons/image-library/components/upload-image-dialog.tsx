@@ -133,7 +133,7 @@ export function UploadImageDialog({
             }}
           />
           {previewUrl ? (
-            <div className='bg-muted/30 flex items-center justify-center rounded-lg border p-2'>
+            <div className='surface-tint-30 flex items-center justify-center rounded-lg border p-2'>
               {isVideo ? (
                 <video
                   src={previewUrl}

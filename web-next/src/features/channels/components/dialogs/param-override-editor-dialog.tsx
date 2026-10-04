@@ -1768,7 +1768,7 @@ export function ParamOverrideEditorDialog(
       }
     >
       {/* Toolbar */}
-      <div className='bg-muted/30 border-b px-4 py-3'>
+      <div className='surface-tint-30 border-b px-4 py-3'>
         <div className='flex flex-wrap items-center gap-2'>
           <span className='text-muted-foreground text-xs font-medium'>
             {t('Mode')}
@@ -1942,7 +1942,7 @@ export function ParamOverrideEditorDialog(
                               'cursor-pointer rounded-lg border p-2.5 transition-colors',
                               isActive
                                 ? 'border-primary bg-primary/5'
-                                : 'hover:bg-muted/50',
+                                : 'hover:surface-tint-50',
                               isDragging && 'opacity-50',
                               isDropTarget &&
                                 dragOverPosition === 'before' &&
@@ -2503,7 +2503,7 @@ function ConditionEditor(conditionEditorProps: ConditionEditorProps) {
       onOpenChange={conditionEditorProps.onExpandedChange}
     >
       <div className='rounded-md border'>
-        <CollapsibleTrigger className='hover:bg-muted/50 flex w-full items-center justify-between px-3 py-2'>
+        <CollapsibleTrigger className='hover:surface-tint-50 flex w-full items-center justify-between px-3 py-2'>
           <div className='flex items-center gap-2'>
             <Badge variant='outline' className='text-[10px]'>
               C{conditionEditorProps.conditionIndex + 1}
@@ -2993,7 +2993,7 @@ function PruneObjectsEditor(pruneObjectsEditorProps: PruneObjectsEditorProps) {
             </div>
           </div>
 
-          <div className='bg-muted/30 mt-3 rounded-md border p-2'>
+          <div className='surface-tint-30 mt-3 rounded-md border p-2'>
             <div className='mb-2 flex items-center justify-between'>
               <span className='text-xs font-medium'>
                 {t('Additional Conditions')}

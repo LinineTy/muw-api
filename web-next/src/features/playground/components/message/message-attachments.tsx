@@ -65,7 +65,7 @@ function AttachmentImage({ url }: { url: string }) {
       <div
         className={cn(
           baseClass,
-          'bg-muted/40 text-muted-foreground flex h-24 w-32 items-center justify-center px-2 text-center text-xs'
+          'surface-tint-40 text-muted-foreground flex h-24 w-32 items-center justify-center px-2 text-center text-xs'
         )}
       >
         {t('Image unavailable')}
@@ -78,7 +78,7 @@ function AttachmentImage({ url }: { url: string }) {
       <div
         className={cn(
           baseClass,
-          'bg-muted/40 h-24 w-32 animate-pulse'
+          'surface-tint-40 h-24 w-32 animate-pulse'
         )}
       />
     )

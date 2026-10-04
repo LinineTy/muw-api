@@ -73,7 +73,7 @@ export function AccountBoundPanel({
     String(account.type)
 
   return (
-    <div className='border-border/60 bg-muted/20 space-y-3 rounded-lg border p-4'>
+    <div className='border-border/60 surface-tint-20 space-y-3 rounded-lg border p-4'>
       <div className='flex flex-wrap items-center justify-between gap-2'>
         <div className='flex min-w-0 items-center gap-2'>
           <KeyRound className='text-muted-foreground size-4 shrink-0' />

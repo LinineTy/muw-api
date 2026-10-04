@@ -687,7 +687,7 @@ export function DynamicPricingBreakdown({
                 <li
                   key={`group-${rowKey}`}
                   className={cn(
-                    'bg-muted/50 flex items-center justify-between gap-3 rounded-md border border-transparent px-3 py-2',
+                    'surface-tint-50 flex items-center justify-between gap-3 rounded-md border border-transparent px-3 py-2',
                     isMatched && 'border-emerald-500/40 bg-emerald-500/10'
                   )}
                 >
