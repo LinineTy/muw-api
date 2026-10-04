@@ -578,7 +578,7 @@ export function SystemInstancesPanel() {
   let instancesContent: ReactNode
   if (loading) {
     instancesContent = (
-      <div className='space-y-2 p-4 @2xl/content:p-5'>
+      <div className='space-y-2 p-4 @lg/content:p-5'>
         {INSTANCE_SKELETON_KEYS.map((key) => (
           <Skeleton key={key} className='h-9 w-full rounded-md' />
         ))}
@@ -601,7 +601,7 @@ export function SystemInstancesPanel() {
     )
   } else if (instances.length === 0) {
     instancesContent = (
-      <div className='px-4 py-10 text-center @2xl/content:px-5'>
+      <div className='px-4 py-10 text-center @lg/content:px-5'>
         <div className='bg-muted mx-auto mb-3 flex size-10 items-center justify-center rounded-lg'>
           <ServerCog
             className='text-muted-foreground size-5'
@@ -615,7 +615,7 @@ export function SystemInstancesPanel() {
     )
   } else {
     instancesContent = (
-      <div className='p-4 @2xl/content:p-5'>
+      <div className='p-4 @lg/content:p-5'>
         <SystemInstancesList
           instances={instances}
           deletingNodeName={deletingNodeName}
@@ -631,7 +631,7 @@ export function SystemInstancesPanel() {
   return (
     <>
       <section className='bg-card overflow-hidden rounded-lg border shadow-xs'>
-        <div className='flex flex-col gap-3 border-b px-4 py-3 @2xl/content:flex-row @2xl/content:items-center @2xl/content:justify-between @2xl/content:px-5'>
+        <div className='flex flex-col gap-3 border-b px-4 py-3 @lg/content:flex-row @lg/content:items-center @lg/content:justify-between @lg/content:px-5'>
           <div className='min-w-0'>
             <div className='flex items-center gap-2'>
               <span className='bg-muted text-muted-foreground inline-flex size-7 items-center justify-center rounded-md'>
@@ -647,7 +647,7 @@ export function SystemInstancesPanel() {
               </div>
             </div>
           </div>
-          <div className='flex shrink-0 flex-wrap items-center gap-2 @2xl/content:justify-end'>
+          <div className='flex shrink-0 flex-wrap items-center gap-2 @lg/content:justify-end'>
             <span className='text-muted-foreground text-xs' aria-live='polite'>
               {t('Auto-refreshing every {{seconds}}s', {
                 seconds: INSTANCE_POLL_INTERVAL_MS / 1000,

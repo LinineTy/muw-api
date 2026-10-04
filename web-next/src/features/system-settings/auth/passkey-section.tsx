@@ -390,18 +390,18 @@ export function PasskeySection(props: PasskeySectionProps) {
           <SettingsControlGroup
             role='group'
             aria-labelledby={domainGroupTitleId}
-            className='grid items-start gap-4 space-y-0 p-4 @5xl/content:grid-cols-2'
+            className='grid items-start gap-4 space-y-0 p-4 @3xl/content:grid-cols-2'
           >
             <h4
               id={domainGroupTitleId}
-              className='text-sm font-medium @5xl/content:col-span-2'
+              className='text-sm font-medium @3xl/content:col-span-2'
             >
               {t('Passkey domains')}
             </h4>
             <Alert
               role='status'
               className={cn(
-                '@5xl/content:col-span-2',
+                '@3xl/content:col-span-2',
                 hasDomainWarning
                   ? 'border-warning/40 bg-warning/10 text-amber-800 dark:text-amber-200'
                   : 'border-info/30 bg-info/10 text-info'
@@ -427,7 +427,7 @@ export function PasskeySection(props: PasskeySectionProps) {
                   description={t(
                     'New Passkeys use the primary domain. Compatible domains keep existing Passkeys working.'
                   )}
-                  contentClassName='@2xl/content:max-w-lg'
+                  contentClassName='@lg/content:max-w-lg'
                   bodyClassName='space-y-3 text-sm break-words'
                   trigger={
                     <Button

@@ -134,7 +134,7 @@ type FlatOAuthDefaults = {
 }
 
 const oauthTabContentClassName =
-  'grid min-w-0 gap-x-5 gap-y-6 @5xl/content:grid-cols-2 [&>[data-slot=form-item]]:min-w-0 @5xl/content:[&>[data-slot=form-item]:has([data-slot=switch])]:col-span-2'
+  'grid min-w-0 gap-x-5 gap-y-6 @3xl/content:grid-cols-2 [&>[data-slot=form-item]]:min-w-0 @3xl/content:[&>[data-slot=form-item]:has([data-slot=switch])]:col-span-2'
 
 type OAuthSetupGuideRow = {
   label: ReactNode
@@ -151,7 +151,7 @@ type OAuthSetupGuideProps = {
 
 function OAuthSetupGuide(props: OAuthSetupGuideProps) {
   return (
-    <Alert className='@5xl/content:col-span-2'>
+    <Alert className='@3xl/content:col-span-2'>
       <AlertTitle>{props.title}</AlertTitle>
       <AlertDescription className='space-y-3 text-sm'>
         <div>{props.description}</div>
@@ -159,7 +159,7 @@ function OAuthSetupGuide(props: OAuthSetupGuideProps) {
           {props.rows.map((row) => (
             <div
               key={`${String(row.label)}-${row.value}`}
-              className='flex min-w-0 flex-col gap-1.5 @2xl/content:flex-row @2xl/content:items-center @2xl/content:justify-between'
+              className='flex min-w-0 flex-col gap-1.5 @lg/content:flex-row @lg/content:items-center @lg/content:justify-between'
             >
               <span className='text-muted-foreground shrink-0'>
                 {row.label}

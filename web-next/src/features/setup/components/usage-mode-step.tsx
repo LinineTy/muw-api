@@ -84,7 +84,7 @@ export function UsageModeStep({ form }: UsageModeStepProps) {
                 form.clearErrors('usageMode')
                 field.onChange(value as SetupUsageMode)
               }}
-              className='grid gap-3 @2xl/content:grid-cols-3'
+              className='grid gap-3 @lg/content:grid-cols-3'
             >
               {USAGE_MODE_OPTIONS.map(
                 ({ value, titleKey, descriptionKey, icon: Icon }) => {

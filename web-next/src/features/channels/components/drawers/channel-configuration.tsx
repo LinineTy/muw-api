@@ -158,7 +158,7 @@ export function ChannelConfiguration(props: ChannelConfigurationProps) {
         keepMounted
         className='-m-1 min-h-0 overflow-y-auto overscroll-contain p-1'
       >
-        <div className='grid min-w-0 items-start gap-6 @5xl/content:grid-cols-2'>
+        <div className='grid min-w-0 items-start gap-6 @3xl/content:grid-cols-2'>
           <div className='flex min-w-0 flex-col gap-5'>{props.connection}</div>
           <div className='flex min-w-0 flex-col gap-5'>
             {props.models}

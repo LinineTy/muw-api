@@ -11,7 +11,7 @@ import { GroupCollapsibleSection } from './group-collapsible-section'
 import { PlanCard } from './plan-card'
 
 // 与未分组时表格卡片视图保持一致的网格（与渠道/模型卡片同密度）。
-const CARD_GRID_CLASS = '@2xl/content:gap-4 @5xl/content:grid-cols-3'
+const CARD_GRID_CLASS = '@lg/content:gap-4 @3xl/content:grid-cols-3'
 // DataTableCardGrid 给每张 renderCard 包的外框，分组视图复用保持一致。
 const CARD_FRAME_CLASS =
   'rounded-lg border bg-(--data-table-card-bg,var(--table-row)) px-3 py-2.5'

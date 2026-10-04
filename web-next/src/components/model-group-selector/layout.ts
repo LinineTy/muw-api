@@ -19,7 +19,7 @@ For commercial licensing, please contact support@quantumnous.com
 export const modelGroupSelectorLayoutClasses = {
   desktopPanel: 'max-h-[min(50vh,28rem)] overflow-hidden',
   desktopContent:
-    'grid h-[min(50vh,28rem)] max-h-[min(50vh,28rem)] min-h-0 gap-3 p-2 @3xl/content:grid-cols-[9.5rem_minmax(0,1fr)]',
+    'grid h-[min(50vh,28rem)] max-h-[min(50vh,28rem)] min-h-0 gap-3 p-2 @xl/content:grid-cols-[9.5rem_minmax(0,1fr)]',
   groupColumn: 'flex h-full min-h-0 min-w-0 flex-col overflow-hidden',
   groupScroll:
     'mt-2 grid min-h-0 flex-1 auto-rows-[2rem] content-start gap-1 overflow-y-auto pr-1',

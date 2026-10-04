@@ -141,8 +141,8 @@ export function CompactDateTimeRangePicker({
         }
       >
         <CalendarDays className='text-muted-foreground size-4 shrink-0' />
-        <span className='hidden truncate @2xl/content:block'>{label}</span>
-        <span className='min-w-0 [overflow-wrap:anywhere] whitespace-normal @2xl/content:hidden'>
+        <span className='hidden truncate @lg/content:block'>{label}</span>
+        <span className='min-w-0 [overflow-wrap:anywhere] whitespace-normal @lg/content:hidden'>
           {mobileLabel}
         </span>
       </PopoverTrigger>
@@ -151,7 +151,7 @@ export function CompactDateTimeRangePicker({
         className='w-[min(520px,calc(100vw-2rem))] p-3'
       >
         <div className='space-y-3'>
-          <div className='grid gap-2 @2xl/content:grid-cols-[1fr_auto_1fr] @2xl/content:items-end'>
+          <div className='grid gap-2 @lg/content:grid-cols-[1fr_auto_1fr] @lg/content:items-end'>
             <div className='space-y-1.5'>
               <div className='text-muted-foreground text-xs'>
                 {t('Start Time')}
@@ -164,7 +164,7 @@ export function CompactDateTimeRangePicker({
                 className='h-8 text-sm leading-5 tabular-nums'
               />
             </div>
-            <span className='text-muted-foreground hidden pb-2 text-xs @2xl/content:block'>
+            <span className='text-muted-foreground hidden pb-2 text-xs @lg/content:block'>
               ~
             </span>
             <div className='space-y-1.5'>

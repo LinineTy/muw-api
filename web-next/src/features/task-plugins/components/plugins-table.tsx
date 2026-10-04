@@ -373,7 +373,7 @@ export function PluginsTable(props: PluginsTableProps) {
         enableCardView
         viewModeStorageKey={VIEW_MODE_STORAGE_KEY}
         renderCard={(row) => <PluginCard row={row} />}
-        cardGridClassName='grid grid-cols-1 gap-3 @2xl/content:grid-cols-2 @2xl/content:gap-4 @7xl/content:grid-cols-3'
+        cardGridClassName='grid grid-cols-1 gap-3 @lg/content:grid-cols-2 @lg/content:gap-4 @5xl/content:grid-cols-3'
         toolbarProps={{ searchPlaceholder: t('Filter plugins...') }}
       />
       <ConfirmDialog

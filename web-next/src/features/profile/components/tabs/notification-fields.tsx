@@ -54,7 +54,7 @@ export function NotificationFields(props: NotificationFieldsProps) {
   const notifyType = settings.notify_type
 
   return (
-    <div className='space-y-4 @2xl/content:space-y-6'>
+    <div className='space-y-4 @lg/content:space-y-6'>
       {/* Notification Type */}
       <div className='space-y-2.5'>
         <Label>{t('Notification Method')}</Label>
@@ -70,7 +70,7 @@ export function NotificationFields(props: NotificationFieldsProps) {
           variant='outline'
           size='lg'
           spacing={2}
-          className='grid w-full grid-cols-2 gap-2 @2xl/content:grid-cols-5 @2xl/content:gap-3'
+          className='grid w-full grid-cols-2 gap-2 @lg/content:grid-cols-5 @lg/content:gap-3'
         >
           {NOTIFICATION_METHODS.map((method) => {
             const Icon = NOTIFICATION_ICONS[method.value]
@@ -78,10 +78,10 @@ export function NotificationFields(props: NotificationFieldsProps) {
               <ToggleGroupItem
                 key={method.value}
                 value={method.value}
-                className='h-auto min-h-14 w-full flex-col gap-1.5 px-3 py-3 @2xl/content:min-h-16'
+                className='h-auto min-h-14 w-full flex-col gap-1.5 px-3 py-3 @lg/content:min-h-16'
               >
-                <Icon className='h-4 w-4 @2xl/content:h-5 @2xl/content:w-5' />
-                <span className='max-w-full truncate text-xs font-medium @2xl/content:text-sm'>
+                <Icon className='h-4 w-4 @lg/content:h-5 @lg/content:w-5' />
+                <span className='max-w-full truncate text-xs font-medium @lg/content:text-sm'>
                   {t(method.label)}
                 </span>
               </ToggleGroupItem>
@@ -216,8 +216,8 @@ export function NotificationFields(props: NotificationFieldsProps) {
               {t('Priority level from 0 (lowest) to 10 (highest), default is 5')}
             </p>
           </div>
-          <div className='bg-muted/50 rounded-lg border p-3 @2xl/content:p-4'>
-            <h5 className='mb-1.5 text-sm font-medium @2xl/content:mb-2'>
+          <div className='bg-muted/50 rounded-lg border p-3 @lg/content:p-4'>
+            <h5 className='mb-1.5 text-sm font-medium @lg/content:mb-2'>
               {t('Setup Instructions')}
             </h5>
             <ol className='text-muted-foreground space-y-1 text-xs'>

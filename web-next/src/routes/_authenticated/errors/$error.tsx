@@ -49,7 +49,7 @@ function RouteComponent() {
     <>
       <Header>
         <Search />
-        <div className='ms-auto flex items-center @3xl/content:space-x-4'>
+        <div className='ms-auto flex items-center @xl/content:space-x-4'>
           <ThemeSwitch />
           <ConfigDrawer />
           <ProfileDropdown />

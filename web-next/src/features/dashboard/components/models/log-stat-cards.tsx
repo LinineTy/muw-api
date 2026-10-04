@@ -144,24 +144,24 @@ export function LogStatCards(props: LogStatCardsProps) {
 
   return (
     <div className='overflow-hidden rounded-lg border'>
-      <div className='divide-border/60 grid min-w-0 grid-cols-2 divide-x @2xl/content:grid-cols-3 @5xl/content:grid-cols-5'>
+      <div className='divide-border/60 grid min-w-0 grid-cols-2 divide-x @lg/content:grid-cols-3 @3xl/content:grid-cols-5'>
         {items.map((it, idx) => {
           const Icon = it.icon
           let valueContent
           if (loading) {
             valueContent = (
-              <div className='mt-1 flex flex-col gap-1 @2xl/content:mt-2 @2xl/content:gap-1.5'>
-                <Skeleton className='h-5 w-16 @2xl/content:h-7 @2xl/content:w-20' />
-                <Skeleton className='hidden h-3.5 w-28 @3xl/content:block' />
+              <div className='mt-1 flex flex-col gap-1 @lg/content:mt-2 @lg/content:gap-1.5'>
+                <Skeleton className='h-5 w-16 @lg/content:h-7 @lg/content:w-20' />
+                <Skeleton className='hidden h-3.5 w-28 @xl/content:block' />
               </div>
             )
           } else if (error) {
             valueContent = (
               <>
-                <div className='text-muted-foreground mt-1 font-mono text-base leading-tight font-bold tracking-tight tabular-nums @2xl/content:mt-2 @2xl/content:text-2xl @2xl/content:leading-normal'>
+                <div className='text-muted-foreground mt-1 font-mono text-base leading-tight font-bold tracking-tight tabular-nums @lg/content:mt-2 @lg/content:text-2xl @lg/content:leading-normal'>
                   --
                 </div>
-                <div className='text-muted-foreground/40 mt-1 hidden text-xs @3xl/content:block'>
+                <div className='text-muted-foreground/40 mt-1 hidden text-xs @xl/content:block'>
                   {it.desc}
                 </div>
               </>
@@ -170,12 +170,12 @@ export function LogStatCards(props: LogStatCardsProps) {
             valueContent = (
               <>
                 <div
-                  className='text-foreground mt-1 max-w-full truncate font-mono text-base leading-tight font-bold tracking-tight tabular-nums @2xl/content:mt-2 @2xl/content:text-2xl @2xl/content:leading-normal'
+                  className='text-foreground mt-1 max-w-full truncate font-mono text-base leading-tight font-bold tracking-tight tabular-nums @lg/content:mt-2 @lg/content:text-2xl @lg/content:leading-normal'
                   title={it.fullValue}
                 >
                   {it.value}
                 </div>
-                <div className='text-muted-foreground/60 mt-1 hidden text-xs @3xl/content:block'>
+                <div className='text-muted-foreground/60 mt-1 hidden text-xs @xl/content:block'>
                   {it.desc}
                 </div>
               </>
@@ -186,21 +186,21 @@ export function LogStatCards(props: LogStatCardsProps) {
             <div
               key={it.title}
               className={cn(
-                'min-w-0 px-2.5 py-1.5 @2xl/content:px-5 @2xl/content:py-4',
+                'min-w-0 px-2.5 py-1.5 @lg/content:px-5 @lg/content:py-4',
                 idx === items.length - 1 &&
                   items.length % 2 !== 0 &&
-                  'col-span-2 @2xl/content:col-span-1'
+                  'col-span-2 @lg/content:col-span-1'
               )}
             >
-              <div className='flex min-w-0 items-center gap-1.5 @2xl/content:gap-2'>
+              <div className='flex min-w-0 items-center gap-1.5 @lg/content:gap-2'>
                 <IconBadge
                   tone={it.iconTone}
                   size='stat'
-                  className='size-4 rounded-sm @2xl/content:size-7 @2xl/content:rounded-md [&>svg]:size-2.5 @2xl/content:[&>svg]:size-3.5'
+                  className='size-4 rounded-sm @lg/content:size-7 @lg/content:rounded-md [&>svg]:size-2.5 @lg/content:[&>svg]:size-3.5'
                 >
                   <Icon />
                 </IconBadge>
-                <div className='text-muted-foreground truncate text-[11px] leading-4 font-medium tracking-wide uppercase @2xl/content:text-xs @2xl/content:tracking-wider'>
+                <div className='text-muted-foreground truncate text-[11px] leading-4 font-medium tracking-wide uppercase @lg/content:text-xs @lg/content:tracking-wider'>
                   {it.title}
                 </div>
               </div>

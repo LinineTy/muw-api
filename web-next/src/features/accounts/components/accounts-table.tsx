@@ -205,7 +205,7 @@ export function AccountsTable({
       )}
       // 卡片瀑布流：卡片高度不一（开了监控的多一块余量），用 CSS 多列让后面的卡片
       // 上浮填洞。代价是阅读顺序变成「先竖后横」（第 N 张落在哪一列由列高决定）。
-      cardGridClassName='columns-1 gap-3 @2xl/content:columns-2 @2xl/content:gap-4 @5xl/content:columns-3 [&>*]:mb-3 [&>*]:break-inside-avoid @2xl/content:[&>*]:mb-4'
+      cardGridClassName='columns-1 gap-3 @lg/content:columns-2 @lg/content:gap-4 @3xl/content:columns-3 [&>*]:mb-3 [&>*]:break-inside-avoid @lg/content:[&>*]:mb-4'
       applyHeaderSize
       toolbarProps={{
         searchPlaceholder: t('Search accounts...'),

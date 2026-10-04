@@ -42,8 +42,8 @@ export function ApiInfoItemComponent(props: ApiInfoItemProps) {
   const status = props.status
 
   return (
-    <div className='group hover:bg-muted/40 flex items-center justify-between gap-2 px-3 py-2.5 transition-colors @2xl/content:gap-3 @2xl/content:px-5 @2xl/content:py-3'>
-      <div className='flex min-w-0 flex-1 items-center gap-2 @2xl/content:gap-3'>
+    <div className='group hover:bg-muted/40 flex items-center justify-between gap-2 px-3 py-2.5 transition-colors @lg/content:gap-3 @lg/content:px-5 @lg/content:py-3'>
+      <div className='flex min-w-0 flex-1 items-center gap-2 @lg/content:gap-3'>
         <span
           className={cn(
             'inline-block size-2 shrink-0 rounded-full',
@@ -56,7 +56,7 @@ export function ApiInfoItemComponent(props: ApiInfoItemProps) {
             <span className='font-mono text-sm font-semibold'>
               {item.route}
             </span>
-            <span className='text-muted-foreground/60 hidden truncate text-xs @3xl/content:inline'>
+            <span className='text-muted-foreground/60 hidden truncate text-xs @xl/content:inline'>
               {item.description}
             </span>
           </div>
@@ -110,7 +110,7 @@ export function ApiInfoItemComponent(props: ApiInfoItemProps) {
             variant='ghost'
             size='sm'
             onClick={() => openExternalSpeedTest(item.url)}
-            className='hidden size-7 p-0 @2xl/content:inline-flex'
+            className='hidden size-7 p-0 @lg/content:inline-flex'
             title={t('External Speed Test')}
           >
             <Gauge className='size-3.5' />
@@ -129,7 +129,7 @@ export function ApiInfoItemComponent(props: ApiInfoItemProps) {
           <Button
             variant='ghost'
             size='sm'
-            className='hidden size-7 p-0 @2xl/content:inline-flex'
+            className='hidden size-7 p-0 @lg/content:inline-flex'
             title={t('Open in New Tab')}
             render={<a href={item.url} target='_blank' rel='noreferrer' />}
           >

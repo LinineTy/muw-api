@@ -174,7 +174,7 @@ export function TierPriceFields(props: TierPriceFieldsProps) {
       <SelectTrigger
         aria-label={t('Tier billing mode')}
         size='sm'
-        className='w-full @2xl/content:w-48'
+        className='w-full @lg/content:w-48'
       >
         <SelectValue />
       </SelectTrigger>

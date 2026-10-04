@@ -133,7 +133,7 @@ export function AmountOptionsVisualEditor({
         )}
       </div>
 
-      <div className='flex flex-col gap-2 @2xl/content:flex-row @2xl/content:items-end'>
+      <div className='flex flex-col gap-2 @lg/content:flex-row @lg/content:items-end'>
         <div className='flex-1'>
           <Label htmlFor='new-amount' className='mb-2 block'>
             {t('Add new amount')}
@@ -157,10 +157,10 @@ export function AmountOptionsVisualEditor({
             handleAdd()
           }}
           disabled={!newAmount || parseFloat(newAmount) <= 0}
-          className='w-full @2xl/content:w-auto'
+          className='w-full @lg/content:w-auto'
         >
-          <Plus className='h-4 w-4 @2xl/content:mr-2' />
-          <span className='@2xl/content:inline'>{t('Add')}</span>
+          <Plus className='h-4 w-4 @lg/content:mr-2' />
+          <span className='@lg/content:inline'>{t('Add')}</span>
         </Button>
       </div>
     </div>

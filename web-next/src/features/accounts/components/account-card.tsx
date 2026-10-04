@@ -81,7 +81,7 @@ function AccountCardComponent({
       </div>
 
       {/* 密钥 / 被引用渠道：卡片宽，两列并排 */}
-      <div className='grid grid-cols-1 gap-x-4 gap-y-2 @2xl/content:grid-cols-2'>
+      <div className='grid grid-cols-1 gap-x-4 gap-y-2 @lg/content:grid-cols-2'>
         <div className='min-w-0'>
           <div className={cn('mb-1', labelClass)}>{t('Key')}</div>
           <div className='min-w-0 truncate text-sm'>{keyCell}</div>

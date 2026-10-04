@@ -226,7 +226,7 @@ function MarketplaceSourceSection(props: MarketplaceSourceSectionProps) {
       </div>
 
       {props.isLoading && (
-        <div className='grid grid-cols-1 gap-3 @2xl/content:grid-cols-2 @7xl/content:grid-cols-3'>
+        <div className='grid grid-cols-1 gap-3 @lg/content:grid-cols-2 @5xl/content:grid-cols-3'>
           <Skeleton className='h-40 w-full' />
           <Skeleton className='h-40 w-full' />
           <Skeleton className='h-40 w-full' />
@@ -253,7 +253,7 @@ function MarketplaceSourceSection(props: MarketplaceSourceSectionProps) {
       )}
 
       {props.index && props.index.plugins.length > 0 && (
-        <div className='grid grid-cols-1 gap-3 @2xl/content:grid-cols-2 @2xl/content:gap-4 @7xl/content:grid-cols-3'>
+        <div className='grid grid-cols-1 gap-3 @lg/content:grid-cols-2 @lg/content:gap-4 @5xl/content:grid-cols-3'>
           {props.index.plugins.map((plugin) => {
             const installState = deriveInstallState(plugin, props.installed)
             return (

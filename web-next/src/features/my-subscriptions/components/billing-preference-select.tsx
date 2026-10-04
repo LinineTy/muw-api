@@ -77,7 +77,7 @@ export function BillingPreferenceSelect() {
       value={displayPref}
       onValueChange={(v) => v !== null && handlePreferenceChange(v)}
     >
-      <SelectTrigger className='h-8 flex-1 text-xs @2xl/content:w-[140px] @2xl/content:flex-none'>
+      <SelectTrigger className='h-8 flex-1 text-xs @lg/content:w-[140px] @lg/content:flex-none'>
         <SelectValue>
           {getBillingPreferenceLabel(displayPref, t)}
         </SelectValue>

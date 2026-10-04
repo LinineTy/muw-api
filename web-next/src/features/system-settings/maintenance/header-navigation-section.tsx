@@ -252,7 +252,7 @@ export function HeaderNavigationSection({
             resetLabel='Reset to default'
             saveLabel='Save navigation'
           />
-          <div className='grid gap-4 @3xl/content:grid-cols-2'>
+          <div className='grid gap-4 @xl/content:grid-cols-2'>
             {simpleModules.map((module) => (
               <FormField
                 key={module.key}
@@ -277,7 +277,7 @@ export function HeaderNavigationSection({
             ))}
           </div>
 
-          <div className='grid gap-4 @5xl/content:grid-cols-2'>
+          <div className='grid gap-4 @3xl/content:grid-cols-2'>
             {accessModules.map((module) => (
               <SettingsControlGroup key={module.enabledKey}>
                 <FormField
@@ -339,7 +339,7 @@ export function HeaderNavigationSection({
             <div className='space-y-3'>
               {fields.map((field, index) => (
                 <div key={field.id} className='rounded-lg border p-3'>
-                  <div className='grid gap-3 @2xl/content:grid-cols-2'>
+                  <div className='grid gap-3 @lg/content:grid-cols-2'>
                     <FormField
                       control={form.control}
                       name={`customLinks.${index}.title`}

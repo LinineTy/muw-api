@@ -1159,7 +1159,7 @@ export const TieredPricingEditor = memo(function TieredPricingEditor({
 
   return (
     <div className='space-y-5' data-billing-invalid={invalidDraft || undefined}>
-      <div className='grid gap-3 @2xl/content:grid-cols-[minmax(0,1fr)_auto] @2xl/content:items-end'>
+      <div className='grid gap-3 @lg/content:grid-cols-[minmax(0,1fr)_auto] @lg/content:items-end'>
         <Field className='gap-2'>
           <FieldLabel>{t('Editor mode')}</FieldLabel>
           <Select
@@ -1172,7 +1172,7 @@ export const TieredPricingEditor = memo(function TieredPricingEditor({
           >
             <SelectTrigger
               aria-label={t('Editor mode')}
-              className='w-full @2xl/content:w-56'
+              className='w-full @lg/content:w-56'
               size='sm'
             >
               <SelectValue />
@@ -1188,7 +1188,7 @@ export const TieredPricingEditor = memo(function TieredPricingEditor({
           </Select>
         </Field>
         {editorMode === 'raw' && (
-          <div className='@2xl/content:pb-0.5'>
+          <div className='@lg/content:pb-0.5'>
             <LlmPromptHelper modelName={modelName} />
           </div>
         )}

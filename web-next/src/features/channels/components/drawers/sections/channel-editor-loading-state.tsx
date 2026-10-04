@@ -34,7 +34,7 @@ export function ChannelEditorLoadingState() {
           {t('Please wait before editing to avoid overwriting saved values.')}
         </p>
       </div>
-      <div className='grid gap-4 @2xl/content:grid-cols-2'>
+      <div className='grid gap-4 @lg/content:grid-cols-2'>
         <Skeleton className='h-10 w-full' />
         <Skeleton className='h-10 w-full' />
       </div>

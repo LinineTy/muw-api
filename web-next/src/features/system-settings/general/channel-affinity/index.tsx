@@ -209,7 +209,7 @@ export function ChannelAffinitySection(props: Props) {
         aria-label={t('Session rules')}
         className='bg-card min-w-0 overflow-hidden rounded-xl border'
       >
-        <div className='flex flex-col gap-1.5 px-4 pt-5 @2xl/content:px-5'>
+        <div className='flex flex-col gap-1.5 px-4 pt-5 @lg/content:px-5'>
           <div className='flex items-center gap-2'>
             <h3 className='text-base font-semibold'>{t('Session rules')}</h3>
             <Badge variant='secondary' className='tabular-nums'>
@@ -228,7 +228,7 @@ export function ChannelAffinitySection(props: Props) {
           }}
           className='gap-0'
         >
-          <div className='flex flex-wrap items-center justify-between gap-3 px-4 py-4 @2xl/content:px-5'>
+          <div className='flex flex-wrap items-center justify-between gap-3 px-4 py-4 @lg/content:px-5'>
             <TabsList aria-label={t('Rule editor mode')}>
               <TabsTrigger value='visual' className='px-3'>
                 <ListFilter aria-hidden='true' />
@@ -307,7 +307,7 @@ export function ChannelAffinitySection(props: Props) {
             />
           </TabsContent>
           <TabsContent value='json' className='min-w-0'>
-            <div className='grid gap-2 p-4 @2xl/content:p-5'>
+            <div className='grid gap-2 p-4 @lg/content:p-5'>
               <Label htmlFor='channel-affinity-rules-json'>
                 {t('Rules JSON')}
               </Label>
@@ -324,7 +324,7 @@ export function ChannelAffinitySection(props: Props) {
           </TabsContent>
         </Tabs>
         <Separator />
-        <div className='bg-muted/25 flex flex-wrap items-center justify-between gap-3 px-4 py-3 @2xl/content:px-5'>
+        <div className='bg-muted/25 flex flex-wrap items-center justify-between gap-3 px-4 py-3 @lg/content:px-5'>
           <div
             role='status'
             className='flex min-w-0 items-center gap-2 text-sm'

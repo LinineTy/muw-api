@@ -336,27 +336,27 @@ export function QuotaPoolClaimCard({
     <TooltipProvider delay={100}>
       <Card data-card-hover='false' className='gap-0 overflow-hidden py-0'>
         {/* Header */}
-        <div className='border-b p-4 @2xl/content:p-6'>
-          <div className='flex flex-col gap-3 @2xl/content:flex-row @2xl/content:items-start @2xl/content:justify-between @2xl/content:gap-4'>
+        <div className='border-b p-4 @lg/content:p-6'>
+          <div className='flex flex-col gap-3 @lg/content:flex-row @lg/content:items-start @lg/content:justify-between @lg/content:gap-4'>
             <button
               type='button'
               className='flex min-w-0 flex-1 items-start gap-3 rounded-lg text-left whitespace-normal outline-none'
               onClick={() => setCollapsed((v) => !v)}
             >
               <div className='min-w-0 flex-1'>
-                <div className='flex flex-wrap items-center gap-1.5 @2xl/content:gap-2'>
+                <div className='flex flex-wrap items-center gap-1.5 @lg/content:gap-2'>
                   <h3 className='text-sm font-semibold tracking-tight'>
                     {t('Quota Pool')}
                   </h3>
                   {claimedToday && (
-                    <div className='inline-flex items-center gap-1 rounded-md bg-emerald-500/10 px-2 py-0.5 text-[11px] font-medium text-emerald-600 @2xl/content:gap-1.5 @2xl/content:px-2.5 @2xl/content:text-xs dark:text-emerald-400'>
-                      <Sparkles className='h-2.5 w-2.5 @2xl/content:h-3 @2xl/content:w-3' />
+                    <div className='inline-flex items-center gap-1 rounded-md bg-emerald-500/10 px-2 py-0.5 text-[11px] font-medium text-emerald-600 @lg/content:gap-1.5 @lg/content:px-2.5 @lg/content:text-xs dark:text-emerald-400'>
+                      <Sparkles className='h-2.5 w-2.5 @lg/content:h-3 @lg/content:w-3' />
                       {t('Claimed today')}
                     </div>
                   )}
                   {!claimedToday && checkedInToday && (
-                    <div className='inline-flex items-center gap-1 rounded-md bg-sky-500/10 px-2 py-0.5 text-[11px] font-medium text-sky-600 @2xl/content:gap-1.5 @2xl/content:px-2.5 @2xl/content:text-xs dark:text-sky-400'>
-                      <Check className='h-2.5 w-2.5 @2xl/content:h-3 @2xl/content:w-3' />
+                    <div className='inline-flex items-center gap-1 rounded-md bg-sky-500/10 px-2 py-0.5 text-[11px] font-medium text-sky-600 @lg/content:gap-1.5 @lg/content:px-2.5 @lg/content:text-xs dark:text-sky-400'>
+                      <Check className='h-2.5 w-2.5 @lg/content:h-3 @lg/content:w-3' />
                       {t('Checked in today')}
                     </div>
                   )}
@@ -368,7 +368,7 @@ export function QuotaPoolClaimCard({
                     )}
                   </span>
                 </div>
-                <p className='text-muted-foreground mt-1 line-clamp-2 text-xs @2xl/content:text-sm'>
+                <p className='text-muted-foreground mt-1 line-clamp-2 text-xs @lg/content:text-sm'>
                   {headerSubtitle}
                 </p>
               </div>
@@ -377,7 +377,7 @@ export function QuotaPoolClaimCard({
               onClick={onAction}
               disabled={actionDisabled}
               size='sm'
-              className='w-full shrink-0 @2xl/content:w-auto'
+              className='w-full shrink-0 @lg/content:w-auto'
             >
               {actionLabel}
             </Button>
@@ -386,27 +386,27 @@ export function QuotaPoolClaimCard({
 
         {/* Stats */}
         <div className='grid grid-cols-3 gap-px border-b'>
-              <div className='bg-card p-3 text-center @2xl/content:p-5'>
-                <div className='text-xl font-semibold tracking-tight tabular-nums @2xl/content:text-2xl'>
+              <div className='bg-card p-3 text-center @lg/content:p-5'>
+                <div className='text-xl font-semibold tracking-tight tabular-nums @lg/content:text-2xl'>
                   {status?.user_count || 0}
                 </div>
-                <div className='text-muted-foreground mt-0.5 text-[10px] font-medium @2xl/content:mt-1 @2xl/content:text-xs'>
+                <div className='text-muted-foreground mt-0.5 text-[10px] font-medium @lg/content:mt-1 @lg/content:text-xs'>
                   {t('Claims this period')}
                 </div>
               </div>
-              <div className='bg-card p-3 text-center @2xl/content:p-5'>
-                <div className='text-xl font-semibold tracking-tight tabular-nums @2xl/content:text-2xl'>
+              <div className='bg-card p-3 text-center @lg/content:p-5'>
+                <div className='text-xl font-semibold tracking-tight tabular-nums @lg/content:text-2xl'>
                   {fmtQuota(status?.user_granted || 0)}
                 </div>
-                <div className='text-muted-foreground mt-0.5 text-[10px] font-medium @2xl/content:mt-1 @2xl/content:text-xs'>
+                <div className='text-muted-foreground mt-0.5 text-[10px] font-medium @lg/content:mt-1 @lg/content:text-xs'>
                   {t('Earned this period')}
                 </div>
               </div>
-              <div className='bg-card p-3 text-center @2xl/content:p-5'>
-                <div className='text-xl font-semibold tracking-tight tabular-nums @2xl/content:text-2xl'>
+              <div className='bg-card p-3 text-center @lg/content:p-5'>
+                <div className='text-xl font-semibold tracking-tight tabular-nums @lg/content:text-2xl'>
                   {fmtQuota(status?.global_granted || 0)}
                 </div>
-                <div className='text-muted-foreground mt-0.5 text-[10px] font-medium @2xl/content:mt-1 @2xl/content:text-xs'>
+                <div className='text-muted-foreground mt-0.5 text-[10px] font-medium @lg/content:mt-1 @lg/content:text-xs'>
                   {t('Global issued this period')}
                 </div>
               </div>
@@ -415,39 +415,39 @@ export function QuotaPoolClaimCard({
             {!collapsed && (
               <>
             {/* Calendar */}
-            <div className='p-4 @2xl/content:p-6'>
-              <div className='space-y-3 @2xl/content:space-y-4'>
+            <div className='p-4 @lg/content:p-6'>
+              <div className='space-y-3 @lg/content:space-y-4'>
                 {/* Month navigation */}
                 <div className='flex items-center justify-between'>
-                  <h4 className='text-xs font-semibold @2xl/content:text-sm'>
+                  <h4 className='text-xs font-semibold @lg/content:text-sm'>
                     {dayjs(currentMonth).format('YYYY-MM')}
                   </h4>
-                  <div className='flex items-center gap-0.5 @2xl/content:gap-1'>
+                  <div className='flex items-center gap-0.5 @lg/content:gap-1'>
                     <Button
                       variant='ghost'
                       size='icon'
-                      className='h-7 w-7 @2xl/content:h-8 @2xl/content:w-8'
+                      className='h-7 w-7 @lg/content:h-8 @lg/content:w-8'
                       onClick={handlePrevMonth}
                     >
-                      <ChevronLeft className='h-3.5 w-3.5 @2xl/content:h-4 @2xl/content:w-4' />
+                      <ChevronLeft className='h-3.5 w-3.5 @lg/content:h-4 @lg/content:w-4' />
                     </Button>
                     <Button
                       variant='ghost'
                       size='icon'
-                      className='h-7 w-7 @2xl/content:h-8 @2xl/content:w-8'
+                      className='h-7 w-7 @lg/content:h-8 @lg/content:w-8'
                       onClick={handleNextMonth}
                     >
-                      <ChevronRight className='h-3.5 w-3.5 @2xl/content:h-4 @2xl/content:w-4' />
+                      <ChevronRight className='h-3.5 w-3.5 @lg/content:h-4 @lg/content:w-4' />
                     </Button>
                   </div>
                 </div>
 
                 {/* Calendar grid */}
-                <div className='grid grid-cols-7 gap-0.5 @2xl/content:gap-1'>
+                <div className='grid grid-cols-7 gap-0.5 @lg/content:gap-1'>
                   {weekDays.map((day) => (
                     <div
                       key={day}
-                      className='text-muted-foreground flex h-7 items-center justify-center text-[10px] font-medium @2xl/content:h-8 @2xl/content:text-xs'
+                      className='text-muted-foreground flex h-7 items-center justify-center text-[10px] font-medium @lg/content:h-8 @lg/content:text-xs'
                     >
                       {day}
                     </div>
@@ -471,7 +471,7 @@ export function QuotaPoolClaimCard({
                         variant={isToday ? 'default' : 'ghost'}
                         disabled={!dayObj.isCurrentMonth}
                         className={cn(
-                          'relative flex h-10 w-full flex-col items-center justify-center gap-0.5 rounded-lg px-0 text-xs font-medium @2xl/content:h-11 @2xl/content:text-sm',
+                          'relative flex h-10 w-full flex-col items-center justify-center gap-0.5 rounded-lg px-0 text-xs font-medium @lg/content:h-11 @lg/content:text-sm',
                           !dayObj.isCurrentMonth &&
                             'text-muted-foreground/40 cursor-default',
                           !isToday && claimed && 'font-semibold'
@@ -489,7 +489,7 @@ export function QuotaPoolClaimCard({
                                 : 'text-emerald-600 dark:text-emerald-400'
                             )}
                           >
-                            <span className='text-[9px] @2xl/content:text-[10px]'>
+                            <span className='text-[9px] @lg/content:text-[10px]'>
                               +{formatQuotaShort(dayRecord.quota)}
                               {dayRecord.count > 1
                                 ? `×${dayRecord.count}`
@@ -505,7 +505,7 @@ export function QuotaPoolClaimCard({
                                 : 'text-sky-500 dark:text-sky-400'
                             )}
                           >
-                            <span className='text-[9px] @2xl/content:text-[10px]'>
+                            <span className='text-[9px] @lg/content:text-[10px]'>
                               ✓
                             </span>
                           </span>

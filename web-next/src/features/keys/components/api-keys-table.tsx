@@ -363,7 +363,7 @@ export function ApiKeysTable({ batchMode }: { batchMode: boolean }) {
             aria-label={t('Filter by API key...')}
             value={tokenFilterInput}
             onChange={(e) => setTokenFilterInput(e.target.value)}
-            className='w-full @2xl/content:w-50 @5xl/content:w-60'
+            className='w-full @lg/content:w-50 @3xl/content:w-60'
           />
         ),
         filters: [

@@ -534,7 +534,7 @@ export function FlowCharts(props: FlowChartsProps) {
 
   return (
     <div className='flex flex-col gap-3'>
-      <div className='flex flex-col gap-2 @7xl/content:flex-row @7xl/content:items-end @7xl/content:justify-between'>
+      <div className='flex flex-col gap-2 @5xl/content:flex-row @5xl/content:items-end @5xl/content:justify-between'>
         <div className='flex min-w-0 flex-wrap items-end gap-2'>
           <div className='flex min-w-0 flex-col gap-1.5'>
             <div className='flex items-center gap-1.5'>
@@ -644,9 +644,9 @@ export function FlowCharts(props: FlowChartsProps) {
           />
         </div>
 
-        <div className='flex min-w-0 items-center gap-2 @7xl/content:justify-end'>
+        <div className='flex min-w-0 items-center gap-2 @5xl/content:justify-end'>
           {isAdmin && (
-            <div className='flex min-w-0 flex-col gap-2 @2xl/content:flex-row @7xl/content:w-[min(24rem,34vw)]'>
+            <div className='flex min-w-0 flex-col gap-2 @lg/content:flex-row @5xl/content:w-[min(24rem,34vw)]'>
               <MultiSelect
                 options={userFilterOptions}
                 selected={selectedUsers}
@@ -667,7 +667,7 @@ export function FlowCharts(props: FlowChartsProps) {
       </div>
 
       <div className='overflow-hidden rounded-lg border'>
-        <div className='flex w-full flex-col gap-2 border-b px-3 py-2 @2xl/content:px-5 @2xl/content:py-3 @5xl/content:flex-row @5xl/content:items-center @5xl/content:justify-between'>
+        <div className='flex w-full flex-col gap-2 border-b px-3 py-2 @lg/content:px-5 @lg/content:py-3 @3xl/content:flex-row @3xl/content:items-center @3xl/content:justify-between'>
           <div className='flex min-w-0 items-center gap-2'>
             <IconBadge tone='info' size='sm'>
               <GitBranch />
@@ -675,7 +675,7 @@ export function FlowCharts(props: FlowChartsProps) {
             <div className='text-sm font-semibold'>{chartTitle}</div>
           </div>
           <TooltipProvider>
-            <div className='flex min-w-0 items-center gap-1 overflow-x-auto pb-1 @5xl/content:justify-end @5xl/content:pb-0'>
+            <div className='flex min-w-0 items-center gap-1 overflow-x-auto pb-1 @3xl/content:justify-end @3xl/content:pb-0'>
               <Tooltip>
                 <TooltipTrigger
                   render={
@@ -724,7 +724,7 @@ export function FlowCharts(props: FlowChartsProps) {
             </div>
           </TooltipProvider>
         </div>
-        <div className='h-[560px] p-1.5 @2xl/content:h-[680px] @2xl/content:p-2 2xl:h-[760px]'>
+        <div className='h-[560px] p-1.5 @lg/content:h-[680px] @lg/content:p-2 2xl:h-[760px]'>
           {chartContent}
         </div>
       </div>

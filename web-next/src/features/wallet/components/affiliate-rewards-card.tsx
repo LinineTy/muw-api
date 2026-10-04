@@ -44,7 +44,7 @@ export function AffiliateRewardsCard({
   if (loading) {
     return (
       <Card data-card-hover='false' className='py-0'>
-        <CardContent className='flex flex-col gap-4 p-3 @2xl/content:p-4'>
+        <CardContent className='flex flex-col gap-4 p-3 @lg/content:p-4'>
           <div>
             <Skeleton className='h-5 w-32' />
             <Skeleton className='mt-2 h-4 w-48' />
@@ -60,7 +60,7 @@ export function AffiliateRewardsCard({
 
   return (
     <Card data-card-hover='false' className='py-0'>
-      <CardContent className='flex flex-col gap-3 p-3 @2xl/content:gap-4 @2xl/content:p-4'>
+      <CardContent className='flex flex-col gap-3 p-3 @lg/content:gap-4 @lg/content:p-4'>
         <div className='min-w-0'>
           <h3 className='truncate text-sm font-semibold'>
             {t('Referral Program')}

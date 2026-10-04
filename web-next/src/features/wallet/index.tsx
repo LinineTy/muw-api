@@ -235,11 +235,11 @@ export function Wallet(props: WalletProps) {
       <SectionPageLayout>
         <SectionPageLayout.Title>{t('Wallet')}</SectionPageLayout.Title>
         <SectionPageLayout.Content>
-          <div className='mx-auto flex w-full max-w-7xl flex-col gap-4 @2xl/content:gap-5'>
+          <div className='mx-auto flex w-full max-w-7xl flex-col gap-4 @lg/content:gap-5'>
             {/* 布局比例与个人资料页一致：左 1fr / 右 minmax(360px, 0.46fr) */}
-            <div className='grid gap-4 @2xl/content:gap-5 @7xl/content:grid-cols-[minmax(0,1fr)_minmax(360px,0.46fr)] @7xl/content:items-start'>
+            <div className='grid gap-4 @lg/content:gap-5 @5xl/content:grid-cols-[minmax(0,1fr)_minmax(360px,0.46fr)] @5xl/content:items-start'>
               <MySubscriptionsProvider>
-                <div className='flex min-w-0 flex-col gap-4 @2xl/content:gap-5'>
+                <div className='flex min-w-0 flex-col gap-4 @lg/content:gap-5'>
                   <WalletStatsCard
                     user={user}
                     loading={userLoading}
@@ -266,7 +266,7 @@ export function Wallet(props: WalletProps) {
                 </div>
               </MySubscriptionsProvider>
 
-              <div className='flex min-w-0 flex-col gap-4 @2xl/content:gap-5'>
+              <div className='flex min-w-0 flex-col gap-4 @lg/content:gap-5'>
                 {quotaPoolEnabled && (
                   <QuotaPoolClaimCard enabled onBalanceChange={fetchUser} />
                 )}

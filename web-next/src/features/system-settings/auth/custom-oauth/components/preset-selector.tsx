@@ -109,7 +109,7 @@ export function PresetSelector(props: PresetSelectorProps) {
   return (
     <SettingsControlGroup className='space-y-3 border-dashed'>
       <p className='text-sm font-medium'>{t('Quick Setup from Preset')}</p>
-      <div className='grid grid-cols-1 gap-3 @2xl/content:grid-cols-2'>
+      <div className='grid grid-cols-1 gap-3 @lg/content:grid-cols-2'>
         <div className='space-y-1.5'>
           <Label>{t('Preset Template')}</Label>
           <Combobox

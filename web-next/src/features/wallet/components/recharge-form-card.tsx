@@ -106,13 +106,13 @@ export function RechargeFormCard({
   if (loading) {
     return (
       <Card data-card-hover='false' className='gap-0 overflow-hidden py-0'>
-        <CardContent className='space-y-4 p-3 @2xl/content:space-y-6 @2xl/content:p-5'>
+        <CardContent className='space-y-4 p-3 @lg/content:space-y-6 @lg/content:p-5'>
           <Skeleton className='h-5 w-24' />
-          <div className='space-y-4 @2xl/content:space-y-6'>
+          <div className='space-y-4 @lg/content:space-y-6'>
             {/* Preset Amounts Skeleton */}
             <div className='space-y-3'>
               <Skeleton className='h-3 w-16' />
-              <div className='grid grid-cols-2 gap-3 @2xl/content:grid-cols-4'>
+              <div className='grid grid-cols-2 gap-3 @lg/content:grid-cols-4'>
                 {Array.from({ length: 8 }, (_, index) => `preset-${index}`).map(
                   (key) => (
                     <Skeleton key={key} className='h-[72px] rounded-lg' />
@@ -144,22 +144,22 @@ export function RechargeFormCard({
 
   return (
     <Card data-card-hover='false' className='gap-0 overflow-hidden py-0'>
-      <CardContent className='space-y-4 p-3 @2xl/content:space-y-6 @2xl/content:p-5'>
+      <CardContent className='space-y-4 p-3 @lg/content:space-y-6 @lg/content:p-5'>
         {/* 充值标题（轻量小标题，无大图标） */}
         <h2 className='text-muted-foreground text-sm font-semibold tracking-tight'>
           {t('Add Funds')}
         </h2>
       {/* Online Topup Section */}
       {hasAnyTopup ? (
-        <div className='space-y-4 @2xl/content:space-y-6'>
+        <div className='space-y-4 @lg/content:space-y-6'>
           {hasConfigurableTopup && (
             <>
               {presetAmounts.length > 0 && (
-                <div className='space-y-2.5 @2xl/content:space-y-3'>
+                <div className='space-y-2.5 @lg/content:space-y-3'>
                   <Label className='text-muted-foreground text-xs font-medium tracking-wider uppercase'>
                     {t('Amount')}
                   </Label>
-                  <div className='grid grid-cols-2 gap-1.5 @2xl/content:gap-3 @3xl/content:grid-cols-4'>
+                  <div className='grid grid-cols-2 gap-1.5 @lg/content:gap-3 @xl/content:grid-cols-4'>
                     {presetAmounts.map((preset) => {
                       const discount =
                         preset.discount ||
@@ -181,7 +181,7 @@ export function RechargeFormCard({
                           key={preset.value}
                           variant='outline'
                           className={cn(
-                            'flex min-h-16 flex-col items-start rounded-lg px-3 py-2.5 text-left whitespace-normal @2xl/content:min-h-[72px] @2xl/content:p-4',
+                            'flex min-h-16 flex-col items-start rounded-lg px-3 py-2.5 text-left whitespace-normal @lg/content:min-h-[72px] @lg/content:p-4',
                             selectedPreset === preset.value
                               ? 'border-foreground bg-foreground/5 dark:border-foreground dark:bg-foreground/10'
                               : 'border-muted'
@@ -189,7 +189,7 @@ export function RechargeFormCard({
                           onClick={() => onSelectPreset(preset)}
                         >
                           <div className='flex w-full items-center justify-between'>
-                            <div className='text-base font-semibold @2xl/content:text-lg'>
+                            <div className='text-base font-semibold @lg/content:text-lg'>
                               {formatNumber(displayValue)}
                             </div>
                             {hasDiscount && (
@@ -198,7 +198,7 @@ export function RechargeFormCard({
                               </div>
                             )}
                           </div>
-                          <div className='text-muted-foreground mt-1.5 w-full text-xs @2xl/content:mt-2'>
+                          <div className='text-muted-foreground mt-1.5 w-full text-xs @lg/content:mt-2'>
                             Pay {formatCurrency(actualPrice)}
                             {hasDiscount && savedAmount > 0 && (
                               <span className='text-green-600'>
@@ -214,14 +214,14 @@ export function RechargeFormCard({
                 </div>
               )}
 
-              <div className='space-y-2.5 @2xl/content:space-y-3'>
+              <div className='space-y-2.5 @lg/content:space-y-3'>
                 <Label
                   htmlFor='topup-amount'
                   className='text-muted-foreground text-xs font-medium tracking-wider uppercase'
                 >
                   {t('Custom Amount')}
                 </Label>
-                <div className='grid grid-cols-[minmax(0,1fr)_minmax(110px,0.55fr)] gap-2 @5xl/content:grid-cols-[minmax(0,1fr)_auto] @5xl/content:items-center'>
+                <div className='grid grid-cols-[minmax(0,1fr)_minmax(110px,0.55fr)] gap-2 @3xl/content:grid-cols-[minmax(0,1fr)_auto] @3xl/content:items-center'>
                   <Input
                     id='topup-amount'
                     type='number'
@@ -229,9 +229,9 @@ export function RechargeFormCard({
                     onChange={(e) => handleAmountChange(e.target.value)}
                     min={minTopup}
                     placeholder={`Minimum ${minTopup}`}
-                    className='h-9 text-base @2xl/content:h-10 @2xl/content:text-lg'
+                    className='h-9 text-base @lg/content:h-10 @lg/content:text-lg'
                   />
-                  <div className='bg-muted/30 flex min-h-9 items-center justify-between gap-2 rounded-md border px-3 @5xl/content:min-w-52'>
+                  <div className='bg-muted/30 flex min-h-9 items-center justify-between gap-2 rounded-md border px-3 @3xl/content:min-w-52'>
                     <span className='text-muted-foreground truncate text-xs'>
                       {t('Amount to pay:')}
                     </span>
@@ -246,12 +246,12 @@ export function RechargeFormCard({
                 </div>
               </div>
 
-              <div className='space-y-2.5 @2xl/content:space-y-3'>
+              <div className='space-y-2.5 @lg/content:space-y-3'>
                 <Label className='text-muted-foreground text-xs font-medium tracking-wider uppercase'>
                   {t('Payment Method')}
                 </Label>
                 {hasStandardPaymentMethods ? (
-                  <div className='grid grid-cols-2 gap-1.5 @2xl/content:gap-3 @5xl/content:grid-cols-3'>
+                  <div className='grid grid-cols-2 gap-1.5 @lg/content:gap-3 @3xl/content:grid-cols-3'>
                     {topupInfo?.pay_methods?.map((method) => {
                       const minTopup = Math.max(
                         method.min_topup || 0,

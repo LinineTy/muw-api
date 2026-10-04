@@ -93,7 +93,7 @@ function AttachmentImage({ url }: { url: string }) {
     >
       <img
         alt={t('Image attachment')}
-        className='max-h-48 w-auto max-w-full object-cover @3xl/content:max-h-72'
+        className='max-h-48 w-auto max-w-full object-cover @xl/content:max-h-72'
         src={dataUrl}
       />
     </a>

@@ -142,7 +142,7 @@ export function ChannelsPrimaryButtons() {
             >
               <Plus className='h-4 w-4' />
               <span className='@max-2xl/content:hidden'>{t('Create Channel')}</span>
-              <span className='@2xl/content:hidden'>{t('Create')}</span>
+              <span className='@lg/content:hidden'>{t('Create')}</span>
             </Button>
           </TooltipTrigger>
           {!canEditSensitive && (
@@ -178,7 +178,7 @@ export function ChannelsPrimaryButtons() {
               onCheckedChange={handleIdSortToggle}
             />
 
-            <DropdownMenuSeparator className='@2xl/content:hidden' />
+            <DropdownMenuSeparator className='@lg/content:hidden' />
 
             <DropdownMenuItem
               onClick={() => {

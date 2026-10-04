@@ -29,7 +29,7 @@ export function OAuthStatsCards(props: {
 
   return (
     <div
-      className={cn('grid grid-cols-2 gap-3 @3xl/content:grid-cols-4', props.className)}
+      className={cn('grid grid-cols-2 gap-3 @xl/content:grid-cols-4', props.className)}
     >
       {items.map((item) => (
         <Card key={item.label}>

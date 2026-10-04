@@ -101,11 +101,11 @@ export function ProfileSettingsCard({
   if (loading) {
     return (
       <Card data-card-hover='false' className='gap-0 overflow-hidden py-0'>
-        <CardHeader className='border-b p-3 !pb-3 @2xl/content:p-5 @2xl/content:!pb-5'>
+        <CardHeader className='border-b p-3 !pb-3 @lg/content:p-5 @lg/content:!pb-5'>
           <Skeleton className='h-5 w-32' />
           <Skeleton className='mt-2 h-4 w-48' />
         </CardHeader>
-        <CardContent className='space-y-4 p-3 @2xl/content:p-5'>
+        <CardContent className='space-y-4 p-3 @lg/content:p-5'>
           {['notifications', 'threshold', 'preferences'].map((key) => (
             <Skeleton key={key} className='h-20 w-full' />
           ))}
@@ -120,7 +120,7 @@ export function ProfileSettingsCard({
       description={t('Configure your account preferences and integrations')}
       disableHoverEffect
     >
-      <div className='space-y-4 @2xl/content:space-y-6'>
+      <div className='space-y-4 @lg/content:space-y-6'>
         <Tabs
           value={tab}
           onValueChange={(value) => setTab(value as SettingsTab)}

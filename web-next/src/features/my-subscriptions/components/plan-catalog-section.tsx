@@ -542,7 +542,7 @@ export function PlanCatalogSection({ grouped }: { grouped: boolean }) {
                 <GroupCollapsibleSection
                   group={group}
                   count={groupPlans.length}
-                  contentClassName='gap-3 @2xl/content:gap-4 @5xl/content:grid-cols-3'
+                  contentClassName='gap-3 @lg/content:gap-4 @3xl/content:grid-cols-3'
                 >
                   {groupPlans.map((plan) => (
                     <CatalogPlanCard
@@ -563,7 +563,7 @@ export function PlanCatalogSection({ grouped }: { grouped: boolean }) {
                   <div className='text-muted-foreground px-2 py-1.5 text-sm font-medium'>
                     {t('Standalone plans')}
                   </div>
-                  <div className='mt-3 grid grid-cols-1 gap-3 @2xl/content:gap-4 @5xl/content:grid-cols-3'>
+                  <div className='mt-3 grid grid-cols-1 gap-3 @lg/content:gap-4 @3xl/content:grid-cols-3'>
                     {groupedData.standalone.map((plan) => (
                       <CatalogPlanCard
                         key={plan.id}
@@ -588,7 +588,7 @@ export function PlanCatalogSection({ grouped }: { grouped: boolean }) {
             )}
           </div>
         ) : (
-          <div className='grid grid-cols-1 gap-3 @2xl/content:gap-4 @5xl/content:grid-cols-3'>
+          <div className='grid grid-cols-1 gap-3 @lg/content:gap-4 @3xl/content:grid-cols-3'>
             {plans.map((p) => {
               const plan = p?.plan
               if (!plan) return null

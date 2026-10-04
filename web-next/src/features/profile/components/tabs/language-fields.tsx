@@ -104,16 +104,16 @@ export function LanguageFields(props: LanguageFieldsProps) {
   }
 
   return (
-    <div className='flex flex-col gap-3 @2xl/content:flex-row @2xl/content:items-center @2xl/content:justify-between @2xl/content:gap-4'>
+    <div className='flex flex-col gap-3 @lg/content:flex-row @lg/content:items-center @lg/content:justify-between @lg/content:gap-4'>
       <div className='space-y-1'>
         <div className='text-sm font-medium'>{t('Interface Language')}</div>
-        <p className='text-muted-foreground line-clamp-2 text-xs @2xl/content:text-sm'>
+        <p className='text-muted-foreground line-clamp-2 text-xs @lg/content:text-sm'>
           {t(
             'Language preferences sync across your signed-in devices and affect API error messages.'
           )}
         </p>
       </div>
-      <div className='flex items-center gap-2 @2xl/content:min-w-48'>
+      <div className='flex items-center gap-2 @lg/content:min-w-48'>
         <Combobox
           options={INTERFACE_LANGUAGE_OPTIONS.map((language) => ({
             value: language.code,
@@ -122,7 +122,7 @@ export function LanguageFields(props: LanguageFieldsProps) {
           value={currentLanguage}
           onValueChange={handleLanguageChange}
           disabled={saving}
-          className='w-full @2xl/content:w-48'
+          className='w-full @lg/content:w-48'
           placeholder={t('Select language')}
         />
         {saving && (

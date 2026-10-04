@@ -196,7 +196,7 @@ export function UpdateCheckerSection({
     <>
       <SettingsSection title={t('System maintenance')}>
         <div className='space-y-6'>
-          <div className='grid gap-4 @3xl/content:grid-cols-2'>
+          <div className='grid gap-4 @xl/content:grid-cols-2'>
             <div className='rounded-lg border p-4'>
               <div className='text-muted-foreground text-sm'>
                 {t('Current version')}

@@ -301,7 +301,7 @@ export function PaymentSettingsSection({
                   </p>
                 </div>
 
-                <div className='grid gap-6 @3xl/content:grid-cols-2'>
+                <div className='grid gap-6 @xl/content:grid-cols-2'>
                   <FormField
                     control={form.control}
                     name='Price'
@@ -356,7 +356,7 @@ export function PaymentSettingsSection({
                   name='PayMethods'
                   render={({ field }) => (
                     <FormItem>
-                      <div className='mb-2 flex flex-col gap-2 @2xl/content:flex-row @2xl/content:items-center @2xl/content:justify-between'>
+                      <div className='mb-2 flex flex-col gap-2 @lg/content:flex-row @lg/content:items-center @lg/content:justify-between'>
                         <FormLabel>{t('Payment methods')}</FormLabel>
                         <Button
                           type='button'
@@ -365,7 +365,7 @@ export function PaymentSettingsSection({
                           onClick={() =>
                             setPayMethodsVisualMode(!payMethodsVisualMode)
                           }
-                          className='w-full @2xl/content:w-auto'
+                          className='w-full @lg/content:w-auto'
                         >
                           {payMethodsVisualMode ? (
                             <>
@@ -413,13 +413,13 @@ export function PaymentSettingsSection({
                   )}
                 />
 
-                <div className='grid gap-6 @3xl/content:grid-cols-2 @3xl/content:items-start'>
+                <div className='grid gap-6 @xl/content:grid-cols-2 @xl/content:items-start'>
                   <FormField
                     control={form.control}
                     name='AmountOptions'
                     render={({ field }) => (
                       <FormItem>
-                        <div className='mb-2 flex flex-col gap-2 @2xl/content:flex-row @2xl/content:items-center @2xl/content:justify-between'>
+                        <div className='mb-2 flex flex-col gap-2 @lg/content:flex-row @lg/content:items-center @lg/content:justify-between'>
                           <FormLabel>{t('Top-up amount options')}</FormLabel>
                           <Button
                             type='button'
@@ -430,7 +430,7 @@ export function PaymentSettingsSection({
                                 !amountOptionsVisualMode
                               )
                             }
-                            className='w-full @2xl/content:w-auto'
+                            className='w-full @lg/content:w-auto'
                           >
                             {amountOptionsVisualMode ? (
                               <>
@@ -479,7 +479,7 @@ export function PaymentSettingsSection({
                     name='AmountDiscount'
                     render={({ field }) => (
                       <FormItem>
-                        <div className='mb-2 flex flex-col gap-2 @2xl/content:flex-row @2xl/content:items-center @2xl/content:justify-between'>
+                        <div className='mb-2 flex flex-col gap-2 @lg/content:flex-row @lg/content:items-center @lg/content:justify-between'>
                           <FormLabel>{t('Amount discount')}</FormLabel>
                           <Button
                             type='button'
@@ -490,7 +490,7 @@ export function PaymentSettingsSection({
                                 !amountDiscountVisualMode
                               )
                             }
-                            className='w-full @2xl/content:w-auto'
+                            className='w-full @lg/content:w-auto'
                           >
                             {amountDiscountVisualMode ? (
                               <>
@@ -556,7 +556,7 @@ export function PaymentSettingsSection({
                   </AlertDescription>
                 </Alert>
 
-                <div className='grid gap-6 @3xl/content:grid-cols-2'>
+                <div className='grid gap-6 @xl/content:grid-cols-2'>
                   <FormField
                     control={form.control}
                     name='PayAddress'
@@ -606,7 +606,7 @@ export function PaymentSettingsSection({
                   />
                 </div>
 
-                <div className='grid gap-6 @3xl/content:grid-cols-2'>
+                <div className='grid gap-6 @xl/content:grid-cols-2'>
                   <FormField
                     control={form.control}
                     name='EpayId'

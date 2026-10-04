@@ -60,7 +60,7 @@ export function PluginMetadataCard(props: PluginMetadataCardProps) {
         aria-label={t('Plugin metadata')}
       >
         <h3 className='mb-4 text-sm font-semibold'>{t('Plugin metadata')}</h3>
-        <dl className='grid gap-x-6 gap-y-4 @2xl/content:grid-cols-2'>
+        <dl className='grid gap-x-6 gap-y-4 @lg/content:grid-cols-2'>
           {fields.map((field) => (
             <div key={field.label} className='min-w-0 space-y-1'>
               <dt className='text-muted-foreground text-xs'>{field.label}</dt>
@@ -81,7 +81,7 @@ export function PluginMetadataCard(props: PluginMetadataCardProps) {
               )}
             </dd>
           </div>
-          <div className='min-w-0 space-y-1 @2xl/content:col-span-2'>
+          <div className='min-w-0 space-y-1 @lg/content:col-span-2'>
             <dt className='text-muted-foreground text-xs'>
               {t('Default base URL')}
             </dt>

@@ -104,7 +104,7 @@ export function SpacePermanentSection() {
         {t('Saved generated images. They never expire.')}
       </p>
       {loading ? (
-        <div className='grid grid-cols-2 gap-3 @2xl/content:grid-cols-3 @3xl/content:grid-cols-4'>
+        <div className='grid grid-cols-2 gap-3 @lg/content:grid-cols-3 @xl/content:grid-cols-4'>
           {Array.from({ length: 4 }, (_, i) => (
             <Skeleton className='aspect-square w-full rounded-lg' key={i} />
           ))}
@@ -178,7 +178,7 @@ function PermanentGrid({
     return <p className='text-muted-foreground text-sm'>{emptyLabel}</p>
   }
   return (
-    <div className='grid grid-cols-2 gap-3 @2xl/content:grid-cols-3 @3xl/content:grid-cols-4'>
+    <div className='grid grid-cols-2 gap-3 @lg/content:grid-cols-3 @xl/content:grid-cols-4'>
       {images.map((item) => (
         <PermanentImageCard
           item={item}

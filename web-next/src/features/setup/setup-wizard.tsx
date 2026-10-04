@@ -284,10 +284,10 @@ export function SetupWizard() {
 
   return (
     <div className='bg-muted/40 relative min-h-svh py-10'>
-      <div className='absolute top-4 right-4 @2xl/content:top-6 @2xl/content:right-6'>
+      <div className='absolute top-4 right-4 @lg/content:top-6 @lg/content:right-6'>
         <LanguageSwitcher />
       </div>
-      <div className='container mx-auto flex max-w-5xl flex-col gap-8 px-4 @2xl/content:px-6'>
+      <div className='container mx-auto flex max-w-5xl flex-col gap-8 px-4 @lg/content:px-6'>
         <div className='flex flex-col items-center gap-3'>
           <div className='relative h-12 w-12'>
             {systemConfigLoading ? (
@@ -307,7 +307,7 @@ export function SetupWizard() {
               {t('Initialize')} {systemName}
             </h1>
           )}
-          <p className='text-muted-foreground text-center text-sm @2xl/content:text-base'>
+          <p className='text-muted-foreground text-center text-sm @lg/content:text-base'>
             {t(
               'Follow the guided steps to prepare your workspace before the first login.'
             )}
@@ -325,7 +325,7 @@ export function SetupWizard() {
           </CardHeader>
 
           <CardContent className='space-y-6'>
-            <ol className='grid gap-3 @2xl/content:grid-cols-4'>
+            <ol className='grid gap-3 @lg/content:grid-cols-4'>
               {STEPS.map((step, index) => {
                 const isActive = currentStep === index
                 const isCompleted = currentStep > index

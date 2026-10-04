@@ -147,7 +147,7 @@ function RateLimitGroupFields({
           </SettingsSwitchItem>
         )}
       />
-      <div className='grid gap-4 @3xl/content:grid-cols-2'>
+      <div className='grid gap-4 @xl/content:grid-cols-2'>
         <FormField
           control={control}
           name={numField}
@@ -272,7 +272,7 @@ export function RateLimitSection({ defaultValues }: RateLimitSectionProps) {
             )}
           />
 
-          <div className='grid gap-4 @3xl/content:grid-cols-3'>
+          <div className='grid gap-4 @xl/content:grid-cols-3'>
             <FormField
               control={form.control}
               name='ModelRequestRateLimitDurationMinutes'
