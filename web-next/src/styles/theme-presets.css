@@ -853,6 +853,11 @@ body[data-theme-radius='xl'] {
   --skeleton-base: oklch(0.9 0 0 / calc(var(--glass-a-edge) * 1.2));
   --skeleton-highlight: oklch(0.96 0 0 / calc(var(--glass-a-edge) * 1.2));
 
+  /* 表面变量的琉璃配方:值等价于原来"按槽位逐个点名"的那几条规则 */
+  --surface-panel: oklch(1 0 0 / var(--glass-a-surface));
+  --surface-dialog: oklch(1 0 0 / var(--glass-a-overlay));
+  --surface-drawer: oklch(1 0 0 / var(--glass-a-overlay));
+  --line-panel: oklch(0.9 0 0 / var(--glass-a-edge));
   --table-row: oklch(1 0 0 / calc(var(--glass-a-control) * 0.8));
   --table-header: oklch(1 0 0 / var(--glass-a-surface));
   --table-header-hover: oklch(1 0 0 / calc(var(--glass-a-surface) * 1.33));
@@ -967,6 +972,10 @@ body[data-theme-radius='xl'] {
   --skeleton-base: oklch(0.33 0 0 / calc(var(--glass-a-edge) * 3));
   --skeleton-highlight: oklch(0.42 0 0 / calc(var(--glass-a-edge) * 3));
 
+  --surface-panel: oklch(0.13 0 0 / var(--glass-a-surface));
+  --surface-dialog: oklch(0.13 0 0 / var(--glass-a-overlay));
+  --surface-drawer: oklch(0.24 0 0 / calc(var(--glass-a-canvas) * 1.7));
+  --line-panel: oklch(1 0 0 / var(--glass-a-edge));
   --table-row: oklch(0.13 0 0 / calc(var(--glass-a-control) * 0.8));
   --table-header: oklch(0.13 0 0 / var(--glass-a-surface));
   --table-header-hover: oklch(0.2 0 0 / calc(var(--glass-a-surface) * 1.28));
@@ -1135,21 +1144,6 @@ body[data-theme-preset='liquid-glass']::before {
  *   标题/说明/按钮与正文同底色,彻底一致。
  * - 弹窗内所有高白度 bg-background/x(bg-background/95 等,如 sideDrawer header/
  *   footer、自定义 sticky 底部)同理:统一透明,不叠层。 */
-[data-theme-preset='liquid-glass'] :is(
-  [data-slot='sheet-content'],
-  [data-slot='dialog-content'],
-  [data-slot='alert-dialog-content'],
-  [data-slot='drawer-content']
-) {
-  background-color: oklch(1 0 0 / var(--glass-a-overlay));
-}
-.dark
-  [data-theme-preset='liquid-glass'] :is(
-    [data-slot='dialog-content'],
-    [data-slot='alert-dialog-content']
-  ) {
-  background-color: oklch(0.13 0 0 / var(--glass-a-overlay));
-}
 
 /* 抽屉(非对话框)统一浅一档的 token:让输入框/标签/卡片与抽屉同底色、靠边框区分,
  * 消除"input 一块深、footer 一条深"的叠层暗块,整个窗体看起来是一整块表面。 */
@@ -1157,7 +1151,9 @@ body[data-theme-preset='liquid-glass']::before {
   [data-slot='sheet-content'],
   [data-slot='drawer-content']
 ) {
-  background-color: oklch(0.24 0 0 / calc(var(--glass-a-canvas) * 1.7));
+  --surface-drawer: oklch(0.24 0 0 / calc(var(--glass-a-canvas) * 1.7));
+  --surface-panel: oklch(1 0 0 / calc(var(--glass-a-control) * 0.47));
+  --surface-dialog: oklch(0.24 0 0 / calc(var(--glass-a-solid) * 1.25));
   --background: oklch(0.24 0 0 / calc(var(--glass-a-canvas) * 1.7));
   --muted: oklch(1 0 0 / calc(var(--glass-a-control) * 0.47));
   --muted-foreground: oklch(0.82 0 0);

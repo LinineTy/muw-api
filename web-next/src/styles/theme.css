@@ -153,6 +153,16 @@ For commercial licensing, please contact support@quantumnous.com
   --sidebar-ring: oklch(0.58 0.2 250);
   --skeleton-base: oklch(0.97 0 0);
   --skeleton-highlight: oklch(0.985 0 0);
+  /* ---- 语义表面层:全站的"表面"只认这几个变量(改一处全改) ----
+   * 原语(components/ui)引用它们,主题只负责给它们赋值;业务代码不直接写 bg-card/bg-popover。
+   * 默认值指向现有 token ⇒ 除琉璃外的预设行为不变;琉璃预设用自己的配方覆盖（见 theme-presets.css）。 */
+  --surface-canvas: var(--background);
+  --surface-panel: var(--card);
+  --surface-dialog: var(--popover);
+  --surface-drawer: var(--background);
+  --surface-control: var(--input);
+  --surface-muted: var(--muted);
+  --line-panel: var(--border);
   --table-row: var(--background);
   --table-header: color-mix(
     in oklch,
@@ -227,6 +237,16 @@ For commercial licensing, please contact support@quantumnous.com
   --sidebar-ring: oklch(0.7 0.17 250);
   --skeleton-base: oklch(0.335 0 0);
   --skeleton-highlight: oklch(0.44 0 0);
+  /* ---- 语义表面层:全站的"表面"只认这几个变量(改一处全改) ----
+   * 原语(components/ui)引用它们,主题只负责给它们赋值;业务代码不直接写 bg-card/bg-popover。
+   * 默认值指向现有 token ⇒ 除琉璃外的预设行为不变;琉璃预设用自己的配方覆盖（见 theme-presets.css）。 */
+  --surface-canvas: var(--background);
+  --surface-panel: var(--card);
+  --surface-dialog: var(--popover);
+  --surface-drawer: var(--background);
+  --surface-control: var(--input);
+  --surface-muted: var(--muted);
+  --line-panel: var(--border);
   --table-row: var(--background);
   --table-header: color-mix(in oklch, var(--foreground) 6%, var(--background));
   --table-header-hover: color-mix(

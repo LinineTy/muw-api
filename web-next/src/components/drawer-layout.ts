@@ -23,7 +23,9 @@ import { cn } from '@/lib/utils'
 
 export const sideDrawerContentClassName = (className?: string) =>
   cn(
-    'bg-background text-foreground flex flex-col gap-0 overflow-hidden p-0',
+    // 底色交给原语(SheetContent)的 --surface-drawer:这里再写 bg-background 会把它盖掉,
+    // 也会让"改一处全改"失效(抽屉是唯一会覆盖它的地方)。
+    'text-foreground flex flex-col gap-0 overflow-hidden p-0',
     className
   )
 
