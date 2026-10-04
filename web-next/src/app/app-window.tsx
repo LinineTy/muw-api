@@ -197,7 +197,7 @@ export function AppWindow(props: { instance: AppInstance }) {
         zIndex: instance.zIndex,
       }}
       className={cn(
-        'bg-card/70 absolute flex flex-col overflow-hidden border border-border/60 backdrop-blur-[8px] saturate-150',
+        'bg-card/70 absolute flex flex-col overflow-hidden border border-border/60 backdrop-blur-[var(--glass-blur-shell)] saturate-150',
         // 开/关窗动画走 CSS 关键帧：动画结束即回到无 transform 状态，
         // 不会像常驻 transform 那样给窗口内 fixed 浮层再造一层包含块。
         instance.closing

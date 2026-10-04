@@ -277,7 +277,7 @@ function DesktopIcon(props: {
               style={{
                 borderRadius: 'max(0px, calc(var(--radius) * 1.4 - 0.25rem))',
               }}
-              className='bg-popover/55 border-border/40 group-hover:border-border/70 flex size-14 items-center justify-center border backdrop-blur-[6px] transition-transform duration-200 group-hover:scale-[1.04]'
+              className='bg-popover/55 border-border/40 group-hover:border-border/70 flex size-14 items-center justify-center border backdrop-blur-[var(--glass-blur-shell)] transition-transform duration-200 group-hover:scale-[1.04]'
             >
               <props.app.icon className='size-6' aria-hidden='true' />
             </span>

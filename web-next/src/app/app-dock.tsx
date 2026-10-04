@@ -71,7 +71,7 @@ export function AppDock() {
     <nav
       aria-label='Dock Windows'
       data-testid='dock'
-      className='bg-popover/70 border-border/60 fixed bottom-2 left-1/2 z-[60] flex -translate-x-1/2 items-end gap-0.5 rounded-xl border px-1.5 py-1 shadow-[0_12px_40px_rgba(0,0,0,0.16)] saturate-150 backdrop-blur-[8px]'
+      className='bg-popover/70 border-border/60 fixed bottom-2 left-1/2 z-[60] flex -translate-x-1/2 items-end gap-0.5 rounded-xl border px-1.5 py-1 shadow-[0_12px_40px_rgba(0,0,0,0.16)] saturate-150 backdrop-blur-[var(--glass-blur-shell)]'
     >
       {instances.map((instance) => {
         const Icon = getApp(instance.appId)?.icon

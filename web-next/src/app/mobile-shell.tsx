@@ -105,7 +105,7 @@ export function MobileShell() {
 
       {recentsOpen && (
         <div
-          className='bg-background/95 absolute inset-0 z-[70] flex flex-col backdrop-blur-sm'
+          className='bg-background/95 absolute inset-0 z-[70] flex flex-col backdrop-blur-[var(--glass-blur-overlay)]'
           data-testid='recents-overlay'
         >
           <div className='border-border/60 flex h-11 shrink-0 items-center gap-1 border-b px-2'>

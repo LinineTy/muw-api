@@ -27,9 +27,13 @@ import {
 
 import { syncOsWindowThemes } from '@/lib/os-window-theme'
 import {
+  clampGlassThickness,
   CONTENT_LAYOUT_VALUES,
   type ContentLayout,
   DEFAULT_THEME_CUSTOMIZATION,
+  GLASS_THICKNESS_MAX,
+  GLASS_THICKNESS_MIN,
+  GLASS_THICKNESS_VAR,
   resolveThemeFont,
   THEME_FONT_VALUES,
   THEME_PRESET_VALUES,
@@ -42,6 +46,7 @@ import {
   type ThemeScale,
 } from '@/lib/theme-customization'
 import {
+  readThemeNumber,
   readThemePreference,
   THEME_STORAGE_KEYS,
   writeThemePreference,
@@ -66,6 +71,7 @@ type ThemeCustomizationContextType = {
   setRadius: (radius: ThemeRadius) => void
   setScale: (scale: ThemeScale) => void
   setContentLayout: (contentLayout: ContentLayout) => void
+  setGlassThickness: (glassThickness: number) => void
   resetCustomization: () => void
 }
 
@@ -81,6 +87,7 @@ const FALLBACK_CONTEXT: ThemeCustomizationContextType = {
   setRadius: () => {},
   setScale: () => {},
   setContentLayout: () => {},
+  setGlassThickness: () => {},
   resetCustomization: () => {},
 }
 
@@ -123,6 +130,14 @@ export function ThemeCustomizationProvider(props: {
       THEME_STORAGE_KEYS.contentLayout,
       CONTENT_LAYOUT_VALUES,
       DEFAULT_THEME_CUSTOMIZATION.contentLayout
+    )
+  )
+  const [glassThickness, _setGlassThickness] = useState<number>(() =>
+    readThemeNumber(
+      THEME_STORAGE_KEYS.glassThickness,
+      DEFAULT_THEME_CUSTOMIZATION.glassThickness,
+      GLASS_THICKNESS_MIN,
+      GLASS_THICKNESS_MAX
     )
   )
 
@@ -170,6 +185,22 @@ export function ThemeCustomizationProvider(props: {
     syncOsWindowThemes()
   }, [contentLayout])
 
+  // 玻璃厚度不是 data-* 轴:它写成 body 内联 CSS 变量(琉璃预设的表面透明度都
+  // 由 --glass-t 派生)。等于默认值时不写,回到样式表里的默认母版值。
+  useEffect(() => {
+    if (typeof document === 'undefined') return
+    const body = document.body
+    if (glassThickness === DEFAULT_THEME_CUSTOMIZATION.glassThickness) {
+      body.style.removeProperty(GLASS_THICKNESS_VAR)
+    } else {
+      body.style.setProperty(
+        GLASS_THICKNESS_VAR,
+        String(clampGlassThickness(glassThickness) / GLASS_THICKNESS_MAX)
+      )
+    }
+    syncOsWindowThemes()
+  }, [glassThickness])
+
   const setPreset = useCallback((value: ThemePreset) => {
     _setPreset(value)
     writeThemePreference(
@@ -210,23 +241,41 @@ export function ThemeCustomizationProvider(props: {
     )
   }, [])
 
+  const setGlassThickness = useCallback((value: number) => {
+    const next = clampGlassThickness(value)
+    _setGlassThickness(next)
+    writeThemePreference(
+      THEME_STORAGE_KEYS.glassThickness,
+      next === DEFAULT_THEME_CUSTOMIZATION.glassThickness ? null : String(next)
+    )
+  }, [])
+
   const resetCustomization = useCallback(() => {
     setPreset(DEFAULT_THEME_CUSTOMIZATION.preset)
     setFont(DEFAULT_THEME_CUSTOMIZATION.font)
     setRadius(DEFAULT_THEME_CUSTOMIZATION.radius)
     setScale(DEFAULT_THEME_CUSTOMIZATION.scale)
     setContentLayout(DEFAULT_THEME_CUSTOMIZATION.contentLayout)
-  }, [setPreset, setFont, setRadius, setScale, setContentLayout])
+    setGlassThickness(DEFAULT_THEME_CUSTOMIZATION.glassThickness)
+  }, [
+    setPreset,
+    setFont,
+    setRadius,
+    setScale,
+    setContentLayout,
+    setGlassThickness,
+  ])
 
   const value = useMemo<ThemeCustomizationContextType>(
     () => ({
       defaults: DEFAULT_THEME_CUSTOMIZATION,
-      customization: { preset, font, radius, scale, contentLayout },
+      customization: { preset, font, radius, scale, contentLayout, glassThickness },
       setPreset,
       setFont,
       setRadius,
       setScale,
       setContentLayout,
+      setGlassThickness,
       resetCustomization,
     }),
     [
@@ -235,11 +284,13 @@ export function ThemeCustomizationProvider(props: {
       radius,
       scale,
       contentLayout,
+      glassThickness,
       setPreset,
       setFont,
       setRadius,
       setScale,
       setContentLayout,
+      setGlassThickness,
       resetCustomization,
     ]
   )

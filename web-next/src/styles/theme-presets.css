@@ -760,6 +760,19 @@ body[data-theme-radius='xl'] {
  * 此预设退出 semantic surface bridge(见上方 :not() 列表),因为它定义的是
  * 白色半透明玻璃表面,而非 primary 派生色。 */
 [data-theme-preset='liquid-glass'] {
+    /* 玻璃厚度(0~1):外观抽屉的滑条写 body 内联变量 --glass-t;
+     * 没人写时 = 0,此时下面每个母版都恰好等于本次改动前的旧值(观感零变化)。
+     * 所有半透明表面都只从这 6 个"透明度母版"派生 ⇒ 要整体调厚/调透,只动这几行。 */
+    --glass-t: 0;
+    --glass-a-canvas: calc(0.1 + 0.35 * var(--glass-t));
+    --glass-a-surface: calc(0.15 + 0.65 * var(--glass-t));
+    --glass-a-overlay: calc(0.25 + 0.67 * var(--glass-t));
+    --glass-a-control: calc(0.1 + 0.3 * var(--glass-t));
+    --glass-a-edge: calc(0.5 + 0.25 * var(--glass-t));
+    --glass-a-solid: calc(0.7 + 0.28 * var(--glass-t));
+    /* 模糊半径跟着厚度走:厚=大半径霜面(类云母),薄=小半径清透 */
+    --glass-blur-shell: calc(8px + 18px * var(--glass-t));
+    --glass-blur-overlay: calc(2px + 12px * var(--glass-t));
   /* 背景驯服:aurora 渐变从高彩度亮色(0.9 亮度/0.075 彩度)收敛为低饱和柔和色
    * (0.78 亮度/0.045 彩度),让玻璃面板和圆角缝隙透出的都是不刺眼的柔和底。
    * 有照片时(见下方 [data-has-bg-photo] 覆盖块)照片上方会叠一层可调遮罩(亮色白/暗色黑)。 */
@@ -783,19 +796,19 @@ body[data-theme-radius='xl'] {
   /* Canvas 底色:降到 10% 白,与内容区/main 一致——弹窗里、页面上所有用
    * bg-background 的容器(图标框、分组、步骤导航、编辑器等)不再叠出 55% 的白块,
    * 这是"局部容器发白"的根源。 */
-  --background: oklch(1 0 0 / 0.1);
+  --background: oklch(1 0 0 / var(--glass-a-canvas));
   --foreground: oklch(0.18 0 0);
 
   /* 玻璃面板(比画布更白,保证可读) */
-  --card: oklch(1 0 0 / 0.15);
+  --card: oklch(1 0 0 / var(--glass-a-surface));
   --card-foreground: oklch(0.18 0 0);
-  --popover: oklch(1 0 0 / 0.25);
+  --popover: oklch(1 0 0 / var(--glass-a-overlay));
   --popover-foreground: oklch(0.18 0 0);
-  --secondary: oklch(1 0 0 / 0.1);
+  --secondary: oklch(1 0 0 / var(--glass-a-control));
   --secondary-foreground: oklch(0.3 0 0);
-  --muted: oklch(1 0 0 / 0.1);
+  --muted: oklch(1 0 0 / var(--glass-a-control));
   --muted-foreground: oklch(0.4 0 0);
-  --accent: oklch(1 0 0 / 0.12);
+  --accent: oklch(1 0 0 / calc(var(--glass-a-control) * 1.2));
   --accent-foreground: oklch(0.3 0 0);
 
   /* 按钮色随壁纸走(2026-09-11):色相抽成变量 --glass-primary-hue,由
@@ -817,8 +830,8 @@ body[data-theme-radius='xl'] {
   --neutral: oklch(0.5 0 0);
   --neutral-foreground: oklch(1 0 0);
 
-  --border: oklch(0.9 0 0 / 0.5);
-  --input: oklch(1 0 0 / 0.2);
+  --border: oklch(0.9 0 0 / var(--glass-a-edge));
+  --input: oklch(1 0 0 / calc(var(--glass-a-control) * 2));
   --ring: oklch(0.62 0.16 var(--glass-primary-hue, 250));
 
   /* 玻璃色板:蓝/青/紫/teal/品红 */
@@ -828,24 +841,24 @@ body[data-theme-radius='xl'] {
   --chart-4: oklch(0.7 0.13 160);
   --chart-5: oklch(0.65 0.16 320);
 
-  --sidebar: oklch(1 0 0 / 0.1);
+  --sidebar: oklch(1 0 0 / var(--glass-a-canvas));
   --sidebar-foreground: oklch(0.25 0 0);
   --sidebar-primary: oklch(0.6 0.16 255);
   --sidebar-primary-foreground: oklch(1 0 0);
-  --sidebar-accent: oklch(1 0 0 / 0.25);
+  --sidebar-accent: oklch(1 0 0 / var(--glass-a-overlay));
   --sidebar-accent-foreground: oklch(0.3 0 0);
-  --sidebar-border: oklch(1 0 0 / 0.5);
+  --sidebar-border: oklch(1 0 0 / var(--glass-a-edge));
   --sidebar-ring: oklch(0.62 0.16 var(--glass-primary-hue, 250));
 
-  --skeleton-base: oklch(0.9 0 0 / 0.6);
-  --skeleton-highlight: oklch(0.96 0 0 / 0.6);
+  --skeleton-base: oklch(0.9 0 0 / calc(var(--glass-a-edge) * 1.2));
+  --skeleton-highlight: oklch(0.96 0 0 / calc(var(--glass-a-edge) * 1.2));
 
-  --table-row: oklch(1 0 0 / 0.08);
-  --table-header: oklch(1 0 0 / 0.15);
-  --table-header-hover: oklch(1 0 0 / 0.2);
-  --table-disabled: oklch(1 0 0 / 0.45);
-  --table-disabled-hover: oklch(1 0 0 / 0.55);
-  --table-disabled-border: oklch(0.85 0 0 / 0.45);
+  --table-row: oklch(1 0 0 / calc(var(--glass-a-control) * 0.8));
+  --table-header: oklch(1 0 0 / var(--glass-a-surface));
+  --table-header-hover: oklch(1 0 0 / calc(var(--glass-a-surface) * 1.33));
+  --table-disabled: oklch(1 0 0 / calc(var(--glass-a-edge) * 0.9));
+  --table-disabled-hover: oklch(1 0 0 / var(--glass-a-edge));
+  --table-disabled-border: oklch(0.85 0 0 / calc(var(--glass-a-edge) * 0.9));
 
   /* 琉璃的圆角默认值：原 1.25rem，2026-09-12 定 0.95rem
    *（1.25 太大 —— 大卡 rounded-xl 会到 28px，肉眼比"圆角=1.0"档还大；
@@ -881,6 +894,11 @@ body[data-theme-radius='xl'] {
     );
 }
 .dark [data-theme-preset='liquid-glass'] {
+    --glass-a-canvas: calc(0.35 + 0.3 * var(--glass-t));
+    --glass-a-surface: calc(0.25 + 0.55 * var(--glass-t));
+    --glass-a-overlay: calc(0.4 + 0.52 * var(--glass-t));
+    --glass-a-control: calc(0.15 + 0.3 * var(--glass-t));
+    --glass-a-edge: calc(0.2 + 0.25 * var(--glass-t));
   /* 暗色模式:无照片时直接是柔和的暗 aurora(去掉原来硬编码的 0.6 黑遮罩层,
    * 它会把 aurora 也压成纯黑);有照片时由下方 [data-has-bg-photo] 覆盖块加遮罩,
    * 强度走同一配置(暗色 fallback 0.6,保留原来的暗色压暗幅度)。 */
@@ -901,17 +919,17 @@ body[data-theme-radius='xl'] {
       oklch(0.16 0.012 205)
     );
 
-  --background: oklch(0.13 0 0 / 0.35);
+  --background: oklch(0.13 0 0 / var(--glass-a-canvas));
   --foreground: oklch(0.97 0 0);
-  --card: oklch(0.13 0 0 / 0.25);
+  --card: oklch(0.13 0 0 / var(--glass-a-surface));
   --card-foreground: oklch(0.97 0 0);
-  --popover: oklch(0.13 0 0 / 0.4);
+  --popover: oklch(0.13 0 0 / var(--glass-a-overlay));
   --popover-foreground: oklch(0.97 0 0);
-  --secondary: oklch(0.13 0 0 / 0.15);
+  --secondary: oklch(0.13 0 0 / var(--glass-a-control));
   --secondary-foreground: oklch(0.9 0 0);
-  --muted: oklch(0.13 0 0 / 0.15);
+  --muted: oklch(0.13 0 0 / var(--glass-a-control));
   --muted-foreground: oklch(0.8 0 0);
-  --accent: oklch(0.13 0 0 / 0.2);
+  --accent: oklch(0.13 0 0 / calc(var(--glass-a-control) * 1.33));
   --accent-foreground: oklch(0.93 0 0);
 
   --primary: oklch(0.68 0.15 var(--glass-primary-hue, 250) / 0.6);
@@ -927,8 +945,8 @@ body[data-theme-radius='xl'] {
   --neutral: oklch(0.75 0 0);
   --neutral-foreground: oklch(0.12 0 0);
 
-  --border: oklch(1 0 0 / 0.2);
-  --input: oklch(0.13 0 0 / 0.3);
+  --border: oklch(1 0 0 / var(--glass-a-edge));
+  --input: oklch(0.13 0 0 / calc(var(--glass-a-control) * 2));
   --ring: oklch(0.68 0.15 var(--glass-primary-hue, 250));
 
   --chart-1: oklch(0.72 0.15 255);
@@ -937,24 +955,24 @@ body[data-theme-radius='xl'] {
   --chart-4: oklch(0.74 0.12 160);
   --chart-5: oklch(0.7 0.14 320);
 
-  --sidebar: oklch(0.13 0 0 / 0.35);
+  --sidebar: oklch(0.13 0 0 / var(--glass-a-canvas));
   --sidebar-foreground: oklch(0.95 0 0);
   --sidebar-primary: oklch(0.66 0.15 255);
   --sidebar-primary-foreground: oklch(0.98 0 0);
-  --sidebar-accent: oklch(1 0 0 / 0.12);
+  --sidebar-accent: oklch(1 0 0 / calc(var(--glass-a-control) * 0.8));
   --sidebar-accent-foreground: oklch(0.93 0 0);
-  --sidebar-border: oklch(1 0 0 / 0.12);
+  --sidebar-border: oklch(1 0 0 / calc(var(--glass-a-edge) * 0.6));
   --sidebar-ring: oklch(0.68 0.15 var(--glass-primary-hue, 250));
 
-  --skeleton-base: oklch(0.33 0 0 / 0.6);
-  --skeleton-highlight: oklch(0.42 0 0 / 0.6);
+  --skeleton-base: oklch(0.33 0 0 / calc(var(--glass-a-edge) * 3));
+  --skeleton-highlight: oklch(0.42 0 0 / calc(var(--glass-a-edge) * 3));
 
-  --table-row: oklch(0.13 0 0 / 0.12);
-  --table-header: oklch(0.13 0 0 / 0.25);
-  --table-header-hover: oklch(0.2 0 0 / 0.32);
-  --table-disabled: oklch(0.2 0 0 / 0.38);
-  --table-disabled-hover: oklch(0.24 0 0 / 0.48);
-  --table-disabled-border: oklch(1 0 0 / 0.18);
+  --table-row: oklch(0.13 0 0 / calc(var(--glass-a-control) * 0.8));
+  --table-header: oklch(0.13 0 0 / var(--glass-a-surface));
+  --table-header-hover: oklch(0.2 0 0 / calc(var(--glass-a-surface) * 1.28));
+  --table-disabled: oklch(0.2 0 0 / calc(var(--glass-a-edge) * 1.9));
+  --table-disabled-hover: oklch(0.24 0 0 / calc(var(--glass-a-edge) * 2.4));
+  --table-disabled-border: oklch(1 0 0 / calc(var(--glass-a-edge) * 0.9));
 }
 /* 暗色有照片:照片上方叠黑色遮罩,强度同一配置,fallback 0.6(≈原硬编码的 0.6) */
 .dark [data-theme-preset='liquid-glass'][data-has-bg-photo] {
@@ -1019,21 +1037,21 @@ body[data-theme-preset='liquid-glass']::before {
  * 注意:这里只定义画布本身(所有变体通用);inset 变体的贴边/高度调整在
  * 下方"inset 变体专属"块。 */
 [data-theme-preset='liquid-glass'] [data-slot='sidebar-inset'] {
-  background-color: oklch(1 0 0 / 0.1);
+  background-color: oklch(1 0 0 / var(--glass-a-canvas));
   backdrop-filter: blur(8px) saturate(140%);
 }
 .dark [data-theme-preset='liquid-glass'] [data-slot='sidebar-inset'] {
-  background-color: oklch(0.13 0 0 / 0.35);
+  background-color: oklch(0.13 0 0 / var(--glass-a-canvas));
 }
 /* 公开页画布与内部内容区统一:背景驯服后不需要 55% 白遮罩,降到和 sidebar-inset
  * 相同的 10% 白,玻璃更透、背景图更可见;整页轻霜的 blur(18px) 由 body::before
  * 的 filter 链提供(见上方注释),容器自身绝不能带 backdrop-filter——否则内部
  * fixed 顶栏会随页面滚走。 */
 [data-theme-preset='liquid-glass'] [data-slot='public-layout'] {
-  background-color: oklch(1 0 0 / 0.1);
+  background-color: oklch(1 0 0 / var(--glass-a-canvas));
 }
 .dark [data-theme-preset='liquid-glass'] [data-slot='public-layout'] {
-  background-color: oklch(0.13 0 0 / 0.35);
+  background-color: oklch(0.13 0 0 / var(--glass-a-canvas));
 }
 /* 轻玻璃面板配方:透明背景 + 极轻模糊,主要靠 --border 边框和圆角区分。
  * 背景图在面板下清晰可见——参考概览页系统负载卡片的透明质感。
@@ -1123,14 +1141,14 @@ body[data-theme-preset='liquid-glass']::before {
   [data-slot='alert-dialog-content'],
   [data-slot='drawer-content']
 ) {
-  background-color: oklch(1 0 0 / 0.18);
+  background-color: oklch(1 0 0 / var(--glass-a-overlay));
 }
 .dark
   [data-theme-preset='liquid-glass'] :is(
     [data-slot='dialog-content'],
     [data-slot='alert-dialog-content']
   ) {
-  background-color: oklch(0.13 0 0 / 0.45);
+  background-color: oklch(0.13 0 0 / var(--glass-a-overlay));
 }
 
 /* 抽屉(非对话框)统一浅一档的 token:让输入框/标签/卡片与抽屉同底色、靠边框区分,
@@ -1139,14 +1157,14 @@ body[data-theme-preset='liquid-glass']::before {
   [data-slot='sheet-content'],
   [data-slot='drawer-content']
 ) {
-  background-color: oklch(0.24 0 0 / 0.6);
-  --background: oklch(0.24 0 0 / 0.6);
-  --muted: oklch(1 0 0 / 0.07);
+  background-color: oklch(0.24 0 0 / calc(var(--glass-a-canvas) * 1.7));
+  --background: oklch(0.24 0 0 / calc(var(--glass-a-canvas) * 1.7));
+  --muted: oklch(1 0 0 / calc(var(--glass-a-control) * 0.47));
   --muted-foreground: oklch(0.82 0 0);
-  --border: oklch(1 0 0 / 0.16);
-  --input: oklch(1 0 0 / 0.09);
-  --card: oklch(1 0 0 / 0.07);
-  --popover: oklch(0.24 0 0 / 0.9);
+  --border: oklch(1 0 0 / calc(var(--glass-a-edge) * 0.8));
+  --input: oklch(1 0 0 / calc(var(--glass-a-control) * 0.6));
+  --card: oklch(1 0 0 / calc(var(--glass-a-control) * 0.47));
+  --popover: oklch(0.24 0 0 / calc(var(--glass-a-solid) * 1.25));
 }
 [data-theme-preset='liquid-glass'] :is(
   [data-slot='sheet-header'],
@@ -1177,10 +1195,10 @@ body[data-theme-preset='liquid-glass']::before {
 /* 应用抽屉面板:画布底色在本主题下只有 10% 白,面板会糊在背景上 ⇒ 单独给它
  * 70% 白/黑(仍非实底),留边与圆角才分得出来。 */
 [data-theme-preset='liquid-glass'] [data-slot='app-drawer-panel'] {
-  background-color: oklch(1 0 0 / 0.7);
+  background-color: oklch(1 0 0 / var(--glass-a-solid));
 }
 .dark [data-theme-preset='liquid-glass'] [data-slot='app-drawer-panel'] {
-  background-color: oklch(0.22 0 0 / 0.72);
+  background-color: oklch(0.22 0 0 / var(--glass-a-solid));
 }
 /* Dialog/AlertDialog 的 footer 是通栏圆角条(bg-muted/50 + -mx-4 -mb-4 +
  * rounded-b-xl),与 sideDrawer 的直角条形态不一致;背景已由上面规则置透明,
@@ -1219,7 +1237,7 @@ body[data-theme-preset='liquid-glass']::before {
 [data-theme-preset='liquid-glass'] [data-slot='table-row']:hover,
 [data-theme-preset='liquid-glass'] [data-slot='table-row'][data-state='selected'],
 [data-theme-preset='liquid-glass'] [data-slot='table-row'][data-state='expanded'] {
-  background-color: oklch(1 0 0 / 0.18);
+  background-color: oklch(1 0 0 / calc(var(--glass-a-surface) * 1.2));
 }
 .dark
   [data-theme-preset='liquid-glass'] [data-slot='table-row']:hover,
@@ -1227,7 +1245,7 @@ body[data-theme-preset='liquid-glass']::before {
   [data-theme-preset='liquid-glass'] [data-slot='table-row'][data-state='selected'],
 .dark
   [data-theme-preset='liquid-glass'] [data-slot='table-row'][data-state='expanded'] {
-  background-color: oklch(0.13 0 0 / 0.3);
+  background-color: oklch(0.13 0 0 / calc(var(--glass-a-surface) * 1.2));
 }
 
 /* 按钮玻璃化:半透明 primary + 模糊 + 内描边,与玻璃面板统一(默认实色块突兀)。
@@ -1254,31 +1272,31 @@ body[data-theme-preset='liquid-glass']::before {
   background-color: transparent;
 }
 [data-theme-preset='liquid-glass'] [data-slot='button'][data-variant='outline']:hover {
-  background-color: oklch(1 0 0 / 0.08);
+  background-color: oklch(1 0 0 / calc(var(--glass-a-control) * 0.8));
 }
 .dark
   [data-theme-preset='liquid-glass'] [data-slot='button'][data-variant='outline']:hover {
-  background-color: oklch(1 0 0 / 0.08);
+  background-color: oklch(1 0 0 / calc(var(--glass-a-control) * 0.8));
 }
 
 /* 表格固定列(操作列):pinned cell 默认 bg-background 是一块实色白/黑,
  * 改为轻玻璃底色 + 轻霜,滚动时盖住其下的行内容,同时保持玻璃质感。 */
 [data-theme-preset='liquid-glass'] .data-table-pinned-cell {
-  background-color: oklch(1 0 0 / 0.12);
+  background-color: oklch(1 0 0 / calc(var(--glass-a-control) * 1.2));
   backdrop-filter: blur(10px) saturate(150%);
 }
 .dark [data-theme-preset='liquid-glass'] .data-table-pinned-cell {
-  background-color: oklch(0.13 0 0 / 0.3);
+  background-color: oklch(0.13 0 0 / calc(var(--glass-a-control) * 2));
 }
 
 /* 登录/注册/找回密码等 auth 页:画布与内部内容区统一(10% 白),背景图更透出;
  * 18px blur 保留保证表单文字可读。暗色同步统一为 0.13/0.35。 */
 [data-theme-preset='liquid-glass'] [data-slot='auth-layout'] {
-  background-color: oklch(1 0 0 / 0.1);
+  background-color: oklch(1 0 0 / var(--glass-a-canvas));
   backdrop-filter: blur(18px) saturate(160%);
 }
 .dark [data-theme-preset='liquid-glass'] [data-slot='auth-layout'] {
-  background-color: oklch(0.13 0 0 / 0.35);
+  background-color: oklch(0.13 0 0 / var(--glass-a-canvas));
 }
 
 

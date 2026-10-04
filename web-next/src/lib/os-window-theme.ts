@@ -36,6 +36,13 @@ export function syncOsWindowThemes(resolvedTheme?: 'light' | 'dark') {
         if (val) doc.body.setAttribute(attr, val)
         else doc.body.removeAttribute(attr)
       }
+      // 玻璃厚度走的是内联 CSS 变量(不是 data-* 属性),单独镜像一次
+      const glassThickness = document.body.style.getPropertyValue('--glass-t')
+      if (glassThickness) {
+        doc.body.style.setProperty('--glass-t', glassThickness)
+      } else {
+        doc.body.style.removeProperty('--glass-t')
+      }
     } catch {
       /* 理论上同源不会抛,防御性忽略 */
     }

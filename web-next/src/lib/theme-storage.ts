@@ -23,6 +23,7 @@ export const THEME_STORAGE_KEYS = {
   radius: 'newapi:theme:v1:radius',
   scale: 'newapi:theme:v1:scale',
   contentLayout: 'newapi:theme:v1:content-layout',
+  glassThickness: 'newapi:theme:v1:glass-thickness',
 } as const
 
 export function readThemePreference<T extends string>(
@@ -37,6 +38,26 @@ export function readThemePreference<T extends string>(
     // preferences that may belong to another local instance.
     const value = window.localStorage.getItem(key)
     return value && allowed.has(value as T) ? (value as T) : fallback
+  } catch {
+    return fallback
+  }
+}
+
+/** 数值型偏好(目前只有琉璃玻璃厚度):读回夹到 [min, max],非法值回落 fallback */
+export function readThemeNumber(
+  key: string,
+  fallback: number,
+  min: number,
+  max: number
+): number {
+  if (typeof window === 'undefined') return fallback
+
+  try {
+    const raw = window.localStorage.getItem(key)
+    if (raw === null) return fallback
+    const parsed = Number.parseFloat(raw)
+    if (!Number.isFinite(parsed)) return fallback
+    return Math.min(max, Math.max(min, parsed))
   } catch {
     return fallback
   }

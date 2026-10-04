@@ -114,12 +114,25 @@ export type ThemeFont = 'default' | 'sans' | 'serif'
  */
 export type ResolvedThemeFont = Exclude<ThemeFont, 'default'>
 
+/** 玻璃厚度:0 = 最通透,GLASS_THICKNESS_MAX = 最厚(类云母)。
+ * 只有琉璃(liquid-glass)预设消费它,别的预设没有半透明表面。 */
+export const GLASS_THICKNESS_MIN = 0
+export const GLASS_THICKNESS_MAX = 100
+/** 运行时写入 body 内联样式的变量名,theme-presets.css 里所有表面透明度由它派生 */
+export const GLASS_THICKNESS_VAR = '--glass-t'
+
+export function clampGlassThickness(value: number): number {
+  if (!Number.isFinite(value)) return GLASS_THICKNESS_MIN
+  return Math.min(GLASS_THICKNESS_MAX, Math.max(GLASS_THICKNESS_MIN, value))
+}
+
 export type ThemeCustomization = {
   preset: ThemePreset
   font: ThemeFont
   radius: ThemeRadius
   scale: ThemeScale
   contentLayout: ContentLayout
+  glassThickness: number
 }
 
 /** 默认主题为琉璃(liquid-glass)。preset 轴总是写 data-theme-preset 属性,
@@ -130,6 +143,7 @@ export const DEFAULT_THEME_CUSTOMIZATION: ThemeCustomization = {
   radius: 'default',
   scale: 'default',
   contentLayout: 'full',
+  glassThickness: GLASS_THICKNESS_MIN,
 }
 
 export const THEME_PRESET_VALUES = new Set(

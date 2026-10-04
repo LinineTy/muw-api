@@ -41,6 +41,7 @@ import {
 } from '@/components/drawer-layout'
 import { isSettingsUrl } from '@/components/layout/components/os-shell/os-open'
 import { Button } from '@/components/ui/button'
+import { Slider } from '@/components/ui/slider'
 import {
   Sheet,
   SheetContent,
@@ -56,6 +57,7 @@ import { useThemeCustomization } from '@/context/theme-customization-provider'
 import { useTheme } from '@/context/theme-provider'
 import {
   type ContentLayout,
+  GLASS_THICKNESS_MAX,
   THEME_PRESETS,
   type ThemeFont,
   type ThemePreset,
@@ -119,6 +121,7 @@ export function ConfigDrawer({ trigger }: { trigger?: React.ReactElement }) {
         <div className={sideDrawerFormClassName()}>
           <ThemeConfig />
           <PresetConfig />
+          <GlassThicknessConfig />
           <FontConfig />
           <RadiusConfig />
           <ScaleConfig />
@@ -254,6 +257,49 @@ function ThemeConfig() {
       </Radio>
       <div id='theme-description' className='sr-only'>
         {t('Choose between system preference, light mode, or dark mode')}
+      </div>
+    </div>
+  )
+}
+
+/**
+ * 玻璃厚度:只对琉璃(liquid-glass)预设显示——别的预设没有半透明玻璃面,滑条无意义。
+ * 值(0~GLASS_THICKNESS_MAX)由 provider 写成 body 内联变量 --glass-t,
+ * theme-presets.css 里的表面透明度母版全部由它派生,拖动即时生效。
+ */
+function GlassThicknessConfig() {
+  const { t } = useTranslation()
+  const { defaults, customization, setGlassThickness } = useThemeCustomization()
+  if (customization.preset !== 'liquid-glass') return null
+  return (
+    <div>
+      <SectionTitle
+        title={t('Glass thickness')}
+        showReset={customization.glassThickness !== defaults.glassThickness}
+        onReset={() => setGlassThickness(defaults.glassThickness)}
+      />
+      <div className='flex items-center gap-3'>
+        <span className='text-muted-foreground shrink-0 text-xs'>
+          {t('Airy')}
+        </span>
+        <Slider
+          value={[customization.glassThickness]}
+          min={0}
+          max={GLASS_THICKNESS_MAX}
+          step={5}
+          onValueChange={(v) =>
+            setGlassThickness(Array.isArray(v) ? (v[0] ?? 0) : v)
+          }
+          aria-label={t('Glass thickness')}
+        />
+        <span className='text-muted-foreground shrink-0 text-xs'>
+          {t('Thick')}
+        </span>
+      </div>
+      <div className='text-muted-foreground mt-1.5 text-xs'>
+        {t(
+          'How opaque the glass surfaces are. Lower is airier, higher is a thicker frosted glass.'
+        )}
       </div>
     </div>
   )
