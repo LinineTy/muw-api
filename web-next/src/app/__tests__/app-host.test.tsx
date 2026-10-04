@@ -59,11 +59,18 @@ describe('应用宿主（组件化形态）', () => {
     const { container } = renderInQueryClient(
       <div>
         <div data-testid='a'>
-          <AppHost instance={{ id: 'a', appId: 'keys', path: '/keys', params: {} }} />
+          <AppHost
+            instance={{ id: 'a', appId: 'keys', path: '/keys', params: {} }}
+          />
         </div>
         <div data-testid='b'>
           <AppHost
-            instance={{ id: 'b', appId: 'profile', path: '/profile', params: {} }}
+            instance={{
+              id: 'b',
+              appId: 'profile',
+              path: '/profile',
+              params: {},
+            }}
           />
         </div>
       </div>

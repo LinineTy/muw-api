@@ -81,20 +81,38 @@ export function AppWindow(props: { instance: AppInstance }) {
     const clampY = (value: number) =>
       Math.min(Math.max(value, 0), window.innerHeight - EDGE_KEEP)
 
+    // 手势期间只写 DOM、不进 store：每帧提交坐标会让窗口树（含窗口里的页面）整体
+    // 重渲染，拖动因此发卡；松手时才提交一次（提交后 React 写回同一组数值）。
+    const el = sectionRef.current
+    let frame = 0
+    let pending: { x: number; y: number } | null = null
+    const apply = () => {
+      frame = 0
+      if (!el || !pending) return
+      el.style.left = `${pending.x}px`
+      el.style.top = `${pending.y}px`
+    }
     const onMove = (moveEvent: PointerEvent) => {
-      move(
-        instance.id,
-        clampX(originX + moveEvent.clientX - startX),
-        clampY(originY + moveEvent.clientY - startY)
-      )
+      pending = {
+        x: clampX(originX + moveEvent.clientX - startX),
+        y: clampY(originY + moveEvent.clientY - startY),
+      }
+      if (!frame) frame = requestAnimationFrame(apply)
     }
     const onUp = () => {
       window.removeEventListener('pointermove', onMove)
       window.removeEventListener('pointerup', onUp)
       window.removeEventListener('pointercancel', onUp)
+      if (frame) {
+        cancelAnimationFrame(frame)
+        frame = 0
+      }
+      el?.removeAttribute('data-gesture')
+      if (pending) move(instance.id, pending.x, pending.y)
       setDragging(false)
     }
 
+    el?.setAttribute('data-gesture', 'move')
     setDragging(true)
     window.addEventListener('pointermove', onMove)
     window.addEventListener('pointerup', onUp)
@@ -113,8 +131,18 @@ export function AppWindow(props: { instance: AppInstance }) {
     const maxW = host?.clientWidth ?? window.innerWidth
     const maxH = host?.clientHeight ?? window.innerHeight
 
+    // 同拖动：手势期间直接改 DOM 宽高（容器查询会随之重算），松手时才进 store。
+    const el = sectionRef.current
+    let frame = 0
+    let pending: { w: number; h: number } | null = null
+    const apply = () => {
+      frame = 0
+      if (!el || !pending) return
+      el.style.width = `${pending.w}px`
+      el.style.height = `${pending.h}px`
+    }
     const onMove = (moveEvent: PointerEvent) => {
-      setGeometry(instance.id, {
+      pending = {
         w: Math.min(
           Math.max(originW + moveEvent.clientX - startX, MIN_W),
           maxW
@@ -123,14 +151,22 @@ export function AppWindow(props: { instance: AppInstance }) {
           Math.max(originH + moveEvent.clientY - startY, MIN_H),
           maxH
         ),
-      })
+      }
+      if (!frame) frame = requestAnimationFrame(apply)
     }
     const onUp = () => {
       window.removeEventListener('pointermove', onMove)
       window.removeEventListener('pointerup', onUp)
       window.removeEventListener('pointercancel', onUp)
+      if (frame) {
+        cancelAnimationFrame(frame)
+        frame = 0
+      }
+      el?.removeAttribute('data-gesture')
+      if (pending) setGeometry(instance.id, pending)
     }
 
+    el?.setAttribute('data-gesture', 'resize')
     window.addEventListener('pointermove', onMove)
     window.addEventListener('pointerup', onUp)
     window.addEventListener('pointercancel', onUp)
@@ -169,7 +205,9 @@ export function AppWindow(props: { instance: AppInstance }) {
         isActive
           ? 'border-primary/40 ring-primary/25 shadow-[0_24px_80px_rgba(0,0,0,0.22)] ring-1'
           : 'opacity-95 shadow-[0_12px_40px_rgba(0,0,0,0.12)]',
-        dragging && 'select-none'
+        dragging && 'select-none',
+        // 手势期间关掉模糊/滤镜并提示合成器：backdrop-blur 每帧重算是这段最贵的一笔
+        'data-[gesture]:will-change-[width,height,left,top] data-[gesture]:backdrop-blur-none data-[gesture]:saturate-100'
       )}
     >
       <ContextMenu>

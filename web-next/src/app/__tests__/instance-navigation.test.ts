@@ -36,7 +36,9 @@ describe('实例内跳转的落点判据', () => {
     if (decision.kind === 'switch') {
       expect(decision.app.id).toBe('task-logs')
     }
-    expect(resolveInstanceNavigation('/usage-logs/common', 'usage-logs')).toEqual({
+    expect(
+      resolveInstanceNavigation('/usage-logs/common', 'usage-logs')
+    ).toEqual({
       kind: 'stay',
     })
   })
@@ -53,8 +55,10 @@ describe('实例内跳转的落点判据', () => {
     expect(resolveInstanceNavigation('/totally-unknown', 'keys')).toEqual({
       kind: 'stay',
     })
-    expect(resolveInstanceNavigation('/oauth/consent?state=x', 'keys')).toEqual({
-      kind: 'stay',
-    })
+    expect(resolveInstanceNavigation('/oauth/consent?state=x', 'keys')).toEqual(
+      {
+        kind: 'stay',
+      }
+    )
   })
 })

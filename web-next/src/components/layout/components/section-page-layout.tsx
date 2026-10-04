@@ -24,6 +24,9 @@ import {
   type ReactNode,
 } from 'react'
 
+import { useContentCompact } from '@/app/content-compact-context'
+import { cn } from '@/lib/utils'
+
 import { Main } from './main'
 import { PageFooterProvider } from './page-footer'
 
@@ -59,6 +62,8 @@ export function SectionPageLayout(props: SectionPageLayoutProps) {
   const [footerContainer, setFooterContainer] = useState<HTMLDivElement | null>(
     null
   )
+  // 窗口被拉窄（容器 < CONTENT_COMPACT_WIDTH）时按手机排：标题与操作竖排、边距收紧
+  const compact = useContentCompact()
 
   let title: ReactNode = null
   let actions: ReactNode = null
@@ -81,24 +86,55 @@ export function SectionPageLayout(props: SectionPageLayoutProps) {
   return (
     <PageFooterProvider container={footerContainer}>
       <Main>
-        <div className='shrink-0 px-3 pt-3 pb-2.5 sm:px-4 sm:pt-5 sm:pb-3'>
-          {breadcrumb != null && (
-            <div className='mb-2 sm:mb-3'>{breadcrumb}</div>
+        <div
+          className={cn(
+            'shrink-0',
+            compact
+              ? 'px-2.5 pt-2.5 pb-2'
+              : 'px-3 pt-3 pb-2.5 sm:px-4 sm:pt-5 sm:pb-3'
           )}
-          <div className='flex flex-wrap items-center justify-between gap-x-3 gap-y-2 sm:gap-x-4'>
+        >
+          {breadcrumb != null && (
+            <div className={compact ? 'mb-1.5' : 'mb-2 sm:mb-3'}>
+              {breadcrumb}
+            </div>
+          )}
+          <div
+            className={cn(
+              'flex',
+              compact
+                ? 'flex-col items-start gap-2'
+                : 'flex-wrap items-center justify-between gap-x-3 gap-y-2 sm:gap-x-4'
+            )}
+          >
             <div
-              className={
-                props.stackActionsOnMobile
-                  ? 'min-w-0 flex-1 max-sm:basis-full'
-                  : 'min-w-0 flex-1'
-              }
+              className={cn(
+                'min-w-0',
+                compact
+                  ? 'w-full'
+                  : props.stackActionsOnMobile
+                    ? 'flex-1 max-sm:basis-full'
+                    : 'flex-1'
+              )}
             >
-              <h2 className='truncate text-base font-bold tracking-tight sm:text-lg'>
+              <h2
+                className={cn(
+                  'truncate font-bold tracking-tight',
+                  compact ? 'text-sm' : 'text-base sm:text-lg'
+                )}
+              >
                 {title}
               </h2>
             </div>
             {actions != null && (
-              <div className='flex shrink-0 flex-wrap items-center justify-end gap-2 sm:gap-x-4'>
+              <div
+                className={cn(
+                  'flex flex-wrap items-center gap-2',
+                  compact
+                    ? 'w-full justify-start'
+                    : 'shrink-0 justify-end sm:gap-x-4'
+                )}
+              >
                 {actions}
               </div>
             )}
@@ -106,11 +142,11 @@ export function SectionPageLayout(props: SectionPageLayoutProps) {
         </div>
 
         <div
-          className={
-            props.fixedContent
-              ? 'min-h-0 flex-1 overflow-hidden px-3 pt-1 pb-3 sm:px-4 sm:pt-1.5 sm:pb-4'
-              : 'min-h-0 flex-1 overflow-auto px-3 pt-1 pb-3 sm:px-4 sm:pt-1.5 sm:pb-4'
-          }
+          className={cn(
+            'min-h-0 flex-1 pt-1',
+            props.fixedContent ? 'overflow-hidden' : 'overflow-auto',
+            compact ? 'px-2.5 pb-2.5' : 'px-3 pb-3 sm:px-4 sm:pt-1.5 sm:pb-4'
+          )}
         >
           {content}
         </div>
@@ -118,7 +154,10 @@ export function SectionPageLayout(props: SectionPageLayoutProps) {
         <div
           ref={setFooterContainer}
           data-slot='page-footer'
-          className='bg-background shrink-0 border-t px-3 py-2.5 empty:hidden sm:px-4 sm:py-3'
+          className={cn(
+            'bg-background shrink-0 border-t empty:hidden',
+            compact ? 'px-2.5 py-2' : 'px-3 py-2.5 sm:px-4 sm:py-3'
+          )}
         />
       </Main>
     </PageFooterProvider>

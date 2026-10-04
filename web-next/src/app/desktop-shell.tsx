@@ -3,9 +3,8 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { useState } from 'react'
 
-import { cn } from '@/lib/utils'
-
 import { OsWhale } from '@/components/layout/components/os-shell/os-whale'
+import { cn } from '@/lib/utils'
 
 import { AppDesktop } from './app-desktop'
 import { AppDock } from './app-dock'

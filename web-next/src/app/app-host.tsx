@@ -18,6 +18,7 @@ import {
 
 import { LoadingState } from '@/components/loading-state'
 
+import { ContentCompactContainer } from './content-compact'
 import { AppInstanceProvider } from './instance-context'
 import {
   resolveInstanceNavigation,
@@ -34,7 +35,7 @@ function AppCrash({ error }: { error: unknown }) {
   return (
     <div className='flex h-full w-full flex-col items-center justify-center gap-2 p-6 text-center'>
       <p className='text-sm font-medium'>Something went wrong.</p>
-      <p className='max-w-md truncate text-xs text-muted-foreground'>
+      <p className='text-muted-foreground max-w-md truncate text-xs'>
         {error instanceof Error ? error.message : String(error)}
       </p>
     </div>
@@ -93,7 +94,7 @@ export function AppHost(props: { instance: HostInstance }) {
       <AppErrorBoundary>
         {/* 实例内容容器：与旧壳的窗口内容一致 —— @container/content 供页面做
             容器查询响应式，flex-col 让页面的 flex-1 撑满、分页器 footer 置底 */}
-        <div
+        <ContentCompactContainer
           data-testid='instance-content'
           className='@container/content flex h-full w-full flex-col overflow-y-auto overscroll-contain'
         >
@@ -104,7 +105,7 @@ export function AppHost(props: { instance: HostInstance }) {
               <DirectView instance={props.instance} />
             )}
           </Suspense>
-        </div>
+        </ContentCompactContainer>
       </AppErrorBoundary>
     </AppInstanceProvider>
   )

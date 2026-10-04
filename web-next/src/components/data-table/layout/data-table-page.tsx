@@ -41,6 +41,7 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import * as React from 'react'
 
+import { useContentCompact } from '@/app/content-compact-context'
 import { PageFooterPortal } from '@/components/layout/components/page-footer'
 import { useMediaQuery } from '@/hooks'
 import { cn } from '@/lib/utils'
@@ -315,8 +316,10 @@ export type DataTablePageProps<TData> = {
  * `toolbar` / `mobile` / `renderRow` slots instead of the `*Props` variants.
  */
 export function DataTablePage<TData>(props: DataTablePageProps<TData>) {
+  // 窗口容器被拉窄（< CONTENT_COMPACT_WIDTH）时按手机排：判据是窗口宽度而非视口宽度
+  const compact = useContentCompact()
   const isMobile = useMediaQuery('(max-width: 640px)')
-  const showMobile = isMobile && !props.hideMobile
+  const showMobile = (isMobile || compact) && !props.hideMobile
 
   const [internalViewMode, setInternalViewMode] = useDataTableViewMode({
     storageKey: props.viewModeStorageKey,
@@ -327,13 +330,18 @@ export function DataTablePage<TData>(props: DataTablePageProps<TData>) {
       props.defaultViewMode ??
       (props.enableCardView ? DATA_TABLE_VIEW_MODES.CARD : undefined),
   })
-  const viewMode = props.viewMode ?? internalViewMode
-  const setViewMode = props.onViewModeChange ?? setInternalViewMode
   const cardViewActive = !!props.enableCardView
+  // 窄容器下强制卡片视图（表格列挤不下），此时也不显示表格/卡片切换器
+  const forcedCard = compact && cardViewActive
+  const viewMode = forcedCard
+    ? DATA_TABLE_VIEW_MODES.CARD
+    : (props.viewMode ?? internalViewMode)
+  const setViewMode = props.onViewModeChange ?? setInternalViewMode
 
-  const viewToggle = cardViewActive ? (
-    <DataTableViewModeToggle value={viewMode} onChange={setViewMode} />
-  ) : undefined
+  const viewToggle =
+    cardViewActive && !forcedCard ? (
+      <DataTableViewModeToggle value={viewMode} onChange={setViewMode} />
+    ) : undefined
 
   const toolbarNode = renderToolbar(props, viewToggle)
   const mobileNode = renderMobile(props, showMobile, cardViewActive, viewMode)
