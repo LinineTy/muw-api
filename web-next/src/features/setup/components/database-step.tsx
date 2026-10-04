@@ -135,7 +135,7 @@ export function DatabaseStep({ status }: DatabaseStepProps) {
       )}
 
       {status?.database_type === 'mysql' && (
-        <Alert className='border-emerald-200 bg-emerald-50 dark:border-emerald-900/60 dark:bg-emerald-950/40'>
+        <Alert variant='success'>
           <AlertTitle className='flex items-center gap-2'>
             <Server className='size-4 text-emerald-500' />
             {t('MySQL detected')}
@@ -149,7 +149,7 @@ export function DatabaseStep({ status }: DatabaseStepProps) {
       )}
 
       {status?.database_type === 'postgres' && (
-        <Alert className='border-sky-200 bg-sky-50 dark:border-sky-900/60 dark:bg-sky-950/40'>
+        <Alert variant='info'>
           <AlertTitle className='flex items-center gap-2'>
             <Server className='size-4 text-sky-500' />
             {t('PostgreSQL detected')}
