@@ -817,6 +817,15 @@ html.os-in-window [data-slot='sidebar-gap'] {
   background: transparent;
 }
 
+/* 窗口拖动/缩放期间：关掉一切过渡。
+ * 起因：窗口元素带了 `duration-200`（给开窗动画用的），而 CSS 的
+ * `transition-property` 初始值就是 `all` ⇒ 只设了 200ms 的时长就等于
+ * "所有属性都过渡 200ms"，于是拖到哪窗口 200ms 后才追到哪 —— 手感就是"不跟手"。
+ * 手势期间用 `data-gesture` 兜底，保证跟手。 */
+[data-gesture] {
+  transition: none !important;
+}
+
 /* OS 窗口开/关动画(纯 CSS,不依赖 motion——AnimatePresence 对包裹组件的
    initial/exit 传播在生产构建下不生效,最大化/恢复仍走 CSS transition) */
 @keyframes os-window-restore {
