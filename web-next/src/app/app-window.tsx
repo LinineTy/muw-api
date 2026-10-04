@@ -19,7 +19,9 @@ import { useAppInstancesStore, type AppInstance } from './instance-store'
 /** 窗口拖动时的最小可见边距（避免整窗拖出视野找不回来） */
 const EDGE_KEEP = 40
 /** 缩放的最小尺寸：再小内容就没法看了 */
-const MIN_W = 480
+// 最小宽度得**小于**容器紧凑断点（480），否则窗口根本进不去紧凑态 ——
+// 留出一段"手机宽度"区间（360~480）。
+const MIN_W = 360
 const MIN_H = 320
 
 /**
