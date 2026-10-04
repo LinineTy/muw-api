@@ -449,10 +449,7 @@ function renderMobile<TData>(
           skeletonKeyPrefix={props.skeletonKeyPrefix}
           renderRow={props.renderRow}
           applyHeaderSize={props.applyHeaderSize}
-          tableHeaderClassName={cn(
-            '[background-color:var(--table-header)]',
-            props.tableHeaderClassName
-          )}
+          tableHeaderClassName={props.tableHeaderClassName}
           getColumnClassName={props.getColumnClassName}
           pinnedColumns={props.pinnedColumns}
           containerClassName={cn(
@@ -550,10 +547,7 @@ function renderDesktop<TData>(
       applyHeaderSize={props.applyHeaderSize}
       splitHeader={fixedHeight}
       tableContainerClassName={fixedHeight ? 'h-full min-h-0' : undefined}
-      tableHeaderClassName={cn(
-        fixedHeight && '[background-color:var(--table-header)]',
-        props.tableHeaderClassName
-      )}
+      tableHeaderClassName={props.tableHeaderClassName}
       getColumnClassName={props.getColumnClassName}
       pinnedColumns={props.pinnedColumns}
       containerClassName={cn(

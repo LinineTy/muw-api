@@ -1229,7 +1229,7 @@ body[data-theme-preset='liquid-glass']::before {
 
 /* 表格行默认透明,补齐与表头一致的半透明底;头/行 token 已设同值(见上),
  * 坐在统一画布模糊上,不单独 blur(大量行各自 blur 性能差)。 */
-[data-theme-preset='liquid-glass'] [data-slot='table-row'] {
+[data-theme-preset='liquid-glass'] [data-slot='table-body'] [data-slot='table-row'] {
   background-color: var(--table-row);
 }
 /* 表格行 hover/选中/展开态:组件默认用 muted 实色混合,在轻玻璃下突兀,

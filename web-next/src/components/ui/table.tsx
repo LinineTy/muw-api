@@ -55,7 +55,13 @@ function TableHeader({ className, ...props }: React.ComponentProps<'thead'>) {
   return (
     <thead
       data-slot='table-header'
-      className={cn('[&_tr]:border-b', className)}
+      // 表头底色是表格的固有外观,不跟布局属性走:
+      // 之前只有 fixedHeight/卡片视图那条路径才补 [background-color:var(--table-header)],
+      // 于是同一套 DataTable 在不同页面长成两种样子。统一收在这里。
+      className={cn(
+        '[&_tr]:border-b [background-color:var(--table-header)]',
+        className
+      )}
       {...props}
     />
   )
