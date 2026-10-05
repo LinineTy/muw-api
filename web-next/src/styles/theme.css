@@ -101,6 +101,10 @@ For commercial licensing, please contact support@quantumnous.com
    * 供 liquid-glass 等预设引用。默认 none,不产生任何背景层,对现有主题零影响。 */
   --app-bg-image: none;
   --app-bg-photo: none;
+  /* 玻璃模糊半径:玻璃预设按厚度覆盖;这里给非玻璃预设兜底,
+   * 避免组件改用 var() 之后在那些预设下丢掉模糊。 */
+  --glass-blur-shell: 1.5rem;
+  --glass-blur-overlay: 1.5rem;
   /* Static build-channel fallback consumed when JS hasn't booted yet. */
   --app-rev: '2k6e8r7p';
   /* Currently active body font. The font axis swaps this between
