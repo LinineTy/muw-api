@@ -3289,7 +3289,7 @@
     "How often each sensitive word was hit, aggregated from the deduction reasons in the selected period.": "统计所选时间段内敏感词扣分原因中各关键词的命中次数。",
     "How often the background job refreshes LinuxDO trust levels. Values below 1 are clamped to 1 hour.": "后台任务多久刷新一次 LinuxDO 信任等级。低于 1 的值按 1 小时处理。",
     "How strongly the background image is blurred (0px = sharp original; higher = softer behind the glass)": "背景图的模糊强度(0px = 锐利原图;越大,玻璃后越柔和)",
-    "How strongly the background image is dimmed (0% = shown as-is; higher = softer behind the glass)": "背景图被压暗的程度(0% = 原样显示;越大,玻璃后越柔和)",
+    "How strongly the background image is dimmed (0% = shown as-is; higher = softer behind the glass)": "背景图向界面底色靠拢的程度（0% = 原样显示；越高越柔和，玻璃面板更透）",
     "How this model name should match requests": "此模型名称应如何匹配请求",
     "How to deliver the resulting image": "图像结果的返回方式",
     "How to get an io.net API Key": "如何获取 io.net API 密钥",

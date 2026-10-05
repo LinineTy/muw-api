@@ -20,7 +20,7 @@ import {
  * - --app-bg-mask-opacity: 背景图遮罩强度(0~0.95),驯服明暗差异较大的照片;
  *   亮色模式用白色遮罩(把照片向白柔和、深色字更清晰)、暗色模式用黑色遮罩,
  *   颜色由 CSS 决定,这里只写强度。强度由管理员在"系统信息"里用滑块配置。
- * - --app-bg-brightness: 背景图整体亮度系数(0.5~1.5),与遮罩分开调节。
+ * - --app-bg-brightness: 背景图整体亮度系数(0.5~1.2),与遮罩分开调节。
  * - --app-bg-blur: 背景图自身模糊强度(0~30px)。这个变量源自写死在
  *   body::before filter 链里的 blur(18px):把它参数化后,管理员把遮罩/亮度/
  *   模糊都调回中性档(0% / 100% / 0px)就能得到未处理的锐利原图。
@@ -44,12 +44,12 @@ function clampMaskOpacity(value: number | undefined): number {
   return Math.min(0.95, Math.max(0, value))
 }
 
-/** 亮度系数收敛到 [0.5, 1.5](对应滑块 50%~150%);非法值回落默认 */
+/** 亮度系数收敛到 [0.5, 1.2](对应滑块 50%~120%);非法值回落默认 */
 function clampBrightness(value: number | undefined): number {
   if (typeof value !== 'number' || Number.isNaN(value)) {
     return DEFAULT_GLASS_BRIGHTNESS
   }
-  return Math.min(1.5, Math.max(0.5, value))
+  return Math.min(1.2, Math.max(0.5, value))
 }
 
 /** 模糊强度收敛到 [0, 30](px);非法值回落默认 */

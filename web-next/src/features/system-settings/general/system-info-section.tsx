@@ -316,9 +316,9 @@ export function SystemInfoSection({ defaultValues }: SystemInfoSectionProps) {
                 name='GlassBrightness'
                 render={({ field }) => {
                   const raw = Number(field.value)
-                  // clamp 到滑块 [50,150],防 DB 值被 API 写成越界时滑块 value 超 max
+                  // clamp 到滑块 [50,120],防 DB 值被 API 写成越界时滑块 value 超 max
                   const percent = Number.isFinite(raw)
-                    ? Math.min(150, Math.max(50, Math.round(raw * 100)))
+                    ? Math.min(120, Math.max(50, Math.round(raw * 100)))
                     : 100
                   return (
                     <FormItem>
@@ -327,7 +327,7 @@ export function SystemInfoSection({ defaultValues }: SystemInfoSectionProps) {
                         <Slider
                           aria-label={t('Background brightness')}
                           min={50}
-                          max={150}
+                          max={120}
                           step={5}
                           value={[percent]}
                           onValueChange={(nextValue) => {
