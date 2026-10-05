@@ -581,8 +581,8 @@ function SupportedParametersSection(props: { model: PricingModel }) {
                 <code className='font-mono text-sm font-medium'>{p.name}</code>
                 {p.required && (
                   <Badge
-                    variant='outline'
-                    className='h-6 border-rose-500/40 px-2 text-sm text-rose-600 dark:text-rose-400'
+                    variant='destructive'
+                    className='h-6 px-2 text-sm'
                   >
                     {t('required')}
                   </Badge>

@@ -117,8 +117,8 @@ function AdminSystemUpdateAction(props: SystemUpdateActionProps) {
         </span>
         {update.shouldNotify && (
           <Badge
-            variant='secondary'
-            className='bg-primary/10 text-primary hidden h-5 px-1.5 text-[10px] @min-[22rem]/system-brand:inline-flex'
+            variant='soft'
+            className='hidden h-5 px-1.5 text-[10px] @min-[22rem]/system-brand:inline-flex'
           >
             {t('Update available')}
           </Badge>
@@ -150,7 +150,7 @@ function AdminSystemUpdateAction(props: SystemUpdateActionProps) {
               'size-8 px-0 @xl/content:w-auto @xl/content:gap-1.5 @xl/content:px-2.5',
             !versionPresentation &&
               update.shouldNotify &&
-              'border-primary/40 bg-primary/10 text-primary'
+              ''
           )}
         >
           {triggerContent}

@@ -36,6 +36,7 @@ const badgeVariants = cva(
           'border-warning/40 bg-warning/10 text-warning focus-visible:ring-warning/20',
         success:
           'border-success/40 bg-success/10 text-success focus-visible:ring-success/20',
+        soft: 'border-primary/20 bg-primary/10 text-primary focus-visible:ring-primary/20',
         outline:
           'border-border text-foreground [a]:hover:bg-muted [a]:hover:text-muted-foreground',
         ghost:
