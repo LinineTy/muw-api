@@ -956,10 +956,4 @@ html.os-in-window [data-slot='sidebar-gap'] {
 @utility surface-tint-60 { background-color: color-mix(in oklab, var(--muted) 60%, transparent); }
 @utility surface-tint-70 { background-color: color-mix(in oklab, var(--muted) 70%, transparent); }
 @utility surface-tint-80 { background-color: color-mix(in oklab, var(--muted) 80%, transparent); }
-@utility line-30 { border-color: color-mix(in oklab, var(--border) 30%, transparent); }
-@utility line-40 { border-color: color-mix(in oklab, var(--border) 40%, transparent); }
-@utility line-50 { border-color: color-mix(in oklab, var(--border) 50%, transparent); }
-@utility line-60 { border-color: color-mix(in oklab, var(--border) 60%, transparent); }
-@utility line-70 { border-color: color-mix(in oklab, var(--border) 70%, transparent); }
-@utility line-80 { border-color: color-mix(in oklab, var(--border) 80%, transparent); }
 /* SURFACE-UTILS-END */
