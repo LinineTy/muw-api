@@ -67,9 +67,10 @@ export function useTopNavLinks(): TopNavLink[] {
     links.push({ title: t('Home'), href: '/' })
   }
 
-  // Console -> /os-desktop (桌面壳才是控制台的落点;/dashboard 只是概览页)
+  // Console -> the component shell, which resolves to the desktop shell on
+  // wide screens and the mobile shell on narrow ones.
   if (modules?.console !== false) {
-    links.push({ title: t('Console'), href: '/os-desktop' })
+    links.push({ title: t('Console'), href: '/next' })
   }
 
   // Pricing
