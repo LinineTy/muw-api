@@ -17,7 +17,14 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { useNavigate } from '@tanstack/react-router'
-import { User, Wallet, LogOut, Settings, ShieldCheck } from 'lucide-react'
+import {
+  Component,
+  User,
+  Wallet,
+  LogOut,
+  Settings,
+  ShieldCheck,
+} from 'lucide-react'
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -43,12 +50,15 @@ const avatarFallbackClassName = 'font-semibold text-white'
 export function ProfileDropdown({
   trigger,
   onNavigate,
+  onOpenPreferences,
   contentSide = 'bottom',
   contentAlign = 'end',
 }: {
   trigger?: React.ReactElement
   /** 桌面壳开窗钩子:返回 true 表示已处理,跳过内置路由跳转 */
   onNavigate?: (path: string) => boolean
+  /** 手机壳:菜单里补一个「偏好设置」入口(全局入口在那个弹窗里收口) */
+  onOpenPreferences?: () => void
   /** 弹层方向:OS 壳左细条需要 side=right;默认保持原底部语义 */
   contentSide?: 'top' | 'bottom' | 'left' | 'right'
   contentAlign?: 'start' | 'center' | 'end'
@@ -178,6 +188,13 @@ export function ProfileDropdown({
               {t('System Settings')}
             </DropdownMenuItem>
           )}
+
+          {onOpenPreferences ? (
+            <DropdownMenuItem onClick={() => onOpenPreferences()}>
+              <Component className='size-4' />
+              {t('Preferences')}
+            </DropdownMenuItem>
+          ) : null}
 
           <DropdownMenuSeparator />
 

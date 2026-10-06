@@ -1,11 +1,13 @@
 // @muw-owned
 
-import { useNavigate } from '@tanstack/react-router'
-import { ArrowLeft, LayoutGrid, Layers, Settings, X } from 'lucide-react'
+import { ArrowLeft, LayoutGrid, Layers, X } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { useOsShellNavigate } from '@/components/layout/components/os-shell/os-open'
+import { OsPreferencesDialog } from '@/components/layout/components/os-shell/os-preferences-dialog'
+import { ProfileDropdown } from '@/components/profile-dropdown'
 import { cn } from '@/lib/utils'
 
 import {
@@ -31,7 +33,7 @@ import { useShellRouting } from './use-shell-routing'
  */
 export function MobileShell() {
   const { t } = useTranslation()
-  const navigate = useNavigate()
+  const osNavigate = useOsShellNavigate()
   const instances = useAppInstancesStore((state) => state.instances)
   const activeId = useAppInstancesStore((state) => state.activeId)
   const activate = useAppInstancesStore((state) => state.activate)
@@ -39,6 +41,7 @@ export function MobileShell() {
   const openApp = useOpenApp()
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [recentsOpen, setRecentsOpen] = useState(false)
+  const [prefsOpen, setPrefsOpen] = useState(false)
 
   useShellRouting()
   useShellBridge()
@@ -48,7 +51,9 @@ export function MobileShell() {
 
   return (
     <div className='relative flex h-svh w-full flex-col'>
-      {/* 状态栏：手机取横条形态 —— 360px 宽屏下占 6% 屏高，比竖条占 14% 屏宽划算 */}
+      {/* 状态栏：手机取横条形态 —— 360px 宽屏下占 6% 屏高，比竖条占 14% 屏宽划算。
+          全局入口不在这儿摆球：个人因素在头像菜单里，其余（语言/主题/快速导航/
+          消息/第三方接入）收在偏好设置弹窗里 */}
       <header className='border-border/60 flex h-11 shrink-0 items-center gap-1 border-b px-2'>
         <button
           type='button'
@@ -73,14 +78,19 @@ export function MobileShell() {
             <Layers className='size-5' />
           </button>
         )}
-        <button
-          type='button'
-          aria-label={t('Settings')}
-          onClick={() => void navigate({ to: '/system-settings' } as never)}
-          className='hover:bg-accent flex size-9 items-center justify-center rounded-lg'
-        >
-          <Settings className='size-5' />
-        </button>
+        <ProfileDropdown
+          contentAlign='end'
+          onNavigate={(path) => osNavigate(path)}
+          onOpenPreferences={() => setPrefsOpen(true)}
+          trigger={
+            <button
+              type='button'
+              aria-label={t('Profile')}
+              data-testid='open-profile'
+              className='hover:bg-accent flex size-9 items-center justify-center rounded-lg'
+            />
+          }
+        />
       </header>
 
       <main className='relative min-h-0 flex-1 overflow-hidden'>
@@ -193,6 +203,8 @@ export function MobileShell() {
           </motion.div>
         )}
       </AnimatePresence>
+
+      <OsPreferencesDialog open={prefsOpen} onOpenChange={setPrefsOpen} />
     </div>
   )
 }
