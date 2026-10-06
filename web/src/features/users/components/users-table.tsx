@@ -30,9 +30,12 @@ import {
 } from '@/components/data-table'
 import { useMediaQuery } from '@/hooks'
 import { useTableUrlState } from '@/hooks/use-table-url-state'
-import { createServerError } from '@/lib/server-error-message'
+import {
+  createServerError,
+  requireServerSuccess,
+} from '@/lib/server-error-message'
 
-import { getUsers, searchUsers } from '../api'
+import { getGroups, getUsers, searchUsers } from '../api'
 import {
   USER_STATUS,
   getUserStatusOptions,
@@ -83,7 +86,7 @@ export function UsersTable({ batchMode }: { batchMode: boolean }) {
     columnFilters: [
       { columnId: 'status', searchKey: 'status', type: 'array' },
       { columnId: 'role', searchKey: 'role', type: 'array' },
-      { columnId: 'group', searchKey: 'group', type: 'string' },
+      { columnId: 'group', searchKey: 'group', type: 'array' },
       { columnId: 'activated', searchKey: 'activated', type: 'array' },
     ],
   })
@@ -96,12 +99,20 @@ export function UsersTable({ batchMode }: { batchMode: boolean }) {
       | string[]
       | undefined) ?? []
   const groupFilter =
-    (columnFilters.find((filter) => filter.id === 'group')?.value as string) ??
-    ''
+    (columnFilters.find((filter) => filter.id === 'group')?.value as
+      | string[]
+      | undefined) ?? []
+
   const activatedFilter =
     (columnFilters.find((filter) => filter.id === 'activated')?.value as
       | string[]
       | undefined) ?? []
+
+  const { data: groupsData } = useQuery({
+    queryKey: ['groups'],
+    queryFn: async () => requireServerSuccess(await getGroups()),
+    staleTime: 5 * 60 * 1000,
+  })
 
   const sortParams = useMemo(() => {
     const activeSort = sorting[0]
@@ -144,7 +155,7 @@ export function UsersTable({ batchMode }: { batchMode: boolean }) {
       const hasColumnFilter =
         statusFilter.length > 0 ||
         roleFilter.length > 0 ||
-        Boolean(groupFilter) ||
+        groupFilter.length > 0 ||
         activatedFilter.length > 0
       const params = {
         p: pagination.pageIndex + 1,
@@ -159,7 +170,7 @@ export function UsersTable({ batchMode }: { batchMode: boolean }) {
               keyword: globalFilter,
               status: statusFilter[0] ?? '',
               role: roleFilter[0] ?? '',
-              group: groupFilter,
+              group: groupFilter[0] ?? '',
               activated: activatedFilter[0] ?? '',
             })
           : await getUsers(params)
@@ -244,6 +255,15 @@ export function UsersTable({ batchMode }: { batchMode: boolean }) {
             columnId: 'role',
             title: t('Role'),
             options: getUserRoleOptions(t),
+            singleSelect: true,
+          },
+          {
+            columnId: 'group',
+            title: t('User Group'),
+            options: (groupsData?.data ?? []).map((group) => ({
+              label: group,
+              value: group,
+            })),
             singleSelect: true,
           },
           {
