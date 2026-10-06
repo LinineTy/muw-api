@@ -1,6 +1,6 @@
 // @muw-owned
 
-import { ArrowLeft, LayoutGrid, Layers, X } from 'lucide-react'
+import { LayoutGrid, Layers, X } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -113,65 +113,97 @@ export function MobileShell() {
         ))}
       </main>
 
-      {recentsOpen && (
-        <div
-          className='bg-background/95 absolute inset-0 z-[70] flex flex-col backdrop-blur-[var(--glass-blur-overlay)]'
-          data-testid='recents-overlay'
-        >
-          <div className='border-border/60 flex h-11 shrink-0 items-center gap-1 border-b px-2'>
-            <button
-              type='button'
-              aria-label={t('Back')}
-              onClick={() => setRecentsOpen(false)}
-              className='hover:bg-accent flex size-9 items-center justify-center rounded-lg'
+      {/* 最近任务：与应用抽屉同一套动效与面板（自下而上升起），内容换成卡片网格 */}
+      <AnimatePresence>
+        {recentsOpen && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={APP_DRAWER_OVERLAY_TRANSITION}
+            className={cn(APP_DRAWER_OVERLAY_CLASS, 'bg-black/10')}
+            onClick={() => setRecentsOpen(false)}
+            data-testid='recents-overlay'
+          >
+            <motion.div
+              data-slot='recents-panel'
+              initial={{ y: '100%' }}
+              animate={{ y: 0 }}
+              exit={{ y: '100%' }}
+              transition={APP_DRAWER_PANEL_TRANSITION}
+              className={cn(
+                // 抽屉那档底色（--surface-drawer 比 --background 实）：短面板浮在
+                // 正在用的页面上，太透会把内容透上来糊成一片
+                APP_DRAWER_PANEL_CLASS,
+                'bg-[var(--surface-drawer)] flex h-auto max-h-[72%] flex-col backdrop-blur-[var(--glass-blur-shell)]'
+              )}
+              onClick={(event) => event.stopPropagation()}
             >
-              <ArrowLeft className='size-5' />
-            </button>
-            <span className='text-sm font-medium'>{t('Recent tasks')}</span>
-          </div>
-          <div className='min-h-0 flex-1 overflow-y-auto p-2'>
-            {instances.map((instance) => {
-              const Icon = getApp(instance.appId)?.icon
-              return (
-                <div
-                  key={instance.id}
-                  className={cn(
-                    'flex items-center gap-2 rounded-lg px-2 py-2',
-                    instance.id === activeId
-                      ? 'bg-accent'
-                      : 'hover:bg-accent/60'
-                  )}
+              <div className='flex items-center justify-between gap-2 px-4 pt-3 pb-2'>
+                <span className='text-sm font-medium'>{t('Recent tasks')}</span>
+                <button
+                  type='button'
+                  aria-label={t('Close')}
+                  data-testid='close-recents'
+                  onClick={() => setRecentsOpen(false)}
+                  className='text-muted-foreground hover:text-foreground hover:bg-accent flex size-8 items-center justify-center rounded-lg'
                 >
-                  <button
-                    type='button'
-                    data-testid={`recent-${instance.appId}`}
-                    onClick={() => {
-                      activate(instance.id)
-                      setRecentsOpen(false)
-                    }}
-                    className='flex min-w-0 flex-1 items-center gap-2 text-left text-sm'
-                  >
-                    {Icon ? (
-                      <Icon className='size-4 shrink-0' aria-hidden='true' />
-                    ) : null}
-                    <span className='min-w-0 flex-1 truncate'>
-                      {t(instance.title)}
-                    </span>
-                  </button>
-                  <button
-                    type='button'
-                    aria-label={t('Close')}
-                    onClick={() => closeInstance(instance.id)}
-                    className='text-muted-foreground hover:bg-background flex size-7 items-center justify-center rounded-md'
-                  >
-                    <X className='size-4' />
-                  </button>
+                  <X className='size-4' />
+                </button>
+              </div>
+
+              <div className='min-h-0 flex-1 overflow-y-auto px-4 pb-4'>
+                <div className='grid grid-cols-2 gap-2'>
+                  {instances.map((instance, index) => {
+                    const Icon = getApp(instance.appId)?.icon
+                    return (
+                      <motion.div
+                        key={instance.id}
+                        initial={{ opacity: 0, y: 10 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ delay: 0.04 * index, duration: 0.2 }}
+                        className={cn(
+                          'relative rounded-xl border',
+                          instance.id === activeId
+                            ? 'border-primary/40 bg-accent'
+                            : 'border-border/60 bg-[var(--surface-panel)] hover:bg-accent/60'
+                        )}
+                      >
+                        <button
+                          type='button'
+                          data-testid={`recent-${instance.appId}`}
+                          onClick={() => {
+                            activate(instance.id)
+                            setRecentsOpen(false)
+                          }}
+                          className='flex w-full flex-col items-start gap-2 p-3 pr-9 text-left'
+                        >
+                          <span className='bg-muted flex size-10 items-center justify-center rounded-xl'>
+                            {Icon ? (
+                              <Icon className='size-5' aria-hidden='true' />
+                            ) : null}
+                          </span>
+                          <span className='w-full truncate text-sm'>
+                            {t(instance.title)}
+                          </span>
+                        </button>
+                        <button
+                          type='button'
+                          aria-label={t('Close')}
+                          onClick={() => closeInstance(instance.id)}
+                          className='text-muted-foreground hover:text-foreground hover:bg-background absolute top-2 right-2 flex size-7 items-center justify-center rounded-lg'
+                        >
+                          <X className='size-4' />
+                        </button>
+                      </motion.div>
+                    )
+                  })}
                 </div>
-              )
-            })}
-          </div>
-        </div>
-      )}
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       <AnimatePresence>
         {drawerOpen && (
