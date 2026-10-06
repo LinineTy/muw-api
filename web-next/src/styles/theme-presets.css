@@ -1325,7 +1325,7 @@ body[data-theme-preset='liquid-glass']::before {
 /* ── 画布文字描边 ───────────────────────────────────────────────────────
  * 压在壁纸上的文字加一圈反色描边（深色字配白边、浅色字配黑边），
  * 不依赖壁纸明暗，换任意图都保得住字形轮廓。
- * text-shadow 可继承：公开页根容器设一次、全页生效；已有实底的代码块关掉。
+ * text-shadow 可继承：公开页与组件壳的根容器各设一次、各自全页生效；已有实底的代码块关掉。
  * 仅琉璃预设启用——其它预设没有壁纸层。 */
 [data-theme-preset='liquid-glass'] {
   --text-on-photo-shadow:
@@ -1341,9 +1341,16 @@ body[data-theme-preset='liquid-glass']::before {
     1px 0 0 rgba(0, 0, 0, 0.85), -1px 1px 0 rgba(0, 0, 0, 0.85),
     0 1px 0 rgba(0, 0, 0, 0.85), 1px 1px 0 rgba(0, 0, 0, 0.85);
 }
-[data-theme-preset='liquid-glass'] [data-slot='public-layout'] {
+[data-theme-preset='liquid-glass'] [data-slot='public-layout'],
+[data-theme-preset='liquid-glass'] [data-shell='app'] {
   text-shadow: var(--text-on-photo-shadow);
 }
-[data-theme-preset='liquid-glass'] [data-slot='public-layout'] :is(pre, code, kbd, samp) {
+/* 表单控件（button 等）由 UA 样式把 text-shadow 重置成 none，继承传不进去，
+ * 所以带文字的按钮（桌面图标名 / Dock / 状态栏 / CTA）要显式补回。 */
+[data-theme-preset='liquid-glass'] :is([data-slot='public-layout'], [data-shell='app']) :is(button, [role='button']) {
+  text-shadow: var(--text-on-photo-shadow);
+}
+[data-theme-preset='liquid-glass'] [data-slot='public-layout'] :is(pre, code, kbd, samp),
+[data-theme-preset='liquid-glass'] [data-shell='app'] :is(pre, code, kbd, samp) {
   text-shadow: none;
 }

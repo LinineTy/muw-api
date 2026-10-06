@@ -21,7 +21,11 @@ export function AppShell() {
 
   return (
     <LayoutProvider>
-      <SidebarProvider defaultOpen={false} className='h-svh overflow-hidden'>
+      <SidebarProvider
+        defaultOpen={false}
+        className='h-svh overflow-hidden'
+        data-shell='app'
+      >
         {isMobile ? <MobileShell /> : <DesktopShell />}
       </SidebarProvider>
     </LayoutProvider>
