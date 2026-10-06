@@ -1341,17 +1341,23 @@ body[data-theme-preset='liquid-glass']::before {
     1px 0 0 rgba(0, 0, 0, 0.85), -1px 1px 0 rgba(0, 0, 0, 0.85),
     0 1px 0 rgba(0, 0, 0, 0.85), 1px 1px 0 rgba(0, 0, 0, 0.85);
 }
-[data-theme-preset='liquid-glass'] [data-slot='public-layout'],
-[data-theme-preset='liquid-glass'] [data-shell='app'] {
+[data-theme-preset='liquid-glass'] [data-slot='public-layout'] {
+  text-shadow: var(--text-on-photo-shadow);
+}
+/* 组件壳里只给"直接压在壁纸上的文字"加描边：状态栏（无底色）、桌面图标名
+ * （方块只装图标，名字压在壁纸上）、手机壳空态提示。毛玻璃面板上的文字
+ * 一律不加 —— 面板自己有底 + 模糊，再描边只会糊成一团。 */
+[data-theme-preset='liquid-glass'] [data-slot='app-status-bar'],
+[data-theme-preset='liquid-glass'] [data-testid^='desktop-icon-'],
+[data-theme-preset='liquid-glass'] [data-slot='shell-empty-hint'] {
   text-shadow: var(--text-on-photo-shadow);
 }
 /* 表单控件（button 等）由 UA 样式把 text-shadow 重置成 none，继承传不进去，
- * 所以带文字的按钮（桌面图标名 / Dock / 状态栏 / CTA）要显式补回。 */
-[data-theme-preset='liquid-glass'] :is([data-slot='public-layout'], [data-shell='app']) :is(button, [role='button']) {
+ * 上面这几处里带文字的按钮要显式补回。 */
+[data-theme-preset='liquid-glass'] :is([data-slot='app-status-bar'], [data-testid^='desktop-icon-'], [data-slot='shell-empty-hint']) :is(button, [role='button'], span, a) {
   text-shadow: var(--text-on-photo-shadow);
 }
-[data-theme-preset='liquid-glass'] [data-slot='public-layout'] :is(pre, code, kbd, samp),
-[data-theme-preset='liquid-glass'] [data-shell='app'] :is(pre, code, kbd, samp) {
+[data-theme-preset='liquid-glass'] [data-slot='public-layout'] :is(pre, code, kbd, samp) {
   text-shadow: none;
 }
 

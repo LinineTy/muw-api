@@ -99,7 +99,10 @@ export function MobileShell() {
       <main className='relative min-h-0 flex-1 overflow-hidden'>
         {opened.length === 0 && (
           <div className='flex h-full items-center justify-center px-6'>
-            <p className='text-muted-foreground text-center text-sm'>
+            <p
+              data-slot='shell-empty-hint'
+              className='text-muted-foreground text-center text-sm'
+            >
               {t('Open an app to get started')}
             </p>
           </div>
