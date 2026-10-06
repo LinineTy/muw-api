@@ -54,7 +54,10 @@ export function MobileShell() {
       {/* 状态栏：手机取横条形态 —— 360px 宽屏下占 6% 屏高，比竖条占 14% 屏宽划算。
           全局入口不在这儿摆球：个人因素在头像菜单里，其余（语言/主题/快速导航/
           消息/第三方接入）收在偏好设置弹窗里 */}
-      <header className='border-border/60 flex h-11 shrink-0 items-center gap-1 border-b px-2'>
+      <header
+        data-slot='app-status-bar'
+        className='border-border/60 flex h-11 shrink-0 items-center gap-1 border-b px-2'
+      >
         <button
           type='button'
           aria-label={t('Apps')}
