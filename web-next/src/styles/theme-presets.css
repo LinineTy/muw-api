@@ -1364,7 +1364,9 @@ body[data-theme-preset='liquid-glass']::before {
 /* 公开页同一条判据：文字背后有没有它自己带来的底。
  * 面板（`surface-tint-*` 玻璃配方 / `bg-*` 面色）、按钮、表格、弹窗内容
  * 都已经有底了，里面的文字不加描边；只有裸压在壁纸上的（hero 大标题、
- * 页脚、标题行）保留。 */
+ * 页脚、标题行）保留。
+ * 例外还有渐变字（`bg-clip-text` + 透明填充）：它靠自身渐变撑对比度，
+ * 阴影会从字形四周透出来、等于给渐变套一圈白边，反而更糊。 */
 [data-theme-preset='liquid-glass'] [data-slot='public-layout'] :is(
     [class*='surface-tint'],
     [class*='bg-card'],
@@ -1379,6 +1381,7 @@ body[data-theme-preset='liquid-glass']::before {
     [data-slot='popover-content'],
     [data-slot='select-content'],
     [data-slot='tooltip-content'],
+    [class*='bg-clip-text'],
     table
   ) {
   text-shadow: none;

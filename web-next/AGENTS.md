@@ -156,6 +156,17 @@
 - 以 Tailwind 工具类为主，动态类名用 `cn()` 合并；非动态场景避免内联样式。
 - 响应式采用移动优先与 Tailwind 断点（`sm:`、`md:`、`lg:` 等）；主题与暗色用 CSS 变量与 `dark:`，自定义样式集中在 `src/styles/`，组件内尽量少写自定义 CSS。
 
+**画布描边（压在背景图上的文字与图标）**
+
+`liquid-glass` 预设下壁纸是可换的照片，裸压在它上面的文字与图标需要反色描边兜住轮廓，否则换一张亮/暗的图就会糊掉或消失。变量在 `src/styles/theme-presets.css`：文字用 `--text-on-photo-shadow`，图标用 `--icon-on-photo-shadow`（`drop-shadow`，SVG 不吃 `text-shadow`）；浅色模式配白边、暗色模式配黑边。
+
+- **判据只有一条：文字（或图标）背后有没有它自己带来的底。** 有底就不加 —— 面板、按钮、表格、弹窗、胶囊容器自己已经保证了可读性，再加一圈边只会让字糊成一团。
+- 现在需要加的位置：公开页裸压的部分（hero、页脚、标题行）、组件壳的状态栏（文字与其中的图标）、桌面图标名、手机壳空态提示。
+- 公开页与组件壳里的"自带底"区域用 `text-shadow: none` 显式豁免；玻璃面板的标记是 `surface-tint-*` 配方类。
+- **渐变字（`bg-clip-text` + 透明填充）同样豁免**：它靠自身渐变撑对比度，`text-shadow` 会从字形四周透出来、等于给渐变套一圈白边；与面板同理，用 `text-shadow: none` 关掉。
+- ⚠️ 表单控件（`button` / `input` / `select` / `textarea`）的 `text-shadow` 被浏览器 UA 样式重置成 `none`，继承传不进去：凡是靠"根容器设一次、后代继承"的写法，带文字的按钮必须显式补一条规则。
+- 验收要量真实元素而不是只看根容器：`getComputedStyle(el).textShadow` 在按钮、图标上会给出与根容器不同的结果。
+
 ### 3.11 文件组织
 
 - **功能模块**：置于 `src/features/<feature>/`，内含 `components/`、`lib/`、`hooks/`，以及按需的 `api.ts`、`types.ts`、`constants.ts`、入口组件等。
