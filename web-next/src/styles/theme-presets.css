@@ -1361,6 +1361,29 @@ body[data-theme-preset='liquid-glass']::before {
   text-shadow: none;
 }
 
+/* 公开页同一条判据：文字背后有没有它自己带来的底。
+ * 面板（`surface-tint-*` 玻璃配方 / `bg-*` 面色）、按钮、表格、弹窗内容
+ * 都已经有底了，里面的文字不加描边；只有裸压在壁纸上的（hero 大标题、
+ * 页脚、标题行）保留。 */
+[data-theme-preset='liquid-glass'] [data-slot='public-layout'] :is(
+    [class*='surface-tint'],
+    [class*='bg-card'],
+    [class*='bg-popover'],
+    [class*='bg-muted'],
+    [class*='bg-secondary'],
+    [class*='bg-accent'],
+    [class*='bg-background']:not([data-slot='public-layout']),
+    [data-slot='button'],
+    [data-slot='dialog-content'],
+    [data-slot='dropdown-menu-content'],
+    [data-slot='popover-content'],
+    [data-slot='select-content'],
+    [data-slot='tooltip-content'],
+    table
+  ) {
+  text-shadow: none;
+}
+
 /* ── 状态栏图标描边 ──────────────────────────────────────────────────
  * 状态栏（PC 左细条 / 手机顶条）没有底色，图标是裸压在壁纸上的线性图形，
  * 没有文字那套 text-shadow 可继承 ⇒ 换亮/暗壁纸就整排糊掉。
