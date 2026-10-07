@@ -29,6 +29,7 @@ import (
 	relaycommon "github.com/QuantumNous/new-api/relay/common"
 	constant2 "github.com/QuantumNous/new-api/relay/constant"
 	"github.com/QuantumNous/new-api/relaykit/types"
+	"github.com/QuantumNous/new-api/tokenkit"
 
 	"github.com/gin-gonic/gin"
 )
@@ -51,7 +52,7 @@ func estimateTokensForContext(c *gin.Context, meta *types.TokenCountMeta, info *
 	if meta.TokenType == types.TokenTypeTextNumber {
 		tkm += utf8.RuneCountInString(meta.CombineText)
 	} else {
-		tkm += CountTextToken(meta.CombineText, model)
+		tkm += tokenkit.Count(model, meta.CombineText)
 	}
 	if info.RelayFormat == types.RelayFormatOpenAI {
 		tkm += meta.ToolsCount*8 + meta.MessagesCount*3 + meta.NameCount*3 + 3
