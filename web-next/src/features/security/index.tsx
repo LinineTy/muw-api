@@ -92,7 +92,7 @@ export function Security() {
               title={t('Account Bindings')}
               icon={<Link2 className='size-4' />}
               headerClassName='px-3 py-2.5 !pb-2.5 @md/content:px-4 @md/content:py-2.5 @md/content:!pb-2.5'
-              contentClassName='p-3 @md/content:p-3'
+              contentClassName='p-3 sm:p-3'
               titleClassName='text-sm @md/content:text-sm'
               iconClassName='size-7 @md/content:size-7'
               disableHoverEffect

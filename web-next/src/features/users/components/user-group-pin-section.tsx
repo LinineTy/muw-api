@@ -117,7 +117,7 @@ export function UserGroupPinSection({
         description={t(
           'Every pin of this user, including released ones. The active pin is what currently anchors the group.'
         )}
-        contentClassName='@md/content:max-w-xl'
+        contentClassName='sm:max-w-xl'
       >
         <div className='flex max-h-[50vh] flex-col gap-2 overflow-y-auto pr-1'>
           {pins.map((pin) => (

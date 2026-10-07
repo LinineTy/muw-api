@@ -213,7 +213,7 @@ export function ChannelProviderPicker(props: ChannelProviderPickerProps) {
     <Tabs
       value={filter}
       onValueChange={(value) => setSelectedFilter(String(value))}
-      className='min-h-0 flex-1 gap-4 p-4 @md/content:p-6'
+      className='min-h-0 flex-1 gap-4 p-4 sm:p-6'
     >
       <TabsList
         aria-label={t('Provider source')}
@@ -259,7 +259,7 @@ export function ChannelProviderPicker(props: ChannelProviderPickerProps) {
           />
           <CommandList className='mt-3 max-h-none min-h-0 flex-1'>
             <CommandEmpty>{t('No matching provider')}</CommandEmpty>
-            <CommandGroup className='p-1 [&_[cmdk-group-items]]:grid [&_[cmdk-group-items]]:gap-2.5 @lg/content:[&_[cmdk-group-items]]:grid-cols-2 @2xl/content:[&_[cmdk-group-items]]:grid-cols-3'>
+            <CommandGroup className='p-1 [&_[cmdk-group-items]]:grid [&_[cmdk-group-items]]:gap-2.5 md:[&_[cmdk-group-items]]:grid-cols-2 xl:[&_[cmdk-group-items]]:grid-cols-3'>
               {options.map((option) => (
                 <CommandItem
                   key={option.id}
@@ -286,7 +286,7 @@ export function ChannelProviderPicker(props: ChannelProviderPickerProps) {
                   }
                   disabled={props.disabled}
                   onSelect={() => props.onSelect(option.target)}
-                  className='data-selected:border-primary/50 data-selected:bg-primary/5 min-h-24 flex-col items-stretch justify-between gap-2.5 rounded-lg border p-3 @lg/content:min-h-32 [&>svg]:hidden'
+                  className='data-selected:border-primary/50 data-selected:bg-primary/5 min-h-24 flex-col items-stretch justify-between gap-2.5 rounded-lg border p-3 md:min-h-32 [&>svg]:hidden'
                 >
                   {option.target.kind === 'builtin' &&
                     option.target.type === CHANNEL_TYPE_ADVANCED_CUSTOM && (
@@ -411,7 +411,7 @@ export function ChannelProviderPicker(props: ChannelProviderPickerProps) {
                   onSelect={() =>
                     props.onSelect({ kind: 'builtin', type: customType })
                   }
-                  className='data-selected:border-primary/50 data-selected:bg-primary/5 min-h-24 gap-2.5 rounded-lg border p-3 @lg/content:min-h-32 [&>svg]:hidden'
+                  className='data-selected:border-primary/50 data-selected:bg-primary/5 min-h-24 gap-2.5 rounded-lg border p-3 md:min-h-32 [&>svg]:hidden'
                 >
                   <span className='shrink-0'>
                     <ChannelTypeLogo type={customType} size={20} />

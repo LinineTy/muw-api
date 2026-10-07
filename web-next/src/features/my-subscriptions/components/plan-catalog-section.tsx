@@ -542,7 +542,7 @@ export function PlanCatalogSection({ grouped }: { grouped: boolean }) {
                 <GroupCollapsibleSection
                   group={group}
                   count={groupPlans.length}
-                  contentClassName='gap-3 @md/content:gap-4 @xl/content:grid-cols-3'
+                  contentClassName='gap-3 sm:gap-4 lg:grid-cols-3'
                 >
                   {groupPlans.map((plan) => (
                     <CatalogPlanCard

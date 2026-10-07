@@ -306,7 +306,7 @@ export function SpaceStorageCard({ space, onPurchased }: SpaceStorageCardProps) 
             {t('Buy storage')}
           </>
         }
-        contentClassName='@max-2xl/content:w-[calc(100vw-1.5rem)] @md/content:max-w-md'
+        contentClassName='max-sm:w-[calc(100vw-1.5rem)] sm:max-w-md'
         titleClassName='flex items-center gap-2'
         contentHeight='auto'
         bodyClassName='space-y-4'

@@ -427,7 +427,7 @@ export function PasskeySection(props: PasskeySectionProps) {
                   description={t(
                     'New Passkeys use the primary domain. Compatible domains keep existing Passkeys working.'
                   )}
-                  contentClassName='@md/content:max-w-lg'
+                  contentClassName='sm:max-w-lg'
                   bodyClassName='space-y-3 text-sm break-words'
                   trigger={
                     <Button

@@ -369,8 +369,8 @@ it('aligns every request field in the same label and value columns', async () =>
       'grid-cols-[5.25rem_minmax(0,1fr)]',
       'gap-2',
       'text-sm',
-      '@md/content:grid-cols-[7rem_minmax(0,1fr)]',
-      '@md/content:gap-3'
+      'sm:grid-cols-[7rem_minmax(0,1fr)]',
+      'sm:gap-3'
     )
   }
 })

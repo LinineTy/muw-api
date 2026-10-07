@@ -78,7 +78,7 @@ export function ModelsChartPreferences(props: ModelsChartPreferencesProps) {
       }
       title={t('Model Analytics Defaults')}
       description={t('Set default ranges and charts for model analytics.')}
-      contentClassName='@md/content:max-w-md'
+      contentClassName='sm:max-w-md'
       contentHeight='auto'
       bodyClassName='grid gap-3'
       footer={
