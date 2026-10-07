@@ -5018,9 +5018,10 @@ export function ChannelMutateDrawer({
   return (
     <>
       <Sheet open={open} onOpenChange={handleOpenChange}>
+        {/* 左侧竖条是 z-70，高过弹层默认的 z-50：左开时抬到 z-80 */}
         <SheetContent
           side={drawerSide}
-          className={sideDrawerContentClassName('sm:max-w-7xl')}
+          className={sideDrawerContentClassName('z-[80] sm:max-w-7xl')}
         >
           <SheetHeader className={sideDrawerHeaderClassName('pr-12 sm:pr-14')}>
             <div className='flex flex-col gap-2'>
