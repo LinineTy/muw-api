@@ -351,6 +351,9 @@ func migrateDB() error {
 		return err
 	}
 	// channels.coding_plan_provider / coding_plan_key 列:幂等加列,已最新版本库也补上。
+	if err := ensureChannelAccountModeColumn(DB); err != nil {
+		return err
+	}
 	if err := ensureChannelCodingPlanQuotaColumns(DB); err != nil {
 		return err
 	}
@@ -1213,6 +1216,19 @@ func ensureRedemptionTrapColumn(db *gorm.DB) error {
 		return nil
 	}
 	return db.Migrator().AddColumn(&Redemption{}, "IsTrap")
+}
+
+// ensureChannelAccountModeColumn 幂等加列:channels.account_mode（绑定账户之间的分配方式，
+// random / polling）。理由与下面的 coding_plan_* 相同：已有表上的新列，已到最新 schema
+// 版本（跳过 autoMigrateAll）的库也要补上。
+func ensureChannelAccountModeColumn(db *gorm.DB) error {
+	if !db.Migrator().HasTable(&Channel{}) {
+		return nil
+	}
+	if db.Migrator().HasColumn(&Channel{}, "account_mode") {
+		return nil
+	}
+	return db.Migrator().AddColumn(&Channel{}, "AccountMode")
 }
 
 // ensureChannelCodingPlanQuotaColumns 幂等加列:channels.coding_plan_provider /

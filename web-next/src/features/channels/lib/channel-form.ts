@@ -269,6 +269,7 @@ export const channelFormSchema = z
     other: z.string().optional(),
     // Multi-key options (not sent to backend directly)
     multi_key_mode: z.enum(['single', 'batch', 'multi_to_single']).optional(),
+    account_mode: z.enum(['random', 'polling']).optional(),
     multi_key_type: z.enum(['random', 'polling']).optional(),
     batch_add_set_key_prefix_2_name: z.boolean().optional(),
     key_mode: z.enum(['append', 'replace']).optional(), // For editing multi-key channels
@@ -476,6 +477,7 @@ export const CHANNEL_FORM_DEFAULT_VALUES: ChannelFormValues = {
   other: '',
   multi_key_mode: 'single',
   multi_key_type: 'random',
+  account_mode: 'polling',
   batch_add_set_key_prefix_2_name: false,
   key_mode: 'append',
   // Channel extra settings
@@ -645,6 +647,7 @@ export function transformChannelToFormDefaults(
     other: channel.other || '',
     multi_key_mode: 'single',
     multi_key_type: channel.channel_info.multi_key_mode || 'random',
+    account_mode: channel.account_mode === 'random' ? 'random' : 'polling',
     batch_add_set_key_prefix_2_name: false,
     key_mode: 'append', // Default to append mode for editing multi-key channels
     // Channel extra settings
@@ -939,6 +942,7 @@ export function transformFormDataToCreatePayload(formData: ChannelFormValues): {
   account_id?: number
   account_bindings?: { account_id: number; enabled: boolean }[]
   multi_key_mode?: 'random' | 'polling'
+  account_mode?: 'random' | 'polling'
   batch_add_set_key_prefix_2_name?: boolean
   channel: Partial<Channel>
 } {
@@ -989,6 +993,9 @@ export function transformFormDataToCreatePayload(formData: ChannelFormValues): {
     mode: boundAccountId ? 'single' : mode,
     account_id: boundAccountId ?? undefined,
     account_bindings: boundBindings.length ? boundBindings : undefined,
+    // 账户分配方式只在真的绑了账户时提交（不绑就没有意义）
+    account_mode:
+      boundAccountId || boundBindings.length ? formData.account_mode : undefined,
     // 绑定账户时账户已持完整 key 列表,批量/多key合并模式不适用(后端仅认 single)
     multi_key_mode:
       !boundAccountId && mode === 'multi_to_single'

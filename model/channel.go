@@ -100,6 +100,11 @@ type Channel struct {
 	// 迁移完成后删除。
 	AccountId int `json:"account_id" gorm:"index"`
 
+	// AccountMode 绑定账户之间的分配方式：'' / 'polling' = 按绑定顺序轮询（默认），
+	// 'random' = 随机挑一个可用账户。故意与多 key 渠道的 channel_info.multi_key_mode 分开存：
+	// 挂账户后 channel_info 走账户的合并视图，读不到渠道自己的值。
+	AccountMode constant.MultiKeyMode `json:"account_mode" gorm:"type:varchar(16);default:''"`
+
 	// BoundAccounts 本渠道绑定的账户（按绑定轮询顺序，仅含渠道内启用的绑定；运行时挂载、
 	// 不入库）。长度 >0 时 GetNextEnabledKey 在账户之间轮询；对象与缓存共享同一指针
 	// （多 key 轮询状态跨渠道一致）。

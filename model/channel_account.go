@@ -446,10 +446,10 @@ func (channel *Channel) getNextKeyAcrossAccounts() (string, int, *types.NewAPIEr
 		return "", 0, types.NewError(errors.New("no bound accounts"), types.ErrorCodeChannelNoAvailableKey)
 	}
 	start := nextAccountRotation(channel.Id, n)
-	// 账户之间的分配方式：挂账户时渠道自身的 MultiKeyMode 表示"账户分配"（列表抽屉里那是
-	// 账户面板的开关）——random 时从随机位置起（仍按顺序找第一个能给出可用 key 的账户，
-	// 不可用的照旧跳过），其余（空 / polling / single）保持原有的顺序轮询。
-	if n > 1 && channel.ChannelInfo.MultiKeyMode == constant.MultiKeyModeRandom {
+	// 账户之间的分配方式看渠道自己的 AccountMode（抽账户时 channel_info 是账户的合并视图，
+	// 不能拿来判断）——random 时从随机位置起（仍按顺序找第一个能给出可用 key 的账户，
+	// 不可用的照旧跳过），其余（空 / polling）保持原有的顺序轮询。
+	if n > 1 && channel.AccountMode == constant.MultiKeyModeRandom {
 		start = rand.Intn(n)
 	}
 	for i := 0; i < n; i++ {

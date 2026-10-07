@@ -448,10 +448,49 @@ export function ChannelBoundAccounts(props: ChannelBoundAccountsProps) {
                     </div>
                   )
                 })}
+                <div className='flex items-center justify-between gap-3 pt-1'>
+                  <span className='text-muted-foreground text-xs font-medium'>
+                    {t('Account rotation')}
+                  </span>
+                  <Select
+                    items={[
+                      { value: 'polling', label: t('Sequential (list order)') },
+                      { value: 'random', label: t('Random') },
+                    ]}
+                    onValueChange={(value) =>
+                      form.setValue(
+                        'account_mode',
+                        value as 'random' | 'polling',
+                        { shouldDirty: true }
+                      )
+                    }
+                    value={
+                      form.watch('account_mode') === 'random'
+                        ? 'random'
+                        : 'polling'
+                    }
+                  >
+                    <SelectTrigger size='sm' className='w-44'>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent alignItemWithTrigger={false}>
+                      <SelectGroup>
+                        <SelectItem value='polling'>
+                          {t('Sequential (list order)')}
+                        </SelectItem>
+                        <SelectItem value='random'>{t('Random')}</SelectItem>
+                      </SelectGroup>
+                    </SelectContent>
+                  </Select>
+                </div>
                 <p className='text-muted-foreground text-xs'>
-                  {t(
-                    'Bound accounts rotate like multi-key: in list order, each can be disabled for this channel, and a failed account is skipped.'
-                  )}
+                  {form.watch('account_mode') === 'random'
+                    ? t(
+                        'Bound accounts are picked at random: each can be disabled for this channel, and a failed account is skipped.'
+                      )
+                    : t(
+                        'Bound accounts rotate like multi-key: in list order, each can be disabled for this channel, and a failed account is skipped.'
+                      )}
                 </p>
               </>
             )}

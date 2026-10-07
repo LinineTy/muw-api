@@ -106,6 +106,8 @@ export const channelSchema = z.object({
     })
     .nullish(),
   // 绑定关系视图（含渠道内停用的绑定）：渠道抽屉回显与编辑用；顺序即轮询顺序。
+  // 绑定账户之间的分配方式（渠道自己的列，不受账户合并视图影响）
+  account_mode: z.enum(['random', 'polling']).optional().nullish(),
   account_bindings: z
     .array(
       z.object({

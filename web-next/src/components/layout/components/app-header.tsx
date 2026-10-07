@@ -128,7 +128,12 @@ export function AppHeader({
             </div>
           )}
           {showSearch && (
-            <Search className='w-8 flex-none [&>span]:hidden sm:[&>span]:inline' />
+            <Search
+              // 宽度走容器断点（search 内部是 @md/content:w-40），标签的显隐必须同条件：
+              // 用 sm: 这种视口断点会在"没有 @container/content 祖先"的独立页上打架
+              // —— 框还是 32px、文字却显示出来 ⇒ 挤成一坨。
+              className='w-8 flex-none [&>span]:hidden @md/content:w-40 @md/content:[&>span]:inline'
+            />
           )}
           {showNotifications && (
             <NotificationPopover

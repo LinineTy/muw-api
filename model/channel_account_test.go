@@ -324,7 +324,7 @@ func TestGetNextKeyAcrossAccountsRandomModeHitsEveryAccount(t *testing.T) {
 	a2 := &Account{Id: 12, Name: "a2", Status: common.ChannelStatusEnabled, Key: "k2"}
 	ch := &Channel{Id: 201, Name: "rand", Status: common.ChannelStatusEnabled, BoundAccounts: []*Account{a1, a2}}
 
-	ch.ChannelInfo.MultiKeyMode = constant.MultiKeyModeRandom
+	ch.AccountMode = constant.MultiKeyModeRandom
 	seen := map[string]int{}
 	for i := 0; i < 40; i++ {
 		key, _, apiErr := ch.getNextKeyAcrossAccounts()
@@ -333,7 +333,7 @@ func TestGetNextKeyAcrossAccountsRandomModeHitsEveryAccount(t *testing.T) {
 	}
 	assert.Len(t, seen, 2, "随机模式下两个账户都该被选中：%v", seen)
 
-	ch.ChannelInfo.MultiKeyMode = constant.MultiKeyModePolling
+	ch.AccountMode = constant.MultiKeyModePolling
 	seen = map[string]int{}
 	for i := 0; i < 2; i++ {
 		key, _, apiErr := ch.getNextKeyAcrossAccounts()

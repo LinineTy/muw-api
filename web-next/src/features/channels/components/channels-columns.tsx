@@ -941,9 +941,10 @@ export function useChannelsColumns(
           const boundAccountCount = boundAccounts.length
           // 挂账户时 channel_info.multi_key_mode 表示"账户之间的分配方式"（缺省=顺序轮询）；
           // 多 key 渠道沿用原来的语义（缺省=随机，对齐后端）。
+          // 账户渠道看渠道自己的 account_mode（channel_info 是账户的合并视图，不能拿来判断）
           const rotationMode = isMultiKey
             ? (channel.channel_info?.multi_key_mode ?? 'random')
-            : channel.channel_info?.multi_key_mode === 'random'
+            : channel.account_mode === 'random'
               ? 'random'
               : 'polling'
           const MultiKeyModeIcon =

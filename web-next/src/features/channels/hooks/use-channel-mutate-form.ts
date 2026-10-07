@@ -123,10 +123,19 @@ export function useChannelMutateForm(props: UseChannelMutateFormParams) {
               }
             : payload
 
+        // 挂账户的渠道：分配方式走渠道自己的 account_mode 列（不能复用 multi_key_mode ——
+        // 挂账户后 channel_info 是账户的合并视图）。
+        const hasBoundAccounts = Boolean(props.currentRow.account_bindings?.length)
         const response = await updateChannel(props.currentRow.id, {
           ...payloadWithKeyMode,
           ...(canEditSensitive && props.isMultiKeyChannel
             ? { multi_key_mode: data.multi_key_type }
+            : {}),
+          ...(canEditSensitive && hasBoundAccounts
+            ? {
+                account_mode:
+                  data.account_mode === 'random' ? 'random' : 'polling',
+              }
             : {}),
         })
         if (!response.success) {
