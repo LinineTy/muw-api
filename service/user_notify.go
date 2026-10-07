@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"regexp"
 	"strings"
 
 	"github.com/QuantumNous/new-api/common"
@@ -104,19 +105,36 @@ func NotifyUser(userId int, userEmail string, userSetting dto.UserSetting, data 
 		return sendGotifyNotify(gotifyUrl, gotifyToken, userSetting.GotifyPriority, data)
 	case dto.NotifyTypeWeb:
 		// 站内消息：落库即可，网页端「消息」窗口会拉取 —— 没有「缺什么配置」的失败场景
-		return model.CreateUserNotification(userId, data.Type, data.Title, data.Content)
+		return model.CreateUserNotification(userId, data.Type, data.Title, renderPlainTextNotify(data))
 	}
 	return nil
 }
 
-func sendEmailNotify(userEmail string, data dto.Notify) error {
-	// make email content
+// notifyLineBreak / notifyHTMLTag 把通知模板里的行内 HTML 收敛成纯文本：
+// 站内消息的正文按纯文本渲染，模板带的 <br/> 与 <a href> 不能原样落库。
+var (
+	notifyLineBreak = strings.NewReplacer("<br/>", "\n", "<br />", "\n", "<br>", "\n")
+	notifyHTMLTag   = regexp.MustCompile(`<[^>]*>`)
+)
+
+// renderNotifyPlaceholders 按出现顺序把 {{value}} 换成对应值（各通道共用同一套模板约定）。
+func renderNotifyPlaceholders(data dto.Notify) string {
 	content := data.Content
-	// 处理占位符
 	for _, value := range data.Values {
 		content = strings.Replace(content, dto.ContentValueParam, fmt.Sprintf("%v", value), 1)
 	}
-	return common.SendEmail(data.Title, userEmail, content)
+	return content
+}
+
+// renderPlainTextNotify 渲染站内消息正文：替换占位符后把行内 HTML 收敛成纯文本。
+func renderPlainTextNotify(data dto.Notify) string {
+	content := notifyLineBreak.Replace(renderNotifyPlaceholders(data))
+	content = notifyHTMLTag.ReplaceAllString(content, "")
+	return strings.TrimSpace(content)
+}
+
+func sendEmailNotify(userEmail string, data dto.Notify) error {
+	return common.SendEmail(data.Title, userEmail, renderNotifyPlaceholders(data))
 }
 
 func sendBarkNotify(barkURL string, data dto.Notify) error {
