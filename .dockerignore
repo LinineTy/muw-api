@@ -7,7 +7,7 @@ Makefile
 docs
 .eslintcache
 .gocache
-/web/node_modules
-/web/dist
+/web-next/node_modules
+/web-next/dist
 !THIRD-PARTY-LICENSES.md
 !CHANGELOG.md

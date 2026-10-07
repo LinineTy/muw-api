@@ -33,7 +33,7 @@ import {
 export const Route = createFileRoute('/_authenticated/chat/$chatId')({
   loader: async ({ params }) => {
     if (!Number.isInteger(Number(params.chatId))) {
-      throw redirect({ to: '/os-desktop' })
+      throw redirect({ to: '/next' })
     }
   },
   component: ChatRouteComponent,
@@ -85,7 +85,7 @@ function ChatRouteComponent() {
             {t('The requested chat preset does not exist or has been removed.')}
           </p>
         </div>
-        <Button variant='outline' render={<Link to='/os-desktop' />}>
+        <Button variant='outline' render={<Link to='/next' />}>
           {t('Return to console')}
         </Button>
       </div>
@@ -105,7 +105,7 @@ function ChatRouteComponent() {
             )}
           </p>
         </div>
-        <Button variant='outline' render={<Link to='/os-desktop' />}>
+        <Button variant='outline' render={<Link to='/next' />}>
           {t('Return to console')}
         </Button>
       </div>

@@ -37,8 +37,8 @@ jobs:
 
       - name: Create frontend embed placeholder
         run: |
-          mkdir -p web/dist
-          touch web/dist/index.html
+          mkdir -p web-next/dist
+          touch web-next/dist/index.html
 
       - name: Vet root module
         run: go vet ./...
@@ -64,7 +64,7 @@ jobs:
     timeout-minutes: 10
     defaults:
       run:
-        working-directory: web
+        working-directory: web-next
 
     steps:
       - name: Checkout

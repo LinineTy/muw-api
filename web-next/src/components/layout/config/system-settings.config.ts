@@ -108,7 +108,7 @@ export const SYSTEM_SETTINGS_VIEW: SidebarView = {
   id: 'system-settings',
   pathPattern: /^\/system-settings(\/|$)/,
   parent: {
-    to: '/os-desktop',
+    to: '/next',
     label: 'Back to Dashboard',
   },
   getNavGroups: getSystemSettingsNavGroups,

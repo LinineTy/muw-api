@@ -1,10 +1,10 @@
 FROM oven/bun:1.4.0@sha256:5ff609364c049b54eb0ff560ec96319729a972078ef2c755d758f0c6ef89c2d6 AS builder
 
-WORKDIR /build/web
-COPY web/package.json web/bun.lock ./
+WORKDIR /build/web-next
+COPY web-next/package.json web-next/bun.lock ./
 # muw: 构建机若直连 npmjs 拉包易截断（IntegrityCheckFailed），走 npmmirror（字节级镜像，integrity 与 lockfile 一致）
 RUN printf '[install]\nregistry = "https://registry.npmmirror.com"\n' > bunfig.toml && bun install --frozen-lockfile
-COPY ./web ./
+COPY ./web-next ./
 COPY ./VERSION /build/VERSION
 # VERSION 在 Windows 检出可能带 CRLF，注入前统一去掉 \r（否则版本号会变成
 # `v26.09.11.muw.8\r`，与 CHANGELOG 标题比对失败）。
@@ -32,7 +32,7 @@ ADD relaykit/go.mod ./relaykit/go.mod
 RUN go mod download
 
 COPY . .
-COPY --from=builder /build/web/dist ./web/dist
+COPY --from=builder /build/web-next/dist ./web-next/dist
 RUN go build -ldflags "-s -w -X 'github.com/QuantumNous/new-api/common.Version=$(tr -d '\r' < VERSION)'" -o new-api
 
 FROM debian:bookworm-slim@sha256:f06537653ac770703bc45b4b113475bd402f451e85223f0f2837acbf89ab020a

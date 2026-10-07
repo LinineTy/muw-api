@@ -13,7 +13,7 @@ import { useCallback } from 'react'
 export type OsShellOpenWindow = (url: string) => boolean
 
 /** 壳的桌面路径:刷新/深链/从设置返回的落点,不再是 /dashboard(概览) */
-export const OS_SHELL_HOME = '/os-desktop'
+export const OS_SHELL_HOME = '/next'
 
 /** 壳自身路径(含旧别名 /console)——窗口里再跳它没有意义,一律交回主层 */
 export function isShellHomeUrl(pathname: string) {

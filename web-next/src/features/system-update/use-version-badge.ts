@@ -54,6 +54,9 @@ export function useVersionBadge(options: { enabled?: boolean } = {}) {
     queryKey: ['version-badge', 'update-check'],
     enabled,
     retry: false,
+    // 更新源里没有可用版本时后端回 success:false（data 缺省），这里拿到 undefined
+    // 只说明"查不到版本"（角标显示为未知），不是用户需要处理的错误 ⇒ 不弹错误提示。
+    meta: { errorToast: false },
     staleTime: 30 * 60 * 1000,
     refetchInterval: 60 * 60 * 1000,
     queryFn: async () => {

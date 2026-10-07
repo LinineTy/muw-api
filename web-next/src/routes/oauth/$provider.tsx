@@ -198,7 +198,7 @@ function OAuthCallback() {
       }
     }
 
-    const safeNavigate = (target: unknown, fallback = '/os-desktop') => {
+    const safeNavigate = (target: unknown, fallback = '/next') => {
       const href =
         sanitizeAuthRedirect(target, window.location.origin) ?? fallback
       void navigate({ href, replace: true })

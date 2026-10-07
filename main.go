@@ -41,10 +41,10 @@ import (
 	_ "net/http/pprof"
 )
 
-//go:embed web/dist
+//go:embed web-next/dist
 var buildFS embed.FS
 
-//go:embed web/dist/index.html
+//go:embed web-next/dist/index.html
 var indexPage []byte
 
 func main() {

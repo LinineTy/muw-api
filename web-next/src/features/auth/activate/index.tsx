@@ -127,7 +127,7 @@ export function Activate() {
       if (res?.success && isAuthUser(res.data)) {
         setUser(res.data)
         toast.success(t('Activated successfully'))
-        navigate({ to: '/os-desktop', replace: true })
+        navigate({ to: '/next', replace: true })
       } else {
         toast.error(res?.message || t('Activation failed'))
         // 失败后立即重取一次宽限信息（提交的若是钓鱼码，提示当场出现）。

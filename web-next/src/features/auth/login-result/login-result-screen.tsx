@@ -61,7 +61,7 @@ export function LoginResultScreen(props: { search: LoginResultSearch }) {
         navigate({ to: '/activate', replace: true })
         return
       }
-      navigate({ href: successTarget ?? '/os-desktop', replace: true })
+      navigate({ href: successTarget ?? '/next', replace: true })
       return
     }
     navigate({
