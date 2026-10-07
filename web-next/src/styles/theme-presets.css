@@ -813,16 +813,6 @@ body[data-theme-radius='xl'] {
    * (0.78 亮度/0.045 彩度),让玻璃面板和圆角缝隙透出的都是不刺眼的柔和底。
    * 有照片时(见下方 [data-has-bg-photo] 覆盖块)照片上方会叠一层可调遮罩(亮色白/暗色黑)。 */
   --app-bg-image: var(--app-bg-photo),
-    radial-gradient(
-        90% 70% at 15% 10%,
-        oklch(0.78 0.045 300),
-        transparent 65%
-      ),
-    radial-gradient(
-        90% 70% at 85% 85%,
-        oklch(0.78 0.045 230),
-        transparent 68%
-      ),
     linear-gradient(
       160deg,
       oklch(0.94 0.008 285),
@@ -936,16 +926,6 @@ body[data-theme-radius='xl'] {
    * 它会把 aurora 也压成纯黑);有照片时由下方 [data-has-bg-photo] 覆盖块加遮罩,
    * 强度走同一配置(暗色 fallback 0.6,保留原来的暗色压暗幅度)。 */
   --app-bg-image: var(--app-bg-photo),
-    radial-gradient(
-        90% 70% at 15% 10%,
-        oklch(0.26 0.03 300),
-        transparent 65%
-      ),
-    radial-gradient(
-        90% 70% at 85% 85%,
-        oklch(0.28 0.03 235),
-        transparent 68%
-      ),
     linear-gradient(
       160deg,
       oklch(0.17 0.012 290),
