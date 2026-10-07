@@ -91,4 +91,11 @@ const (
 	ContextKeyTokenAuditParams ContextKey = "token_audit_params"
 	// ContextKeyTokenAuditSucceeded disambiguates token responses that exceed the audit buffer.
 	ContextKeyTokenAuditSucceeded ContextKey = "token_audit_succeeded"
+
+	// ContextKeyChannelAccountId / ContextKeyChannelAccountName carry the account a
+	// request was routed to (bound account, or the legacy single account). Both stay
+	// empty for channels that serve from their own key list. The request policy
+	// recorder reads them so log details can show which account handled the request.
+	ContextKeyChannelAccountId   ContextKey = "channel_account_id"
+	ContextKeyChannelAccountName ContextKey = "channel_account_name"
 )

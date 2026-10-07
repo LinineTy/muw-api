@@ -291,9 +291,10 @@ func TestGetNextKeyAcrossAccountsAllowsEmptyKeyForOpenCodeZen(t *testing.T) {
 		Status:        common.ChannelStatusEnabled,
 		BoundAccounts: []*Account{acc},
 	}
-	key, _, apiErr := ch.getNextKeyAcrossAccounts()
+	key, _, account, apiErr := ch.getNextKeyAcrossAccounts()
 	require.Nil(t, apiErr, "空密钥渠道不该报 no available account keys")
 	assert.Equal(t, "", key)
+	assert.Same(t, acc, account, "选中 key 的账户要一起返回，日志才能显示打到了哪个账户")
 }
 
 // 其它类型仍然跳过空 key（空 key 会被上游拒绝，等同于"没有可用 key"）。
@@ -313,7 +314,7 @@ func TestGetNextKeyAcrossAccountsSkipsEmptyKeyForOtherTypes(t *testing.T) {
 		Status:        common.ChannelStatusEnabled,
 		BoundAccounts: []*Account{acc},
 	}
-	_, _, apiErr := ch.getNextKeyAcrossAccounts()
+	_, _, _, apiErr := ch.getNextKeyAcrossAccounts()
 	require.NotNil(t, apiErr)
 }
 
@@ -324,11 +325,15 @@ func TestGetNextKeyAcrossAccountsRandomModeHitsEveryAccount(t *testing.T) {
 	a2 := &Account{Id: 12, Name: "a2", Status: common.ChannelStatusEnabled, Key: "k2"}
 	ch := &Channel{Id: 201, Name: "rand", Status: common.ChannelStatusEnabled, BoundAccounts: []*Account{a1, a2}}
 
+	wantKey := map[int]string{11: "k1", 12: "k2"}
+
 	ch.AccountMode = constant.MultiKeyModeRandom
 	seen := map[string]int{}
 	for i := 0; i < 40; i++ {
-		key, _, apiErr := ch.getNextKeyAcrossAccounts()
+		key, _, account, apiErr := ch.getNextKeyAcrossAccounts()
 		require.Nil(t, apiErr)
+		require.NotNil(t, account)
+		assert.Equal(t, wantKey[account.Id], key, "key 必须属于一起返回的那个账户")
 		seen[key]++
 	}
 	assert.Len(t, seen, 2, "随机模式下两个账户都该被选中：%v", seen)
@@ -336,11 +341,47 @@ func TestGetNextKeyAcrossAccountsRandomModeHitsEveryAccount(t *testing.T) {
 	ch.AccountMode = constant.MultiKeyModePolling
 	seen = map[string]int{}
 	for i := 0; i < 2; i++ {
-		key, _, apiErr := ch.getNextKeyAcrossAccounts()
+		key, _, account, apiErr := ch.getNextKeyAcrossAccounts()
 		require.Nil(t, apiErr)
+		require.NotNil(t, account)
+		assert.Equal(t, wantKey[account.Id], key, "key 必须属于一起返回的那个账户")
 		seen[key]++
 	}
 	assert.Len(t, seen, 2, "顺序模式两连击应轮过两个账户：%v", seen)
+}
+
+// 选路要一并给出账户身份（日志详情显示"打到了哪个账户"靠它）：绑定账户走账户层，
+// legacy 单账户走渠道的 account，纯渠道自身 key 列没有账户可记。
+func TestGetNextEnabledKeyWithAccountResolvesAccountIdentity(t *testing.T) {
+	t.Run("渠道自身 key 列", func(t *testing.T) {
+		ch := &Channel{Id: 301, Key: "sk-own", Status: common.ChannelStatusEnabled}
+		key, index, account, apiErr := ch.GetNextEnabledKeyWithAccount()
+		require.Nil(t, apiErr)
+		assert.Equal(t, "sk-own", key)
+		assert.Equal(t, 0, index)
+		assert.Nil(t, account, "没有账户的渠道不该凭空造一个账户身份")
+	})
+
+	t.Run("legacy 单账户", func(t *testing.T) {
+		acc := &Account{Id: 41, Name: "legacy", Status: common.ChannelStatusEnabled, Key: "sk-legacy"}
+		ch := &Channel{Id: 302, Status: common.ChannelStatusEnabled, Account: acc}
+		key, _, account, apiErr := ch.GetNextEnabledKeyWithAccount()
+		require.Nil(t, apiErr)
+		assert.Equal(t, "sk-legacy", key)
+		require.NotNil(t, account)
+		assert.Equal(t, 41, account.Id)
+		assert.Equal(t, "legacy", account.Name)
+	})
+
+	t.Run("绑定账户", func(t *testing.T) {
+		acc := &Account{Id: 51, Name: "bound", Status: common.ChannelStatusEnabled, Key: "sk-bound"}
+		ch := &Channel{Id: 303, Status: common.ChannelStatusEnabled, BoundAccounts: []*Account{acc}}
+		key, _, account, apiErr := ch.GetNextEnabledKeyWithAccount()
+		require.Nil(t, apiErr)
+		assert.Equal(t, "sk-bound", key)
+		require.NotNil(t, account)
+		assert.Equal(t, 51, account.Id)
+	})
 }
 
 // 列表/抽屉用的绑定视图要带上账户自己的多 key 情况（key 总数与启用数）。

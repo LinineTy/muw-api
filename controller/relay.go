@@ -458,7 +458,7 @@ func getChannel(c *gin.Context, info *relaycommon.RelayInfo, retryParam *service
 		// 该分支从 gin context 重建渠道（distributor 已提前选路），缺少渠道级
 		// 模型设置（禁用/上下文覆盖）。加载后渠道级 context_window 校验才能生效。
 		_ = channel.LoadModelSettings()
-		service.RequestPolicy(c).BeginAttempt(channel, info.UsingGroup)
+		service.RequestPolicy(c).BeginAttempt(c, channel, info.UsingGroup)
 		return channel, nil
 	}
 	channel, selectGroup, err := service.CacheGetRandomSatisfiedChannel(retryParam)
@@ -471,8 +471,9 @@ func getChannel(c *gin.Context, info *relaycommon.RelayInfo, retryParam *service
 
 	info.PriceData.GroupRatioInfo = helper.HandleGroupRatio(c, info)
 
-	service.RequestPolicy(c).BeginAttempt(channel, selectGroup)
 	newAPIError := middleware.SetupContextForSelectedChannel(c, channel, info.OriginModelName)
+	// 先选路再记 attempt：事件要带上这次实际用到的账户（context 由 SetupContext 写入）。
+	service.RequestPolicy(c).BeginAttempt(c, channel, selectGroup)
 	if newAPIError != nil {
 		return nil, newAPIError
 	}
@@ -722,13 +723,14 @@ func executeTaskSubmissionWith(
 
 		if lockedCh, ok := relayInfo.LockedChannel.(*model.Channel); ok && lockedCh != nil {
 			channel = lockedCh
-			policy.BeginAttempt(channel, relayInfo.UsingGroup)
 			if retryParam.GetRetry() > 0 {
 				if setupErr := middleware.SetupContextForSelectedChannel(c, channel, relayInfo.OriginModelName); setupErr != nil {
 					taskErr = service.TaskErrorWrapperLocal(setupErr.Err, "setup_locked_channel_failed", http.StatusInternalServerError)
 					break
 				}
 			}
+			// 选路（含账户）之后才记 attempt：事件要带上这次实际打到的账户。
+			policy.BeginAttempt(c, channel, relayInfo.UsingGroup)
 		} else {
 			var channelErr *types.NewAPIError
 			channel, channelErr = getChannel(c, relayInfo, retryParam)

@@ -32,6 +32,9 @@ export function PolicyDecisionRecord(props: {
             {event.channel_id
               ? ` · ${props.channelNames?.[event.channel_id] ?? `#${event.channel_id}`}`
               : ''}
+            {event.account_id
+              ? ` · ${t('Account')} ${event.account_name ? `${event.account_name} (#${event.account_id})` : `#${event.account_id}`}`
+              : ''}
             {event.status && event.decision.action === 'failure'
               ? ` · HTTP ${event.status}`
               : ''}

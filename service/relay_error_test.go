@@ -165,6 +165,37 @@ func TestDecideRelayRetryReasons(t *testing.T) {
 	}
 }
 
+// 选路命中的账户要出现在每个策略事件与日志 admin_info 里：日志详情据此显示这次
+// 请求实际打到了哪个账户（账户是企业自建概念，上游没有这层）。
+func TestRequestPolicyEventsCarrySelectedAccount(t *testing.T) {
+	c, _ := gin.CreateTestContext(httptest.NewRecorder())
+	c.Request = httptest.NewRequest(http.MethodPost, "/v1/chat/completions", nil)
+	c.Set("channel_id", 7)
+	common.SetContextKey(c, constant.ContextKeyChannelAccountId, 42)
+	common.SetContextKey(c, constant.ContextKeyChannelAccountName, "glm-main")
+
+	state := RequestPolicy(c)
+	state.BeginAttempt(c, &model.Channel{Id: 7}, "default")
+	apiErr := types.NewOpenAIError(errors.New("boom"), types.ErrorCodeBadResponseStatusCode, http.StatusBadGateway)
+	RecordPolicyFailure(c, 7, apiErr, PolicyDecision{Action: "stop", Reason: "attempt_budget_exhausted", Source: "global"})
+	MarkRequestPolicySuccess(c, nil)
+
+	events := state.Events()
+	require.Len(t, events, 4)
+	for index, event := range events {
+		assert.Equal(t, 42, event.AccountID, "event %d carries the selected account", index)
+		assert.Equal(t, "glm-main", event.AccountName, "event %d carries the selected account name", index)
+	}
+
+	other := model.NewLogOther()
+	AppendRelayLogAdminInfo(c, nil, other)
+	raw, ok := other.Snapshot()["admin_info"].(map[string]any)["request_policy"].([]PolicyEvent)
+	require.True(t, ok)
+	require.NotEmpty(t, raw)
+	assert.Equal(t, 42, raw[0].AccountID)
+	assert.Equal(t, "glm-main", raw[0].AccountName)
+}
+
 func TestRequestPolicyEventsReachLogAdminInfo(t *testing.T) {
 	previousAutoDisable := common.AutomaticDisableChannelEnabled
 	common.AutomaticDisableChannelEnabled = true
@@ -174,7 +205,7 @@ func TestRequestPolicyEventsReachLogAdminInfo(t *testing.T) {
 	c.Set("auto_ban", true)
 	c.Set("channel_id", 7)
 	state := RequestPolicy(c)
-	state.BeginAttempt(&model.Channel{Id: 7}, "default")
+	state.BeginAttempt(c, &model.Channel{Id: 7}, "default")
 	apiErr := types.NewOpenAIError(errors.New("invalid credential"), types.ErrorCodeBadResponseStatusCode, http.StatusUnauthorized)
 	RecordPolicyFailure(c, 7, apiErr, DecideRelayRetry(c, apiErr, 0))
 
@@ -193,7 +224,7 @@ func TestRequestPolicyEventsReachLogAdminInfo(t *testing.T) {
 	RecordPolicyFailure(c, 7, apiErr, DecideRelayRetry(c, apiErr, 0))
 	assert.Equal(t, "key_disable_requested", state.Events()[4].Health)
 
-	state.BeginAttempt(&model.Channel{Id: 8}, "default")
+	state.BeginAttempt(c, &model.Channel{Id: 8}, "default")
 	c.Set("channel_id", 8)
 	MarkRequestPolicySuccess(c, nil)
 	MarkRequestPolicySuccess(c, nil)

@@ -439,11 +439,11 @@ func nextAccountRotation(channelId, n int) int {
 //
 // 全部不可用 → 返回 no available key 错误。调用方（middleware/distributor）据此把渠道
 // 置为不可用，语义与单账户渠道"key 全废"一致——即"绑定的账户全不可用，渠道才不可用"。
-func (channel *Channel) getNextKeyAcrossAccounts() (string, int, *types.NewAPIError) {
+func (channel *Channel) getNextKeyAcrossAccounts() (string, int, *Account, *types.NewAPIError) {
 	accounts := channel.BoundAccounts
 	n := len(accounts)
 	if n == 0 {
-		return "", 0, types.NewError(errors.New("no bound accounts"), types.ErrorCodeChannelNoAvailableKey)
+		return "", 0, nil, types.NewError(errors.New("no bound accounts"), types.ErrorCodeChannelNoAvailableKey)
 	}
 	start := nextAccountRotation(channel.Id, n)
 	// 账户之间的分配方式看渠道自己的 AccountMode（抽账户时 channel_info 是账户的合并视图，
@@ -468,9 +468,9 @@ func (channel *Channel) getNextKeyAcrossAccounts() (string, int, *types.NewAPIEr
 		if strings.TrimSpace(key) == "" && !constant.ChannelTypeAllowsEmptyKey(channel.Type) {
 			continue
 		}
-		return key, keyIndex, nil
+		return key, keyIndex, account, nil
 	}
-	return "", 0, types.NewError(errors.New("no available account keys"), types.ErrorCodeChannelNoAvailableKey)
+	return "", 0, nil, types.NewError(errors.New("no available account keys"), types.ErrorCodeChannelNoAvailableKey)
 }
 
 // HasUsableBoundAccount 渠道是否还有可用账户（渠道内启用的绑定 + 账户未被全局禁用）。

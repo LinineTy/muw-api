@@ -616,8 +616,11 @@ func SetupContextForSelectedChannel(c *gin.Context, channel *model.Channel, mode
 	common.SetContextKey(c, constant.ContextKeyChannelModelMapping, channel.GetModelMapping())
 	common.SetContextKey(c, constant.ContextKeyChannelStatusCodeMapping, channel.GetStatusCodeMapping())
 
-	key, index, newAPIError := channel.GetNextEnabledKey()
+	key, index, account, newAPIError := channel.GetNextEnabledKeyWithAccount()
 	if newAPIError != nil {
+		// 本次尝试没拿到凭证：清掉上一次尝试残留的账户，日志才不会把这次失败记到别的账户上。
+		common.SetContextKey(c, constant.ContextKeyChannelAccountId, 0)
+		common.SetContextKey(c, constant.ContextKeyChannelAccountName, "")
 		return newAPIError
 	}
 	if channel.ChannelInfo.IsMultiKey {
@@ -630,6 +633,13 @@ func SetupContextForSelectedChannel(c *gin.Context, channel *model.Channel, mode
 	// c.Request.Header.Set("Authorization", fmt.Sprintf("Bearer %s", key))
 	common.SetContextKey(c, constant.ContextKeyChannelKey, key)
 	common.SetContextKey(c, constant.ContextKeyChannelBaseUrl, channel.GetBaseURL())
+	// 本次选路命中的账户（渠道自身 key 列为空）：请求日志据此显示这次打到了哪个账户。
+	accountId, accountName := 0, ""
+	if account != nil {
+		accountId, accountName = account.Id, account.Name
+	}
+	common.SetContextKey(c, constant.ContextKeyChannelAccountId, accountId)
+	common.SetContextKey(c, constant.ContextKeyChannelAccountName, accountName)
 
 	common.SetContextKey(c, constant.ContextKeySystemPromptOverride, false)
 

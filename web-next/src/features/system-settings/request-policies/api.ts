@@ -8,6 +8,9 @@ export type PolicyDecision = { action: string; reason: string; source: string }
 export type PolicyEvent = {
   attempt: number
   channel_id?: number
+  // 本次尝试实际使用的账户（走渠道自身 key 列的渠道没有这两项）。
+  account_id?: number
+  account_name?: string
   group?: string
   rule?: string
   status?: number

@@ -503,7 +503,16 @@ func (channel *Channel) GetKeys() []string {
 	return keys
 }
 
+// GetNextEnabledKey 只关心凭证本身；需要知道"这次选到了哪个账户"的调用方
+// （请求上下文、请求日志）用 GetNextEnabledKeyWithAccount。
 func (channel *Channel) GetNextEnabledKey() (string, int, *types.NewAPIError) {
+	key, keyIndex, _, apiErr := channel.GetNextEnabledKeyWithAccount()
+	return key, keyIndex, apiErr
+}
+
+// GetNextEnabledKeyWithAccount 在返回选中 key 的同时返回它所属的账户（走渠道自身
+// key 列的 legacy 渠道返回 nil）。选路结果原样交给调用方，下游记录日志时无需再查库。
+func (channel *Channel) GetNextEnabledKeyWithAccount() (string, int, *Account, *types.NewAPIError) {
 	// 多账户：绑定的多个账户参与轮询，用法与渠道自身的多 key 完全一致（顺序轮询、
 	// 单个在账户侧启停、失败切走）。只绑一个账户时行为与单账户路径完全一致。
 	if len(channel.BoundAccounts) > 0 {
@@ -513,8 +522,15 @@ func (channel *Channel) GetNextEnabledKey() (string, int, *types.NewAPIError) {
 	}
 	// 挂账户时凭证与多 key 状态全部委托账户（锁按账户 id，共享账户跨渠道轮询安全）。
 	if channel.Account != nil {
-		return channel.Account.GetNextEnabledKey()
+		key, keyIndex, apiErr := channel.Account.GetNextEnabledKey()
+		return key, keyIndex, channel.Account, apiErr
 	}
+	key, keyIndex, apiErr := channel.getNextKeyFromOwnKeys()
+	return key, keyIndex, nil, apiErr
+}
+
+// getNextKeyFromOwnKeys 渠道自身 key 列的选路：只在渠道没有绑定账户时走到。
+func (channel *Channel) getNextKeyFromOwnKeys() (string, int, *types.NewAPIError) {
 	// If not in multi-key mode, return the original key string directly.
 	if !channel.ChannelInfo.IsMultiKey {
 		return channel.Key, 0, nil

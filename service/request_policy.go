@@ -25,6 +25,8 @@ type PolicyDecision struct {
 type PolicyEvent struct {
 	Attempt     int            `json:"attempt"`
 	ChannelID   int            `json:"channel_id,omitempty"`
+	AccountID   int            `json:"account_id,omitempty"`   // 本次尝试实际使用的账户（渠道自身 key 列留空）
+	AccountName string         `json:"account_name,omitempty"` // 账户名
 	Group       string         `json:"group,omitempty"`
 	Rule        string         `json:"rule,omitempty"`
 	Status      int            `json:"status,omitempty"`
@@ -86,12 +88,26 @@ func (s *RequestPolicyState) Events() []PolicyEvent {
 	return slices.Clone(s.events)
 }
 
-func (s *RequestPolicyState) BeginAttempt(channel *model.Channel, group string) {
+// SetPolicyEventAccount 把请求上下文里记录的账户补到事件上。账户由选路写入上下文
+// （见 SetupContextForSelectedChannel），日志详情据此显示这次请求打到了哪个账户。
+func SetPolicyEventAccount(c *gin.Context, event *PolicyEvent) {
+	if c == nil || event == nil {
+		return
+	}
+	event.AccountID = common.GetContextKeyInt(c, constant.ContextKeyChannelAccountId)
+	event.AccountName = common.GetContextKeyString(c, constant.ContextKeyChannelAccountName)
+}
+
+// BeginAttempt 记录一次真实的上游尝试。调用点排在选路之后，事件才带得上这次实际
+// 用到的账户（context 里的账户由 SetupContextForSelectedChannel 写入）。
+func (s *RequestPolicyState) BeginAttempt(c *gin.Context, channel *model.Channel, group string) {
 	s.Attempts++
 	s.Successful = false
 	s.OutcomeRecorded = false
 	s.SelectedGroup = group
-	s.AddEvent(PolicyEvent{ChannelID: channel.Id, Decision: PolicyDecision{Action: "attempt", Reason: "channel_selected", Source: "routing"}})
+	event := PolicyEvent{ChannelID: channel.Id, Decision: PolicyDecision{Action: "attempt", Reason: "channel_selected", Source: "routing"}}
+	SetPolicyEventAccount(c, &event)
+	s.AddEvent(event)
 }
 
 // RecordPolicyFailure appends the failed attempt and the retry decision made
@@ -112,6 +128,7 @@ func RecordPolicyFailure(c *gin.Context, channelID int, err *types.NewAPIError, 
 	}
 	state := RequestPolicy(c)
 	event := PolicyEvent{ChannelID: channelID, Status: err.StatusCode, ErrorCode: string(err.GetErrorCode()), ErrorSource: source, Decision: PolicyDecision{Action: "failure", Reason: "upstream_failure", Source: source}}
+	SetPolicyEventAccount(c, &event)
 	if source == "local" {
 		event.Decision.Reason = "local_rejection"
 	}
@@ -141,7 +158,9 @@ func MarkRequestPolicySuccess(c *gin.Context, stream *relaycommon.StreamStatus) 
 	if c != nil {
 		channelID = c.GetInt("channel_id")
 	}
-	state.AddEvent(PolicyEvent{ChannelID: channelID, Decision: decision})
+	event := PolicyEvent{ChannelID: channelID, Decision: decision}
+	SetPolicyEventAccount(c, &event)
+	state.AddEvent(event)
 }
 
 // Rules explicitly inherit the global default or override it. Rules without a
@@ -177,6 +196,8 @@ func RecordRequestPolicyTermination(c *gin.Context, apiErr *types.NewAPIError) {
 	state.FinalLogged = true
 	events := state.Events()
 	if len(events) == 0 || events[len(events)-1].Decision.Action != "stop" {
-		state.AddEvent(PolicyEvent{ChannelID: c.GetInt("channel_id"), Status: apiErr.StatusCode, ErrorCode: string(apiErr.GetErrorCode()), Decision: PolicyDecision{Action: "stop", Reason: "request_failed", Source: "system"}, Health: "unchanged"})
+		event := PolicyEvent{ChannelID: c.GetInt("channel_id"), Status: apiErr.StatusCode, ErrorCode: string(apiErr.GetErrorCode()), Decision: PolicyDecision{Action: "stop", Reason: "request_failed", Source: "system"}, Health: "unchanged"}
+		SetPolicyEventAccount(c, &event)
+		state.AddEvent(event)
 	}
 }
