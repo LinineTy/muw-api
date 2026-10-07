@@ -145,6 +145,8 @@ var channelNonSensitiveFields = map[string]struct{}{
 	"remark":               {},
 	"channel_info":         {},
 	"multi_key_mode":       {},
+	// 绑定账户之间的分配方式（顺序/随机），与 multi_key_mode 同类，不涉及凭据
+	"account_mode":         {},
 	"coding_plan_provider": {},
 	// 编码套餐自动启停配置(开关 + 禁用/恢复阈值),不涉及凭据,属非敏感
 	"coding_plan_auto_control":       {},
