@@ -226,10 +226,13 @@ describe('security page migration', () => {
     expect(
       within(verification).getByRole('switch', { name: 'Record IP Address' })
     ).toBeVisible()
-    expect(verification).toHaveClass('xl:sticky', 'xl:top-0')
+    expect(verification).toHaveClass('@2xl/content:sticky', '@2xl/content:top-0')
     expect(verification.parentElement).toHaveClass(
       'grid',
-      'xl:grid-cols-[minmax(0,1fr)_minmax(360px,0.46fr)]'
+      'gap-4',
+      '@md/content:gap-5',
+      '@2xl/content:grid-cols-[minmax(0,1fr)_minmax(360px,0.46fr)]',
+      '@2xl/content:items-start'
     )
     const access = screen.getByRole('region', { name: 'Sessions & Access' })
     expect(
@@ -257,10 +260,11 @@ describe('security page migration', () => {
     expect(within(bindings).getAllByRole('listitem')).toHaveLength(5)
     expect(within(bindings).getByText('Gitea')).toBeVisible()
     expect(bindings).toHaveClass(
+      'grid',
       'grid-cols-1',
-      'sm:grid-cols-2',
-      'lg:grid-cols-3',
-      'gap-2'
+      'gap-2',
+      '@md/content:grid-cols-2',
+      '@xl/content:grid-cols-3'
     )
     expect(screen.queryByText('Custom OAuth')).not.toBeInTheDocument()
   })

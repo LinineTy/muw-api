@@ -172,7 +172,7 @@ test('plugin extensions keep built-in and independent plugin choices distinct in
     />
   )
   const builtin = screen.getByRole('option', { name: 'OpenAI Built-in #1' })
-  expect(builtin).toHaveClass('min-h-24', 'md:min-h-32')
+  expect(builtin).toHaveClass('min-h-24', '@lg/content:min-h-32')
   expect(builtin).toHaveAttribute('aria-current', 'true')
   const extension = within(builtin).getByLabelText('Plugin extensions')
   expect(extension).toHaveTextContent('Sora Video')
