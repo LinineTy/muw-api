@@ -316,3 +316,47 @@ func TestGetNextKeyAcrossAccountsSkipsEmptyKeyForOtherTypes(t *testing.T) {
 	_, _, apiErr := ch.getNextKeyAcrossAccounts()
 	require.NotNil(t, apiErr)
 }
+
+// 账户分配方式 = random 时，多账户之间随机挑（抽样里每个账户都该出现）；
+// 缺省/顺序时保持原有游标语义（连续调用轮过所有可用账户）。
+func TestGetNextKeyAcrossAccountsRandomModeHitsEveryAccount(t *testing.T) {
+	a1 := &Account{Id: 11, Name: "a1", Status: common.ChannelStatusEnabled, Key: "k1"}
+	a2 := &Account{Id: 12, Name: "a2", Status: common.ChannelStatusEnabled, Key: "k2"}
+	ch := &Channel{Id: 201, Name: "rand", Status: common.ChannelStatusEnabled, BoundAccounts: []*Account{a1, a2}}
+
+	ch.ChannelInfo.MultiKeyMode = constant.MultiKeyModeRandom
+	seen := map[string]int{}
+	for i := 0; i < 40; i++ {
+		key, _, apiErr := ch.getNextKeyAcrossAccounts()
+		require.Nil(t, apiErr)
+		seen[key]++
+	}
+	assert.Len(t, seen, 2, "随机模式下两个账户都该被选中：%v", seen)
+
+	ch.ChannelInfo.MultiKeyMode = constant.MultiKeyModePolling
+	seen = map[string]int{}
+	for i := 0; i < 2; i++ {
+		key, _, apiErr := ch.getNextKeyAcrossAccounts()
+		require.Nil(t, apiErr)
+		seen[key]++
+	}
+	assert.Len(t, seen, 2, "顺序模式两连击应轮过两个账户：%v", seen)
+}
+
+// 列表/抽屉用的绑定视图要带上账户自己的多 key 情况（key 总数与启用数）。
+func TestBoundAccountViewsCarryKeyStats(t *testing.T) {
+	acc := &Account{Id: 21, Name: "mk", Status: common.ChannelStatusEnabled, Key: "k1\nk2\nk3"}
+	acc.ChannelInfo = ChannelInfo{
+		IsMultiKey:         true,
+		MultiKeySize:       3,
+		MultiKeyStatusList: map[int]int{1: common.ChannelStatusManuallyDisabled},
+	}
+	views := buildBoundAccountViews(
+		[]*ChannelAccount{{ChannelId: 1, AccountId: 21, Enabled: true}},
+		map[int]*Account{21: acc},
+	)
+	require.Len(t, views, 1)
+	assert.True(t, views[0].IsMultiKey)
+	assert.Equal(t, 3, views[0].KeyTotal)
+	assert.Equal(t, 2, views[0].KeyEnabled, "第 2 把 key 被停用")
+}

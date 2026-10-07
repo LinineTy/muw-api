@@ -120,6 +120,10 @@ export const channelSchema = z.object({
         // 编码套餐配置在账户上：渠道余量卡据此判断监控与显示自动控制状态
         coding_plan_provider: z.string().nullish(),
         coding_plan_auto_control: z.boolean().nullish(),
+        // 账户自身的多 key 情况（列表里显示"这个账户有几把 key"）
+        is_multi_key: z.boolean().optional(),
+        key_enabled: z.number().optional(),
+        key_total: z.number().optional(),
       })
     )
     .nullish(),

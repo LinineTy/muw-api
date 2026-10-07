@@ -179,6 +179,26 @@ func (account *Account) GetNextEnabledKey() (string, int, *types.NewAPIError) {
 	}
 }
 
+// KeyStats 返回账户 key 的（启用数, 总数），状态判定与 GetNextEnabledKey 一致
+// （缺省视为启用）。供渠道列表/抽屉显示"这个账户有几把 key"。
+func (account *Account) KeyStats() (int, int) {
+	keys := account.GetKeys()
+	status := account.ChannelInfo.MultiKeyStatusList
+	enabled := 0
+	for i := range keys {
+		st := common.ChannelStatusEnabled
+		if status != nil {
+			if v, ok := status[i]; ok {
+				st = v
+			}
+		}
+		if st == common.ChannelStatusEnabled {
+			enabled++
+		}
+	}
+	return enabled, len(keys)
+}
+
 // SaveChannelInfo 持久化账户多 key 状态（轮询索引/启停）。
 func (account *Account) SaveChannelInfo() error {
 	return DB.Model(account).Update("channel_info", account.ChannelInfo).Error

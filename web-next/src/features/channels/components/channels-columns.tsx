@@ -30,6 +30,7 @@ import {
   Ruler,
   Shuffle,
   SlidersHorizontal,
+  Users,
 } from 'lucide-react'
 import { useState, useMemo, useContext, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -936,17 +937,33 @@ export function useChannelsColumns(
           const iconName = getChannelTypeIcon(type)
           const channel = row.original as Channel
           const isMultiKey = isMultiKeyChannel(channel)
-          const multiKeyMode = channel.channel_info?.multi_key_mode ?? 'random'
+          const boundAccounts = channel.account_bindings ?? []
+          const boundAccountCount = boundAccounts.length
+          // 挂账户时 channel_info.multi_key_mode 表示"账户之间的分配方式"（缺省=顺序轮询）；
+          // 多 key 渠道沿用原来的语义（缺省=随机，对齐后端）。
+          const rotationMode = isMultiKey
+            ? (channel.channel_info?.multi_key_mode ?? 'random')
+            : channel.channel_info?.multi_key_mode === 'random'
+              ? 'random'
+              : 'polling'
           const MultiKeyModeIcon =
-            multiKeyMode === 'random' ? Shuffle : ListOrdered
+            rotationMode === 'random' ? Shuffle : ListOrdered
           const multiKeyTooltip =
-            multiKeyMode === 'random'
-              ? t('Multi-key: Random rotation')
-              : t('Multi-key: Polling rotation')
+            rotationMode === 'random'
+              ? t(
+                  isMultiKey
+                    ? 'Multi-key: Random rotation'
+                    : 'Accounts: Random rotation'
+                )
+              : t(
+                  isMultiKey
+                    ? 'Multi-key: Polling rotation'
+                    : 'Accounts: Sequential rotation'
+                )
 
           return (
             <div className='flex max-w-full min-w-0 items-center gap-2 overflow-hidden'>
-              {isMultiKey && (
+              {(isMultiKey || boundAccountCount > 0) && (
                 <TooltipProvider delay={100}>
                   <Tooltip>
                     <TooltipTrigger
@@ -958,6 +975,35 @@ export function useChannelsColumns(
                     </TooltipTrigger>
                     <TooltipContent side='top'>
                       {multiKeyTooltip}
+                    </TooltipContent>
+                  </Tooltip>
+                </TooltipProvider>
+              )}
+              {boundAccountCount > 0 && (
+                <TooltipProvider delay={100}>
+                  <Tooltip>
+                    <TooltipTrigger
+                      render={
+                        <span className='border-border bg-muted text-primary inline-flex h-5 shrink-0 items-center justify-center gap-1 rounded-md border px-1.5' />
+                      }
+                    >
+                      <Users className='h-3 w-3' />
+                      <span className='text-[10px] leading-none'>
+                        {boundAccountCount}
+                      </span>
+                    </TooltipTrigger>
+                    <TooltipContent side='top' className='space-y-0.5'>
+                      {boundAccounts.map((account) => (
+                        <div key={account.account_id}>
+                          {account.name ?? `#${account.account_id}`}
+                          {account.enabled
+                            ? ''
+                            : ` · ${t('disabled in this channel')}`}
+                          {account.is_multi_key
+                            ? ` · ${account.key_enabled ?? 0}/${account.key_total ?? 0} ${t('keys')}`
+                            : ''}
+                        </div>
+                      ))}
                     </TooltipContent>
                   </Tooltip>
                 </TooltipProvider>
@@ -1048,6 +1094,10 @@ export function useChannelsColumns(
             ] || CHANNEL_STATUS_CONFIG[0]
 
           const isMultiKey = isMultiKeyChannel(channel)
+          const boundAccounts = channel.account_bindings ?? []
+          const boundEnabled = boundAccounts.filter(
+            (account) => account.enabled && (account.status ?? 1) === 1
+          ).length
           const keySize = channel.channel_info?.multi_key_size ?? 0
           const disabledCount = channel.channel_info?.multi_key_status_list
             ? Object.keys(channel.channel_info.multi_key_status_list).length
@@ -1056,7 +1106,9 @@ export function useChannelsColumns(
           const label =
             isMultiKey && keySize > 0
               ? `${t(config.label)} (${enabledCount}/${keySize})`
-              : t(config.label)
+              : boundAccounts.length > 0
+                ? `${t(config.label)} (${boundEnabled}/${boundAccounts.length} ${t('accounts')})`
+                : t(config.label)
 
           // Auto-disabled: show reason and time tooltip
           if (status === 3) {

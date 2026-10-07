@@ -2,6 +2,7 @@
 package model
 
 import (
+	"math/rand"
 	"errors"
 	"fmt"
 	"strings"
@@ -445,6 +446,12 @@ func (channel *Channel) getNextKeyAcrossAccounts() (string, int, *types.NewAPIEr
 		return "", 0, types.NewError(errors.New("no bound accounts"), types.ErrorCodeChannelNoAvailableKey)
 	}
 	start := nextAccountRotation(channel.Id, n)
+	// 账户之间的分配方式：挂账户时渠道自身的 MultiKeyMode 表示"账户分配"（列表抽屉里那是
+	// 账户面板的开关）——random 时从随机位置起（仍按顺序找第一个能给出可用 key 的账户，
+	// 不可用的照旧跳过），其余（空 / polling / single）保持原有的顺序轮询。
+	if n > 1 && channel.ChannelInfo.MultiKeyMode == constant.MultiKeyModeRandom {
+		start = rand.Intn(n)
+	}
 	for i := 0; i < n; i++ {
 		account := accounts[(start+i)%n]
 		if account == nil || account.Status != common.ChannelStatusEnabled {
@@ -490,6 +497,10 @@ type BoundAccountView struct {
 	// 编码套餐配置在账户上：渠道侧的余量卡据此判断该渠道是否在监控、自动控制开没开。
 	CodingPlanProvider    *string `json:"coding_plan_provider,omitempty"`
 	CodingPlanAutoControl bool    `json:"coding_plan_auto_control,omitempty"`
+	// 账户自身的多 key 情况：列表上显示"这个账户有几把 key、启用几把"。
+	IsMultiKey bool `json:"is_multi_key"`
+	KeyEnabled int  `json:"key_enabled"`
+	KeyTotal   int  `json:"key_total"`
 }
 
 // buildBoundAccountViews 按绑定顺序构造视图（账户缺失时保留绑定行、摘要素空，
@@ -509,6 +520,8 @@ func buildBoundAccountViews(bindings []*ChannelAccount, accounts map[int]*Accoun
 			view.BaseURL = acc.BaseURL
 			view.CodingPlanProvider = acc.CodingPlanProvider
 			view.CodingPlanAutoControl = acc.CodingPlanAutoControl != nil && *acc.CodingPlanAutoControl
+			view.IsMultiKey = acc.ChannelInfo.IsMultiKey
+			view.KeyEnabled, view.KeyTotal = acc.KeyStats()
 		}
 		views = append(views, view)
 	}
