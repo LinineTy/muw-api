@@ -8,6 +8,8 @@ import (
 	relaycommon "github.com/QuantumNous/new-api/relay/common"
 	relayconstant "github.com/QuantumNous/new-api/relay/constant"
 	"github.com/QuantumNous/new-api/relaykit/dto"
+	"github.com/QuantumNous/new-api/relaykit/types"
+	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/gin-gonic/gin"
@@ -83,7 +85,7 @@ func TestConvertOpenAIRequestAnthropicEndpointConvertsToClaude(t *testing.T) {
 		Messages: []dto.Message{{Role: "user", Content: "hello"}},
 	}
 	info := &relaycommon.RelayInfo{
-		RelayMode:   relayconstant.RelayModeChatCompletions,
+		RelayMode: relayconstant.RelayModeChatCompletions,
 		ChannelMeta: &relaycommon.ChannelMeta{
 			ChannelBaseUrl: "https://api.kimi.com/coding/v1/messages",
 		},
@@ -96,4 +98,26 @@ func TestConvertOpenAIRequestAnthropicEndpointConvertsToClaude(t *testing.T) {
 	require.True(t, ok, "expected Claude request for Anthropic-native endpoint, got %T", converted)
 	require.Equal(t, "kimi-k2.5", claudeReq.Model)
 	require.NotEmpty(t, claudeReq.Messages)
+}
+
+// Kimi serves OpenAI Responses natively (kimi-k3); the body is forwarded
+// unchanged and other models are rejected by the upstream.
+func TestResponsesRequestPassesThroughToV1Responses(t *testing.T) {
+	const body = `{"model":"kimi-k3","input":"Latest Go release?","tools":[{"type":"web_search"}],"stream":false}`
+	info := &relaycommon.RelayInfo{
+		RelayMode:   relayconstant.RelayModeResponses,
+		RelayFormat: types.RelayFormatOpenAIResponses,
+		ChannelMeta: &relaycommon.ChannelMeta{ChannelBaseUrl: "https://api.moonshot.invalid", UpstreamModelName: "kimi-k3"},
+	}
+	url, err := (&Adaptor{}).GetRequestURL(info)
+	require.NoError(t, err)
+	assert.Equal(t, "https://api.moonshot.invalid/v1/responses", url)
+
+	var request dto.OpenAIResponsesRequest
+	require.NoError(t, common.UnmarshalJsonStr(body, &request))
+	converted, err := (&Adaptor{}).ConvertOpenAIResponsesRequest(nil, info, request)
+	require.NoError(t, err)
+	wire, err := common.Marshal(converted)
+	require.NoError(t, err)
+	assert.JSONEq(t, body, string(wire))
 }
