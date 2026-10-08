@@ -1,11 +1,11 @@
 {
-  "Task plugins": "任務外掛",
-  "Redemption codes": "兌換碼",
-  "API keys": "API 金鑰",
   "translation": {
     "360": "360",
     "1000": "1000",
     "10000": "10000",
+    "API keys": "API 金鑰",
+    "Redemption codes": "兌換碼",
+    "Task plugins": "任務外掛",
     "\"default\": \"us-central1\", \"claude-3-5-sonnet-20240620\": \"europe-west1\"": "\"default\": \"us-central1\", \"claude-3-5-sonnet-20240620\": \"europe-west1\"",
     "#1 App": "#1 套用程式",
     "#1 Model": "#1 模型",

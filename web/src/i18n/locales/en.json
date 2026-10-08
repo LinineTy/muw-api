@@ -1,11 +1,11 @@
 {
-  "Task plugins": "Task plugins",
-  "Redemption codes": "Redemption codes",
-  "API keys": "API keys",
   "translation": {
     "360": "360",
     "1000": "1000",
     "10000": "10000",
+    "API keys": "API keys",
+    "Redemption codes": "Redemption codes",
+    "Task plugins": "Task plugins",
     "\"default\": \"us-central1\", \"claude-3-5-sonnet-20240620\": \"europe-west1\"": "\"default\": \"us-central1\", \"claude-3-5-sonnet-20240620\": \"europe-west1\"",
     "#1 App": "#1 App",
     "#1 Model": "#1 Model",

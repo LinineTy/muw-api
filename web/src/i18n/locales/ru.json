@@ -1,11 +1,11 @@
 {
-  "Task plugins": "Плагины задач",
-  "Redemption codes": "Коды активации",
-  "API keys": "Ключи API",
   "translation": {
     "360": "360",
     "1000": "1000",
     "10000": "10000",
+    "API keys": "Ключи API",
+    "Redemption codes": "Коды активации",
+    "Task plugins": "Плагины задач",
     "\"default\": \"us-central1\", \"claude-3-5-sonnet-20240620\": \"europe-west1\"": "\"default\": \"us-central1\", \"claude-3-5-sonnet-20240620\": \"europe-west1\"",
     "#1 App": "#1 Приложение",
     "#1 Model": "#1 Модель",
