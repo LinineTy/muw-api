@@ -1,5 +1,7 @@
 {
   "translation": {
+    "Header (Basic Auth)": "En-tête (Basic Auth)",
+    "Params (in body)": "Paramètres (dans le corps)",
     "\"default\": \"us-central1\", \"claude-3-5-sonnet-20240620\": \"europe-west1\"": "\"default\": \"us-central1\", \"claude-3-5-sonnet-20240620\": \"europe-west1\"",
     "#1 App": "#1 App",
     "#1 Model": "#1 Modèle",
@@ -75,6 +77,7 @@
     "7 days ago": "Il y a 7 jours",
     "80,443,8080": "80,443,8080",
     "90 Days": "90 Days",
+    "90 days": "90 jours",
     "? This action cannot be undone.": "? Cette action ne peut pas être annulée.",
     "@lobehub/icons key": "@lobehub/icons clé",
     "@lobehub/icons key name": "@lobehub/icons nom de la clé",

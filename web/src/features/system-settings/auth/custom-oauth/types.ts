@@ -235,7 +235,7 @@ export const OAUTH_PRESETS: OAuthPreset[] = [
 ]
 
 export const AUTH_STYLE_OPTIONS = [
-  { value: 0, labelKey: 'Auto Detect' },
+  { value: 0, labelKey: 'Auto detect' },
   { value: 1, labelKey: 'Params (in body)' },
   { value: 2, labelKey: 'Header (Basic Auth)' },
 ] as const

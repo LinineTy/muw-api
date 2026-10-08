@@ -1,5 +1,7 @@
 {
   "translation": {
+    "Header (Basic Auth)": "Header (Basic Auth)",
+    "Params (in body)": "Tham số (trong body)",
     "\"default\": \"us-central1\", \"claude-3-5-sonnet-20240620\": \"europe-west1\"": "\"default\": \"us-central1\", \"claude-3-5-sonnet-20240620\": \"europe-west1\"",
     "#1 App": "#1 Ứng dụng",
     "#1 Model": "#1 Mô hình",
@@ -75,6 +77,7 @@
     "7 days ago": "7 ngày trước",
     "80,443,8080": "80,443,8080",
     "90 Days": "90 Days",
+    "90 days": "90 ngày",
     "? This action cannot be undone.": "? Hành động này không thể hoàn tác.",
     "@lobehub/icons key": "@lobehub/icons khóa",
     "@lobehub/icons key name": "@lobehub/icons tên khóa",

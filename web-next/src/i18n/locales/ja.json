@@ -1,5 +1,7 @@
 {
   "translation": {
+    "Header (Basic Auth)": "ヘッダー（Basic Auth）",
+    "Params (in body)": "パラメータ（ボディ内）",
     "\"default\": \"us-central1\", \"claude-3-5-sonnet-20240620\": \"europe-west1\"": "\"default \":\" us - central 1 \", \"claude -3 -5 - sonnet -20240620 \":\" europe - west 1 \"",
     "#1 App": "#1 アプリ",
     "#1 Model": "#1 モデル",
@@ -75,6 +77,7 @@
     "7 days ago": "7日前",
     "80,443,8080": "80,443,8080",
     "90 Days": "90 Days",
+    "90 days": "90 日",
     "? This action cannot be undone.": "? この操作は元に戻せません。",
     "@lobehub/icons key": "@lobehub/icons キー",
     "@lobehub/icons key name": "@lobehub/icons キー名",

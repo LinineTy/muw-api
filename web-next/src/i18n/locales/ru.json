@@ -1,5 +1,7 @@
 {
   "translation": {
+    "Header (Basic Auth)": "Заголовок (Basic Auth)",
+    "Params (in body)": "Параметры (в теле)",
     "\"default\": \"us-central1\", \"claude-3-5-sonnet-20240620\": \"europe-west1\"": "\"default\": \"us-central1\", \"claude-3-5-sonnet-20240620\": \"europe-west1\"",
     "#1 App": "#1 Приложение",
     "#1 Model": "#1 Модель",
@@ -75,6 +77,7 @@
     "7 days ago": "7 дней назад",
     "80,443,8080": "80,443,8080",
     "90 Days": "90 Days",
+    "90 days": "90 дней",
     "? This action cannot be undone.": "? Это действие невозможно отменить.",
     "@lobehub/icons key": "Ключ @lobehub/icons",
     "@lobehub/icons key name": "Имя ключа @lobehub/icons",
