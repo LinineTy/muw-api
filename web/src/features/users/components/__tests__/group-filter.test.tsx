@@ -88,7 +88,7 @@ async function renderUsers(initialEntry = '/users/') {
     component: () => (
       <TooltipProvider>
         <UsersProvider>
-          <UsersTable />
+          <UsersTable batchMode={false} />
         </UsersProvider>
       </TooltipProvider>
     ),

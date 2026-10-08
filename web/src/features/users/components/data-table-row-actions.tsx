@@ -69,6 +69,7 @@ const MANAGE_ACTION_TITLES: Record<AdminUserManageAction, string> = {
   enable: 'Verify to enable user',
   promote: 'Verify to promote user',
   demote: 'Verify to demote user',
+  activate: 'Verify to activate user',
 }
 
 interface DataTableRowActionsProps {

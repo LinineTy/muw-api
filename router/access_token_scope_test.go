@@ -56,10 +56,10 @@ var accessTokenExemptRoutes = []string{
 	"POST /api/user/auth/logout",
 
 	// Payment callbacks.
-	"POST /api/stripe/webhook",
-	"POST /api/creem/webhook",
-	"POST /api/waffo/webhook",
-	"POST /api/waffo-pancake/webhook/:env",
+	"GET /api/playground/space/epay/notify",
+	"POST /api/playground/space/epay/notify",
+	"GET /api/playground/space/epay/return",
+	"POST /api/playground/space/epay/return",
 	"GET /api/user/epay/notify",
 	"POST /api/user/epay/notify",
 	"GET /api/subscription/epay/notify",

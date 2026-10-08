@@ -21,10 +21,8 @@ import { createInstance } from 'i18next'
 import { I18nextProvider, initReactI18next } from 'react-i18next'
 import { beforeEach, expect, it, vi } from 'vitest'
 
-import { BillingHistoryDialog } from '@/features/wallet/components/dialogs/billing-history-dialog'
 import en from '@/i18n/locales/en.json'
 import zh from '@/i18n/locales/zh.json'
-import { api } from '@/lib/api'
 
 import { RechargeFormCard } from '../components/recharge-form-card'
 
@@ -40,39 +38,6 @@ beforeEach(async () => {
   })
 })
 
-it('translates billing history statuses and updates them when the language changes', async () => {
-  vi.spyOn(api, 'get').mockResolvedValue({
-    data: {
-      success: true,
-      data: {
-        total: 3,
-        items: ['success', 'pending', 'expired'].map((status, id) => ({
-          id,
-          status,
-          amount: 10,
-          money: 10,
-          trade_no: `order-${id}`,
-          payment_method: 'stripe',
-          create_time: 1,
-        })),
-      },
-    },
-  })
-  render(
-    <I18nextProvider i18n={i18n}>
-      <BillingHistoryDialog open onOpenChange={vi.fn()} />
-    </I18nextProvider>
-  )
-  await screen.findByText('order-0')
-  for (const label of ['成功', '待确认', '已过期']) {
-    expect(screen.getByText(label)).toBeVisible()
-  }
-  await act(() => i18n.changeLanguage('en'))
-  for (const label of ['Success', 'Pending', 'Expired']) {
-    expect(screen.getByText(label)).toBeVisible()
-  }
-})
-
 it.each([
   { priceRatio: 7.3, paid: '584', saved: '146', full: '146' },
   { priceRatio: 0.000123, paid: '0.0098', saved: '0.0025', full: '0.0025' },
@@ -84,10 +49,8 @@ it.each([
         <RechargeFormCard
           topupInfo={{
             enable_online_topup: true,
-            enable_stripe_topup: false,
             pay_methods: [],
             min_topup: 1,
-            stripe_min_topup: 1,
             amount_options: [100, 20],
             discount: {},
           }}
@@ -98,13 +61,9 @@ it.each([
           priceRatio={priceRatio}
           calculating={false}
           paymentLoading={null}
-          redemptionCode=''
-          redeeming={false}
           onSelectPreset={vi.fn()}
           onTopupAmountChange={vi.fn()}
           onPaymentMethodSelect={vi.fn()}
-          onRedemptionCodeChange={vi.fn()}
-          onRedeem={vi.fn()}
         />
       </I18nextProvider>
     )

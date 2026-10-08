@@ -7734,6 +7734,7 @@
     "Verified": "確認済み",
     "Verify": "認証",
     "Verify Setup": "設定を確認",
+    "Verify to activate user": "認証してアカウントをアクティベートする",
     "Verify again before retrying this action.": "この操作を再試行する前に、もう一度認証してください。",
     "Verify and Sign In": "確認してサインイン",
     "Verify routing with Playground or your client": "Playground またはクライアントでルーティングを確認",
