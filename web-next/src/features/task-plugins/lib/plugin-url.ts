@@ -98,7 +98,7 @@ export async function fetchPluginSourceText(
 ): Promise<string> {
   let response: Response
   try {
-    response = await fetchImpl(url)
+    response = await fetchImpl(url, { cache: 'no-cache' })
   } catch {
     throw new PluginSourceFetchError('unreachable')
   }
