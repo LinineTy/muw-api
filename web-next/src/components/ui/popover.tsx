@@ -60,7 +60,7 @@ function PopoverContent({
         collisionPadding={collisionPadding}
         collisionBoundary={collisionBoundary}
         collisionAvoidance={collisionAvoidance}
-        className='isolate z-50'
+        className='isolate z-100'
       >
         <PopoverPrimitive.Popup
           data-slot='popover-content'
