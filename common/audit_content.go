@@ -140,8 +140,10 @@ var auditContentTemplates = map[string]string{
 
 	"operation.vision_fallback_prompt_reset": "Restored the vision fallback description prompt to default",
 	"user.account_delete":                    "Account deletion",
-	"access_token.generate":                  "Generated a system access token",
-	"access_token.revoke":                    "Revoked the system access token",
+	"access_token.generate":                  "Generated an access token",
+	"access_token.revoke":                    "Revoked an access token",
+	"access_token.rename":                    "Renamed an access token",
+	"access_token.update":                    "Changed access token permissions",
 	"user.2fa_setup":                         "Started two-factor authentication setup",
 	"user.2fa_enable":                        "Enabled two-factor authentication",
 	"user.2fa_disable_self":                  "Disabled two-factor authentication",

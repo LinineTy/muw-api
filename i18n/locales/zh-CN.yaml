@@ -41,6 +41,10 @@ credit_score.at_full_score: "信用分已满，无需完成保证书"
 credit_score.pledge_disabled: "保证书功能未启用"
 risk_control.invalid_adjust: "user_id 与 points 必填，points 不能为 0"
 risk_control.suggestion_not_pending: "仅 pending 状态的建议可采纳"
+auth.access_token_expired: "访问令牌已过期"
+auth.legacy_access_token_retired: "旧版访问令牌已停用，请在安全设置中创建新的访问令牌"
+auth.access_token_scope_denied: "访问令牌缺少所需权限：{{.Scope}}"
+auth.access_token_limit: "最多可创建 {{.Count}} 个访问令牌"
 
 # Token messages
 token.name_too_long: "令牌名称过长"

@@ -72,17 +72,14 @@ beforeEach(() => {
     .getState()
     .auth.setUser({ ...profile, permissions: { sidebar_settings: false } })
   vi.spyOn(api, 'get').mockImplementation(async (url) => {
-    if (url === '/api/user/token/status') {
+    if (url === '/api/user/access_tokens') {
+      return { data: { success: true, data: { items: [], legacy: null } } }
+    }
+    if (url === '/api/user/access_tokens/catalog') {
       return {
         data: {
           success: true,
-          data: {
-            exists: false,
-            token_ref: '',
-            created_at: null,
-            last_used_at: null,
-            last_used_ip: '',
-          },
+          data: { groups: [], max_tokens: 20, default_expiry_days: 30 },
         },
       }
     }
@@ -235,9 +232,7 @@ describe('security page migration', () => {
       '@2xl/content:items-start'
     )
     const access = screen.getByRole('region', { name: 'Sessions & Access' })
-    expect(
-      within(access).getByRole('heading', { name: 'Access Token' })
-    ).toBeVisible()
+    expect(within(access).getByText('Access tokens')).toBeVisible()
     expect(
       await within(access).findByText('No active login sessions')
     ).toBeVisible()

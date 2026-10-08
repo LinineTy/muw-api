@@ -213,6 +213,11 @@ func InitDB() (err error) {
 		sqlDB.SetConnMaxLifetime(time.Second * time.Duration(common.GetEnvOrDefault("SQL_MAX_LIFETIME", 60)))
 
 		if !common.IsMasterNode {
+			// Only the master node migrates. A node that cannot read the deadline
+			// keeps rejecting legacy access tokens instead of refusing to start.
+			if err := EnsureLegacyAccessTokenRetireAt(common.GetTimestamp()); err != nil {
+				common.SysError("initialize legacy access token deadline: " + err.Error())
+			}
 			return nil
 		}
 		if common.UsingMainDatabase(common.DatabaseTypeMySQL) {
@@ -260,6 +265,11 @@ func InitLogDB() (err error) {
 		sqlDB.SetConnMaxLifetime(time.Second * time.Duration(common.GetEnvOrDefault("SQL_MAX_LIFETIME", 60)))
 
 		if !common.IsMasterNode {
+			// 非主节点不迁移，但仍要读到旧版访问令牌的退役期限：读失败只记日志，
+			// 不让节点起不来（此时旧令牌继续被拒，不会放宽）。
+			if err := EnsureLegacyAccessTokenRetireAt(common.GetTimestamp()); err != nil {
+				common.SysError("initialize legacy access token deadline: " + err.Error())
+			}
 			return nil
 		}
 		common.SysLog("database migration started")
@@ -372,6 +382,9 @@ func migrateDB() error {
 	// user_notifications 表(站内消息,):新表,存量库走"跳过 AutoMigrate"路径,
 	// 必须在这里幂等建表,否则消息接口报 no such table。
 	if err := ensureUserNotificationTable(DB); err != nil {
+		return err
+	}
+	if err := ensureUserAccessTokenTable(DB); err != nil {
 		return err
 	}
 	// redemptions.is_trap 列(钓鱼邀请码标记):已有表上的新列,已最新版本库走"跳过
@@ -506,10 +519,16 @@ func migrateDB() error {
 		if err := ensureDropLegacyBackupTables(DB); err != nil {
 			return err
 		}
+		if err := ensureLegacyAccessTokenDeadline(); err != nil {
+			return err
+		}
 		common.SysLog(fmt.Sprintf("schema up to date at migration %q (%d), skipping AutoMigrate", head.Name, migrationDate(head.Name)))
 		return nil
 	}
 	if err := autoMigrateAll(); err != nil {
+		return err
+	}
+	if err := ensureLegacyAccessTokenDeadline(); err != nil {
 		return err
 	}
 	// MySQL 的 TEXT 列上限 64KB，装不下对话消息（消息体上限 2MB）；SQLite/PostgreSQL
@@ -582,6 +601,17 @@ func migrateDB() error {
 	return nil
 }
 
+// ensureLegacyAccessTokenDeadline 初始化并读取旧版面板访问令牌的退役期限
+// （options.LegacyAccessTokenRetireAt）：首次写入 now+30 天，之后只读，幂等。
+// 必须在 options 表存在之后调用 —— 全新库由 autoMigrateAll 建表，已是最新 schema 的
+// 库走跳过路径时表早已存在，故两条路径各调一次。读全局 DB（时钟由参数传入）。
+func ensureLegacyAccessTokenDeadline() error {
+	if err := EnsureLegacyAccessTokenRetireAt(common.GetTimestamp()); err != nil {
+		return fmt.Errorf("initialize legacy access token deadline: %w", err)
+	}
+	return nil
+}
+
 // autoMigrateAll 把全部业务模型 AutoMigrate 到当前 model 定义，并处理
 // SubscriptionPlan 的 SQLite 手工 DDL 分支。
 func autoMigrateAll() error {
@@ -646,6 +676,7 @@ func autoMigrateAll() error {
 		&CreditMarkerAnalysisLog{},
 		&CreditMarkerAnalyzedLog{},
 		&UserNotification{},
+		&UserAccessToken{},
 	)
 	if err != nil {
 		return err
@@ -1308,6 +1339,16 @@ func ensureUserNotificationTable(db *gorm.DB) error {
 		return nil
 	}
 	return db.Migrator().CreateTable(&UserNotification{})
+}
+
+// ensureUserAccessTokenTable 幂等建 user_access_tokens 表（上游的作用域访问令牌）。
+// 理由同 ensureUserNotificationTable：已是最新 schema 版本的存量库走"跳过 AutoMigrate"
+// 路径，必须在这里显式补表，否则令牌接口与过期清理报 no such table。
+func ensureUserAccessTokenTable(db *gorm.DB) error {
+	if db.Migrator().HasTable(&UserAccessToken{}) {
+		return nil
+	}
+	return db.Migrator().CreateTable(&UserAccessToken{})
 }
 
 // ensureOIDCProviderTables 幂等建 OIDC Provider 的 5 张表。理由同

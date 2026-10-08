@@ -45,6 +45,10 @@ const (
 	MsgCreditScorePledgeDisabled       = "credit_score.pledge_disabled"
 	MsgRiskControlInvalidAdjust        = "risk_control.invalid_adjust"
 	MsgRiskControlSuggestionNotPending = "risk_control.suggestion_not_pending"
+	MsgAuthAccessTokenExpired          = "auth.access_token_expired"
+	MsgAuthLegacyTokenRetired          = "auth.legacy_access_token_retired"
+	MsgAuthAccessTokenScope            = "auth.access_token_scope_denied"
+	MsgAuthAccessTokenLimit            = "auth.access_token_limit"
 )
 
 // Token related messages
