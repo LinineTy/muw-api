@@ -9,5 +9,6 @@ docs
 .gocache
 /web-next/node_modules
 /web-next/dist
+/web
 !THIRD-PARTY-LICENSES.md
 !CHANGELOG.md

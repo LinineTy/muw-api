@@ -37,7 +37,7 @@ jobs:
         env:
           CI: ""
         run: |
-          cd web
+          cd web-next
           bun install --frozen-lockfile
           DISABLE_ESLINT_PLUGIN='true' VITE_REACT_APP_VERSION=$VERSION bun run build
           cd ..
@@ -91,7 +91,7 @@ jobs:
           CI: ""
           NODE_OPTIONS: "--max-old-space-size=4096"
         run: |
-          cd web
+          cd web-next
           bun install --frozen-lockfile
           DISABLE_ESLINT_PLUGIN='true' VITE_REACT_APP_VERSION=$VERSION bun run build
           cd ..
@@ -142,7 +142,7 @@ jobs:
         env:
           CI: ""
         run: |
-          cd web
+          cd web-next
           bun install --frozen-lockfile
           DISABLE_ESLINT_PLUGIN='true' VITE_REACT_APP_VERSION=$VERSION bun run build
           cd ..
