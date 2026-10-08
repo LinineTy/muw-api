@@ -384,6 +384,9 @@ func migrateDB() error {
 	if err := ensureUserNotificationTable(DB); err != nil {
 		return err
 	}
+	if err := ensureUserAccessTokenTable(DB); err != nil {
+		return err
+	}
 	// redemptions.is_trap 列(钓鱼邀请码标记):已有表上的新列,已最新版本库走"跳过
 	// AutoMigrate"路径,必须在这里幂等补齐,否则读写该列会报 no such column。
 	if err := ensureRedemptionTrapColumn(DB); err != nil {
@@ -1336,6 +1339,16 @@ func ensureUserNotificationTable(db *gorm.DB) error {
 		return nil
 	}
 	return db.Migrator().CreateTable(&UserNotification{})
+}
+
+// ensureUserAccessTokenTable 幂等建 user_access_tokens 表（上游的作用域访问令牌）。
+// 理由同 ensureUserNotificationTable：已是最新 schema 版本的存量库走"跳过 AutoMigrate"
+// 路径，必须在这里显式补表，否则令牌接口与过期清理报 no such table。
+func ensureUserAccessTokenTable(db *gorm.DB) error {
+	if db.Migrator().HasTable(&UserAccessToken{}) {
+		return nil
+	}
+	return db.Migrator().CreateTable(&UserAccessToken{})
 }
 
 // ensureOIDCProviderTables 幂等建 OIDC Provider 的 5 张表。理由同
