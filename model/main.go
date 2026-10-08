@@ -328,11 +328,6 @@ func is64BitIntegerType(dbType common.DatabaseType, dataType string) bool {
 }
 
 func migrateDB() error {
-	// 旧版面板访问令牌的退役期限（LegacyAccessTokenRetireAt）：首次写入 now+30 天，
-	// 之后只读，幂等。放在这里而非迁移事务内，因为它读全局 DB（时钟传参）。
-	if err := EnsureLegacyAccessTokenRetireAt(common.GetTimestamp()); err != nil {
-		return fmt.Errorf("initialize legacy access token deadline: %w", err)
-	}
 	// 上游新增：旧库遗留的 PostgreSQL 唯一约束 / options 主键修复。三者都幂等，
 	// 且必须在 AutoMigrate 之前执行（AutoMigrate 会按当前 model 检查列与索引现状），
 	// 故放在最前面，跳过路径与完整路径都会跑。
@@ -521,10 +516,16 @@ func migrateDB() error {
 		if err := ensureDropLegacyBackupTables(DB); err != nil {
 			return err
 		}
+		if err := ensureLegacyAccessTokenDeadline(); err != nil {
+			return err
+		}
 		common.SysLog(fmt.Sprintf("schema up to date at migration %q (%d), skipping AutoMigrate", head.Name, migrationDate(head.Name)))
 		return nil
 	}
 	if err := autoMigrateAll(); err != nil {
+		return err
+	}
+	if err := ensureLegacyAccessTokenDeadline(); err != nil {
 		return err
 	}
 	// MySQL 的 TEXT 列上限 64KB，装不下对话消息（消息体上限 2MB）；SQLite/PostgreSQL
@@ -594,6 +595,17 @@ func migrateDB() error {
 		return err
 	}
 	common.SysLog(fmt.Sprintf("database migrated; head migration %q (%d) applied", head.Name, migrationDate(head.Name)))
+	return nil
+}
+
+// ensureLegacyAccessTokenDeadline 初始化并读取旧版面板访问令牌的退役期限
+// （options.LegacyAccessTokenRetireAt）：首次写入 now+30 天，之后只读，幂等。
+// 必须在 options 表存在之后调用 —— 全新库由 autoMigrateAll 建表，已是最新 schema 的
+// 库走跳过路径时表早已存在，故两条路径各调一次。读全局 DB（时钟由参数传入）。
+func ensureLegacyAccessTokenDeadline() error {
+	if err := EnsureLegacyAccessTokenRetireAt(common.GetTimestamp()); err != nil {
+		return fmt.Errorf("initialize legacy access token deadline: %w", err)
+	}
 	return nil
 }
 
