@@ -207,6 +207,10 @@ var migrations = []Migration{
 	{Name: "260926-oidc-access-log", Up: func(db *gorm.DB) error { return nil }},
 	// probe_flags 表（测活检测命中的待处置记录）：纯建表，存量库由 EnsureProbeFlagTable 幂等补齐。
 	{Name: "261004-probe-flag", Up: func(db *gorm.DB) error { return nil }},
+	// model_groups / model_group_models / user_group_model_groups / channel_model_assignments /
+	// rate_limits（模型组与用户组解耦 + 四层限速）：纯建表，存量库由 ensureModelGroupTables /
+	// BackfillModelGroupsFromLegacy 幂等补齐。
+	{Name: "261010-model-groups", Up: func(db *gorm.DB) error { return nil }},
 }
 
 // ensureSchemaMigrationsTable 用纯 SQL 建 schema_migrations（主键 name，自带日期前缀），

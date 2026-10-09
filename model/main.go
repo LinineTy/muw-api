@@ -444,6 +444,14 @@ func migrateDB() error {
 	if err := ensureChannelAccountBindings(DB); err != nil {
 		return err
 	}
+	// 模型组 / 用户组解耦 + 四层限速（步骤①：纯加法）。先建表、再由 abilities 回填；
+	// 此时**不接管取渠道**——旧路径照旧，用 ShadowCompareAssignments 验证两边等价。
+	if err := ensureModelGroupTables(DB); err != nil {
+		return err
+	}
+	if err := BackfillModelGroupsFromLegacy(DB); err != nil {
+		return err
+	}
 	applied, err := readAppliedMigrationNames(DB)
 	if err != nil {
 		return err
