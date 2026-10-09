@@ -240,6 +240,8 @@ export function UsageLogsTable({ logCategory }: UsageLogsTableProps) {
       )}
       skeletonKeyPrefix='usage-log-skeleton'
       applyHeaderSize
+      // 大表只渲染视口附近的行
+      virtualized
       mobile={
         <UsageLogsMobileList
           table={table}

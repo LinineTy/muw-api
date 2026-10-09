@@ -37,6 +37,7 @@ import type {
   DataTablePinnedColumn,
   DataTableViewProps,
 } from './types'
+import { useVirtualRows, VIRTUAL_SPACER_ATTR } from './use-virtual-rows'
 
 export type {
   DataTableColumnClassName,
@@ -128,6 +129,18 @@ function SplitHeaderTableView<TData>({
   getColumnClassName: DataTableColumnClassName
 }) {
   const tableSizing = getTableSizing(props)
+  // 未开启时 rows 原样透传
+  const virtualEnabled =
+    Boolean(props.virtualized) && !props.isLoading && rows.length > 0
+  const virtual = useVirtualRows({
+    enabled: virtualEnabled,
+    count: rows.length,
+    estimate: props.virtualRowHeight,
+    overscan: props.virtualOverscan,
+  })
+  const visibleRows = virtualEnabled
+    ? rows.slice(virtual.window.startIndex, virtual.window.endIndex)
+    : rows
 
   return (
     <div
@@ -137,6 +150,7 @@ function SplitHeaderTableView<TData>({
       )}
     >
       <div
+        ref={virtual.scrollRef}
         className={cn(
           'min-h-0 flex-1 overflow-auto',
           props.splitHeaderScrollClassName,
@@ -156,7 +170,18 @@ function SplitHeaderTableView<TData>({
             rowClassName={props.tableHeaderRowClassName}
             getColumnClassName={getColumnClassName}
           />
-          {renderTableBody(props, rows, colSpan, getColumnClassName)}
+          {renderTableBody(
+            props,
+            visibleRows,
+            colSpan,
+            getColumnClassName,
+            virtualEnabled
+              ? {
+                  top: virtual.window.topHeight,
+                  bottom: virtual.window.bottomHeight,
+                }
+              : undefined
+          )}
         </Table>
       </div>
     </div>
@@ -240,16 +265,48 @@ function getTableSizing<TData>(props: DataTableViewProps<TData>): {
   }
 }
 
+type VirtualSpacers = { top: number; bottom: number }
+
 function renderTableBody<TData>(
   props: DataTableViewProps<TData>,
   rows: Row<TData>[],
   colSpan: number,
-  getColumnClassName: DataTableColumnClassName
+  getColumnClassName: DataTableColumnClassName,
+  spacers?: VirtualSpacers
 ) {
   return (
     <TableBody className={props.tableBodyClassName}>
+      {spacers ? (
+        <VirtualSpacer height={spacers.top} colSpan={colSpan} />
+      ) : null}
       {renderTableBodyContent(props, rows, colSpan, getColumnClassName)}
+      {spacers ? (
+        <VirtualSpacer height={spacers.bottom} colSpan={colSpan} />
+      ) : null}
     </TableBody>
+  )
+}
+
+/**
+ * 虚拟滚动的占位行：把未渲染那部分的高度撑起来，滚动条长度与滚动位置才正常。
+ *
+ * 空行、不吃指针事件、无边框；量真实行高时按 `data-virtual-spacer` 排除。
+ */
+function VirtualSpacer(props: { height: number; colSpan: number }) {
+  if (props.height <= 0) {
+    return null
+  }
+  return (
+    <TableRow
+      {...{ [VIRTUAL_SPACER_ATTR]: '' }}
+      aria-hidden='true'
+      className='pointer-events-none border-b-0 bg-transparent'
+    >
+      <TableCell
+        colSpan={props.colSpan}
+        style={{ height: props.height, padding: 0 }}
+      />
+    </TableRow>
   )
 }
 

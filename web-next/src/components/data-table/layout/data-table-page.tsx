@@ -231,6 +231,18 @@ export type DataTablePageProps<TData> = {
    * Make the desktop table consume the available page height and scroll inside
    * the table body while keeping the header fixed. Defaults to `true`.
    */
+  /**
+   * 表格视图开虚拟滚动：只渲染视口附近的行（上/下用占位行撑起高度）。
+   * 卡片视图与移动端列表不受影响。
+   */
+  virtualized?: boolean
+
+  /** 虚拟滚动的行高首帧估算（px），渲染后按实测中位数自校正 */
+  virtualRowHeight?: number
+
+  /** 虚拟滚动在视口上下各多渲染的行数（默认 6） */
+  virtualOverscan?: number
+
   fixedHeight?: boolean
 
   /**
@@ -546,6 +558,10 @@ function renderDesktop<TData>(
       renderRow={props.renderRow}
       applyHeaderSize={props.applyHeaderSize}
       splitHeader={fixedHeight}
+      // 虚拟滚动依赖 splitHeader 的滚动容器
+      virtualized={fixedHeight && props.virtualized}
+      virtualRowHeight={props.virtualRowHeight}
+      virtualOverscan={props.virtualOverscan}
       tableContainerClassName={fixedHeight ? 'h-full min-h-0' : undefined}
       tableHeaderClassName={props.tableHeaderClassName}
       getColumnClassName={props.getColumnClassName}

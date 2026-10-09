@@ -62,6 +62,15 @@ export type DataTableViewProps<TData> = {
   tableBodyClassName?: string
   tableBodyRowClassName?: string
   splitHeader?: boolean
+  /**
+   * 虚拟滚动：只渲染视口附近的行（上/下用占位行撑起滚动高度）。
+   * 需要 `splitHeader` 提供的滚动容器；未开启时行为与原来完全一致。
+   */
+  virtualized?: boolean
+  /** 行高首帧估算（px）——渲染后按实测中位数自校正 */
+  virtualRowHeight?: number
+  /** 视口上下各多渲染的行数（默认 6） */
+  virtualOverscan?: number
   splitHeaderScrollClassName?: string
   bodyContainerClassName?: string
   containerClassName?: string
