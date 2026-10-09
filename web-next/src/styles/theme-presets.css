@@ -660,6 +660,10 @@ For commercial licensing, please contact support@quantumnous.com
 [data-theme-font='sans'] {
   --font-body: var(--font-sans);
 }
+
+[data-theme-font='misans'] {
+  --font-body: var(--font-misans);
+}
 [data-theme-font='serif'] {
   --font-body: var(--font-serif);
 }

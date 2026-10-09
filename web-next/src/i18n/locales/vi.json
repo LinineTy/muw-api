@@ -8533,6 +8533,7 @@
     "Prompts longer than this are ignored, so translations and agent prompts never match.": "Yêu cầu dài hơn mức này sẽ bị bỏ qua, nên bản dịch và prompt của agent không bao giờ khớp.",
     "What happens on a hit. Tagged only records it for review; disabling the account also cuts its access.": "Hành động khi phát hiện. Chỉ đánh dấu là ghi lại để xem xét; vô hiệu hóa tài khoản cũng cắt quyền truy cập.",
     "Minutes before the same prompt from the same user can be flagged again.": "Số phút trước khi cùng một câu lệnh của cùng người dùng có thể bị đánh dấu lại.",
-    "Save probe guard": "Lưu phát hiện thăm dò"
+    "Save probe guard": "Lưu phát hiện thăm dò",
+    "MiSans by Xiaomi, used under the MiSans Font IP License": "MiSans by Xiaomi, used under the MiSans Font IP License"
   }
 }

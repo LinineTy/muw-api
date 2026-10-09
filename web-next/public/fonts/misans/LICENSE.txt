@@ -1,0 +1,13 @@
+MiSans 字体知识产权许可协议（MiSans Font IP License）
+字体版权：Copyright © 2020-2025 Beijing Xiaomi Mobile Software Co., Ltd.
+字体名称：MiSans VF（Version 4.009）
+来源：https://hyperos.mi.com/font/zh/
+网页切片：misans-vf-4web 1.1.1（cn-font-split 7.6.8 生成，2026-03-02）
+
+许可要点（全文见上述来源）：
+1. MiSans 供全球免费商用，可在任何平台、任何商业项目中使用。
+2. 您应在软件中特别注明使用了 MiSans 字体。
+3. 您不得对 MiSans 字体或其任何单独组件进行改编或二次开发。
+4. 您不得单独将 MiSans 字体或其组件对外租赁、再许可、给予、出借或进一步分发
+   字体软件或其任何副本以及重新分发或售卖；本限制不适用于使用 MiSans 字体
+   创作的其他作品。

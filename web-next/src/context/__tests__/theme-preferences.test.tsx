@@ -116,7 +116,11 @@ describe('theme preference persistence', () => {
       'data-theme-preset',
       DEFAULT_THEME_CUSTOMIZATION.preset
     )
-    expect(document.body).toHaveAttribute('data-theme-font', 'sans')
+    // NOTE(project): 默认字体由 DEFAULT_THEME_CUSTOMIZATION 决定（现为 MiSans），跟着默认值断言
+    expect(document.body).toHaveAttribute(
+      'data-theme-font',
+      DEFAULT_THEME_CUSTOMIZATION.font
+    )
     expect(document.body).not.toHaveAttribute('data-theme-radius')
     expect(document.body).not.toHaveAttribute('data-theme-scale')
     expect(document.body).toHaveAttribute('data-theme-content-layout', 'full')
@@ -166,7 +170,11 @@ describe('theme preference persistence', () => {
       'data-theme-preset',
       DEFAULT_THEME_CUSTOMIZATION.preset
     )
-    expect(document.body).toHaveAttribute('data-theme-font', 'sans')
+    // NOTE(project): 默认字体由 DEFAULT_THEME_CUSTOMIZATION 决定（现为 MiSans），跟着默认值断言
+    expect(document.body).toHaveAttribute(
+      'data-theme-font',
+      DEFAULT_THEME_CUSTOMIZATION.font
+    )
     expect(document.body).not.toHaveAttribute('data-theme-radius')
     expect(document.body).not.toHaveAttribute('data-theme-scale')
     expect(document.body).toHaveAttribute('data-theme-content-layout', 'full')
@@ -192,7 +200,11 @@ describe('theme preference persistence', () => {
         'data-theme-preset',
         DEFAULT_THEME_CUSTOMIZATION.preset
       )
-      expect(document.body).toHaveAttribute('data-theme-font', 'sans')
+      // NOTE(project): 默认字体由 DEFAULT_THEME_CUSTOMIZATION 决定（现为 MiSans），跟着默认值断言
+      expect(document.body).toHaveAttribute(
+        'data-theme-font',
+        DEFAULT_THEME_CUSTOMIZATION.font
+      )
       expect(document.body).not.toHaveAttribute('data-theme-radius')
       expect(document.body).not.toHaveAttribute('data-theme-scale')
       expect(document.body).toHaveAttribute('data-theme-content-layout', 'full')

@@ -20,6 +20,11 @@ For commercial licensing, please contact support@quantumnous.com
 
 @theme inline {
   --font-sans: 'Public Sans', sans-serif;
+  /* muw-owned: MiSans VF (Xiaomi). The web slices ship with the build;
+   * see public/fonts/misans/LICENSE.txt for the font licence. */
+  --font-misans:
+    'MiSans VF', 'Public Sans', system-ui, -apple-system, 'Segoe UI',
+    'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif;
   /* Editorial serif token — the body face used by the `serif` font axis
    * and by presets that opt in (currently Anthropic). Lora carries only
    * Latin glyphs, so the stack walks through CJK serifs (Noto / Source Han
