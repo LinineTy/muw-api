@@ -85,3 +85,27 @@ export async function saveUserGroupModelGroups(
 export async function listUserGroups(): Promise<ApiResult<Record<string, unknown>>> {
   return (await api.get('/api/group/')).data
 }
+
+export type RateLimit = {
+  id: number
+  scope: string
+  model_group_id: number
+  channel_id: number
+  model_name: string
+  user_id: number
+  rpm: number
+  qps: number
+  enabled: boolean
+}
+
+export async function listRateLimits(scope?: string): Promise<ApiResult<RateLimit[]>> {
+  return (await api.get('/api/model_group/admin/rate_limits', { params: { scope } })).data
+}
+
+export async function saveRateLimit(body: Partial<RateLimit>): Promise<ApiResult<RateLimit>> {
+  return (await api.post('/api/model_group/admin/rate_limit/save', body)).data
+}
+
+export async function deleteRateLimit(id: number): Promise<ApiResult<null>> {
+  return (await api.delete(`/api/model_group/admin/rate_limit/${id}`)).data
+}

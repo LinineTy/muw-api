@@ -8542,6 +8542,9 @@
     "One model per line": "One model per line",
     "Channel assignments": "Channel assignments",
     "Available model groups": "Available model groups",
-    "Model group": "Model group"
+    "Model group": "Model group",
+    "Request rate limits": "Request rate limits",
+    "Channel × model": "Channel × model",
+    "User × model group": "User × model group"
   }
 }

@@ -24,6 +24,7 @@ import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
 
 import * as api from './api'
+import { RateLimits } from './rate-limits'
 import type { ModelGroup } from './types'
 
 /** 模型组：用户组 →（可用）模型组 →（挂的）模型；渠道按"渠道 × 模型组 × 模型"逐条分配。
@@ -378,6 +379,8 @@ export function ModelGroups() {
               />
             </div>
           )}
+
+          <RateLimits groups={groups} />
 
           <div className='space-y-3 rounded-lg border p-4'>
             <div className='text-sm font-medium'>{t('Available model groups')}</div>

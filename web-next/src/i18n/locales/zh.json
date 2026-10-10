@@ -8550,6 +8550,9 @@
     "One model per line": "一行一个模型名",
     "Channel assignments": "渠道分配（关掉 = 该渠道不再为这个组服务这个模型）",
     "Available model groups": "用户组可用的模型组",
-    "Model group": "模型组"
+    "Model group": "模型组",
+    "Request rate limits": "请求限速",
+    "Channel × model": "渠道 × 模型",
+    "User × model group": "用户 × 模型组"
   }
 }
