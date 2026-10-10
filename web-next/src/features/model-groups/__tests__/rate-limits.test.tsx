@@ -48,7 +48,7 @@ function renderBlock(rows: RateLimit[] = []) {
     data: rows,
   } as ApiResult<RateLimit[]>)
   queryClient.setQueryData(['model-groups', 'channel-options'], [
-    { id: 3, name: 'openai-a', models: ['gpt-4o'] },
+    { id: 3, name: 'openai-a', models: ['gpt-4o', 'gpt-4o-mini'] },
   ])
   return render(
     <QueryClientProvider client={queryClient}>
@@ -81,6 +81,20 @@ describe('RateLimits', () => {
         'All channels of this model share one bucket, to protect upstreams'
       )
     ).toBeVisible()
+  })
+
+  it('选了渠道之后，模型下拉里出的是该渠道的模型', async () => {
+    const user = userEvent.setup()
+    renderBlock([limit])
+
+    await user.click(screen.getByRole('button', { name: 'Edit' }))
+
+    const dialog = screen.getByRole('dialog')
+    // 模型下拉排在渠道之前
+    const searchable = within(dialog).getAllByPlaceholderText('Search')
+    await user.click(searchable[0])
+
+    expect(await screen.findByText('gpt-4o-mini')).toBeVisible()
   })
 
   it('已有的限速能点开改（不是只有开关）', async () => {

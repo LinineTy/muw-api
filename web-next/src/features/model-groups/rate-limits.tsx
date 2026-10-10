@@ -1,7 +1,7 @@
 // @muw-owned
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Pencil, Plus, Trash2 } from 'lucide-react'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
@@ -204,6 +204,16 @@ export function RateLimits({
 
   const activeLevel = LEVELS.find((level) => level.value === draft?.scope)
 
+  // 选模型时的可选项：**选中渠道的模型**优先，加上当前组的挂载模型与已配的那个（也允许手填）
+  const modelOptions = useMemo(() => {
+    const set = new Set<string>(models)
+    for (const model of channels.find((c) => c.id === draft?.channel_id)?.models ?? []) {
+      set.add(model)
+    }
+    if (draft?.model_name) set.add(draft.model_name)
+    return [...set].sort((a, b) => a.localeCompare(b))
+  }, [models, channels, draft?.channel_id, draft?.model_name])
+
   return (
     <div className='space-y-3 rounded-lg border p-4'>
       <div className='flex items-center justify-between'>
@@ -325,7 +335,7 @@ export function RateLimits({
                   <div className='space-y-1.5'>
                     <Label>{t('Models')}</Label>
                     <Combobox
-                      options={models.map((model) => ({ value: model, label: model }))}
+                      options={modelOptions.map((model) => ({ value: model, label: model }))}
                       value={draft.model_name || null}
                       onValueChange={(value) => setDraft({ ...draft, model_name: value ?? '' })}
                       allowCustomValue
