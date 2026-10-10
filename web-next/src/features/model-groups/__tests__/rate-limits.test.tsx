@@ -29,6 +29,9 @@ function renderBlock(rows: RateLimit[] = []) {
     success: true,
     data: rows,
   } as ApiResult<RateLimit[]>)
+  queryClient.setQueryData(['model-groups', 'channel-options'], [
+    { id: 3, name: 'openai-a', models: ['gpt-4o', 'gpt-4o-mini'] },
+  ])
   return render(
     <QueryClientProvider client={queryClient}>
       <I18nextProvider i18n={i18n}>

@@ -1,12 +1,13 @@
 // @muw-owned
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Plus, Trash2 } from 'lucide-react'
+import { Plus, Trash2, X } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
 import { StaticDataTable } from '@/components/data-table'
 import { Badge } from '@/components/ui/badge'
+import { Combobox } from '@/components/ui/combobox'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -60,11 +61,28 @@ export function RateLimits({
   const queryClient = useQueryClient()
   const [draft, setDraft] = useState<Draft | null>(null)
 
+  const [userKeyword, setUserKeyword] = useState('')
+  const [userPicked, setUserPicked] = useState('')
+
   const limitsQuery = useQuery({
     queryKey: ['model-groups', 'rate-limits'],
     queryFn: () => api.listRateLimits(),
   })
   const limits = limitsQuery.data?.data ?? []
+
+  const channelsQuery = useQuery({
+    queryKey: ['model-groups', 'channel-options'],
+    queryFn: () => api.listChannelOptions(),
+    staleTime: 5 * 60 * 1000,
+  })
+  const channels = channelsQuery.data ?? []
+
+  const usersQuery = useQuery({
+    queryKey: ['model-groups', 'user-options', userKeyword],
+    queryFn: () => api.searchUserOptions(userKeyword),
+    enabled: userKeyword.trim().length > 0,
+  })
+  const userOptions = usersQuery.data ?? []
 
   const refresh = () =>
     void queryClient.invalidateQueries({ queryKey: ['model-groups', 'rate-limits'] })
@@ -108,9 +126,11 @@ export function RateLimits({
       case 'user_group':
         return row.group_name
       case 'channel_model':
-        return `#${row.channel_id} · ${row.model_name}`
+        return `#${row.channel_id} · ${row.channel_name ?? ''} · ${row.model_name}`
       case 'user':
-        return userLabel(row.user_id)
+        return row.user_id > 0
+          ? `#${row.user_id}${row.user_name ? ` · ${row.user_name}` : ''}`
+          : t('All users')
       default:
         return `${userLabel(row.user_id)} · ${groupName(row.model_group_id)}`
     }
@@ -248,52 +268,92 @@ export function RateLimits({
             {draft.scope === 'channel_model' && (
               <>
                 <div className='space-y-1.5'>
-                  <Label>{t('Channel ID')}</Label>
-                  <Input
-                    type='number'
-                    min={1}
-                    value={draft.channel_id}
-                    onChange={(e) =>
-                      setDraft({ ...draft, channel_id: Number(e.target.value) || 0 })
+                  <Label>{t('Channels')}</Label>
+                  <Combobox
+                    options={channels.map((c) => ({
+                      value: String(c.id),
+                      label: `#${c.id} · ${c.name}`,
+                    }))}
+                    value={draft.channel_id > 0 ? String(draft.channel_id) : null}
+                    onValueChange={(value) =>
+                      setDraft({
+                        ...draft,
+                        channel_id: Number(value ?? 0) || 0,
+                        model_name: '',
+                      })
                     }
+                    placeholder={t('Channels')}
+                    searchPlaceholder={t('Search')}
                   />
                 </div>
                 <div className='space-y-1.5'>
-                  <Label>{t('Model name')}</Label>
-                  <Input
-                    value={draft.model_name}
-                    onChange={(e) => setDraft({ ...draft, model_name: e.target.value })}
+                  <Label>{t('Models')}</Label>
+                  <Combobox
+                    options={(channels.find((c) => c.id === draft.channel_id)?.models ?? []).map(
+                      (m) => ({ value: m, label: m })
+                    )}
+                    value={draft.model_name || null}
+                    onValueChange={(value) =>
+                      setDraft({ ...draft, model_name: value ?? '' })
+                    }
+                    allowCustomValue
+                    placeholder={t('Models')}
+                    searchPlaceholder={t('Search')}
                   />
                 </div>
               </>
             )}
 
-            {draft.scope === 'user' && (
+            {(draft.scope === 'user' || draft.scope === 'user_model_group') && (
               <div className='space-y-1.5'>
-                <Label>{t('User ID')}</Label>
+                <Label>{t('User')}</Label>
+                <div className='flex items-center gap-2'>
+                  <Badge variant='secondary'>
+                    {draft.user_id > 0
+                      ? `#${draft.user_id}${userPicked ? ` · ${userPicked}` : ''}`
+                      : t('All users')}
+                  </Badge>
+                  <Button
+                    variant='ghost'
+                    size='icon-sm'
+                    aria-label={t('Remove')}
+                    disabled={draft.user_id === 0}
+                    onClick={() => {
+                      setDraft({ ...draft, user_id: 0 })
+                      setUserPicked('')
+                    }}
+                  >
+                    <X className='size-4' />
+                  </Button>
+                </div>
                 <Input
-                  type='number'
-                  min={0}
-                  value={draft.user_id}
-                  onChange={(e) =>
-                    setDraft({ ...draft, user_id: Number(e.target.value) || 0 })
-                  }
+                  value={userKeyword}
+                  placeholder={t('Search users')}
+                  onChange={(e) => setUserKeyword(e.target.value)}
                 />
-                <p className='text-muted-foreground text-xs'>{t('0 means all users')}</p>
-              </div>
-            )}
-
-            {draft.scope === 'user_model_group' && (
-              <div className='space-y-1.5'>
-                <Label>{t('User ID')}</Label>
-                <Input
-                  type='number'
-                  min={1}
-                  value={draft.user_id}
-                  onChange={(e) =>
-                    setDraft({ ...draft, user_id: Number(e.target.value) || 0 })
-                  }
-                />
+                {userOptions.length > 0 && (
+                  <ul className='max-h-40 overflow-auto rounded-md border'>
+                    {userOptions.map((u) => (
+                      <li key={u.id}>
+                        <button
+                          type='button'
+                          className='hover:bg-accent w-full px-2 py-1 text-left text-sm'
+                          onClick={() => {
+                            setDraft({ ...draft, user_id: u.id })
+                            setUserPicked(u.username)
+                            setUserKeyword('')
+                          }}
+                        >
+                          #{u.id} · {u.username}
+                          {u.display_name ? ` (${u.display_name})` : ''}
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                {draft.scope === 'user' && (
+                  <p className='text-muted-foreground text-xs'>{t('0 means all users')}</p>
+                )}
               </div>
             )}
           </div>

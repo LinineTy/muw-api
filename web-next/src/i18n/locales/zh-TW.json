@@ -8548,6 +8548,7 @@
     "User × model group": "用户 × 模型组",
     "Requests per window": "窗口内请求上限",
     "Successful requests per window": "窗口内成功上限",
-    "0 means all users": "填 0 = 全部用户"
+    "0 means all users": "填 0 = 全部用户",
+    "Search users": "搜索用户"
   }
 }

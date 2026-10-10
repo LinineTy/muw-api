@@ -89,6 +89,8 @@ export async function listUserGroups(): Promise<ApiResult<Record<string, unknown
 export type RateLimit = {
   id: number
   scope: string
+  channel_name?: string
+  user_name?: string
   model_group_id: number
   group_name: string
   channel_id: number
@@ -112,4 +114,39 @@ export async function saveRateLimit(body: Partial<RateLimit>): Promise<ApiResult
 
 export async function deleteRateLimit(id: number): Promise<ApiResult<null>> {
   return (await api.delete(`/api/model_group/admin/rate_limit/${id}`)).data
+}
+
+export type ChannelOption = { id: number; name: string; models: string[] }
+
+/** 渠道选项（渠道量级小，一次拉全，供"渠道 × 模型"这条限速选渠道用）。 */
+export async function listChannelOptions(): Promise<ChannelOption[]> {
+  const res = await api.get('/api/channel/', { params: { p: 1, page_size: 1000 } })
+  const items = (res.data?.data?.items ?? []) as {
+    id: number
+    name: string
+    models?: string
+  }[]
+  return items.map((c) => ({
+    id: c.id,
+    name: c.name,
+    models: (c.models ?? '')
+      .split(',')
+      .map((m) => m.trim())
+      .filter(Boolean),
+  }))
+}
+
+export type UserOption = { id: number; username: string; display_name?: string }
+
+/** 用户选项：按关键字搜索（用户量大，不一次拉全）。 */
+export async function searchUserOptions(keyword: string): Promise<UserOption[]> {
+  const res = await api.get('/api/user/search', {
+    params: { keyword, p: 1, page_size: 20 },
+  })
+  const items = (res.data?.data?.items ?? []) as UserOption[]
+  return items.map((u) => ({
+    id: u.id,
+    username: u.username,
+    display_name: u.display_name,
+  }))
 }
