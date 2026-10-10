@@ -262,11 +262,18 @@ func (channel *Channel) AddAbilities(tx *gorm.DB) error {
 			return err
 		}
 	}
+	// 分配表跟着走：渠道保存只补缺/删多，不覆盖手工关掉的那条。
+	if err := SyncAssignmentsForChannel(tx, channel); err != nil {
+		return err
+	}
 	return nil
 }
 
 func (channel *Channel) DeleteAbilities() error {
-	return DB.Where("channel_id = ?", channel.Id).Delete(&Ability{}).Error
+	if err := DB.Where("channel_id = ?", channel.Id).Delete(&Ability{}).Error; err != nil {
+		return err
+	}
+	return DeleteAssignmentsForChannel(DB, channel.Id)
 }
 
 // UpdateAbilities updates abilities of this channel.
@@ -337,6 +344,14 @@ func (channel *Channel) UpdateAbilities(tx *gorm.DB) error {
 				return err
 			}
 		}
+	}
+
+	// 分配表跟着走（提交前，保证同一事务里一致）
+	if err := SyncAssignmentsForChannel(tx, channel); err != nil {
+		if isNewTx {
+			tx.Rollback()
+		}
+		return err
 	}
 
 	// 如果是新创建的事务，需要提交

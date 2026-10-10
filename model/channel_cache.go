@@ -54,34 +54,64 @@ func InitChannelCache() {
 			}
 		}
 	}
-	var abilities []*Ability
-	DB.Find(&abilities)
-	groups := make(map[string]bool)
-	for _, ability := range abilities {
-		groups[ability.Group] = true
-	}
+	// 选路索引的来源：优先 channel_model_assignments（可逐渠道逐模型开关），
+	// 新表不可用或还没有数据时回退旧路径（channels.group × models）——
+	// 否则回填未完成时会把整站选路清空。
 	newGroup2model2channels := make(map[string]map[string][]int)
-	for group := range groups {
-		newGroup2model2channels[group] = make(map[string][]int)
-	}
-	for _, channel := range channels {
-		if channel.Status != common.ChannelStatusEnabled {
-			continue // skip disabled channels
-		}
-		groups := strings.SplitSeq(channel.Group, ",")
-		for group := range groups {
-			models := channel.GetModels()
-			for _, model := range models {
-				// 渠道内被单独禁用的模型不进入选路索引
-				if channel.DisabledModels[model] {
-					continue
+	if index, ok := LoadAssignmentIndex(); ok {
+		for group, model2channels := range index {
+			out := make(map[string][]int, len(model2channels))
+			for model, ids := range model2channels {
+				kept := make([]int, 0, len(ids))
+				for _, id := range ids {
+					channel, exists := newChannelId2channel[id]
+					if !exists || channel.Status != common.ChannelStatusEnabled {
+						continue
+					}
+					// 渠道内被单独禁用的模型不进入选路索引
+					if channel.DisabledModels[model] {
+						continue
+					}
+					kept = append(kept, id)
 				}
-				if _, ok := newGroup2model2channels[group][model]; !ok {
-					newGroup2model2channels[group][model] = make([]int, 0)
+				if len(kept) > 0 {
+					out[model] = kept
 				}
-				newGroup2model2channels[group][model] = append(newGroup2model2channels[group][model], channel.Id)
+			}
+			if len(out) > 0 {
+				newGroup2model2channels[group] = out
 			}
 		}
+	} else {
+		var abilities []*Ability
+		DB.Find(&abilities)
+		groups := make(map[string]bool)
+		for _, ability := range abilities {
+			groups[ability.Group] = true
+		}
+		for group := range groups {
+			newGroup2model2channels[group] = make(map[string][]int)
+		}
+		for _, channel := range channels {
+			if channel.Status != common.ChannelStatusEnabled {
+				continue // skip disabled channels
+			}
+			groups := strings.SplitSeq(channel.Group, ",")
+			for group := range groups {
+				models := channel.GetModels()
+				for _, model := range models {
+					// 渠道内被单独禁用的模型不进入选路索引
+					if channel.DisabledModels[model] {
+						continue
+					}
+					if _, ok := newGroup2model2channels[group][model]; !ok {
+						newGroup2model2channels[group][model] = make([]int, 0)
+					}
+					newGroup2model2channels[group][model] = append(newGroup2model2channels[group][model], channel.Id)
+				}
+			}
+		}
+		common.SysLog("[model-group] 分配表不可用，选路索引回退旧路径（channels.group × models）")
 	}
 
 	// sort by priority

@@ -316,3 +316,170 @@ func ShadowCompareAssignments(db *gorm.DB) ([]AssignmentDiff, error) {
 	})
 	return diffs, nil
 }
+
+// ── 选路索引与新表之间的桥 ──────────────────────────────────
+
+// LoadAssignmentIndex 读出 group → model → []channelId 的选路索引（只含启用的分配与启用的模型组）。
+// ok=false 表示新表不可用或还没有数据 —— 调用方必须回退旧路径，否则回填未完成时会把整站选路清空。
+func LoadAssignmentIndex() (map[string]map[string][]int, bool) {
+	if DB == nil || !DB.Migrator().HasTable(&ChannelModelAssignment{}) || !DB.Migrator().HasTable(&ModelGroup{}) {
+		return nil, false
+	}
+	var rows []struct {
+		Name      string
+		ModelName string
+		ChannelId int
+	}
+	if err := DB.Table("channel_model_assignments AS cma").
+		Select("mg.name AS name, cma.model_name AS model_name, cma.channel_id AS channel_id").
+		Joins("JOIN model_groups mg ON mg.id = cma.model_group_id").
+		Where("cma.enabled = ? AND mg.enabled = ?", true, true).
+		Scan(&rows).Error; err != nil {
+		common.SysLog(fmt.Sprintf("[model-group] 读分配表失败，选路回退旧路径: %v", err))
+		return nil, false
+	}
+	if len(rows) == 0 {
+		return nil, false
+	}
+	index := make(map[string]map[string][]int)
+	for _, r := range rows {
+		if index[r.Name] == nil {
+			index[r.Name] = make(map[string][]int)
+		}
+		index[r.Name][r.ModelName] = append(index[r.Name][r.ModelName], r.ChannelId)
+	}
+	return index, true
+}
+
+// 渠道的 Group × Models 展开成"应当存在的分配"（与 abilities 的展开规则一致：
+// 跳过渠道内被单独禁用的模型）。
+func desiredAssignmentsForChannel(channel *Channel) [][2]string {
+	pairs := make([][2]string, 0, 16)
+	seen := map[string]bool{}
+	for group := range strings.SplitSeq(channel.Group, ",") {
+		group = strings.TrimSpace(group)
+		if group == "" {
+			continue
+		}
+		for _, model := range channel.GetModels() {
+			if channel.DisabledModels[model] {
+				continue
+			}
+			k := group + "\x00" + model
+			if seen[k] {
+				continue
+			}
+			seen[k] = true
+			pairs = append(pairs, [2]string{group, model})
+		}
+	}
+	return pairs
+}
+
+// SyncAssignmentsForChannel 让分配表跟上渠道的 Group/Models 字段：
+// 缺的补一条（enabled）、多的删掉，**已存在的保留其 enabled**（手工关掉的那条不该被渠道保存重新打开）。
+func SyncAssignmentsForChannel(tx *gorm.DB, channel *Channel) error {
+	useDB := DB
+	if tx != nil {
+		useDB = tx
+	}
+	if useDB == nil || !useDB.Migrator().HasTable(&ChannelModelAssignment{}) {
+		return nil
+	}
+	groupIds, err := modelGroupIdsByName(useDB)
+	if err != nil {
+		return err
+	}
+	existing := map[string]bool{}
+	var rows []ChannelModelAssignment
+	if err := useDB.Where("channel_id = ?", channel.Id).Find(&rows).Error; err != nil {
+		return err
+	}
+	for _, r := range rows {
+		existing[fmt.Sprintf("%d\x00%s", r.ModelGroupId, r.ModelName)] = true
+	}
+	want := map[string]bool{}
+	var toCreate []ChannelModelAssignment
+	for _, p := range desiredAssignmentsForChannel(channel) {
+		gid, ok := groupIds[p[0]]
+		if !ok {
+			// 渠道声明了一个还没有对应模型组的组名：建出来（组名空间以渠道声明为准之一）
+			mg := ModelGroup{Name: p[0], DisplayName: p[0], Enabled: true}
+			if err := useDB.Create(&mg).Error; err != nil {
+				return err
+			}
+			groupIds[p[0]] = mg.Id
+			gid = mg.Id
+		}
+		k := fmt.Sprintf("%d\x00%s", gid, p[1])
+		want[k] = true
+		if !existing[k] {
+			toCreate = append(toCreate, ChannelModelAssignment{ChannelId: channel.Id, ModelGroupId: gid, ModelName: p[1], Enabled: true})
+		}
+	}
+	if len(toCreate) > 0 {
+		if err := useDB.CreateInBatches(toCreate, 200).Error; err != nil {
+			return err
+		}
+	}
+	for _, r := range rows {
+		if !want[fmt.Sprintf("%d\x00%s", r.ModelGroupId, r.ModelName)] {
+			if err := useDB.Where("id = ?", r.Id).Delete(&ChannelModelAssignment{}).Error; err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+func modelGroupIdsByName(db *gorm.DB) (map[string]int, error) {
+	var groups []ModelGroup
+	if err := db.Find(&groups).Error; err != nil {
+		return nil, err
+	}
+	ids := make(map[string]int, len(groups))
+	for _, g := range groups {
+		ids[g.Name] = g.Id
+	}
+	return ids, nil
+}
+
+// SetAssignmentEnabled 单条开关（管理端点一下）：改分配表，同时把 abilities 里对应的那条
+// 物化行跟着改 —— 让所有仍读 abilities 的路径（渠道测速、模型清单等）看到同一件事。
+func SetAssignmentEnabled(channelId int, groupName, modelName string, enabled bool) error {
+	if DB == nil || !DB.Migrator().HasTable(&ChannelModelAssignment{}) {
+		return fmt.Errorf("distribution table not ready")
+	}
+	ids, err := modelGroupIdsByName(DB)
+	if err != nil {
+		return err
+	}
+	gid, ok := ids[groupName]
+	if !ok {
+		return fmt.Errorf("model group %q not found", groupName)
+	}
+	res := DB.Model(&ChannelModelAssignment{}).
+		Where("channel_id = ? AND model_group_id = ? AND model_name = ?", channelId, gid, modelName).
+		Update("enabled", enabled)
+	if res.Error != nil {
+		return res.Error
+	}
+	if res.RowsAffected == 0 {
+		return fmt.Errorf("assignment %d/%s/%s not found", channelId, groupName, modelName)
+	}
+	return DB.Model(&Ability{}).
+		Where("channel_id = ? AND `group` = ? AND model = ?", channelId, groupName, modelName).
+		Update("enabled", enabled).Error
+}
+
+// DeleteAssignmentsForChannel 渠道删除时清掉它的分配。
+func DeleteAssignmentsForChannel(tx *gorm.DB, channelId int) error {
+	useDB := DB
+	if tx != nil {
+		useDB = tx
+	}
+	if useDB == nil || !useDB.Migrator().HasTable(&ChannelModelAssignment{}) {
+		return nil
+	}
+	return useDB.Where("channel_id = ?", channelId).Delete(&ChannelModelAssignment{}).Error
+}
