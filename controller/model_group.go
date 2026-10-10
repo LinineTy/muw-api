@@ -1,0 +1,163 @@
+// @muw-owned
+package controller
+
+import (
+	"strconv"
+
+	"github.com/QuantumNous/new-api/common"
+	"github.com/QuantumNous/new-api/model"
+
+	"github.com/gin-gonic/gin"
+)
+
+// 模型组与渠道×模型分配的管理端接口（步骤④：让 ② 的能力有地方点）。
+
+func AdminListModelGroups(c *gin.Context) {
+	groups, err := model.ListModelGroupsWithStats()
+	if err != nil {
+		common.ApiError(c, err)
+		return
+	}
+	common.ApiSuccess(c, groups)
+}
+
+type AdminSaveModelGroupRequest struct {
+	Id          int    `json:"id"`
+	Name        string `json:"name"`
+	DisplayName string `json:"display_name"`
+	Remark      string `json:"remark"`
+	Enabled     bool   `json:"enabled"`
+}
+
+func AdminSaveModelGroup(c *gin.Context) {
+	var req AdminSaveModelGroupRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		common.ApiErrorMsg(c, "参数错误")
+		return
+	}
+	saved, err := model.SaveModelGroup(model.ModelGroup{
+		Id:          req.Id,
+		Name:        req.Name,
+		DisplayName: req.DisplayName,
+		Remark:      req.Remark,
+		Enabled:     req.Enabled,
+	})
+	if err != nil {
+		common.ApiError(c, err)
+		return
+	}
+	model.InitChannelCache()
+	common.ApiSuccess(c, saved)
+}
+
+func AdminDeleteModelGroup(c *gin.Context) {
+	id, err := strconv.Atoi(c.Param("id"))
+	if err != nil || id <= 0 {
+		common.ApiErrorMsg(c, "参数错误")
+		return
+	}
+	if err := model.DeleteModelGroup(id); err != nil {
+		common.ApiError(c, err)
+		return
+	}
+	model.InitChannelCache()
+	common.ApiSuccess(c, nil)
+}
+
+func AdminGetModelGroupModels(c *gin.Context) {
+	groupId, err := strconv.Atoi(c.Query("group_id"))
+	if err != nil || groupId <= 0 {
+		common.ApiErrorMsg(c, "参数错误")
+		return
+	}
+	names, err := model.GetModelGroupModelNames(groupId)
+	if err != nil {
+		common.ApiError(c, err)
+		return
+	}
+	common.ApiSuccess(c, names)
+}
+
+type AdminSaveModelGroupModelsRequest struct {
+	GroupId int      `json:"group_id"`
+	Models  []string `json:"models"`
+}
+
+func AdminSaveModelGroupModels(c *gin.Context) {
+	var req AdminSaveModelGroupModelsRequest
+	if err := c.ShouldBindJSON(&req); err != nil || req.GroupId <= 0 {
+		common.ApiErrorMsg(c, "参数错误")
+		return
+	}
+	if err := model.SetModelGroupModelNames(req.GroupId, req.Models); err != nil {
+		common.ApiError(c, err)
+		return
+	}
+	model.InitChannelCache()
+	common.ApiSuccess(c, nil)
+}
+
+func AdminGetUserGroupModelGroups(c *gin.Context) {
+	userGroup := c.Query("user_group")
+	if userGroup == "" {
+		common.ApiErrorMsg(c, "参数错误")
+		return
+	}
+	ids, err := model.GetUserGroupModelGroupIds(userGroup)
+	if err != nil {
+		common.ApiError(c, err)
+		return
+	}
+	common.ApiSuccess(c, ids)
+}
+
+type AdminSaveUserGroupModelGroupsRequest struct {
+	UserGroup     string `json:"user_group"`
+	ModelGroupIds []int  `json:"model_group_ids"`
+}
+
+func AdminSaveUserGroupModelGroups(c *gin.Context) {
+	var req AdminSaveUserGroupModelGroupsRequest
+	if err := c.ShouldBindJSON(&req); err != nil || req.UserGroup == "" {
+		common.ApiErrorMsg(c, "参数错误")
+		return
+	}
+	if err := model.SetUserGroupModelGroupIds(req.UserGroup, req.ModelGroupIds); err != nil {
+		common.ApiError(c, err)
+		return
+	}
+	common.ApiSuccess(c, nil)
+}
+
+func AdminListAssignments(c *gin.Context) {
+	channelId, _ := strconv.Atoi(c.Query("channel_id"))
+	groupId, _ := strconv.Atoi(c.Query("model_group_id"))
+	rows, err := model.ListAssignments(channelId, groupId)
+	if err != nil {
+		common.ApiError(c, err)
+		return
+	}
+	common.ApiSuccess(c, rows)
+}
+
+type AdminToggleAssignmentRequest struct {
+	ChannelId int    `json:"channel_id"`
+	Group     string `json:"group"`
+	Model     string `json:"model"`
+	Enabled   bool   `json:"enabled"`
+}
+
+// AdminToggleAssignment 单条开关：关掉 = 这条渠道不再为这个模型组服务这个模型。
+func AdminToggleAssignment(c *gin.Context) {
+	var req AdminToggleAssignmentRequest
+	if err := c.ShouldBindJSON(&req); err != nil || req.ChannelId <= 0 || req.Group == "" || req.Model == "" {
+		common.ApiErrorMsg(c, "参数错误")
+		return
+	}
+	if err := model.SetAssignmentEnabled(req.ChannelId, req.Group, req.Model, req.Enabled); err != nil {
+		common.ApiError(c, err)
+		return
+	}
+	model.InitChannelCache()
+	common.ApiSuccess(c, nil)
+}

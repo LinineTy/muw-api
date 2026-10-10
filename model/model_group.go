@@ -483,3 +483,196 @@ func DeleteAssignmentsForChannel(tx *gorm.DB, channelId int) error {
 	}
 	return useDB.Where("channel_id = ?", channelId).Delete(&ChannelModelAssignment{}).Error
 }
+
+// ── 管理面用的查询/写入（供 controller 调用）────────────────────
+
+type ModelGroupWithStats struct {
+	ModelGroup
+	ModelCount      int64 `json:"model_count" gorm:"-"`
+	AssignmentCount int64 `json:"assignment_count" gorm:"-"`
+}
+
+func ListModelGroupsWithStats() ([]ModelGroupWithStats, error) {
+	var groups []ModelGroupWithStats
+	if err := DB.Order("name asc").Find(&groups).Error; err != nil {
+		return nil, err
+	}
+	for i := range groups {
+		if err := DB.Model(&ModelGroupModel{}).Where("model_group_id = ?", groups[i].Id).Count(&groups[i].ModelCount).Error; err != nil {
+			return nil, err
+		}
+		if err := DB.Model(&ChannelModelAssignment{}).Where("model_group_id = ?", groups[i].Id).Count(&groups[i].AssignmentCount).Error; err != nil {
+			return nil, err
+		}
+	}
+	return groups, nil
+}
+
+// SaveModelGroup 建/改模型组。改名会连带把引用它的分配与"用户组可用"关系一起搬走（按 id 关联，无需搬）。
+func SaveModelGroup(in ModelGroup) (ModelGroup, error) {
+	name := strings.TrimSpace(in.Name)
+	if name == "" {
+		return in, fmt.Errorf("模型组名不能为空")
+	}
+	if in.Id <= 0 {
+		var exist ModelGroup
+		if err := DB.Where("name = ?", name).First(&exist).Error; err == nil {
+			return exist, fmt.Errorf("模型组 %q 已存在", name)
+		}
+		in.Name = name
+		if in.DisplayName == "" {
+			in.DisplayName = name
+		}
+		if err := DB.Create(&in).Error; err != nil {
+			return in, err
+		}
+		return in, nil
+	}
+	var cur ModelGroup
+	if err := DB.First(&cur, in.Id).Error; err != nil {
+		return in, err
+	}
+	if name != cur.Name {
+		var dup int64
+		if err := DB.Model(&ModelGroup{}).Where("name = ? AND id <> ?", name, in.Id).Count(&dup).Error; err != nil {
+			return in, err
+		}
+		if dup > 0 {
+			return in, fmt.Errorf("模型组 %q 已存在", name)
+		}
+	}
+	cur.Name = name
+	cur.DisplayName = in.DisplayName
+	cur.Remark = in.Remark
+	cur.Enabled = in.Enabled
+	if err := DB.Save(&cur).Error; err != nil {
+		return cur, err
+	}
+	return cur, nil
+}
+
+// DeleteModelGroup 只在没有渠道还在用它的时候允许删。
+func DeleteModelGroup(id int) error {
+	var used int64
+	if err := DB.Model(&ChannelModelAssignment{}).Where("model_group_id = ?", id).Count(&used).Error; err != nil {
+		return err
+	}
+	if used > 0 {
+		return fmt.Errorf("还有 %d 条渠道分配引用这个模型组，先清掉再删", used)
+	}
+	if err := DB.Where("model_group_id = ?", id).Delete(&ModelGroupModel{}).Error; err != nil {
+		return err
+	}
+	if err := DB.Where("model_group_id = ?", id).Delete(&UserGroupModelGroup{}).Error; err != nil {
+		return err
+	}
+	return DB.Delete(&ModelGroup{}, id).Error
+}
+
+func GetModelGroupModelNames(groupId int) ([]string, error) {
+	var rows []ModelGroupModel
+	if err := DB.Where("model_group_id = ?", groupId).Order("model_name asc").Find(&rows).Error; err != nil {
+		return nil, err
+	}
+	names := make([]string, 0, len(rows))
+	for _, r := range rows {
+		names = append(names, r.ModelName)
+	}
+	return names, nil
+}
+
+// SetModelGroupModelNames 整体替换"模型组挂的模型"清单。
+// ⚠️ 不动渠道侧分配：可用性 = 清单 ∩ 分配，取消挂载只是让它在清单里不存在。
+func SetModelGroupModelNames(groupId int, names []string) error {
+	var g ModelGroup
+	if err := DB.First(&g, groupId).Error; err != nil {
+		return err
+	}
+	seen := map[string]bool{}
+	var rows []ModelGroupModel
+	for _, n := range names {
+		n = strings.TrimSpace(n)
+		if n == "" || seen[n] {
+			continue
+		}
+		seen[n] = true
+		rows = append(rows, ModelGroupModel{ModelGroupId: groupId, ModelName: n, Enabled: true})
+	}
+	return DB.Transaction(func(tx *gorm.DB) error {
+		if err := tx.Where("model_group_id = ?", groupId).Delete(&ModelGroupModel{}).Error; err != nil {
+			return err
+		}
+		if len(rows) == 0 {
+			return nil
+		}
+		return tx.CreateInBatches(rows, 200).Error
+	})
+}
+
+func GetUserGroupModelGroupIds(userGroup string) ([]int, error) {
+	var rows []UserGroupModelGroup
+	if err := DB.Where("user_group = ?", userGroup).Order("model_group_id asc").Find(&rows).Error; err != nil {
+		return nil, err
+	}
+	ids := make([]int, 0, len(rows))
+	for _, r := range rows {
+		ids = append(ids, r.ModelGroupId)
+	}
+	return ids, nil
+}
+
+func SetUserGroupModelGroupIds(userGroup string, ids []int) error {
+	userGroup = strings.TrimSpace(userGroup)
+	if userGroup == "" {
+		return fmt.Errorf("用户组名不能为空")
+	}
+	seen := map[int]bool{}
+	var rows []UserGroupModelGroup
+	for _, id := range ids {
+		if id <= 0 || seen[id] {
+			continue
+		}
+		seen[id] = true
+		rows = append(rows, UserGroupModelGroup{UserGroup: userGroup, ModelGroupId: id, Enabled: true})
+	}
+	return DB.Transaction(func(tx *gorm.DB) error {
+		if err := tx.Where("user_group = ?", userGroup).Delete(&UserGroupModelGroup{}).Error; err != nil {
+			return err
+		}
+		if len(rows) == 0 {
+			return nil
+		}
+		return tx.CreateInBatches(rows, 200).Error
+	})
+}
+
+type AssignmentView struct {
+	ChannelId    int     `json:"channel_id"`
+	ChannelName  string  `json:"channel_name"`
+	ModelGroupId int     `json:"model_group_id"`
+	GroupName    string  `json:"group_name"`
+	ModelName    string  `json:"model_name"`
+	Enabled      bool    `json:"enabled"`
+	Priority     *int64  `json:"priority"`
+	Weight       uint    `json:"weight"`
+	Tag          *string `json:"tag"`
+}
+
+// ListAssignments 按渠道或按模型组列出分配（管理界面用）。
+func ListAssignments(channelId, modelGroupId int) ([]AssignmentView, error) {
+	q := DB.Table("channel_model_assignments AS cma").
+		Select("cma.channel_id AS channel_id, ch.name AS channel_name, cma.model_group_id AS model_group_id, mg.name AS group_name, cma.model_name AS model_name, cma.enabled AS enabled, cma.priority AS priority, cma.weight AS weight, cma.tag AS tag").
+		Joins("JOIN model_groups mg ON mg.id = cma.model_group_id").
+		Joins("LEFT JOIN channels ch ON ch.id = cma.channel_id")
+	if channelId > 0 {
+		q = q.Where("cma.channel_id = ?", channelId)
+	}
+	if modelGroupId > 0 {
+		q = q.Where("cma.model_group_id = ?", modelGroupId)
+	}
+	var rows []AssignmentView
+	if err := q.Order("mg.name asc, cma.model_name asc, cma.channel_id asc").Scan(&rows).Error; err != nil {
+		return nil, err
+	}
+	return rows, nil
+}

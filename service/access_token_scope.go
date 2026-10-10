@@ -97,8 +97,8 @@ var accessTokenStaticResources = []AccessTokenResource{
 		accessTokenEdit("Create, edit, and delete redemption codes."),
 	}},
 	{Resource: "group", LabelKey: "Groups", group: AccessTokenGroupAdmin, minRole: common.RoleAdminUser, Actions: []authz.ActionDefinition{
-		accessTokenView("View groups and prefill groups."),
-		accessTokenEdit("Create, edit, and delete prefill groups."),
+		accessTokenView("View groups, prefill groups, and model groups."),
+		accessTokenEdit("Create, edit, and delete prefill and model groups."),
 	}},
 	{Resource: "option", LabelKey: "System settings", group: AccessTokenGroupSystem, minRole: common.RoleRootUser, Actions: []authz.ActionDefinition{
 		accessTokenView("View system settings, custom OAuth providers, and price sync sources."),

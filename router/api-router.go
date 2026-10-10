@@ -247,6 +247,19 @@ func SetApiRouter(router *gin.Engine) {
 			groupPinAdminRoute.GET("/pins", controller.AdminListUserGroupPins)
 			groupPinAdminRoute.POST("/pin/release", controller.AdminReleaseGroupPin)
 		}
+		modelGroupAdminRoute := apiRouter.Group("/model_group/admin")
+		modelGroupAdminRoute.Use(middleware.AdminAuth())
+		{
+			modelGroupAdminRoute.GET("/groups", controller.AdminListModelGroups)
+			modelGroupAdminRoute.POST("/group/save", controller.AdminSaveModelGroup)
+			modelGroupAdminRoute.DELETE("/group/:id", controller.AdminDeleteModelGroup)
+			modelGroupAdminRoute.GET("/group/models", controller.AdminGetModelGroupModels)
+			modelGroupAdminRoute.POST("/group/models/save", controller.AdminSaveModelGroupModels)
+			modelGroupAdminRoute.GET("/user_group/groups", controller.AdminGetUserGroupModelGroups)
+			modelGroupAdminRoute.POST("/user_group/groups/save", controller.AdminSaveUserGroupModelGroups)
+			modelGroupAdminRoute.GET("/assignments", controller.AdminListAssignments)
+			modelGroupAdminRoute.POST("/assignment/toggle", controller.AdminToggleAssignment)
+		}
 		subscriptionAdminRoute := apiRouter.Group("/subscription/admin")
 		subscriptionAdminRoute.Use(middleware.AdminAuth())
 		{
