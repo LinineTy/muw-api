@@ -1,14 +1,21 @@
 // @muw-owned
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Plus, Trash2, X } from 'lucide-react'
+import { Pencil, Plus, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
 import { StaticDataTable } from '@/components/data-table'
 import { Badge } from '@/components/ui/badge'
-import { Combobox } from '@/components/ui/combobox'
 import { Button } from '@/components/ui/button'
+import { Combobox } from '@/components/ui/combobox'
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import {
@@ -23,46 +30,71 @@ import { Switch } from '@/components/ui/switch'
 import * as api from './api'
 import type { ModelGroup } from './types'
 
-const SCOPES = [
-  { value: 'model_group', label: 'Model group' },
-  { value: 'channel_model', label: 'Channel × model' },
-  { value: 'user', label: 'User' },
-  { value: 'user_group', label: 'User group' },
-  { value: 'user_model_group', label: 'User × model group' },
+/** 限制的层次：前两个是**全站共享**的桶（保护上游），其余按用户各自算。 */
+const LEVELS = [
+  { value: 'model', label: 'Model (shared bucket)', hint: 'All channels of this model share one bucket, to protect upstreams' },
+  { value: 'channel_model', label: 'Channel × model (shared bucket)', hint: 'That channel serving that model shares one bucket, to protect upstreams' },
+  { value: 'model_group', label: 'Model group', hint: 'Each user assigned to this model group gets their own bucket' },
+  { value: 'user_group', label: 'User group', hint: 'Each user in this user group gets their own bucket' },
+  { value: 'user', label: 'User (total)', hint: 'That user overall, regardless of channel' },
+  { value: 'user_model_group', label: 'User × model group', hint: 'That user inside that model group' },
+  { value: 'user_channel', label: 'User × channel × model', hint: 'Replaces that user default on that channel for that model' },
 ]
 
-const EMPTY_DRAFT = {
-  scope: 'model_group',
+type Draft = {
+  id?: number
+  scope: string
+  model_group_id: number
+  group_name: string
+  channel_id: number
+  model_name: string
+  user_id: number
+  user_label: string
+  rpm: number
+  qps: number
+  window_seconds: number
+  window_total: number
+  window_success: number
+  enabled: boolean
+}
+
+const EMPTY: Draft = {
+  scope: 'model',
   model_group_id: 0,
   group_name: '',
   channel_id: 0,
   model_name: '',
   user_id: 0,
+  user_label: '',
   rpm: 0,
   qps: 0,
   window_seconds: 0,
   window_total: 0,
   window_success: 0,
+  enabled: true,
 }
 
-type Draft = typeof EMPTY_DRAFT
+const needsModel = (scope: string) => scope === 'model' || scope === 'channel_model' || scope === 'user_channel'
+const needsChannel = (scope: string) => scope === 'channel_model' || scope === 'user_channel'
+const needsGroup = (scope: string) => scope === 'model_group' || scope === 'user_model_group'
+const needsUserGroup = (scope: string) => scope === 'user_group'
+const needsUser = (scope: string) =>
+  scope === 'user' || scope === 'user_model_group' || scope === 'user_channel'
 
-/** 请求限速：一次请求命中的每条限速各自判定，任一超限回 429。
- *  渠道 × 模型 = 全站共享一个桶（保护上游）；其余按用户各自计数。
- *  RPM/QPS 是总请求的每分钟/每秒上限；窗口档可自定长度，并可只对成功请求计数。 */
 export function RateLimits({
   groups,
   userGroups,
+  models,
 }: {
   groups: ModelGroup[]
   userGroups: string[]
+  models: string[]
 }) {
   const { t } = useTranslation()
   const queryClient = useQueryClient()
   const [draft, setDraft] = useState<Draft | null>(null)
-
   const [userKeyword, setUserKeyword] = useState('')
-  const [userPicked, setUserPicked] = useState('')
+  const [advanced, setAdvanced] = useState(false)
 
   const limitsQuery = useQuery({
     queryKey: ['model-groups', 'rate-limits'],
@@ -96,6 +128,7 @@ export function RateLimits({
       }
       toast.success(t('Saved'))
       setDraft(null)
+      setUserKeyword('')
       refresh()
     },
     onError: () => toast.error(t('Request failed')),
@@ -108,42 +141,41 @@ export function RateLimits({
   })
 
   const toggleMutation = useMutation({
-    mutationFn: (row: api.RateLimit) =>
-      api.saveRateLimit({ ...row, enabled: !row.enabled }),
+    mutationFn: (row: api.RateLimit) => api.saveRateLimit({ ...row, enabled: !row.enabled }),
     onSuccess: () => refresh(),
     onError: () => toast.error(t('Request failed')),
   })
 
-  const groupName = (id: number) => groups.find((g) => g.id === id)?.name ?? `#${id}`
-  const scopeLabel = (scope: string) =>
-    t(SCOPES.find((s) => s.value === scope)?.label ?? scope)
-  const userLabel = (userId: number) => (userId > 0 ? `#${userId}` : t('All users'))
+  const levelLabel = (scope: string) =>
+    t(LEVELS.find((level) => level.value === scope)?.label ?? scope)
+
+  const groupName = (id: number) => groups.find((group) => group.id === id)?.name ?? `#${id}`
 
   const target = (row: api.RateLimit) => {
+    const parts: string[] = []
     switch (row.scope) {
+      case 'model':
+      case 'channel_model':
+      case 'user_channel':
+        if (row.user_id > 0) parts.push(`#${row.user_id}${row.user_name ? ` ${row.user_name}` : ''}`)
+        if (row.channel_id > 0)
+          parts.push(`#${row.channel_id} ${row.channel_name ?? channels.find((c) => c.id === row.channel_id)?.name ?? ''}`.trim())
+        parts.push(row.model_name)
+        return parts.join(' · ')
       case 'model_group':
         return groupName(row.model_group_id)
       case 'user_group':
         return row.group_name
-      case 'channel_model':
-        return `#${row.channel_id} · ${row.channel_name ?? ''} · ${row.model_name}`
-      case 'user':
-        return row.user_id > 0
-          ? `#${row.user_id}${row.user_name ? ` · ${row.user_name}` : ''}`
-          : t('All users')
+      case 'user_model_group':
+        return `#${row.user_id}${row.user_name ? ` ${row.user_name}` : ''} · ${groupName(row.model_group_id)}`
       default:
-        return `${userLabel(row.user_id)} · ${groupName(row.model_group_id)}`
+        return row.user_id > 0
+          ? `#${row.user_id}${row.user_name ? ` ${row.user_name}` : ''}`
+          : t('All users')
     }
   }
 
-  const metrics = (row: api.RateLimit) => {
-    const parts: string[] = []
-    if (row.rpm > 0) parts.push(`RPM ${row.rpm}`)
-    if (row.qps > 0) parts.push(`QPS ${row.qps}`)
-    return parts.length > 0 ? parts.join(' · ') : '—'
-  }
-
-  const windowCell = (row: api.RateLimit) => {
+  const windowText = (row: api.RateLimit) => {
     if (!row.window_seconds) return '—'
     const parts: string[] = []
     if (row.window_total > 0) parts.push(`${t('Requests per window')} ${row.window_total}`)
@@ -153,19 +185,24 @@ export function RateLimits({
     return `${row.window_seconds}${t('seconds')} · ${parts.join(' · ')}`
   }
 
-  const numberField = (label: string, key: keyof Draft) => (
+  const numberField = (
+    label: string,
+    key: 'rpm' | 'qps' | 'window_seconds' | 'window_total' | 'window_success'
+  ) => (
     <div className='space-y-1.5'>
       <Label>{label}</Label>
       <Input
         type='number'
         min={0}
-        value={draft ? (draft[key] as number) : 0}
-        onChange={(e) =>
-          draft && setDraft({ ...draft, [key]: Number(e.target.value) || 0 })
+        value={draft ? draft[key] : 0}
+        onChange={(event) =>
+          draft && setDraft({ ...draft, [key]: Number(event.target.value) || 0 })
         }
       />
     </div>
   )
+
+  const activeLevel = LEVELS.find((level) => level.value === draft?.scope)
 
   return (
     <div className='space-y-3 rounded-lg border p-4'>
@@ -177,7 +214,7 @@ export function RateLimits({
           aria-label={t('New')}
           onClick={() =>
             setDraft({
-              ...EMPTY_DRAFT,
+              ...EMPTY,
               model_group_id: groups[0]?.id ?? 0,
               group_name: userGroups[0] ?? '',
             })
@@ -186,226 +223,27 @@ export function RateLimits({
           <Plus className='size-4' />
         </Button>
       </div>
-
-      {draft && (
-        <div className='space-y-3 rounded-md border p-3'>
-          <div className='grid gap-3 sm:grid-cols-3'>
-            <div className='space-y-1.5'>
-              <Label>{t('Scope')}</Label>
-              <Select
-                items={SCOPES.map((s) => ({ value: s.value, label: t(s.label) }))}
-                value={draft.scope}
-                onValueChange={(value) => setDraft({ ...draft, scope: String(value) })}
-              >
-                <SelectTrigger className='h-9'>
-                  <SelectValue>{scopeLabel(draft.scope)}</SelectValue>
-                </SelectTrigger>
-                <SelectContent alignItemWithTrigger={false}>
-                  {SCOPES.map((s) => (
-                    <SelectItem key={s.value} value={s.value}>
-                      <span className='whitespace-nowrap'>{t(s.label)}</span>
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-
-            {(draft.scope === 'model_group' || draft.scope === 'user_model_group') && (
-              <div className='space-y-1.5'>
-                <Label>{t('Model group')}</Label>
-                <Select
-                  items={groups.map((g) => ({ value: String(g.id), label: g.name }))}
-                  value={String(draft.model_group_id)}
-                  onValueChange={(value) =>
-                    setDraft({ ...draft, model_group_id: Number(value) })
-                  }
-                >
-                  <SelectTrigger className='h-9'>
-                    <SelectValue>{groupName(draft.model_group_id)}</SelectValue>
-                  </SelectTrigger>
-                  <SelectContent alignItemWithTrigger={false}>
-                    {groups.map((g) => (
-                      <SelectItem key={g.id} value={String(g.id)}>
-                        <span className='whitespace-nowrap'>{g.name}</span>
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            )}
-
-            {draft.scope === 'user_group' && (
-              <div className='space-y-1.5'>
-                <Label>{t('User group')}</Label>
-                {userGroups.length > 0 ? (
-                  <Select
-                    items={userGroups.map((name) => ({ value: name, label: name }))}
-                    value={draft.group_name}
-                    onValueChange={(value) =>
-                      setDraft({ ...draft, group_name: String(value) })
-                    }
-                  >
-                    <SelectTrigger className='h-9'>
-                      <SelectValue>{draft.group_name}</SelectValue>
-                    </SelectTrigger>
-                    <SelectContent alignItemWithTrigger={false}>
-                      {userGroups.map((name) => (
-                        <SelectItem key={name} value={name}>
-                          <span className='whitespace-nowrap'>{name}</span>
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                ) : (
-                  <Input
-                    value={draft.group_name}
-                    onChange={(e) => setDraft({ ...draft, group_name: e.target.value })}
-                  />
-                )}
-              </div>
-            )}
-
-            {draft.scope === 'channel_model' && (
-              <>
-                <div className='space-y-1.5'>
-                  <Label>{t('Channels')}</Label>
-                  <Combobox
-                    options={channels.map((c) => ({
-                      value: String(c.id),
-                      label: `#${c.id} · ${c.name}`,
-                    }))}
-                    value={draft.channel_id > 0 ? String(draft.channel_id) : null}
-                    onValueChange={(value) =>
-                      setDraft({
-                        ...draft,
-                        channel_id: Number(value ?? 0) || 0,
-                        model_name: '',
-                      })
-                    }
-                    placeholder={t('Channels')}
-                    searchPlaceholder={t('Search')}
-                  />
-                </div>
-                <div className='space-y-1.5'>
-                  <Label>{t('Models')}</Label>
-                  <Combobox
-                    options={(channels.find((c) => c.id === draft.channel_id)?.models ?? []).map(
-                      (m) => ({ value: m, label: m })
-                    )}
-                    value={draft.model_name || null}
-                    onValueChange={(value) =>
-                      setDraft({ ...draft, model_name: value ?? '' })
-                    }
-                    allowCustomValue
-                    placeholder={t('Models')}
-                    searchPlaceholder={t('Search')}
-                  />
-                </div>
-              </>
-            )}
-
-            {(draft.scope === 'user' || draft.scope === 'user_model_group') && (
-              <div className='space-y-1.5'>
-                <Label>{t('User')}</Label>
-                <div className='flex items-center gap-2'>
-                  <Badge variant='secondary'>
-                    {draft.user_id > 0
-                      ? `#${draft.user_id}${userPicked ? ` · ${userPicked}` : ''}`
-                      : t('All users')}
-                  </Badge>
-                  <Button
-                    variant='ghost'
-                    size='icon-sm'
-                    aria-label={t('Remove')}
-                    disabled={draft.user_id === 0}
-                    onClick={() => {
-                      setDraft({ ...draft, user_id: 0 })
-                      setUserPicked('')
-                    }}
-                  >
-                    <X className='size-4' />
-                  </Button>
-                </div>
-                <Input
-                  value={userKeyword}
-                  placeholder={t('Search users')}
-                  onChange={(e) => setUserKeyword(e.target.value)}
-                />
-                {userOptions.length > 0 && (
-                  <ul className='max-h-40 overflow-auto rounded-md border'>
-                    {userOptions.map((u) => (
-                      <li key={u.id}>
-                        <button
-                          type='button'
-                          className='hover:bg-accent w-full px-2 py-1 text-left text-sm'
-                          onClick={() => {
-                            setDraft({ ...draft, user_id: u.id })
-                            setUserPicked(u.username)
-                            setUserKeyword('')
-                          }}
-                        >
-                          #{u.id} · {u.username}
-                          {u.display_name ? ` (${u.display_name})` : ''}
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-                {draft.scope === 'user' && (
-                  <p className='text-muted-foreground text-xs'>{t('0 means all users')}</p>
-                )}
-              </div>
-            )}
-          </div>
-
-          <div className='grid gap-3 sm:grid-cols-3'>
-            {numberField('RPM', 'rpm')}
-            {numberField('QPS', 'qps')}
-            {numberField(`${t('Window')} (${t('seconds')})`, 'window_seconds')}
-            {numberField(t('Requests per window'), 'window_total')}
-            {numberField(t('Successful requests per window'), 'window_success')}
-          </div>
-
-          <div className='flex justify-end gap-2'>
-            <Button variant='ghost' onClick={() => setDraft(null)}>
-              {t('Cancel')}
-            </Button>
-            <Button
-              disabled={saveMutation.isPending}
-              onClick={() => saveMutation.mutate({ ...draft, enabled: true })}
-            >
-              {t('Save')}
-            </Button>
-          </div>
-        </div>
-      )}
+      <p className='text-muted-foreground text-sm'>
+        {t('Limits add up: a request must pass every limit that matches it')}
+      </p>
 
       <StaticDataTable
         data={limits}
         columns={[
           {
-            id: 'scope',
-            header: t('Scope'),
-            className: 'w-40',
-            cell: (row) => <Badge variant='outline'>{scopeLabel(row.scope)}</Badge>,
+            id: 'level',
+            header: t('Level'),
+            className: 'w-56',
+            cell: (row) => <Badge variant='outline'>{levelLabel(row.scope)}</Badge>,
           },
           { id: 'target', header: t('Target'), cell: (row) => target(row) },
-          {
-            id: 'metrics',
-            header: t('Request rate limits'),
-            className: 'w-40',
-            cell: (row) => metrics(row),
-          },
-          {
-            id: 'window',
-            header: t('Window'),
-            className: 'w-56',
-            cell: (row) => windowCell(row),
-          },
+          { id: 'rpm', header: 'RPM', className: 'w-20', cell: (row) => row.rpm || '—' },
+          { id: 'qps', header: 'QPS', className: 'w-20', cell: (row) => row.qps || '—' },
+          { id: 'window', header: t('Window'), className: 'w-56', cell: (row) => windowText(row) },
           {
             id: 'enabled',
             header: t('Enabled'),
-            className: 'w-24',
+            className: 'w-20',
             cell: (row) => (
               <Switch
                 checked={row.enabled}
@@ -417,21 +255,232 @@ export function RateLimits({
           {
             id: 'actions',
             header: t('Actions'),
-            className: 'w-20 text-right',
+            className: 'w-24 text-right',
             cell: (row) => (
-              <Button
-                variant='ghost'
-                size='icon-sm'
-                aria-label={t('Delete')}
-                disabled={deleteMutation.isPending}
-                onClick={() => deleteMutation.mutate(row.id)}
-              >
-                <Trash2 className='size-4' />
-              </Button>
+              <div className='flex justify-end gap-1'>
+                <Button
+                  variant='ghost'
+                  size='icon-sm'
+                  aria-label={t('Edit')}
+                  onClick={() =>
+                    setDraft({
+                      ...EMPTY,
+                      ...row,
+                      user_label: row.user_name ?? '',
+                    })
+                  }
+                >
+                  <Pencil className='size-4' />
+                </Button>
+                <Button
+                  variant='ghost'
+                  size='icon-sm'
+                  aria-label={t('Delete')}
+                  disabled={deleteMutation.isPending}
+                  onClick={() => deleteMutation.mutate(row.id)}
+                >
+                  <Trash2 className='size-4' />
+                </Button>
+              </div>
             ),
           },
         ]}
       />
+
+      <Dialog open={draft !== null} onOpenChange={(open) => !open && setDraft(null)}>
+        <DialogContent className='sm:max-w-2xl'>
+          <DialogHeader>
+            <DialogTitle>
+              {draft?.id ? t('Edit rate limit') : t('New rate limit')}
+            </DialogTitle>
+          </DialogHeader>
+
+          {draft && (
+            <div className='space-y-4'>
+              <div className='space-y-1.5'>
+                <Label>{t('Level')}</Label>
+                <Select
+                  items={LEVELS.map((level) => ({ value: level.value, label: t(level.label) }))}
+                  value={draft.scope}
+                  onValueChange={(value) => setDraft({ ...draft, scope: String(value) })}
+                >
+                  <SelectTrigger className='w-full'>
+                    <SelectValue>{levelLabel(draft.scope)}</SelectValue>
+                  </SelectTrigger>
+                  <SelectContent alignItemWithTrigger={false}>
+                    {LEVELS.map((level) => (
+                      <SelectItem key={level.value} value={level.value}>
+                        <span className='whitespace-nowrap'>{t(level.label)}</span>
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                {activeLevel && (
+                  <p className='text-muted-foreground text-xs'>{t(activeLevel.hint)}</p>
+                )}
+              </div>
+
+              <div className='grid gap-4 sm:grid-cols-2'>
+                {needsModel(draft.scope) && (
+                  <div className='space-y-1.5'>
+                    <Label>{t('Models')}</Label>
+                    <Combobox
+                      options={models.map((model) => ({ value: model, label: model }))}
+                      value={draft.model_name || null}
+                      onValueChange={(value) => setDraft({ ...draft, model_name: value ?? '' })}
+                      allowCustomValue
+                      placeholder={t('Models')}
+                      searchPlaceholder={t('Search')}
+                    />
+                  </div>
+                )}
+
+                {needsChannel(draft.scope) && (
+                  <div className='space-y-1.5'>
+                    <Label>{t('Channels')}</Label>
+                    <Combobox
+                      options={channels.map((channel) => ({
+                        value: String(channel.id),
+                        label: `#${channel.id} ${channel.name}`,
+                      }))}
+                      value={draft.channel_id > 0 ? String(draft.channel_id) : null}
+                      onValueChange={(value) =>
+                        setDraft({ ...draft, channel_id: Number(value ?? 0) || 0 })
+                      }
+                      placeholder={t('Channels')}
+                      searchPlaceholder={t('Search')}
+                    />
+                  </div>
+                )}
+
+                {needsGroup(draft.scope) && (
+                  <div className='space-y-1.5'>
+                    <Label>{t('Model group')}</Label>
+                    <Select
+                      items={groups.map((group) => ({ value: String(group.id), label: group.name }))}
+                      value={String(draft.model_group_id)}
+                      onValueChange={(value) =>
+                        setDraft({ ...draft, model_group_id: Number(value) })
+                      }
+                    >
+                      <SelectTrigger className='w-full'>
+                        <SelectValue>{groupName(draft.model_group_id)}</SelectValue>
+                      </SelectTrigger>
+                      <SelectContent alignItemWithTrigger={false}>
+                        {groups.map((group) => (
+                          <SelectItem key={group.id} value={String(group.id)}>
+                            <span className='whitespace-nowrap'>{group.name}</span>
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                )}
+
+                {needsUserGroup(draft.scope) && (
+                  <div className='space-y-1.5'>
+                    <Label>{t('User group')}</Label>
+                    <Combobox
+                      options={userGroups.map((name) => ({ value: name, label: name }))}
+                      value={draft.group_name || null}
+                      onValueChange={(value) => setDraft({ ...draft, group_name: value ?? '' })}
+                      allowCustomValue
+                      placeholder={t('User group')}
+                      searchPlaceholder={t('Search')}
+                    />
+                  </div>
+                )}
+
+                {needsUser(draft.scope) && (
+                  <div className='space-y-1.5 sm:col-span-2'>
+                    <Label>{t('User')}</Label>
+                    <div className='flex items-center gap-2'>
+                      <Badge variant='secondary'>
+                        {draft.user_id > 0
+                          ? `#${draft.user_id}${draft.user_label ? ` ${draft.user_label}` : ''}`
+                          : t('All users')}
+                      </Badge>
+                      <Input
+                        className='h-8 flex-1'
+                        value={userKeyword}
+                        placeholder={t('Search users')}
+                        onChange={(event) => setUserKeyword(event.target.value)}
+                      />
+                    </div>
+                    {userOptions.length > 0 && (
+                      <ul className='max-h-40 overflow-auto rounded-md border'>
+                        {userOptions.map((user) => (
+                          <li key={user.id}>
+                            <button
+                              type='button'
+                              className='hover:bg-accent w-full px-2 py-1 text-left text-sm'
+                              onClick={() => {
+                                setDraft({ ...draft, user_id: user.id, user_label: user.username })
+                                setUserKeyword('')
+                              }}
+                            >
+                              #{user.id} · {user.username}
+                              {user.display_name ? ` (${user.display_name})` : ''}
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                    {draft.scope === 'user' && (
+                      <p className='text-muted-foreground text-xs'>{t('0 means all users')}</p>
+                    )}
+                  </div>
+                )}
+              </div>
+
+              <div className='grid gap-4 sm:grid-cols-2'>
+                {numberField('RPM', 'rpm')}
+                {numberField('QPS', 'qps')}
+              </div>
+              <p className='text-muted-foreground text-xs'>{t('0 means no limit')}</p>
+
+              <div className='space-y-3 rounded-md border p-3'>
+                <Button
+                  type='button'
+                  variant='ghost'
+                  size='sm'
+                  className='h-7 px-2'
+                  onClick={() => setAdvanced((prev) => !prev)}
+                >
+                  {t('Custom window (optional)')}
+                </Button>
+                {advanced && (
+                  <div className='grid gap-4 sm:grid-cols-3'>
+                    {numberField(`${t('Window')} (${t('seconds')})`, 'window_seconds')}
+                    {numberField(t('Requests per window'), 'window_total')}
+                    {numberField(t('Successful requests per window'), 'window_success')}
+                  </div>
+                )}
+              </div>
+
+              <div className='flex items-center gap-2'>
+                <Switch
+                  checked={draft.enabled}
+                  onCheckedChange={(value) => setDraft({ ...draft, enabled: Boolean(value) })}
+                />
+                <Label>{t('Enabled')}</Label>
+              </div>
+            </div>
+          )}
+
+          <DialogFooter>
+            <Button variant='ghost' onClick={() => setDraft(null)}>
+              {t('Cancel')}
+            </Button>
+            <Button
+              disabled={saveMutation.isPending}
+              onClick={() => draft && saveMutation.mutate(draft)}
+            >
+              {t('Save')}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }

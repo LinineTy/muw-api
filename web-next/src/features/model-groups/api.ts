@@ -150,3 +150,34 @@ export async function searchUserOptions(keyword: string): Promise<UserOption[]> 
     display_name: u.display_name,
   }))
 }
+
+export type ModelChannelOption = {
+  channel_id: number
+  channel_name: string
+  enabled: boolean
+}
+
+export type ModelChannelsView = {
+  model_name: string
+  channels: ModelChannelOption[]
+}
+
+/** 模型组的"模型 × 渠道"矩阵：池是该模型的全局渠道池，enabled = 本组是否已挑中。 */
+export async function listModelGroupChannels(
+  modelGroupId: number
+): Promise<ApiResult<ModelChannelsView[]>> {
+  return (
+    await api.get('/api/model_group/admin/group/channels', {
+      params: { model_group_id: modelGroupId },
+    })
+  ).data
+}
+
+/** 保存某个模型在该组里挑中的渠道（整集合覆盖）。 */
+export async function saveModelGroupModelChannels(body: {
+  model_group_id: number
+  model_name: string
+  channel_ids: number[]
+}): Promise<ApiResult<null>> {
+  return (await api.post('/api/model_group/admin/assignments/save', body)).data
+}
