@@ -32,7 +32,7 @@ function renderBlock(rows: RateLimit[] = []) {
   return render(
     <QueryClientProvider client={queryClient}>
       <I18nextProvider i18n={i18n}>
-        <RateLimits groups={groups} />
+        <RateLimits groups={groups} userGroups={['default', 'vip']} />
       </I18nextProvider>
     </QueryClientProvider>
   )
@@ -60,15 +60,67 @@ describe('RateLimits 的目标选择', () => {
         id: 1,
         scope: 'model_group',
         model_group_id: 2,
+        group_name: '',
         channel_id: 0,
         model_name: '',
         user_id: 0,
         rpm: 60,
         qps: 0,
+        window_seconds: 0,
+        window_total: 0,
+        window_success: 0,
         enabled: true,
       },
     ])
 
     expect(screen.getByText('vip')).toBeVisible()
+  })
+})
+
+describe('RateLimits 的维度与目标', () => {
+  it('用户档：user_id=0 显示为全部用户', () => {
+    renderBlock([
+      {
+        id: 1,
+        scope: 'user',
+        model_group_id: 0,
+        group_name: '',
+        channel_id: 0,
+        model_name: '',
+        user_id: 0,
+        rpm: 0,
+        qps: 0,
+        window_seconds: 60,
+        window_total: 100,
+        window_success: 0,
+        enabled: true,
+      },
+    ])
+
+    expect(screen.getByText('All users')).toBeVisible()
+    expect(screen.getByText('60seconds · Requests per window 100')).toBeVisible()
+  })
+
+  it('用户组档：目标显示组名', () => {
+    renderBlock([
+      {
+        id: 2,
+        scope: 'user_group',
+        model_group_id: 0,
+        group_name: 'vip',
+        channel_id: 0,
+        model_name: '',
+        user_id: 0,
+        rpm: 30,
+        qps: 2,
+        window_seconds: 0,
+        window_total: 0,
+        window_success: 0,
+        enabled: true,
+      },
+    ])
+
+    expect(screen.getByText('vip')).toBeVisible()
+    expect(screen.getByText('RPM 30 · QPS 2')).toBeVisible()
   })
 })

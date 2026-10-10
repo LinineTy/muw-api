@@ -380,7 +380,7 @@ export function ModelGroups() {
             </div>
           )}
 
-          <RateLimits groups={groups} />
+          <RateLimits groups={groups} userGroups={userGroupNames} />
 
           <div className='space-y-3 rounded-lg border p-4'>
             <div className='text-sm font-medium'>{t('Available model groups')}</div>

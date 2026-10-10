@@ -26,24 +26,39 @@ const SCOPES = [
   { value: 'model_group', label: 'Model group' },
   { value: 'channel_model', label: 'Channel × model' },
   { value: 'user', label: 'User' },
+  { value: 'user_group', label: 'User group' },
   { value: 'user_model_group', label: 'User × model group' },
 ]
 
-/** 请求限速：四层取最严（各指标取最小非零值）。
- *  渠道 × 模型那一层是**全站共享一个桶**（保护上游）；其余按用户各自计数。
- *  QPS = 每秒固定窗（同一秒第 N+1 条就掐），RPM = 每分钟；超限回 429。 */
-export function RateLimits({ groups }: { groups: ModelGroup[] }) {
+const EMPTY_DRAFT = {
+  scope: 'model_group',
+  model_group_id: 0,
+  group_name: '',
+  channel_id: 0,
+  model_name: '',
+  user_id: 0,
+  rpm: 0,
+  qps: 0,
+  window_seconds: 0,
+  window_total: 0,
+  window_success: 0,
+}
+
+type Draft = typeof EMPTY_DRAFT
+
+/** 请求限速：一次请求命中的每条限速各自判定，任一超限回 429。
+ *  渠道 × 模型 = 全站共享一个桶（保护上游）；其余按用户各自计数。
+ *  RPM/QPS 是总请求的每分钟/每秒上限；窗口档可自定长度，并可只对成功请求计数。 */
+export function RateLimits({
+  groups,
+  userGroups,
+}: {
+  groups: ModelGroup[]
+  userGroups: string[]
+}) {
   const { t } = useTranslation()
   const queryClient = useQueryClient()
-  const [draft, setDraft] = useState<{
-    scope: string
-    model_group_id: number
-    channel_id: number
-    model_name: string
-    user_id: number
-    rpm: number
-    qps: number
-  } | null>(null)
+  const [draft, setDraft] = useState<Draft | null>(null)
 
   const limitsQuery = useQuery({
     queryKey: ['model-groups', 'rate-limits'],
@@ -82,18 +97,55 @@ export function RateLimits({ groups }: { groups: ModelGroup[] }) {
   })
 
   const groupName = (id: number) => groups.find((g) => g.id === id)?.name ?? `#${id}`
+  const scopeLabel = (scope: string) =>
+    t(SCOPES.find((s) => s.value === scope)?.label ?? scope)
+  const userLabel = (userId: number) => (userId > 0 ? `#${userId}` : t('All users'))
+
   const target = (row: api.RateLimit) => {
     switch (row.scope) {
       case 'model_group':
         return groupName(row.model_group_id)
+      case 'user_group':
+        return row.group_name
       case 'channel_model':
         return `#${row.channel_id} · ${row.model_name}`
       case 'user':
-        return `#${row.user_id}`
+        return userLabel(row.user_id)
       default:
-        return `#${row.user_id} · ${groupName(row.model_group_id)}`
+        return `${userLabel(row.user_id)} · ${groupName(row.model_group_id)}`
     }
   }
+
+  const metrics = (row: api.RateLimit) => {
+    const parts: string[] = []
+    if (row.rpm > 0) parts.push(`RPM ${row.rpm}`)
+    if (row.qps > 0) parts.push(`QPS ${row.qps}`)
+    return parts.length > 0 ? parts.join(' · ') : '—'
+  }
+
+  const windowCell = (row: api.RateLimit) => {
+    if (!row.window_seconds) return '—'
+    const parts: string[] = []
+    if (row.window_total > 0) parts.push(`${t('Requests per window')} ${row.window_total}`)
+    if (row.window_success > 0)
+      parts.push(`${t('Successful requests per window')} ${row.window_success}`)
+    if (parts.length === 0) return '—'
+    return `${row.window_seconds}${t('seconds')} · ${parts.join(' · ')}`
+  }
+
+  const numberField = (label: string, key: keyof Draft) => (
+    <div className='space-y-1.5'>
+      <Label>{label}</Label>
+      <Input
+        type='number'
+        min={0}
+        value={draft ? (draft[key] as number) : 0}
+        onChange={(e) =>
+          draft && setDraft({ ...draft, [key]: Number(e.target.value) || 0 })
+        }
+      />
+    </div>
+  )
 
   return (
     <div className='space-y-3 rounded-lg border p-4'>
@@ -105,13 +157,9 @@ export function RateLimits({ groups }: { groups: ModelGroup[] }) {
           aria-label={t('New')}
           onClick={() =>
             setDraft({
-              scope: 'model_group',
+              ...EMPTY_DRAFT,
               model_group_id: groups[0]?.id ?? 0,
-              channel_id: 0,
-              model_name: '',
-              user_id: 0,
-              rpm: 0,
-              qps: 0,
+              group_name: userGroups[0] ?? '',
             })
           }
         >
@@ -125,20 +173,12 @@ export function RateLimits({ groups }: { groups: ModelGroup[] }) {
             <div className='space-y-1.5'>
               <Label>{t('Scope')}</Label>
               <Select
-                items={SCOPES.map((s) => ({
-                  value: s.value,
-                  label: t(s.label),
-                }))}
+                items={SCOPES.map((s) => ({ value: s.value, label: t(s.label) }))}
                 value={draft.scope}
                 onValueChange={(value) => setDraft({ ...draft, scope: String(value) })}
               >
                 <SelectTrigger className='h-9'>
-                  <SelectValue>
-                    {t(
-                      SCOPES.find((s) => s.value === draft.scope)?.label ??
-                        draft.scope
-                    )}
-                  </SelectValue>
+                  <SelectValue>{scopeLabel(draft.scope)}</SelectValue>
                 </SelectTrigger>
                 <SelectContent alignItemWithTrigger={false}>
                   {SCOPES.map((s) => (
@@ -154,20 +194,14 @@ export function RateLimits({ groups }: { groups: ModelGroup[] }) {
               <div className='space-y-1.5'>
                 <Label>{t('Model group')}</Label>
                 <Select
-                  items={groups.map((g) => ({
-                    value: String(g.id),
-                    label: g.name,
-                  }))}
+                  items={groups.map((g) => ({ value: String(g.id), label: g.name }))}
                   value={String(draft.model_group_id)}
                   onValueChange={(value) =>
                     setDraft({ ...draft, model_group_id: Number(value) })
                   }
                 >
                   <SelectTrigger className='h-9'>
-                    <SelectValue>
-                      {groups.find((g) => g.id === draft.model_group_id)?.name ??
-                        `#${draft.model_group_id}`}
-                    </SelectValue>
+                    <SelectValue>{groupName(draft.model_group_id)}</SelectValue>
                   </SelectTrigger>
                   <SelectContent alignItemWithTrigger={false}>
                     {groups.map((g) => (
@@ -180,15 +214,47 @@ export function RateLimits({ groups }: { groups: ModelGroup[] }) {
               </div>
             )}
 
+            {draft.scope === 'user_group' && (
+              <div className='space-y-1.5'>
+                <Label>{t('User group')}</Label>
+                {userGroups.length > 0 ? (
+                  <Select
+                    items={userGroups.map((name) => ({ value: name, label: name }))}
+                    value={draft.group_name}
+                    onValueChange={(value) =>
+                      setDraft({ ...draft, group_name: String(value) })
+                    }
+                  >
+                    <SelectTrigger className='h-9'>
+                      <SelectValue>{draft.group_name}</SelectValue>
+                    </SelectTrigger>
+                    <SelectContent alignItemWithTrigger={false}>
+                      {userGroups.map((name) => (
+                        <SelectItem key={name} value={name}>
+                          <span className='whitespace-nowrap'>{name}</span>
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                ) : (
+                  <Input
+                    value={draft.group_name}
+                    onChange={(e) => setDraft({ ...draft, group_name: e.target.value })}
+                  />
+                )}
+              </div>
+            )}
+
             {draft.scope === 'channel_model' && (
               <>
                 <div className='space-y-1.5'>
                   <Label>{t('Channel ID')}</Label>
                   <Input
                     type='number'
+                    min={1}
                     value={draft.channel_id}
                     onChange={(e) =>
-                      setDraft({ ...draft, channel_id: Number(e.target.value) })
+                      setDraft({ ...draft, channel_id: Number(e.target.value) || 0 })
                     }
                   />
                 </div>
@@ -196,42 +262,50 @@ export function RateLimits({ groups }: { groups: ModelGroup[] }) {
                   <Label>{t('Model name')}</Label>
                   <Input
                     value={draft.model_name}
-                    onChange={(e) =>
-                      setDraft({ ...draft, model_name: e.target.value })
-                    }
+                    onChange={(e) => setDraft({ ...draft, model_name: e.target.value })}
                   />
                 </div>
               </>
             )}
 
-            {(draft.scope === 'user' || draft.scope === 'user_model_group') && (
+            {draft.scope === 'user' && (
               <div className='space-y-1.5'>
                 <Label>{t('User ID')}</Label>
                 <Input
                   type='number'
+                  min={0}
                   value={draft.user_id}
-                  onChange={(e) => setDraft({ ...draft, user_id: Number(e.target.value) })}
+                  onChange={(e) =>
+                    setDraft({ ...draft, user_id: Number(e.target.value) || 0 })
+                  }
                 />
+                <p className='text-muted-foreground text-xs'>{t('0 means all users')}</p>
               </div>
             )}
 
-            <div className='space-y-1.5'>
-              <Label>{t('RPM')}</Label>
-              <Input
-                type='number'
-                value={draft.rpm}
-                onChange={(e) => setDraft({ ...draft, rpm: Number(e.target.value) })}
-              />
-            </div>
-            <div className='space-y-1.5'>
-              <Label>{t('QPS')}</Label>
-              <Input
-                type='number'
-                value={draft.qps}
-                onChange={(e) => setDraft({ ...draft, qps: Number(e.target.value) })}
-              />
-            </div>
+            {draft.scope === 'user_model_group' && (
+              <div className='space-y-1.5'>
+                <Label>{t('User ID')}</Label>
+                <Input
+                  type='number'
+                  min={1}
+                  value={draft.user_id}
+                  onChange={(e) =>
+                    setDraft({ ...draft, user_id: Number(e.target.value) || 0 })
+                  }
+                />
+              </div>
+            )}
           </div>
+
+          <div className='grid gap-3 sm:grid-cols-3'>
+            {numberField('RPM', 'rpm')}
+            {numberField('QPS', 'qps')}
+            {numberField(`${t('Window')} (${t('seconds')})`, 'window_seconds')}
+            {numberField(t('Requests per window'), 'window_total')}
+            {numberField(t('Successful requests per window'), 'window_success')}
+          </div>
+
           <div className='flex justify-end gap-2'>
             <Button variant='ghost' onClick={() => setDraft(null)}>
               {t('Cancel')}
@@ -253,15 +327,21 @@ export function RateLimits({ groups }: { groups: ModelGroup[] }) {
             id: 'scope',
             header: t('Scope'),
             className: 'w-40',
-            cell: (row) => (
-              <Badge variant='outline'>
-                {t(SCOPES.find((s) => s.value === row.scope)?.label ?? row.scope)}
-              </Badge>
-            ),
+            cell: (row) => <Badge variant='outline'>{scopeLabel(row.scope)}</Badge>,
           },
           { id: 'target', header: t('Target'), cell: (row) => target(row) },
-          { id: 'rpm', header: t('RPM'), className: 'w-24', cell: (row) => row.rpm || '—' },
-          { id: 'qps', header: t('QPS'), className: 'w-24', cell: (row) => row.qps || '—' },
+          {
+            id: 'metrics',
+            header: t('Request rate limits'),
+            className: 'w-40',
+            cell: (row) => metrics(row),
+          },
+          {
+            id: 'window',
+            header: t('Window'),
+            className: 'w-56',
+            cell: (row) => windowCell(row),
+          },
           {
             id: 'enabled',
             header: t('Enabled'),
@@ -277,12 +357,13 @@ export function RateLimits({ groups }: { groups: ModelGroup[] }) {
           {
             id: 'actions',
             header: t('Actions'),
-            className: 'w-16 text-right',
+            className: 'w-20 text-right',
             cell: (row) => (
               <Button
                 variant='ghost'
                 size='icon-sm'
                 aria-label={t('Delete')}
+                disabled={deleteMutation.isPending}
                 onClick={() => deleteMutation.mutate(row.id)}
               >
                 <Trash2 className='size-4' />

@@ -90,11 +90,15 @@ export type RateLimit = {
   id: number
   scope: string
   model_group_id: number
+  group_name: string
   channel_id: number
   model_name: string
   user_id: number
   rpm: number
   qps: number
+  window_seconds: number
+  window_total: number
+  window_success: number
   enabled: boolean
 }
 

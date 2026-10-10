@@ -8545,6 +8545,9 @@
     "Model group": "Model group",
     "Request rate limits": "Request rate limits",
     "Channel × model": "Channel × model",
-    "User × model group": "User × model group"
+    "User × model group": "User × model group",
+    "Requests per window": "Requests per window",
+    "Successful requests per window": "Successful requests per window",
+    "0 means all users": "0 means all users"
   }
 }
