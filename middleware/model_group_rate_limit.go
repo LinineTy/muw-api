@@ -2,71 +2,203 @@
 package middleware
 
 import (
+	"context"
 	"fmt"
 	"net/http"
-	"strconv"
 	"sync"
 	"time"
 
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/constant"
 	"github.com/QuantumNous/new-api/model"
+	relaycommon "github.com/QuantumNous/new-api/relay/common"
 
 	"github.com/gin-gonic/gin"
 )
 
-// 四层限速（）：渠道 × 模型 / 模型组 / 用户 / 用户 × 模型组，一次请求取最严，超限回 429。
-// 计数口径：**渠道侧全站共享一个桶**（保护上游），用户侧按用户各自计数。
-// 窗口：QPS = 1 秒固定窗，RPM = 60 秒固定窗 —— 同一秒第 N+1 条就掐。
+// 限速（）：一次请求命中的每条限速各自判定，任一超限回 429。
+// 计数口径：渠道 × 模型 = 全站共享一个桶（保护上游）；用户侧各档按用户各自计数。
+// 窗口：QPS = 1 秒固定窗、RPM = 60 秒固定窗、"窗口档"按记录里配的秒数；
+// 窗口档里的"成功上限"只有成功请求才计数（在飞占位、收尾释放）。
+
 var memoryLimiterOnce sync.Once
 
+// "成功计数"的两个 Lua：判定时占一格，收尾时释放并按结果决定是否计入成功数。
+const redisSuccessReserveScript = `
+local limit = tonumber(ARGV[1])
+local ttl = tonumber(ARGV[2])
+local done = tonumber(redis.call('GET', KEYS[1]) or '0')
+local inflight = tonumber(redis.call('GET', KEYS[2]) or '0')
+if done + inflight >= limit then
+  return 0
+end
+redis.call('INCR', KEYS[2])
+redis.call('EXPIRE', KEYS[2], ttl)
+return 1
+`
+
+const redisSuccessCompleteScript = `
+local ttl = tonumber(ARGV[1])
+local inflight = tonumber(redis.call('GET', KEYS[2]) or '0')
+if inflight > 0 then
+  redis.call('DECR', KEYS[2])
+end
+if ARGV[2] == '1' then
+  redis.call('INCR', KEYS[1])
+  redis.call('EXPIRE', KEYS[1], ttl)
+end
+return 1
+`
+
+// ModelGroupRateLimit 用户侧限速（挂在 relay 与任务/视频等转发路由上）。
 func ModelGroupRateLimit() gin.HandlerFunc {
 	return func(c *gin.Context) {
-		// 进程内限流器（无 Redis 时的计数兜底）只初始化一次：未初始化就 Request 会在 nil map 上写。
+		// 进程内限流器（无 Redis 时的计数兜底）只初始化一次。
 		memoryLimiterOnce.Do(func() { inMemoryRateLimiter.Init(time.Minute) })
-		userId := c.GetInt("id")
-		group := currentUsingGroup(c)
-		if userId > 0 {
-			rpm, qps := model.EffectiveUserRateLimit(userId, group)
-			if qps > 0 && !takeRateWindow(c, "MGRLQ", strconv.Itoa(userId)+":"+group, qps, 1) {
-				abortWithOpenAiMessage(c, http.StatusTooManyRequests, fmt.Sprintf("已达每秒请求上限（%d 次/秒）", qps))
+
+		var pending []*ruleReservation
+		defer func() {
+			if len(pending) == 0 {
 				return
 			}
-			if rpm > 0 && !takeRateWindow(c, "MGRLR", strconv.Itoa(userId)+":"+group, rpm, 60) {
-				abortWithOpenAiMessage(c, http.StatusTooManyRequests, fmt.Sprintf("已达每分钟请求上限（%d 次/分钟）", rpm))
-				return
+			succeeded := modelRequestSucceeded(c)
+			for _, reservation := range pending {
+				reservation.Complete(succeeded)
+			}
+		}()
+
+		userId := c.GetInt("id")
+		if userId > 0 {
+			for _, rule := range model.UserRateLimitRules(userId, currentUsingGroup(c)) {
+				if !rule.HasAny() {
+					continue
+				}
+				reservation, allowed := applyRateRule(c, rule, true)
+				if !allowed {
+					return
+				}
+				if reservation != nil {
+					pending = append(pending, reservation)
+				}
 			}
 		}
 		c.Next()
 	}
 }
 
-// CheckChannelModelRateLimit 渠道 × 模型：全站共享一个桶。返回 false 表示已超限（并已写入 429）。
+// CheckChannelModelRateLimit 渠道 × 模型：全站共享一个桶（保护上游）。
+// 返回 false 表示已超限（并已写入 429）。渠道档不做成功计数（判定发生在选路之后、
+// 请求结束之前，没有收尾钩子）。
 func CheckChannelModelRateLimit(c *gin.Context, channelId int, modelName string) bool {
-	rpm, qps := model.EffectiveChannelModelRateLimit(channelId, modelName)
-	tag := strconv.Itoa(channelId) + ":" + modelName
-	if qps > 0 && !takeRateWindow(c, "MGRLCQ", tag, qps, 1) {
-		abortWithOpenAiMessage(c, http.StatusTooManyRequests, fmt.Sprintf("渠道 %d 的 %s 已达每秒上限（%d 次/秒）", channelId, modelName, qps))
-		return false
-	}
-	if rpm > 0 && !takeRateWindow(c, "MGRLCR", tag, rpm, 60) {
-		abortWithOpenAiMessage(c, http.StatusTooManyRequests, fmt.Sprintf("渠道 %d 的 %s 已达每分钟上限（%d 次/分钟）", channelId, modelName, rpm))
-		return false
+	for _, rule := range model.ChannelModelRateLimitRules(channelId, modelName) {
+		if !rule.HasAny() {
+			continue
+		}
+		if _, allowed := applyRateRule(c, rule, false); !allowed {
+			return false
+		}
 	}
 	return true
 }
 
-// takeRateWindow 固定窗计数：有 Redis 走 Lua 固定窗（全站一致），否则退回进程内限流器。
-func takeRateWindow(c *gin.Context, mark, suffix string, limit int, windowSeconds int64) bool {
-	key := mark + suffix
-	if common.RedisEnabled {
-		allowed, _, _, err := redisFixedWindowTake(c.Request.Context(), key, limit, windowSeconds)
+// applyRateRule 判定一条限速档；点被占掉时返回占位（收尾要释放），第二返回值是是否放行。
+func applyRateRule(c *gin.Context, rule model.RateLimitRule, withSuccess bool) (*ruleReservation, bool) {
+	if rule.Qps > 0 && !takeFixedWindow(c, rule.Key+":qps", rule.Qps, 1) {
+		abortWithOpenAiMessage(c, http.StatusTooManyRequests,
+			fmt.Sprintf("已达每秒请求上限（%d 次/秒）：%s", rule.Qps, rule.Target))
+		return nil, false
+	}
+	if rule.Rpm > 0 && !takeFixedWindow(c, rule.Key+":rpm", rule.Rpm, 60) {
+		abortWithOpenAiMessage(c, http.StatusTooManyRequests,
+			fmt.Sprintf("已达每分钟请求上限（%d 次/分钟）：%s", rule.Rpm, rule.Target))
+		return nil, false
+	}
+	if rule.WindowSeconds <= 0 {
+		return nil, true
+	}
+	if rule.WindowTotal > 0 && !takeFixedWindow(c, rule.Key+":win", rule.WindowTotal, rule.WindowSeconds) {
+		abortWithOpenAiMessage(c, http.StatusTooManyRequests,
+			fmt.Sprintf("已达每 %d 秒请求上限（%d 次）：%s", rule.WindowSeconds, rule.WindowTotal, rule.Target))
+		return nil, false
+	}
+	if withSuccess && rule.WindowSuccess > 0 {
+		reservation, allowed := reserveSuccessWindow(rule)
+		if !allowed {
+			abortWithOpenAiMessage(c, http.StatusTooManyRequests,
+				fmt.Sprintf("已达每 %d 秒成功请求上限（%d 次）：%s", rule.WindowSeconds, rule.WindowSuccess, rule.Target))
+			return nil, false
+		}
+		return reservation, true
+	}
+	return nil, true
+}
+
+// takeFixedWindow 固定窗计数：有 Redis 走 Lua（全站一致），否则退回进程内计数。
+func takeFixedWindow(c *gin.Context, key string, limit int, windowSeconds int64) bool {
+	if common.RedisEnabled && common.RDB != nil {
+		allowed, _, _, err := redisFixedWindowTake(c.Request.Context(), redisRateLimitNamespace+":mg:"+key, limit, windowSeconds)
 		if err == nil {
 			return allowed
 		}
 		common.SysLog("固定窗限流不可用，退回内存计数: " + err.Error())
 	}
-	return inMemoryRateLimiter.Request(key, limit, windowSeconds)
+	return inMemoryRateLimiter.Request("MGRL:"+key, limit, windowSeconds)
+}
+
+// ruleReservation 成功计数档的占位：占一格等结果，收尾时释放；成功的才计入成功数。
+type ruleReservation struct {
+	memory      *common.RateLimitReservation
+	successKey  string
+	inflightKey string
+	ttl         int64
+}
+
+func (r *ruleReservation) Complete(success bool) {
+	if r == nil {
+		return
+	}
+	if r.memory != nil {
+		r.memory.Complete(success)
+		return
+	}
+	flag := "0"
+	if success {
+		flag = "1"
+	}
+	if _, err := common.RDB.Eval(context.Background(), redisSuccessCompleteScript,
+		[]string{r.successKey, r.inflightKey}, r.ttl, flag).Result(); err != nil {
+		common.SysLog("成功计数收尾失败: " + err.Error())
+	}
+}
+
+func reserveSuccessWindow(rule model.RateLimitRule) (*ruleReservation, bool) {
+	window := rule.WindowSeconds
+	if window <= 0 {
+		window = 60
+	}
+	if common.RedisEnabled && common.RDB != nil {
+		bucket := time.Now().Unix() / window
+		successKey := fmt.Sprintf("%s:mg:%s:s:%d", redisRateLimitNamespace, rule.Key, bucket)
+		inflightKey := fmt.Sprintf("%s:mg:%s:i", redisRateLimitNamespace, rule.Key)
+		ttl := window * 2
+		if ttl < 60 {
+			ttl = 60
+		}
+		allowed, err := common.RDB.Eval(context.Background(), redisSuccessReserveScript,
+			[]string{successKey, inflightKey}, rule.WindowSuccess, ttl).Int64()
+		if err == nil {
+			if allowed == 0 {
+				return nil, false
+			}
+			return &ruleReservation{successKey: successKey, inflightKey: inflightKey, ttl: ttl}, true
+		}
+		common.SysLog("成功计数占位失败，退回内存计数: " + err.Error())
+	}
+	reservation := inMemoryRateLimiter.Reserve("MGRLS:"+rule.Key, rule.WindowSuccess, window)
+	if reservation == nil {
+		return nil, false
+	}
+	return &ruleReservation{memory: reservation}, true
 }
 
 func currentUsingGroup(c *gin.Context) string {
@@ -77,4 +209,13 @@ func currentUsingGroup(c *gin.Context) string {
 		return v
 	}
 	return common.GetContextKeyString(c, constant.ContextKeyUserGroup)
+}
+
+// modelRequestSucceeded 请求是否算成功（用于"只有成功才计数"的那一档）。
+func modelRequestSucceeded(c *gin.Context) bool {
+	if c.Writer.Status() >= 400 {
+		return false
+	}
+	status, _ := common.GetContextKeyType[*relaycommon.StreamStatus](c, constant.ContextKeyResponseStreamStatus)
+	return status == nil || !status.ResponseFailed()
 }

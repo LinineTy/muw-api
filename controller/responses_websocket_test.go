@@ -88,7 +88,8 @@ func setupResponsesWSRequestTest(t *testing.T) (*model.User, *model.Token) {
 		setting.ModelRequestRateLimitMutex.Unlock()
 		require.NoError(t, sqlDB.Close())
 	})
-	require.NoError(t, db.AutoMigrate(&model.User{}, &model.Token{}))
+	require.NoError(t, db.AutoMigrate(&model.User{}, &model.Token{}, &model.RateLimit{}))
+	require.NoError(t, model.RefreshRateLimitCache())
 	// The shared in-memory limiter outlives each database fixture. Give every
 	// user a separate quota bucket, including when the tests run with -count.
 	user := &model.User{Id: 5062000 + int(responsesWSTestUserSequence.Add(1)), Username: "responses-ws-user", Status: common.UserStatusEnabled, Group: "default", Quota: 1000, AuthVersion: 1}
@@ -100,6 +101,16 @@ func setupResponsesWSRequestTest(t *testing.T) (*model.User, *model.Token) {
 		require.NoError(t, db.Unscoped().Delete(user).Error)
 	})
 	return user, token
+}
+
+// seedUserRateLimit 给用户种一条用户档限速（替代已退役的"模型请求速率限制"设置）。
+func seedUserRateLimit(t *testing.T, userId int, row model.RateLimit) {
+	t.Helper()
+	row.Scope = model.RateLimitScopeUser
+	row.UserId = userId
+	row.Enabled = true
+	require.NoError(t, model.DB.Create(&row).Error)
+	require.NoError(t, model.RefreshRateLimitCache())
 }
 
 func newResponsesWSTestRunner(t *testing.T, token *model.Token) (relay.ResponsesWSRequestRunner, *http.Request) {
@@ -229,12 +240,9 @@ func TestResponsesWSRequestRunnerRejectsRevokedCredentials(t *testing.T) {
 	}
 }
 
-func TestResponsesWSRequestRunnerUsesExistingMemoryRateLimit(t *testing.T) {
-	_, token := setupResponsesWSRequestTest(t)
-	setting.ModelRequestRateLimitEnabled = true
-	setting.ModelRequestRateLimitDurationMinutes = 1
-	setting.ModelRequestRateLimitCount = 1
-	setting.ModelRequestRateLimitSuccessCount = 100
+func TestResponsesWSRequestRunnerUsesMemoryRateLimit(t *testing.T) {
+	user, token := setupResponsesWSRequestTest(t)
+	seedUserRateLimit(t, user.Id, model.RateLimit{WindowSeconds: 60, WindowTotal: 1})
 	runner, _ := newResponsesWSTestRunner(t, token)
 	called := 0
 	handle := func(*gin.Context) *types.NewAPIError { called++; return nil }
@@ -242,28 +250,25 @@ func TestResponsesWSRequestRunnerUsesExistingMemoryRateLimit(t *testing.T) {
 	apiError := runner(httptest.NewRequest(http.MethodPost, "/v1/responses", nil), "limited", handle)
 	require.NotNil(t, apiError)
 	assert.Equal(t, http.StatusTooManyRequests, apiError.StatusCode)
-	assert.Equal(t, http.StatusText(http.StatusTooManyRequests), apiError.Error())
+	assert.Contains(t, apiError.Error(), "已达每 60 秒请求上限（1 次）")
 	assert.Equal(t, 1, called)
 }
 
 func TestResponsesWSRequestRunnerSharesRedisSuccessLimitWithHTTP(t *testing.T) {
-	_, token := setupResponsesWSRequestTest(t)
+	user, token := setupResponsesWSRequestTest(t)
 	redisServer := miniredis.RunT(t)
 	client := redis.NewClient(&redis.Options{Addr: redisServer.Addr()})
 	t.Cleanup(func() { require.NoError(t, client.Close()) })
 	common.RedisEnabled = true
 	common.RDB = client
-	setting.ModelRequestRateLimitEnabled = true
-	setting.ModelRequestRateLimitDurationMinutes = 1
-	setting.ModelRequestRateLimitCount = 0
-	setting.ModelRequestRateLimitSuccessCount = 1
+	seedUserRateLimit(t, user.Id, model.RateLimit{WindowSeconds: 60, WindowSuccess: 1})
 	runner, _ := newResponsesWSTestRunner(t, token)
 	failed := types.NewErrorWithStatusCode(errors.New("invalid input"), types.ErrorCodeInvalidRequest, http.StatusBadRequest)
 	assert.Same(t, failed, runner(httptest.NewRequest(http.MethodPost, "/v1/responses", nil), "failed", func(*gin.Context) *types.NewAPIError { return failed }))
 	require.Nil(t, runner(httptest.NewRequest(http.MethodPost, "/v1/responses", nil), "successful", func(*gin.Context) *types.NewAPIError { return nil }))
 	engine := gin.New()
 	called := false
-	engine.POST("/v1/responses", middleware.TokenAuth(), middleware.ModelRequestRateLimit(), func(c *gin.Context) { called = true })
+	engine.POST("/v1/responses", middleware.TokenAuth(), middleware.ModelGroupRateLimit(), func(c *gin.Context) { called = true })
 	request := httptest.NewRequest(http.MethodPost, "/v1/responses", nil)
 	request.Header.Set("Authorization", "Bearer sk-"+token.Key)
 	response := httptest.NewRecorder()
@@ -407,7 +412,7 @@ func newResponsesWSBillingTest(t *testing.T, expression string, handle func(*web
 		c.Set(common.RequestIdKey, "responses-ws-billing")
 		ResponsesWebSocket(c)
 	})
-	engine.POST("/v1/responses", middleware.TokenAuth(), middleware.ModelRequestRateLimit(), middleware.Distribute(), func(c *gin.Context) {
+	engine.POST("/v1/responses", middleware.TokenAuth(), middleware.ModelGroupRateLimit(), middleware.Distribute(), func(c *gin.Context) {
 		defer func() { fixture.httpDone <- struct{}{} }()
 		c.Set(common.RequestIdKey, "responses-http-billing")
 		Relay(c, types.RelayFormatOpenAIResponses)
@@ -924,10 +929,7 @@ func TestResponsesStreamOutcomesPreserveAccounting(t *testing.T) {
 						}
 					}
 				}, events...)
-				setting.ModelRequestRateLimitEnabled = true
-				setting.ModelRequestRateLimitDurationMinutes = 1
-				setting.ModelRequestRateLimitSuccessCount = 1
-				setting.ModelRequestRateLimitCount = 0
+				seedUserRateLimit(t, fixture.token.UserId, model.RateLimit{WindowSeconds: 60, WindowSuccess: 1})
 				if transport == "http-sse" {
 					request, err := http.NewRequest(http.MethodPost, fixture.gatewayURL+"/v1/responses", strings.NewReader(`{"model":"ws-billing","input":"hi","stream":true,"max_output_tokens":1}`))
 					require.NoError(t, err)

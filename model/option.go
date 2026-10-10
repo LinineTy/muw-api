@@ -212,8 +212,8 @@ func InitOptionMap() {
 	loadOptionsFromDatabase()
 	// 模型组/四层限速：把现有"分组限速"并入模型组维度，并建好限速缓存。
 	if DB != nil {
-		if err := BackfillRateLimitsFromLegacy(DB); err != nil {
-			common.SysLog("并入现有分组限速失败: " + err.Error())
+		if err := MigrateLegacyRateLimits(DB); err != nil {
+			common.SysLog("迁移老的限速设置失败: " + err.Error())
 		}
 		if err := RefreshRateLimitCache(); err != nil {
 			common.SysLog("刷新限速缓存失败: " + err.Error())

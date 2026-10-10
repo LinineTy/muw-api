@@ -3,6 +3,7 @@ package model
 
 import (
 	"fmt"
+	"strconv"
 	"strings"
 	"sync"
 
@@ -12,30 +13,38 @@ import (
 	"gorm.io/gorm"
 )
 
-// 四层限速的读取与缓存。
-// 取严口径：一次请求命中的所有维度取**最严**（每个指标各取最小非零值，0 = 不限）。
-// 计数口径：渠道 × 模型 = 全站共享一个桶；模型组 / 用户 / 用户×模型组 = 各自计数。
+// 限速的读取与缓存。
+// 口径：一次请求命中的**每一条限速各自判定**（各自计数、各自窗口），任一超限即 429 ——
+// 这等价于"同一指标取最严"，同时允许不同长度的窗口并存。
+// 计数：渠道 × 模型 = 全站共享一个桶（保护上游）；用户侧各档按用户各自计数。
+//
+// 维度与老的对应关系：
+//   user（user_id=0）  ← 原"模型请求速率限制"（对所有人生效的默认额度）
+//   user_group         ← 原"分组限速"（按 token / 用户组名）
+//   model_group / user_model_group / channel_model = 本层新加的维度
 
 var (
-	rateLimitCacheLock    sync.RWMutex
-	limitByModelGroup     map[string][2]int // 模型组名 → {rpm, qps}
-	limitByUser           map[int][2]int    // 用户
-	limitByUserModelGroup map[[2]int][2]int // {userId, 模型组 id}
-	limitByChannelModel   map[string][2]int // "channelId\x00model"
-	limitModelGroupIds    map[string]int    // 组名 → id（热路径要用，不能查库）
+	rateLimitCacheLock sync.RWMutex
+	rateLimitRows      []RateLimit
+	modelGroupNameById map[int]string
 )
 
-func strictestPair(a, b [2]int) [2]int {
-	out := a
-	for i := 0; i < 2; i++ {
-		if b[i] <= 0 {
-			continue
-		}
-		if out[i] == 0 || b[i] < out[i] {
-			out[i] = b[i]
-		}
-	}
-	return out
+// RateLimitRule 一条命中的限速档，已解析成可直接计数的形式。
+type RateLimitRule struct {
+	Scope         string
+	Target        string // 人类可读的对象说明（429 文案用）
+	Key           string // 计数键：用户侧含 userId（各自计数），渠道侧不含（全站共享）
+	Rpm           int
+	Qps           int
+	WindowSeconds int64
+	WindowTotal   int
+	WindowSuccess int
+}
+
+// HasAny 这条档是否真的配了指标（全 0 = 空档，跳过）。
+func (r RateLimitRule) HasAny() bool {
+	return r.Rpm > 0 || r.Qps > 0 ||
+		(r.WindowSeconds > 0 && (r.WindowTotal > 0 || r.WindowSuccess > 0))
 }
 
 // RefreshRateLimitCache 重建限速缓存。启动时与任何一次改动后调用。
@@ -48,72 +57,92 @@ func RefreshRateLimitCache() error {
 		return err
 	}
 	var groups []ModelGroup
-	if err := DB.Find(&groups).Error; err != nil {
-		return err
-	}
-	byName := make(map[string]int, len(groups))
-	byId := make(map[int]string, len(groups))
-	for _, g := range groups {
-		byName[g.Name] = g.Id
-		byId[g.Id] = g.Name
-	}
-	byModelGroup := map[string][2]int{}
-	byUser := map[int][2]int{}
-	byUserModelGroup := map[[2]int][2]int{}
-	byChannelModel := map[string][2]int{}
-	for _, r := range rows {
-		pair := [2]int{r.Rpm, r.Qps}
-		switch r.Scope {
-		case RateLimitScopeModelGroup:
-			name, ok := byId[r.ModelGroupId]
-			if !ok {
-				continue
-			}
-			byModelGroup[name] = strictestPair(byModelGroup[name], pair)
-		case RateLimitScopeUser:
-			byUser[r.UserId] = strictestPair(byUser[r.UserId], pair)
-		case RateLimitScopeUserModelGroup:
-			key := [2]int{r.UserId, r.ModelGroupId}
-			byUserModelGroup[key] = strictestPair(byUserModelGroup[key], pair)
-		case RateLimitScopeChannelModel:
-			if r.ChannelId <= 0 || r.ModelName == "" {
-				continue
-			}
-			key := fmt.Sprintf("%d\x00%s", r.ChannelId, r.ModelName)
-			byChannelModel[key] = strictestPair(byChannelModel[key], pair)
+	if DB.Migrator().HasTable(&ModelGroup{}) {
+		if err := DB.Find(&groups).Error; err != nil {
+			return err
 		}
 	}
+	byId := make(map[int]string, len(groups))
+	for _, g := range groups {
+		byId[g.Id] = g.Name
+	}
 	rateLimitCacheLock.Lock()
-	limitByModelGroup, limitByUser, limitByUserModelGroup, limitByChannelModel =
-		byModelGroup, byUser, byUserModelGroup, byChannelModel
-	limitModelGroupIds = byName
+	rateLimitRows, modelGroupNameById = rows, byId
 	rateLimitCacheLock.Unlock()
 	return nil
 }
 
-// EffectiveUserRateLimit 用户这一次请求受的额度：用户 / 用户×模型组 / 模型组 三层取最严。
-func EffectiveUserRateLimit(userId int, modelGroupName string) (rpm, qps int) {
+// UserRateLimitRules 用户侧命中的限速档：全部用户 / 用户组 / 用户 / 模型组 / 用户 × 模型组。
+// userGroup 是本次请求实际使用的分组串（与模型组同名时命中模型组那两档）。
+func UserRateLimitRules(userId int, userGroup string) []RateLimitRule {
+	if userId <= 0 {
+		return nil
+	}
 	rateLimitCacheLock.RLock()
 	defer rateLimitCacheLock.RUnlock()
-	pair := limitByUser[userId]
-	if modelGroupName != "" {
-		pair = strictestPair(pair, limitByModelGroup[modelGroupName])
-		if groupId, ok := limitModelGroupIds[modelGroupName]; ok {
-			pair = strictestPair(pair, limitByUserModelGroup[[2]int{userId, groupId}])
+	out := make([]RateLimitRule, 0, 4)
+	for _, r := range rateLimitRows {
+		switch r.Scope {
+		case RateLimitScopeUser:
+			if r.UserId != 0 && r.UserId != userId {
+				continue
+			}
+			target := fmt.Sprintf("用户 #%d", userId)
+			if r.UserId == 0 {
+				target = "全部用户"
+			}
+			out = append(out, ruleOf(r, "MGRLU", strconv.Itoa(userId), target))
+		case RateLimitScopeUserGroup:
+			if r.GroupName == "" || r.GroupName != userGroup {
+				continue
+			}
+			out = append(out, ruleOf(r, "MGRLG", strconv.Itoa(userId)+"\x00"+r.GroupName, "用户组 "+r.GroupName))
+		case RateLimitScopeModelGroup:
+			name, ok := modelGroupNameById[r.ModelGroupId]
+			if !ok || name != userGroup {
+				continue
+			}
+			out = append(out, ruleOf(r, "MGRLM", strconv.Itoa(userId)+"\x00"+name, "模型组 "+name))
+		case RateLimitScopeUserModelGroup:
+			name, ok := modelGroupNameById[r.ModelGroupId]
+			if !ok || r.UserId != userId || name != userGroup {
+				continue
+			}
+			out = append(out, ruleOf(r, "MGRLUM", strconv.Itoa(userId)+"\x00"+name, "模型组 "+name))
 		}
 	}
-	return pair[0], pair[1]
+	return out
 }
 
-// EffectiveChannelModelRateLimit 渠道 × 模型：**全站共享**一个桶（保护上游）。
-func EffectiveChannelModelRateLimit(channelId int, modelName string) (rpm, qps int) {
+// ChannelModelRateLimitRules 渠道 × 模型命中的限速档：全站共享一个桶（保护上游）。
+func ChannelModelRateLimitRules(channelId int, modelName string) []RateLimitRule {
 	if channelId <= 0 || modelName == "" {
-		return 0, 0
+		return nil
 	}
 	rateLimitCacheLock.RLock()
 	defer rateLimitCacheLock.RUnlock()
-	pair := limitByChannelModel[fmt.Sprintf("%d\x00%s", channelId, modelName)]
-	return pair[0], pair[1]
+	out := make([]RateLimitRule, 0, 1)
+	for _, r := range rateLimitRows {
+		if r.Scope != RateLimitScopeChannelModel || r.ChannelId != channelId || r.ModelName != modelName {
+			continue
+		}
+		out = append(out, ruleOf(r, "MGRLC", strconv.Itoa(channelId)+"\x00"+modelName,
+			fmt.Sprintf("渠道 #%d 的 %s", channelId, modelName)))
+	}
+	return out
+}
+
+func ruleOf(r RateLimit, mark, key, target string) RateLimitRule {
+	return RateLimitRule{
+		Scope:         r.Scope,
+		Target:        target,
+		Key:           mark + ":" + key,
+		Rpm:           r.Rpm,
+		Qps:           r.Qps,
+		WindowSeconds: int64(r.WindowSeconds),
+		WindowTotal:   r.WindowTotal,
+		WindowSuccess: r.WindowSuccess,
+	}
 }
 
 // ── 管理面 CRUD ──────────────────────────────────────────────
@@ -132,13 +161,28 @@ func ListRateLimits(scope string) ([]RateLimit, error) {
 
 func SaveRateLimit(in RateLimit) (RateLimit, error) {
 	switch in.Scope {
-	case RateLimitScopeModelGroup, RateLimitScopeChannelModel, RateLimitScopeUser, RateLimitScopeUserModelGroup:
+	case RateLimitScopeModelGroup, RateLimitScopeChannelModel, RateLimitScopeUser,
+		RateLimitScopeUserGroup, RateLimitScopeUserModelGroup:
 	default:
 		return in, fmt.Errorf("未知的限速维度: %q", in.Scope)
 	}
 	in.ModelName = strings.TrimSpace(in.ModelName)
-	if in.Rpm < 0 || in.Qps < 0 {
-		return in, fmt.Errorf("RPM/QPS 不能为负数")
+	in.GroupName = strings.TrimSpace(in.GroupName)
+	if in.Scope != RateLimitScopeUserGroup {
+		in.GroupName = ""
+	}
+	if in.Scope == RateLimitScopeUserGroup && in.GroupName == "" {
+		return in, fmt.Errorf("用户组限速必须指定组名")
+	}
+	if in.Scope == RateLimitScopeChannelModel && (in.ChannelId <= 0 || in.ModelName == "") {
+		return in, fmt.Errorf("渠道限速必须指定渠道与模型")
+	}
+	if in.Scope == RateLimitScopeUserModelGroup && in.UserId <= 0 {
+		return in, fmt.Errorf("用户 × 模型组限速必须指定用户")
+	}
+	if in.UserId < 0 || in.ChannelId < 0 || in.ModelGroupId < 0 ||
+		in.Rpm < 0 || in.Qps < 0 || in.WindowSeconds < 0 || in.WindowTotal < 0 || in.WindowSuccess < 0 {
+		return in, fmt.Errorf("限速取值不能为负数")
 	}
 	if in.Id <= 0 {
 		if err := DB.Create(&in).Error; err != nil {
@@ -149,8 +193,11 @@ func SaveRateLimit(in RateLimit) (RateLimit, error) {
 		if err := DB.First(&cur, in.Id).Error; err != nil {
 			return in, err
 		}
-		cur.Scope, cur.ModelGroupId, cur.ChannelId, cur.ModelName = in.Scope, in.ModelGroupId, in.ChannelId, in.ModelName
-		cur.UserId, cur.Rpm, cur.Qps, cur.Enabled = in.UserId, in.Rpm, in.Qps, in.Enabled
+		cur.Scope, cur.ModelGroupId, cur.GroupName = in.Scope, in.ModelGroupId, in.GroupName
+		cur.ChannelId, cur.ModelName, cur.UserId = in.ChannelId, in.ModelName, in.UserId
+		cur.Rpm, cur.Qps = in.Rpm, in.Qps
+		cur.WindowSeconds, cur.WindowTotal, cur.WindowSuccess = in.WindowSeconds, in.WindowTotal, in.WindowSuccess
+		cur.Enabled = in.Enabled
 		if err := DB.Save(&cur).Error; err != nil {
 			return cur, err
 		}
@@ -169,11 +216,44 @@ func DeleteRateLimit(id int) error {
 	return RefreshRateLimitCache()
 }
 
-// BackfillRateLimitsFromLegacy 把现有的"分组限速"（设置页那张按组配的表）搬进模型组维度。
-// 只在表里还没有 model_group 行时做一次 —— 之后以界面上的编辑为准，不覆盖。
-func BackfillRateLimitsFromLegacy(db *gorm.DB) error {
+// ── 老限速的迁移（一次性）────────────────────────────────────
+// 老的两套：全局「模型请求速率限制」（按用户记数、分钟级窗口、总次数 + 成功次数）
+// 与「分组限速」（按用户分组覆盖同一组数字）。这里原样搬成新表的通配档与用户组档，
+// 搬完把老设置关掉 —— 之后以新表为准，不再两处生效。
+
+func MigrateLegacyRateLimits(db *gorm.DB) error {
 	if db == nil || !db.Migrator().HasTable(&RateLimit{}) {
 		return nil
+	}
+	if !setting.ModelRequestRateLimitEnabled {
+		return nil
+	}
+	var existing int64
+	if err := db.Model(&RateLimit{}).
+		Where("scope in ?", []string{RateLimitScopeUser, RateLimitScopeUserGroup}).
+		Count(&existing).Error; err != nil {
+		return err
+	}
+	if existing > 0 {
+		return nil
+	}
+	window := setting.ModelRequestRateLimitDurationMinutes * 60
+	if window <= 0 {
+		window = 60
+	}
+	created := 0
+	if setting.ModelRequestRateLimitCount > 0 || setting.ModelRequestRateLimitSuccessCount > 0 {
+		row := RateLimit{
+			Scope:         RateLimitScopeUser,
+			WindowSeconds: window,
+			WindowTotal:   setting.ModelRequestRateLimitCount,
+			WindowSuccess: setting.ModelRequestRateLimitSuccessCount,
+			Enabled:       true,
+		}
+		if err := db.Create(&row).Error; err != nil {
+			return err
+		}
+		created++
 	}
 	setting.ModelRequestRateLimitMutex.RLock()
 	legacy := make(map[string][2]int, len(setting.ModelRequestRateLimitGroup))
@@ -181,41 +261,31 @@ func BackfillRateLimitsFromLegacy(db *gorm.DB) error {
 		legacy[name] = pair
 	}
 	setting.ModelRequestRateLimitMutex.RUnlock()
-	if !setting.ModelRequestRateLimitEnabled || len(legacy) == 0 {
-		return nil
-	}
-	var existing int64
-	if err := db.Model(&RateLimit{}).Where("scope = ?", RateLimitScopeModelGroup).Count(&existing).Error; err != nil {
-		return err
-	}
-	if existing > 0 {
-		return nil
-	}
-	ids, err := modelGroupIdsByName(db)
-	if err != nil {
-		return err
-	}
-	migrated := 0
 	for name, pair := range legacy {
-		gid, ok := ids[name]
-		if !ok {
-			continue
+		row := RateLimit{
+			Scope:         RateLimitScopeUserGroup,
+			GroupName:     name,
+			WindowSeconds: window,
+			WindowTotal:   pair[0],
+			WindowSuccess: pair[1],
+			Enabled:       true,
 		}
-		row := RateLimit{Scope: RateLimitScopeModelGroup, ModelGroupId: gid, Rpm: pair[0], Qps: 0, Enabled: true}
 		if err := db.Create(&row).Error; err != nil {
 			common.SysLog(fmt.Sprintf("[rate-limit] 迁移分组限速 %q 失败: %v", name, err))
 			continue
 		}
-		migrated++
+		created++
 	}
-	if migrated > 0 {
-		common.SysLog(fmt.Sprintf("[rate-limit] 现有分组限速已并入模型组：%d 条", migrated))
+	if created == 0 {
+		return nil
 	}
+	// 搬完即断：老设置关掉，避免两处同时生效。
+	if err := UpdateOption("ModelRequestRateLimitEnabled", "false"); err != nil {
+		common.SysLog("[rate-limit] 关闭老限速开关失败: " + err.Error())
+	}
+	if err := UpdateOption("ModelRequestRateLimitGroup", "{}"); err != nil {
+		common.SysLog("[rate-limit] 清空老分组限速失败: " + err.Error())
+	}
+	common.SysLog(fmt.Sprintf("[rate-limit] 老限速已并入新表：%d 条，原设置已关闭", created))
 	return nil
-}
-
-// EffectiveQpsForTest 仅供测试断言使用（取该用户在该组的 QPS 上限）。
-func EffectiveQpsForTest(userId int, modelGroupName string) int {
-	_, qps := EffectiveUserRateLimit(userId, modelGroupName)
-	return qps
 }

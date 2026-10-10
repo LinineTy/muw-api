@@ -60,27 +60,34 @@ type ChannelModelAssignment struct {
 
 func (ChannelModelAssignment) TableName() string { return "channel_model_assignments" }
 
-// 限速维度。同一请求会在多个维度上同时受限，判定取"最严"（各维度取最小非零值）。
+// 限速维度。同一请求命中的每条限速各自判定（各自计数、各自窗口），任一超限即 429。
 const (
 	RateLimitScopeModelGroup     = "model_group"      // 每个用户在该模型组的默认额度
 	RateLimitScopeChannelModel   = "channel_model"    // 渠道 × 模型：全站共享一个桶（保护上游）
-	RateLimitScopeUser           = "user"             // 用户自身的总额度
+	RateLimitScopeUser           = "user"             // 用户自身的额度；user_id=0 表示对所有用户
+	RateLimitScopeUserGroup      = "user_group"       // 用户组额度（按 token/用户组名匹配）
 	RateLimitScopeUserModelGroup = "user_model_group" // 某用户在某模型组的特殊额度
 )
 
-// RateLimit：四层限速。scope 决定哪些限定字段有意义；Rpm/Qps 为 0 表示不限。
+// RateLimit：限速表。scope 决定哪些限定字段有意义；数值为 0 表示该指标不限。
+// 计量口径：Rpm/Qps 是"总请求"的每分钟/每秒上限；窗口档（Window*）是任意长度的窗口，
+// 用 WindowTotal 限总请求、WindowSuccess 限成功请求（只有成功才计数）。
 // ⚠️ 不加唯一索引：唯一性在应用层判（SQL 的 NULL 在唯一索引里互不相等，跨方言不好使）。
 type RateLimit struct {
-	Id           int    `json:"id" gorm:"primaryKey;autoIncrement"`
-	Scope        string `json:"scope" gorm:"type:varchar(32);index"`
-	ModelGroupId int    `json:"model_group_id" gorm:"index"`
-	ChannelId    int    `json:"channel_id" gorm:"index"`
-	ModelName    string `json:"model_name" gorm:"type:varchar(255)"`
-	UserId       int    `json:"user_id" gorm:"index"`
-	Rpm          int    `json:"rpm"`
-	Qps          int    `json:"qps"`
-	Enabled      bool   `json:"enabled"`
-	UpdatedAt    int64  `json:"updated_at" gorm:"autoUpdateTime"`
+	Id            int    `json:"id" gorm:"primaryKey;autoIncrement"`
+	Scope         string `json:"scope" gorm:"type:varchar(32);index"`
+	ModelGroupId  int    `json:"model_group_id" gorm:"index"`
+	GroupName     string `json:"group_name" gorm:"type:varchar(64);index"`
+	ChannelId     int    `json:"channel_id" gorm:"index"`
+	ModelName     string `json:"model_name" gorm:"type:varchar(255)"`
+	UserId        int    `json:"user_id" gorm:"index"`
+	Rpm           int    `json:"rpm"`
+	Qps           int    `json:"qps"`
+	WindowSeconds int    `json:"window_seconds"`
+	WindowTotal   int    `json:"window_total"`
+	WindowSuccess int    `json:"window_success"`
+	Enabled       bool   `json:"enabled"`
+	UpdatedAt     int64  `json:"updated_at" gorm:"autoUpdateTime"`
 }
 
 func (RateLimit) TableName() string { return "rate_limits" }
@@ -113,6 +120,19 @@ func ensureModelGroupTables(db *gorm.DB) error {
 			if err := db.Exec(t.ddl).Error; err != nil {
 				common.SysLog(fmt.Sprintf("create %s failed: %v", t.index, err))
 			}
+		}
+	}
+	return ensureRateLimitColumns(db)
+}
+
+// ensureRateLimitColumns 补限速表新增的列（存量库会跳过 AutoMigrate）。
+func ensureRateLimitColumns(db *gorm.DB) error {
+	for _, name := range []string{"group_name", "window_seconds", "window_total", "window_success"} {
+		if db.Migrator().HasColumn(&RateLimit{}, name) {
+			continue
+		}
+		if err := db.Migrator().AddColumn(&RateLimit{}, name); err != nil {
+			return err
 		}
 	}
 	return nil

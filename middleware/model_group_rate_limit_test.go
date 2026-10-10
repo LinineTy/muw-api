@@ -4,8 +4,11 @@ package middleware
 import (
 	"net/http"
 	"net/http/httptest"
+	"sync"
 	"testing"
 	"time"
+
+	relaycommon "github.com/QuantumNous/new-api/relay/common"
 
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/constant"
@@ -19,12 +22,9 @@ import (
 
 func setupRateLimitTest(t *testing.T) *gorm.DB {
 	gin.SetMode(gin.TestMode)
-	forget := func() {
-		// 每次测试换一套内存计数（键里带 user/组，跨测试会互相影响）
-		inMemoryRateLimiter = common.InMemoryRateLimiter{}
-		inMemoryRateLimiter.Init(time.Minute)
-	}
-	forget()
+	// 每个用例换一套内存计数（键里带用户/组，跨用例会互相影响）
+	inMemoryRateLimiter = common.InMemoryRateLimiter{}
+	inMemoryRateLimiter.Init(time.Minute)
 	db, err := gorm.Open(sqlite.Open(":memory:"), &gorm.Config{})
 	require.NoError(t, err)
 	require.NoError(t, db.AutoMigrate(&model.ModelGroup{}, &model.RateLimit{}))
@@ -34,15 +34,18 @@ func setupRateLimitTest(t *testing.T) *gorm.DB {
 	return db
 }
 
-func runRelayHit(t *testing.T, r *gin.Engine, userId int, group, mark string) int {
-	w := httptest.NewRecorder()
-	req := httptest.NewRequest("POST", "/v1/chat/completions", nil)
-	req.Header.Set("X-Test-User", mark)
-	r.ServeHTTP(w, req)
-	return w.Code
+func seedLimits(t *testing.T, db *gorm.DB, rows []model.RateLimit) {
+	require.NoError(t, db.Create(&rows).Error)
+	require.NoError(t, model.RefreshRateLimitCache())
 }
 
-func buildEngine(userId int, group string) *gin.Engine {
+func seedGroup(t *testing.T, db *gorm.DB, name string) model.ModelGroup {
+	group := model.ModelGroup{Name: name, DisplayName: name, Enabled: true}
+	require.NoError(t, db.Create(&group).Error)
+	return group
+}
+
+func buildEngine(userId int, group string, handler gin.HandlerFunc) *gin.Engine {
 	gin.SetMode(gin.TestMode)
 	r := gin.New()
 	r.Use(func(c *gin.Context) {
@@ -51,55 +54,195 @@ func buildEngine(userId int, group string) *gin.Engine {
 		c.Next()
 	})
 	r.Use(ModelGroupRateLimit())
-	r.POST("/v1/chat/completions", func(c *gin.Context) { c.Status(http.StatusOK) })
+	r.POST("/v1/chat/completions", handler)
 	return r
 }
 
-// 用户侧：QPS=1 ⇒ 同一秒第 2 条就被掐（429）。
-func TestModelGroupRateLimitUserQps(t *testing.T) {
-	db := setupRateLimitTest(t)
-	require.NoError(t, db.Create(&model.ModelGroup{Name: "high", DisplayName: "high", Enabled: true}).Error)
-	var group model.ModelGroup
-	require.NoError(t, db.Where("name = ?", "high").First(&group).Error)
-	require.NoError(t, db.Create(&model.RateLimit{Scope: model.RateLimitScopeUserModelGroup, UserId: 7, ModelGroupId: group.Id, Qps: 1, Enabled: true}).Error)
-	require.NoError(t, model.RefreshRateLimitCache())
+func okHandler(c *gin.Context) { c.Status(http.StatusOK) }
 
-	require.Equal(t, 1, model.EffectiveQpsForTest(7, "high"))
-	r := buildEngine(7, "high")
-
-	require.Equal(t, http.StatusOK, runRelayHit(t, r, 7, "high", "a"))
-	require.Equal(t, http.StatusTooManyRequests, runRelayHit(t, r, 7, "high", "b"))
-
-	// 别的用户不受影响（用户侧各自计数）
-	other := buildEngine(8, "high")
-	require.Equal(t, http.StatusOK, runRelayHit(t, other, 8, "high", "c"))
+func hit(r *gin.Engine) int {
+	w := httptest.NewRecorder()
+	req := httptest.NewRequest("POST", "/v1/chat/completions", nil)
+	r.ServeHTTP(w, req)
+	return w.Code
 }
 
-// 渠道侧：全站共享一个桶 —— 换个用户打同一个渠道的同一个模型，照样掐。
+// 用户档：QPS=1 ⇒ 同一秒第 2 条被掐，且只影响该用户。
+func TestUserScopeQps(t *testing.T) {
+	db := setupRateLimitTest(t)
+	seedLimits(t, db, []model.RateLimit{
+		{Scope: model.RateLimitScopeUser, UserId: 7, Qps: 1, Enabled: true},
+	})
+
+	mine := buildEngine(7, "default", okHandler)
+	require.Equal(t, http.StatusOK, hit(mine))
+	require.Equal(t, http.StatusTooManyRequests, hit(mine))
+
+	require.Equal(t, http.StatusOK, hit(buildEngine(8, "default", okHandler)))
+}
+
+// 通配档（user_id=0）：对所有用户生效，但**各自计数**。
+func TestAllUsersScopeCountsPerUser(t *testing.T) {
+	db := setupRateLimitTest(t)
+	seedLimits(t, db, []model.RateLimit{
+		{Scope: model.RateLimitScopeUser, UserId: 0, Qps: 1, Enabled: true},
+	})
+
+	mine := buildEngine(7, "default", okHandler)
+	require.Equal(t, http.StatusOK, hit(mine))
+	require.Equal(t, http.StatusTooManyRequests, hit(mine))
+
+	// 别的用户有自己的额度，不受 7 打满影响
+	require.Equal(t, http.StatusOK, hit(buildEngine(8, "default", okHandler)))
+}
+
+// 用户组档：只在该组命中（用户组名 ≠ 模型组名时不该命中）。
+func TestUserGroupScopeMatchesUsingGroup(t *testing.T) {
+	db := setupRateLimitTest(t)
+	seedLimits(t, db, []model.RateLimit{
+		{Scope: model.RateLimitScopeUserGroup, GroupName: "vip", Qps: 1, Enabled: true},
+	})
+
+	inVip := buildEngine(7, "vip", okHandler)
+	require.Equal(t, http.StatusOK, hit(inVip))
+	require.Equal(t, http.StatusTooManyRequests, hit(inVip))
+
+	// 不在 vip 组 ⇒ 不命中
+	require.Equal(t, http.StatusOK, hit(buildEngine(7, "default", okHandler)))
+}
+
+// 模型组档：用户组名与模型组同名时命中。
+func TestModelGroupScopeMatchesGroupName(t *testing.T) {
+	db := setupRateLimitTest(t)
+	group := seedGroup(t, db, "high")
+	seedLimits(t, db, []model.RateLimit{
+		{Scope: model.RateLimitScopeModelGroup, ModelGroupId: group.Id, Qps: 1, Enabled: true},
+	})
+
+	inHigh := buildEngine(7, "high", okHandler)
+	require.Equal(t, http.StatusOK, hit(inHigh))
+	require.Equal(t, http.StatusTooManyRequests, hit(inHigh))
+
+	require.Equal(t, http.StatusOK, hit(buildEngine(7, "default", okHandler)))
+}
+
+// 通用窗口档：窗口与次数可配（老的分钟级窗口靠它原样搬进来）。
+func TestCustomWindowScope(t *testing.T) {
+	db := setupRateLimitTest(t)
+	seedLimits(t, db, []model.RateLimit{
+		{Scope: model.RateLimitScopeUser, UserId: 7, WindowSeconds: 120, WindowTotal: 1, Enabled: true},
+	})
+
+	mine := buildEngine(7, "default", okHandler)
+	require.Equal(t, http.StatusOK, hit(mine))
+	require.Equal(t, http.StatusTooManyRequests, hit(mine))
+}
+
+// 成功档：只有成功的请求才计数 —— 失败的请求不占额度。
+func TestSuccessWindowCountsOnlySuccessfulRequests(t *testing.T) {
+	db := setupRateLimitTest(t)
+	seedLimits(t, db, []model.RateLimit{
+		{Scope: model.RateLimitScopeUser, UserId: 7, WindowSeconds: 60, WindowSuccess: 1, Enabled: true},
+	})
+
+	status := http.StatusInternalServerError
+	r := buildEngine(7, "default", func(c *gin.Context) { c.Status(status) })
+
+	// 第 1 条失败 ⇒ 不占成功额度
+	require.Equal(t, http.StatusInternalServerError, hit(r))
+	// 第 2 条成功 ⇒ 用掉这 1 次
+	status = http.StatusOK
+	require.Equal(t, http.StatusOK, hit(r))
+	// 第 3 条：成功数已满 ⇒ 429
+	require.Equal(t, http.StatusTooManyRequests, hit(r))
+}
+
+// 渠道桶：全站共享一个桶 —— 换个用户打同一个渠道的同一个模型，照样掐。
 func TestChannelModelBucketIsSharedAcrossUsers(t *testing.T) {
 	db := setupRateLimitTest(t)
-	require.NoError(t, db.Create(&model.RateLimit{Scope: model.RateLimitScopeChannelModel, ChannelId: 3, ModelName: "m1", Qps: 1, Enabled: true}).Error)
-	require.NoError(t, model.RefreshRateLimitCache())
+	seedLimits(t, db, []model.RateLimit{
+		{Scope: model.RateLimitScopeChannelModel, ChannelId: 3, ModelName: "m1", Qps: 1, Enabled: true},
+	})
 
-	call := func() int {
+	call := func(channelId int) int {
+		r := gin.New()
+		r.POST("/v1/chat/completions", func(c *gin.Context) {
+			if !CheckChannelModelRateLimit(c, channelId, "m1") {
+				return
+			}
+			c.Status(http.StatusOK)
+		})
 		w := httptest.NewRecorder()
-		c, _ := gin.CreateTestContext(w)
-		c.Request = httptest.NewRequest("POST", "/v1/chat/completions", nil)
-		ok := CheckChannelModelRateLimit(c, 3, "m1")
-		if ok {
-			return http.StatusOK
-		}
+		r.ServeHTTP(w, httptest.NewRequest("POST", "/v1/chat/completions", nil))
 		return w.Code
 	}
-	require.Equal(t, http.StatusOK, call())
-	require.Equal(t, http.StatusTooManyRequests, call(), "渠道桶是全站共享的：同一秒第二条就该掐")
-	require.Equal(t, http.StatusOK, func() int {
-		w := httptest.NewRecorder()
-		c, _ := gin.CreateTestContext(w)
-		c.Request = httptest.NewRequest("POST", "/v1/chat/completions", nil)
-		if CheckChannelModelRateLimit(c, 4, "m1") {
-			return http.StatusOK
-		}
-		return w.Code
-	}(), "别的渠道不受影响")
+	require.Equal(t, http.StatusOK, call(3))
+	require.Equal(t, http.StatusTooManyRequests, call(3))
+	// 别的渠道不受影响
+	require.Equal(t, http.StatusOK, call(4))
+}
+
+// 成功档：失败不占额度（含流式失败：HTTP 200 但 StreamStatus 标了 failed）。内存与 Redis 两条路都要过。
+func TestSuccessWindowIgnoresStreamFailures(t *testing.T) {
+	for _, backend := range []string{"memory", "redis"} {
+		t.Run(backend, func(t *testing.T) {
+			db := setupRateLimitTest(t)
+			if backend == "redis" {
+				useRateLimitMiniRedis(t)
+			}
+			seedLimits(t, db, []model.RateLimit{
+				{Scope: model.RateLimitScopeUser, UserId: 7, WindowSeconds: 60, WindowSuccess: 1, Enabled: true},
+			})
+
+			failed := false
+			r := buildEngine(7, "default", func(c *gin.Context) {
+				status := relaycommon.NewStreamStatus()
+				if failed {
+					status.MarkFailed("server_error", "", 0)
+				} else {
+					status.MarkCompleted()
+				}
+				common.SetContextKey(c, constant.ContextKeyResponseStreamStatus, status)
+				c.Status(http.StatusOK)
+			})
+
+			failed = true
+			require.Equal(t, http.StatusOK, hit(r))
+			failed = false
+			require.Equal(t, http.StatusOK, hit(r))
+			require.Equal(t, http.StatusTooManyRequests, hit(r))
+		})
+	}
+}
+
+// 成功档的占位：前一条还在飞时，后面的请求不能超额；收尾按结果决定是否计入。
+func TestSuccessWindowReservesInflightAdmission(t *testing.T) {
+	db := setupRateLimitTest(t)
+	seedLimits(t, db, []model.RateLimit{
+		{Scope: model.RateLimitScopeUser, UserId: 7, WindowSeconds: 60, WindowSuccess: 1, Enabled: true},
+	})
+
+	entered, release := make(chan struct{}), make(chan struct{})
+	var once sync.Once
+	r := buildEngine(7, "default", func(c *gin.Context) {
+		status := relaycommon.NewStreamStatus()
+		status.MarkFailed("server_error", "", 0)
+		common.SetContextKey(c, constant.ContextKeyResponseStreamStatus, status)
+		once.Do(func() { close(entered) })
+		<-release
+		c.Status(http.StatusOK)
+	})
+
+	finished := make(chan struct{})
+	go func() {
+		defer close(finished)
+		require.Equal(t, http.StatusOK, hit(r))
+	}()
+	<-entered
+	// 第一条还在飞 ⇒ 占位挡住第二条
+	require.Equal(t, http.StatusTooManyRequests, hit(r))
+	close(release)
+	<-finished
+	// 第一条失败了 ⇒ 没占成功额度，可以再来
+	require.Equal(t, http.StatusOK, hit(r))
 }
