@@ -2,6 +2,7 @@
 /* eslint-disable react-refresh/only-export-components -- 清单与它的组件注册表同文件是这里的设计 */
 
 import {
+  Boxes,
   Activity,
   AppWindow,
   BarChart3,
@@ -135,6 +136,9 @@ const IpAnalysis = appPage(() =>
 )
 const ProbeGuard = appPage(() =>
   import('@/features/probe-guard').then((m) => ({ default: m.ProbeGuard }))
+)
+const ModelGroups = appPage(() =>
+  import('@/features/model-groups').then((m) => ({ default: m.ModelGroups }))
 )
 
 // 概览页删除后独立出来的三块内容（纯组件，不经过路由）
@@ -488,6 +492,15 @@ export const APP_MANIFEST: AppEntry[] = [
     scope: 'admin',
     visibility: { requiredRole: ROLE.SUPER_ADMIN },
     component: ProbeGuard,
+  },
+  {
+    id: 'model-groups',
+    title: 'Model groups',
+    icon: Boxes,
+    category: 'addon',
+    scope: 'admin',
+    visibility: { requiredRole: ROLE.SUPER_ADMIN },
+    component: ModelGroups,
   },
 ]
 

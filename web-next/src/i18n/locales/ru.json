@@ -8534,6 +8534,14 @@
     "What happens on a hit. Tagged only records it for review; disabling the account also cuts its access.": "Что делать при срабатывании. Только пометка — запись для проверки; отключение аккаунта также закрывает доступ.",
     "Minutes before the same prompt from the same user can be flagged again.": "Через сколько минут тот же запрос того же пользователя может снова попасть в отчёт.",
     "Save probe guard": "Сохранить обнаружение проб",
-    "MiSans by Xiaomi, used under the MiSans Font IP License": "MiSans by Xiaomi, used under the MiSans Font IP License"
+    "MiSans by Xiaomi, used under the MiSans Font IP License": "MiSans by Xiaomi, used under the MiSans Font IP License",
+    "Model groups": "Model groups",
+    "New": "New",
+    "Select a model group first": "Select a model group first",
+    "Mounted models": "Mounted models",
+    "One model per line": "One model per line",
+    "Channel assignments": "Channel assignments",
+    "Available model groups": "Available model groups",
+    "Model group": "Model group"
   }
 }

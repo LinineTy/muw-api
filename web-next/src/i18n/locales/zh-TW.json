@@ -8534,6 +8534,14 @@
     "What happens on a hit. Tagged only records it for review; disabling the account also cuts its access.": "命中後做什麼：僅打標只落記錄供複核；停用帳號會同時切斷它的存取。",
     "Minutes before the same prompt from the same user can be flagged again.": "同一使用者的同一句話術要隔多久才會再次落記錄（避免重複寫入）。",
     "Save probe guard": "儲存測活檢測",
-    "MiSans by Xiaomi, used under the MiSans Font IP License": "MiSans 字体由小米提供，依《MiSans 字体知识产权许可协议》使用"
+    "MiSans by Xiaomi, used under the MiSans Font IP License": "MiSans 字体由小米提供，依《MiSans 字体知识产权许可协议》使用",
+    "Model groups": "模型组",
+    "New": "新建",
+    "Select a model group first": "先在上面的列表里点一个模型组",
+    "Mounted models": "挂载的模型",
+    "One model per line": "一行一个模型名",
+    "Channel assignments": "渠道分配（关掉 = 该渠道不再为这个组服务这个模型）",
+    "Available model groups": "用户组可用的模型组",
+    "Model group": "模型组"
   }
 }

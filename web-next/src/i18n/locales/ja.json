@@ -8534,6 +8534,14 @@
     "What happens on a hit. Tagged only records it for review; disabling the account also cuts its access.": "検知時の動作。記録のみなら復核用に残すだけ、アカウント停止ならアクセスも遮断します。",
     "Minutes before the same prompt from the same user can be flagged again.": "同じユーザーの同じプロンプトを再び記録するまでの待ち時間（分）。",
     "Save probe guard": "プローブ検知を保存",
-    "MiSans by Xiaomi, used under the MiSans Font IP License": "MiSans by Xiaomi, used under the MiSans Font IP License"
+    "MiSans by Xiaomi, used under the MiSans Font IP License": "MiSans by Xiaomi, used under the MiSans Font IP License",
+    "Model groups": "Model groups",
+    "New": "New",
+    "Select a model group first": "Select a model group first",
+    "Mounted models": "Mounted models",
+    "One model per line": "One model per line",
+    "Channel assignments": "Channel assignments",
+    "Available model groups": "Available model groups",
+    "Model group": "Model group"
   }
 }
