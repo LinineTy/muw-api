@@ -81,8 +81,8 @@ export async function saveUserGroupModelGroups(
   ).data
 }
 
-/** 现有用户组（组名 → 倍率等），只用来给"用户组 → 可用模型组"那张表选一个组。 */
-export async function listUserGroups(): Promise<ApiResult<Record<string, unknown>>> {
+/** 现有用户组（组名清单，来自分组倍率的键）—— /api/group/ 返回的就是字符串数组。 */
+export async function listUserGroups(): Promise<ApiResult<string[]>> {
   return (await api.get('/api/group/')).data
 }
 

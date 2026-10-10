@@ -155,7 +155,7 @@ export function ModelGroups() {
     onError: () => toast.error(t('Request failed')),
   })
 
-  const userGroupNames = Object.keys(userGroupsQuery.data?.data ?? {})
+  const userGroupNames = userGroupsQuery.data?.data ?? []
   const assignments = assignmentsQuery.data?.data ?? []
 
   return (
