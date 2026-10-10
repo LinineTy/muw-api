@@ -167,7 +167,7 @@ func TestChannelModelBucketIsSharedAcrossUsers(t *testing.T) {
 	call := func(channelId int) int {
 		r := gin.New()
 		r.POST("/v1/chat/completions", func(c *gin.Context) {
-			if !CheckChannelModelRateLimit(c, channelId, "m1") {
+			if !CheckGatewayRateLimit(c, channelId, "m1") {
 				return
 			}
 			c.Status(http.StatusOK)

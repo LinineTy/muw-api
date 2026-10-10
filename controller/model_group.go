@@ -200,3 +200,36 @@ func AdminDeleteRateLimit(c *gin.Context) {
 	}
 	common.ApiSuccess(c, nil)
 }
+
+// AdminModelGroupChannels 某个模型组的"模型 × 渠道"矩阵（挑渠道界面一次拿全）。
+func AdminModelGroupChannels(c *gin.Context) {
+	id, err := strconv.Atoi(c.Query("model_group_id"))
+	if err != nil || id <= 0 {
+		common.ApiErrorMsg(c, "参数错误")
+		return
+	}
+	rows, err := model.ModelGroupChannelMatrix(id)
+	if err != nil {
+		common.ApiError(c, err)
+		return
+	}
+	common.ApiSuccess(c, rows)
+}
+
+// AdminSaveModelGroupModelChannels 保存某模型组对某模型挑中的渠道（整集合覆盖）。
+func AdminSaveModelGroupModelChannels(c *gin.Context) {
+	var req struct {
+		ModelGroupId int    `json:"model_group_id"`
+		ModelName    string `json:"model_name"`
+		ChannelIds   []int  `json:"channel_ids"`
+	}
+	if err := c.ShouldBindJSON(&req); err != nil {
+		common.ApiErrorMsg(c, "参数错误")
+		return
+	}
+	if err := model.SetModelGroupModelChannels(req.ModelGroupId, req.ModelName, req.ChannelIds); err != nil {
+		common.ApiError(c, err)
+		return
+	}
+	common.ApiSuccess(c, nil)
+}

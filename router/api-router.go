@@ -257,6 +257,8 @@ func SetApiRouter(router *gin.Engine) {
 			modelGroupAdminRoute.POST("/group/models/save", controller.AdminSaveModelGroupModels)
 			modelGroupAdminRoute.GET("/user_group/groups", controller.AdminGetUserGroupModelGroups)
 			modelGroupAdminRoute.POST("/user_group/groups/save", controller.AdminSaveUserGroupModelGroups)
+			modelGroupAdminRoute.GET("/group/channels", controller.AdminModelGroupChannels)
+			modelGroupAdminRoute.POST("/assignments/save", controller.AdminSaveModelGroupModelChannels)
 			modelGroupAdminRoute.GET("/assignments", controller.AdminListAssignments)
 			modelGroupAdminRoute.POST("/assignment/toggle", controller.AdminToggleAssignment)
 			modelGroupAdminRoute.GET("/rate_limits", controller.AdminListRateLimits)

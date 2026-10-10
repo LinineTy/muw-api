@@ -86,11 +86,11 @@ func ModelGroupRateLimit() gin.HandlerFunc {
 	}
 }
 
-// CheckChannelModelRateLimit 渠道 × 模型：全站共享一个桶（保护上游）。
-// 返回 false 表示已超限（并已写入 429）。渠道档不做成功计数（判定发生在选路之后、
-// 请求结束之前，没有收尾钩子）。
-func CheckChannelModelRateLimit(c *gin.Context, channelId int, modelName string) bool {
-	for _, rule := range model.ChannelModelRateLimitRules(channelId, modelName) {
+// CheckGatewayRateLimit 选完渠道、发上游之前判的桶：模型全站桶 / 渠道 × 模型桶 /
+// 用户 ×(渠道 × 模型)。返回 false 表示已超限（并已写入 429）。
+// 这一组不做成功计数（判定发生在请求结束之前，没有收尾钩子）。
+func CheckGatewayRateLimit(c *gin.Context, channelId int, modelName string) bool {
+	for _, rule := range model.GatewayRateLimitRules(c.GetInt("id"), channelId, modelName) {
 		if !rule.HasAny() {
 			continue
 		}

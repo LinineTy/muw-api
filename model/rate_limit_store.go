@@ -114,20 +114,35 @@ func UserRateLimitRules(userId int, userGroup string) []RateLimitRule {
 	return out
 }
 
-// ChannelModelRateLimitRules 渠道 × 模型命中的限速档：全站共享一个桶（保护上游）。
-func ChannelModelRateLimitRules(channelId int, modelName string) []RateLimitRule {
-	if channelId <= 0 || modelName == "" {
+// GatewayRateLimitRules 选完渠道后要判的档：模型全站桶 / 渠道 × 模型桶 / 用户 ×(渠道 × 模型)。
+// 前两个是**全站共享**的桶（保护上游），第三个按用户各自算（把某人在这条渠道上的额度改掉）。
+func GatewayRateLimitRules(userId, channelId int, modelName string) []RateLimitRule {
+	if modelName == "" {
 		return nil
 	}
 	rateLimitCacheLock.RLock()
 	defer rateLimitCacheLock.RUnlock()
-	out := make([]RateLimitRule, 0, 1)
+	out := make([]RateLimitRule, 0, 3)
 	for _, r := range rateLimitRows {
-		if r.Scope != RateLimitScopeChannelModel || r.ChannelId != channelId || r.ModelName != modelName {
-			continue
+		switch r.Scope {
+		case RateLimitScopeModel:
+			if r.ModelName != modelName {
+				continue
+			}
+			out = append(out, ruleOf(r, "MGRLM2", modelName, "模型 "+modelName))
+		case RateLimitScopeChannelModel:
+			if r.ChannelId != channelId || r.ModelName != modelName {
+				continue
+			}
+			out = append(out, ruleOf(r, "MGRLC", strconv.Itoa(channelId)+"\x00"+modelName,
+				fmt.Sprintf("渠道 #%d 的 %s", channelId, modelName)))
+		case RateLimitScopeUserChannel:
+			if userId <= 0 || r.UserId != userId || r.ChannelId != channelId || r.ModelName != modelName {
+				continue
+			}
+			out = append(out, ruleOf(r, "MGRLUC", strconv.Itoa(userId)+"\x00"+strconv.Itoa(channelId)+"\x00"+modelName,
+				fmt.Sprintf("用户 #%d 在渠道 #%d 的 %s", userId, channelId, modelName)))
 		}
-		out = append(out, ruleOf(r, "MGRLC", strconv.Itoa(channelId)+"\x00"+modelName,
-			fmt.Sprintf("渠道 #%d 的 %s", channelId, modelName)))
 	}
 	return out
 }
@@ -212,7 +227,8 @@ func rateLimitIdsOf(set map[int]bool) []int {
 func SaveRateLimit(in RateLimit) (RateLimit, error) {
 	switch in.Scope {
 	case RateLimitScopeModelGroup, RateLimitScopeChannelModel, RateLimitScopeUser,
-		RateLimitScopeUserGroup, RateLimitScopeUserModelGroup:
+		RateLimitScopeUserGroup, RateLimitScopeUserModelGroup, RateLimitScopeModel,
+		RateLimitScopeUserChannel:
 	default:
 		return in, fmt.Errorf("未知的限速维度: %q", in.Scope)
 	}
@@ -229,6 +245,12 @@ func SaveRateLimit(in RateLimit) (RateLimit, error) {
 	}
 	if in.Scope == RateLimitScopeUserModelGroup && in.UserId <= 0 {
 		return in, fmt.Errorf("用户 × 模型组限速必须指定用户")
+	}
+	if in.Scope == RateLimitScopeModel && in.ModelName == "" {
+		return in, fmt.Errorf("模型限速必须指定模型")
+	}
+	if in.Scope == RateLimitScopeUserChannel && (in.UserId <= 0 || in.ChannelId <= 0 || in.ModelName == "") {
+		return in, fmt.Errorf("用户 × 渠道限速必须指定用户、渠道与模型")
 	}
 	if in.UserId < 0 || in.ChannelId < 0 || in.ModelGroupId < 0 ||
 		in.Rpm < 0 || in.Qps < 0 || in.WindowSeconds < 0 || in.WindowTotal < 0 || in.WindowSuccess < 0 {

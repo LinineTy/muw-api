@@ -66,6 +66,8 @@ const (
 	RateLimitScopeChannelModel   = "channel_model"    // 渠道 × 模型：全站共享一个桶（保护上游）
 	RateLimitScopeUser           = "user"             // 用户自身的额度；user_id=0 表示对所有用户
 	RateLimitScopeUserGroup      = "user_group"       // 用户组额度（按 token/用户组名匹配）
+	RateLimitScopeModel          = "model"            // 模型全站桶：该模型所有渠道合计（保护上游）
+	RateLimitScopeUserChannel    = "user_channel"     // 用户 ×(渠道 × 模型)：把某人在这条渠道上的额度改掉
 	RateLimitScopeUserModelGroup = "user_model_group" // 某用户在某模型组的特殊额度
 )
 
