@@ -88,6 +88,10 @@ type RateLimit struct {
 	WindowSuccess int    `json:"window_success"`
 	Enabled       bool   `json:"enabled"`
 	UpdatedAt     int64  `json:"updated_at" gorm:"autoUpdateTime"`
+
+	// 仅列表展示用（不落库）：这条限的是哪个渠道 / 哪个用户。
+	ChannelName string `json:"channel_name" gorm:"-"`
+	UserName    string `json:"user_name" gorm:"-"`
 }
 
 func (RateLimit) TableName() string { return "rate_limits" }

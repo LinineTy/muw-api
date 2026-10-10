@@ -156,7 +156,57 @@ func ListRateLimits(scope string) ([]RateLimit, error) {
 	if err := q.Find(&rows).Error; err != nil {
 		return nil, err
 	}
+	fillRateLimitNames(rows)
 	return rows, nil
+}
+
+// fillRateLimitNames 给列表补上渠道名 / 用户名（只用于展示"这条限的是谁"）。
+func fillRateLimitNames(rows []RateLimit) {
+	if DB == nil || len(rows) == 0 {
+		return
+	}
+	channelIds := map[int]bool{}
+	userIds := map[int]bool{}
+	for _, r := range rows {
+		if r.ChannelId > 0 {
+			channelIds[r.ChannelId] = true
+		}
+		if r.UserId > 0 {
+			userIds[r.UserId] = true
+		}
+	}
+	if len(channelIds) > 0 && DB.Migrator().HasTable(&Channel{}) {
+		var channels []Channel
+		if err := DB.Where("id in ?", rateLimitIdsOf(channelIds)).Find(&channels).Error; err == nil {
+			byId := make(map[int]string, len(channels))
+			for _, c := range channels {
+				byId[c.Id] = c.Name
+			}
+			for i := range rows {
+				rows[i].ChannelName = byId[rows[i].ChannelId]
+			}
+		}
+	}
+	if len(userIds) > 0 && DB.Migrator().HasTable(&User{}) {
+		var users []User
+		if err := DB.Where("id in ?", rateLimitIdsOf(userIds)).Find(&users).Error; err == nil {
+			byId := make(map[int]string, len(users))
+			for _, u := range users {
+				byId[u.Id] = u.Username
+			}
+			for i := range rows {
+				rows[i].UserName = byId[rows[i].UserId]
+			}
+		}
+	}
+}
+
+func rateLimitIdsOf(set map[int]bool) []int {
+	ids := make([]int, 0, len(set))
+	for id := range set {
+		ids = append(ids, id)
+	}
+	return ids
 }
 
 func SaveRateLimit(in RateLimit) (RateLimit, error) {
