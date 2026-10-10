@@ -259,6 +259,9 @@ func SetApiRouter(router *gin.Engine) {
 			modelGroupAdminRoute.POST("/user_group/groups/save", controller.AdminSaveUserGroupModelGroups)
 			modelGroupAdminRoute.GET("/assignments", controller.AdminListAssignments)
 			modelGroupAdminRoute.POST("/assignment/toggle", controller.AdminToggleAssignment)
+			modelGroupAdminRoute.GET("/rate_limits", controller.AdminListRateLimits)
+			modelGroupAdminRoute.POST("/rate_limit/save", controller.AdminSaveRateLimit)
+			modelGroupAdminRoute.DELETE("/rate_limit/:id", controller.AdminDeleteRateLimit)
 		}
 		subscriptionAdminRoute := apiRouter.Group("/subscription/admin")
 		subscriptionAdminRoute.Use(middleware.AdminAuth())

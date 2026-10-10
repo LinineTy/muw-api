@@ -585,6 +585,10 @@ func SetupContextForSelectedChannel(c *gin.Context, channel *model.Channel, mode
 			}
 		}
 	}
+	// 渠道 × 模型的全站共享限速（保护上游）：选路完成、发上游之前判，超限直接 429。
+	if !CheckChannelModelRateLimit(c, channel.Id, modelName) {
+		return nil
+	}
 	common.SetContextKey(c, constant.ContextKeyChannelId, channel.Id)
 	common.SetContextKey(c, constant.ContextKeyChannelName, channel.Name)
 	common.SetContextKey(c, constant.ContextKeyChannelType, channel.Type)

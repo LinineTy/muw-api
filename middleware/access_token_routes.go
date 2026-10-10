@@ -271,6 +271,7 @@ var accessTokenRouteRules = map[string]accessTokenRouteRule{
 	// Project-specific routes (subscription, risk control, playground, OIDC apps, ...).
 	"DELETE /api/account/:id":                                   accessTokenScopeRule("channel:write"),
 	"DELETE /api/group_pin/admin/product/:id":                   accessTokenScopeRule("group:write"),
+	"DELETE /api/model_group/admin/rate_limit/:id":              accessTokenScopeRule("group:write"),
 	"DELETE /api/model_group/admin/group/:id":                   accessTokenScopeRule("group:write"),
 	"DELETE /api/home-page-theme/:id":                           accessTokenScopeRule("option:write"),
 	"DELETE /api/images/:id":                                    accessTokenScopeRule("ops:write"),
@@ -298,6 +299,7 @@ var accessTokenRouteRules = map[string]accessTokenRouteRule{
 	"GET /api/model_group/admin/assignments":                    accessTokenScopeRule("group:read"),
 	"GET /api/model_group/admin/group/models":                   accessTokenScopeRule("group:read"),
 	"GET /api/model_group/admin/groups":                         accessTokenScopeRule("group:read"),
+	"GET /api/model_group/admin/rate_limits":                    accessTokenScopeRule("group:read"),
 	"GET /api/model_group/admin/user_group/groups":              accessTokenScopeRule("group:read"),
 	"GET /api/home-page-theme/:id":                              accessTokenScopeRule("option:read"),
 	"GET /api/home-page-theme/":                                 accessTokenScopeRule("option:read"),
@@ -364,6 +366,7 @@ var accessTokenRouteRules = map[string]accessTokenRouteRule{
 	"POST /api/model_group/admin/assignment/toggle":             accessTokenScopeRule("group:write"),
 	"POST /api/model_group/admin/group/models/save":             accessTokenScopeRule("group:write"),
 	"POST /api/model_group/admin/group/save":                    accessTokenScopeRule("group:write"),
+	"POST /api/model_group/admin/rate_limit/save":               accessTokenScopeRule("group:write"),
 	"POST /api/model_group/admin/user_group/groups/save":        accessTokenScopeRule("group:write"),
 	"POST /api/home-page-theme/":                                accessTokenScopeRule("option:write"),
 	"POST /api/home-page-theme/select":                          accessTokenScopeRule("option:write"),

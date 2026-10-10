@@ -161,3 +161,42 @@ func AdminToggleAssignment(c *gin.Context) {
 	model.InitChannelCache()
 	common.ApiSuccess(c, nil)
 }
+
+// ── 四层限速的管理面 ────────────────────────────────────────
+
+func AdminListRateLimits(c *gin.Context) {
+	rows, err := model.ListRateLimits(c.Query("scope"))
+	if err != nil {
+		common.ApiError(c, err)
+		return
+	}
+	common.ApiSuccess(c, rows)
+}
+
+// AdminSaveRateLimit 新增/修改一条限速（scope 决定哪些字段有意义）。
+func AdminSaveRateLimit(c *gin.Context) {
+	var req model.RateLimit
+	if err := c.ShouldBindJSON(&req); err != nil {
+		common.ApiErrorMsg(c, "参数错误")
+		return
+	}
+	saved, err := model.SaveRateLimit(req)
+	if err != nil {
+		common.ApiError(c, err)
+		return
+	}
+	common.ApiSuccess(c, saved)
+}
+
+func AdminDeleteRateLimit(c *gin.Context) {
+	id, err := strconv.Atoi(c.Param("id"))
+	if err != nil || id <= 0 {
+		common.ApiErrorMsg(c, "参数错误")
+		return
+	}
+	if err := model.DeleteRateLimit(id); err != nil {
+		common.ApiError(c, err)
+		return
+	}
+	common.ApiSuccess(c, nil)
+}
