@@ -1035,6 +1035,9 @@ func decideTaskRetry(c *gin.Context, taskErr *taskdto.TaskError, retryTimes int)
 		stop.Reason, stop.Source = "attempt_budget_exhausted", "global"
 	case service.GetChannelConstraints(c).SuppressesRetry():
 		stop.Reason, stop.Source = "pinned_channel", "channel_constraint"
+	case service.ChannelRetryExcluded(c, taskErr.StatusCode):
+		// 渠道级重试里被消去的状态码：该渠道上永不重试（任务链路同样遵守消去）。
+		stop.Reason, stop.Source = "channel_retry_excluded", "channel"
 	case taskErr.StatusCode == http.StatusTooManyRequests, taskErr.StatusCode == 307:
 		return retry
 	case taskErr.StatusCode/100 == 5:
