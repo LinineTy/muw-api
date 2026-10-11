@@ -281,13 +281,17 @@ func (s *responsesWSSession) runCall(c *gin.Context, state *responsesWSCallState
 		}
 	} else {
 		retry := &service.RetryParam{Ctx: c, TokenGroup: common.GetContextKeyString(c, appconstant.ContextKeyUsingGroup), ModelName: modelName, RequestPath: c.Request.URL.Path, Retry: common.GetPointer(0)}
-		for ; retry.GetRetry() <= common.RetryTimes; retry.IncreaseRetry() {
+		wsRetryCeiling := common.RetryTimes
+		for ; retry.GetRetry() <= wsRetryCeiling; retry.IncreaseRetry() {
 			var channel *appmodel.Channel
 			channel, apiErr = selectResponsesWSChannel(c, modelName, retry)
 			if apiErr != nil {
 				return apiErr
 			}
 			service.AppendUsedChannel(c, channel.Id)
+			if ceiling := service.ChannelRetryCeiling(c, common.RetryTimes); ceiling > wsRetryCeiling {
+				wsRetryCeiling = ceiling
+			}
 			if info == nil {
 				info = relaycommon.GenRelayInfoResponses(c, &create.Request)
 				info.IsStream = true

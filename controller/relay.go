@@ -84,6 +84,20 @@ func shouldRecordUserTraffic(info *relaycommon.RelayInfo) bool {
 	return info.RelayMode != relayconstant.RelayModeRealtime
 }
 
+// recordUserTraffic 把真实用户调用的最终结果写进渠道测试历史（健康页 source=user）。
+// 只在请求终局调用一次：重试链路上的中间失败不进健康统计。写库在请求热路径之外执行。
+func recordUserTraffic(relayInfo *relaycommon.RelayInfo, channel *model.Channel, success bool,
+	responseTime int, errMsg, errorKind string) {
+	if channel == nil || !shouldRecordUserTraffic(relayInfo) ||
+		!operation_setting.GetMonitorSetting().RecordUserTraffic {
+		return
+	}
+	modelName := relayInfo.OriginModelName
+	gopool.Go(func() {
+		recordChannelTest(model.ChannelTestSourceUser, channel, modelName, success, responseTime, errMsg, errorKind)
+	})
+}
+
 func Relay(c *gin.Context, relayFormat types.RelayFormat) {
 
 	requestId := c.GetString(common.RequestIdKey)
@@ -277,7 +291,13 @@ func Relay(c *gin.Context, relayFormat types.RelayFormat) {
 	relayInfo.RetryIndex = 0
 	relayInfo.LastError = nil
 
-	for ; retryParam.GetRetry() <= common.RetryTimes; retryParam.IncreaseRetry() {
+	// 健康记录只记最终态：这里记下最后一次尝试，重试中途的失败不再各自入账。
+	var lastAttemptChannel *model.Channel
+	lastAttemptDurationMS := 0
+	// 渠道级重试（渠道设置里配了才生效）可能要更多次尝试：上界按
+	// “全局预算与该渠道自己的预算取大”逐轮抬高。
+	retryCeiling := common.RetryTimes
+	for ; retryParam.GetRetry() <= retryCeiling; retryParam.IncreaseRetry() {
 		relayInfo.StreamStatus = nil
 		relayInfo.PerformanceBusinessRejection = false
 		relayInfo.PerformanceOutputTokens = 0
@@ -290,6 +310,9 @@ func Relay(c *gin.Context, relayFormat types.RelayFormat) {
 			break
 		}
 		service.AppendUsedChannel(c, channel.Id)
+		if ceiling := service.ChannelRetryCeiling(c, common.RetryTimes); ceiling > retryCeiling {
+			retryCeiling = ceiling
+		}
 		// 渠道级上下文覆盖校验：超限记入 LastError 并继续尝试下一渠道（其他渠道可能
 		// 有更大的 context_window 覆盖）。不调 processChannelError——这是配置性拒绝，
 		// 不是渠道故障，不应禁用渠道或记录渠道错误日志。
@@ -326,32 +349,15 @@ func Relay(c *gin.Context, relayFormat types.RelayFormat) {
 			newAPIError = relayHandler(c, relayInfo)
 		}
 
-		// Record real user call outcomes into the channel test history so the
-		// model health page reflects actual usage (source "user"). Synthetic
-		// channel tests are recorded separately with source "test". The insert
-		// runs off the request hot path to avoid adding a blocking DB write (and
-		// write-lock contention) to every request.
-		if shouldRecordUserTraffic(relayInfo) &&
-			operation_setting.GetMonitorSetting().RecordUserTraffic {
-			errMsg := ""
-			errorKind := ""
-			if newAPIError != nil {
-				errMsg = newAPIError.Error()
-				// 按责任方归类失败(client/moderation/upstream),健康页分色用。
-				errorKind = model.ClassifyRelayError(newAPIError)
-			}
-			modelName := relayInfo.OriginModelName
-			success := newAPIError == nil
-			responseTime := int(time.Since(attemptStart).Milliseconds())
-			gopool.Go(func() {
-				recordChannelTest(model.ChannelTestSourceUser, channel,
-					modelName, success, responseTime, errMsg, errorKind)
-			})
-		}
+		// 健康记录只记最终态（见下方终局写入），这里只留下这次尝试的渠道与耗时。
+		lastAttemptChannel = channel
+		lastAttemptDurationMS = int(time.Since(attemptStart).Milliseconds())
 
 		if newAPIError == nil {
 			service.MarkRequestPolicySuccess(c, relayInfo.StreamStatus)
 			relayInfo.LastError = nil
+			// 成功的这次就是终局：耗时取最后一次尝试。
+			recordUserTraffic(relayInfo, channel, true, lastAttemptDurationMS, "", "")
 			return
 		}
 
@@ -365,6 +371,12 @@ func Relay(c *gin.Context, relayFormat types.RelayFormat) {
 		if decision.Action != "retry" {
 			break
 		}
+	}
+
+	// 健康记录只记最终态：重试链路上的中间失败不再各自入账，避免污染模型健康页。
+	if newAPIError != nil && lastAttemptChannel != nil {
+		recordUserTraffic(relayInfo, lastAttemptChannel, false, lastAttemptDurationMS,
+			newAPIError.Error(), model.ClassifyRelayError(newAPIError))
 	}
 
 	useChannel := c.GetStringSlice("use_channel")
