@@ -85,6 +85,7 @@ import {
 } from '@/components/ui/form'
 import { IconBadge, type IconBadgeTone } from '@/components/ui/icon-badge'
 import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
 import { PopoverDescription, PopoverTitle } from '@/components/ui/popover'
 import {
   Select,
@@ -106,14 +107,13 @@ import {
 } from '@/components/ui/sheet'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Switch } from '@/components/ui/switch'
-import { Label } from '@/components/ui/label'
+import { Textarea } from '@/components/ui/textarea'
 import {
   Tooltip,
   TooltipContent,
   TooltipProvider,
   TooltipTrigger,
 } from '@/components/ui/tooltip'
-import { Textarea } from '@/components/ui/textarea'
 import { SecureVerificationDialog } from '@/features/auth/secure-verification'
 import { PluginIcon } from '@/features/task-plugins/components/plugin-icon'
 import { useCopyToClipboard } from '@/hooks/use-copy-to-clipboard'
@@ -221,7 +221,6 @@ import {
   nextTaskPluginBaseUrl,
 } from '../../lib/task-plugin-base-url'
 import type { Channel, ChannelModelSettingForm } from '../../types'
-import { NumericSpinnerInput } from '../numeric-spinner-input'
 import { ChannelPluginExtensions } from '../channel-plugin-extensions'
 import { ChannelQuickOptions } from '../channel-quick-options'
 import { ChannelTypeLogo } from '../channel-type-badge'
@@ -248,6 +247,7 @@ import {
   type ModelMappingDraftRequest,
 } from '../model-mapping-editor'
 import { ModelRedirectPanel } from '../model-redirect-panel'
+import { NumericSpinnerInput } from '../numeric-spinner-input'
 import { ResponsesWebSocketSetting } from '../responses-websocket-setting'
 import { UpstreamModelSelection } from '../upstream-model-selection'
 import { ChannelBoundAccounts } from './channel-bound-accounts'
@@ -1286,9 +1286,7 @@ export function ChannelMutateDrawer({
   // Unified function to update models（并同步渠道内模型设置：新增补默认行、移除删行）
   const updateModels = useCallback(
     (newModels: string[], merge: boolean = false) => {
-      const selected = merge
-        ? [...currentModelsArray, ...newModels]
-        : newModels
+      const selected = merge ? [...currentModelsArray, ...newModels] : newModels
       form.setValue('models', formatModelsArray(selected))
       form.setValue(
         'model_settings',
@@ -2070,6 +2068,65 @@ export function ChannelMutateDrawer({
         </FormItem>
       )}
     />
+  )
+
+  const channelRetryFields = (
+    <div className='space-y-3'>
+      <div className='space-y-0.5'>
+        <FormLabel>{t('Channel retry policy')}</FormLabel>
+        <FormDescription>
+          {t(
+            'Retry these status codes on this channel. Empty keeps the global retry policy; retries also follow the channel rate limits'
+          )}
+        </FormDescription>
+      </div>
+      <FormField
+        control={form.control}
+        name='retry_status_codes'
+        render={({ field }) => (
+          <FormItem>
+            <FormLabel>{t('Retry status codes')}</FormLabel>
+            <FormControl>
+              <Input
+                placeholder='429,500-599'
+                disabled={sensitiveLocked}
+                {...field}
+                value={field.value ?? ''}
+              />
+            </FormControl>
+            <FormDescription>
+              {t('Comma separated, for example 429 or 500-599')}
+            </FormDescription>
+          </FormItem>
+        )}
+      />
+      <FormField
+        control={form.control}
+        name='retry_times'
+        render={({ field }) => (
+          <FormItem>
+            <FormLabel>{t('Retry times')}</FormLabel>
+            <FormControl>
+              <Input
+                type='number'
+                placeholder='0'
+                disabled={sensitiveLocked}
+                {...field}
+                value={field.value ?? ''}
+                onChange={(e) =>
+                  field.onChange(
+                    e.target.value === '' ? undefined : Number(e.target.value)
+                  )
+                }
+              />
+            </FormControl>
+            <FormDescription>
+              {t('Empty follows the global retry times')}
+            </FormDescription>
+          </FormItem>
+        )}
+      />
+    </div>
   )
 
   const formatFields = currentType === 1 && (
@@ -3372,10 +3429,9 @@ export function ChannelMutateDrawer({
                                       enabled: checked,
                                     })
                                   }
-                                  aria-label={t(
-                                    'Enable or disable {{model}}',
-                                    { model: setting.model }
-                                  )}
+                                  aria-label={t('Enable or disable {{model}}', {
+                                    model: setting.model,
+                                  })}
                                 />
                                 <TooltipProvider delay={100}>
                                   <Tooltip>
@@ -4959,6 +5015,7 @@ export function ChannelMutateDrawer({
                   disabled={sensitiveLocked || isSubmitting}
                 />
                 {formatFields}
+                {channelRetryFields}
                 {ollamaOpenAIChatFields}
                 {thinkingFields}
                 {currentType !== CHANNEL_TYPE_ADVANCED_CUSTOM &&
