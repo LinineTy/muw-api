@@ -18,8 +18,8 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import { CreditCard } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { SiAlipay, SiWechat } from 'react-icons/si'
 
+import { IconAlipay, IconWeChat, IconStripe } from '@/assets/brand-icons'
 import { ReactIconByName } from '@/components/react-icon-by-name'
 
 import { PAYMENT_TYPES, PAYMENT_ICON_COLORS } from '../constants'
@@ -99,14 +99,14 @@ export function getPaymentIcon(
   switch (paymentType) {
     case PAYMENT_TYPES.ALIPAY:
       return (
-        <SiAlipay
+        <IconAlipay
           className={className}
           style={{ color: PAYMENT_ICON_COLORS[PAYMENT_TYPES.ALIPAY] }}
         />
       )
     case PAYMENT_TYPES.WECHAT:
       return (
-        <SiWechat
+        <IconWeChat
           className={className}
           style={{ color: PAYMENT_ICON_COLORS[PAYMENT_TYPES.WECHAT] }}
         />
