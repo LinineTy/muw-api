@@ -8578,6 +8578,7 @@
     "Edit rate limit": "编辑限速",
     "New rate limit": "新建限速",
     "Custom window (optional)": "自定义窗口（可选）",
-    "0 means no limit": "填 0 = 不限"
+    "0 means no limit": "填 0 = 不限",
+    "successful": "成功"
   }
 }

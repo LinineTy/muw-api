@@ -4,6 +4,8 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
+import { Check } from 'lucide-react'
+
 import { Button } from '@/components/ui/button'
 
 import * as api from './api'
@@ -66,7 +68,12 @@ function UserGroupCard({ name, groups }: { name: string; groups: ModelGroup[] })
   return (
     <div className='flex flex-col gap-3 rounded-lg border p-3'>
       <div className='flex items-center justify-between'>
-        <span className='text-sm font-medium'>{name}</span>
+        <span className='text-sm font-medium'>
+          {name}
+          <span className='text-primary ml-2 text-xs'>
+            {ids.length > 0 ? `${ids.length} ${t('selected')}` : ''}
+          </span>
+        </span>
         <Button
           size='sm'
           variant='outline'
@@ -80,12 +87,15 @@ function UserGroupCard({ name, groups }: { name: string; groups: ModelGroup[] })
         {groups.map((group) => {
           const on = ids.includes(group.id)
           return (
-            <Button
+            <button
               key={group.id}
               type='button'
-              size='sm'
-              variant={on ? 'secondary' : 'outline'}
-              className='h-6 px-2 text-xs'
+              aria-pressed={on}
+              className={
+                on
+                  ? 'bg-primary text-primary-foreground border-primary inline-flex h-6 items-center gap-1 rounded-md border px-2 text-xs font-medium shadow-sm'
+                  : 'border-border text-muted-foreground hover:text-foreground inline-flex h-6 items-center gap-1 rounded-md border px-2 text-xs'
+              }
               onClick={() =>
                 setIds((prev) =>
                   prev.includes(group.id)
@@ -94,8 +104,9 @@ function UserGroupCard({ name, groups }: { name: string; groups: ModelGroup[] })
                 )
               }
             >
+              {on && <Check className='size-3' />}
               {group.name}
-            </Button>
+            </button>
           )
         })}
       </div>

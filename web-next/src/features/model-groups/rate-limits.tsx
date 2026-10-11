@@ -175,14 +175,13 @@ export function RateLimits({
     }
   }
 
+  // 紧凑写法：60s · 20次 · 成功10（详细字段在弹窗里）
   const windowText = (row: api.RateLimit) => {
     if (!row.window_seconds) return '—'
-    const parts: string[] = []
-    if (row.window_total > 0) parts.push(`${t('Requests per window')} ${row.window_total}`)
-    if (row.window_success > 0)
-      parts.push(`${t('Successful requests per window')} ${row.window_success}`)
-    if (parts.length === 0) return '—'
-    return `${row.window_seconds}${t('seconds')} · ${parts.join(' · ')}`
+    const parts: string[] = [`${row.window_seconds}s`]
+    if (row.window_total > 0) parts.push(`${row.window_total}${t('times')}`)
+    if (row.window_success > 0) parts.push(`${t('successful')}${row.window_success}`)
+    return parts.length > 1 ? parts.join(' · ') : '—'
   }
 
   const numberField = (
@@ -249,7 +248,7 @@ export function RateLimits({
           { id: 'target', header: t('Target'), cell: (row) => target(row) },
           { id: 'rpm', header: 'RPM', className: 'w-20', cell: (row) => row.rpm || '—' },
           { id: 'qps', header: 'QPS', className: 'w-20', cell: (row) => row.qps || '—' },
-          { id: 'window', header: t('Window'), className: 'w-56', cell: (row) => windowText(row) },
+          { id: 'window', header: t('Window'), className: 'w-32', cell: (row) => windowText(row) },
           {
             id: 'enabled',
             header: t('Enabled'),

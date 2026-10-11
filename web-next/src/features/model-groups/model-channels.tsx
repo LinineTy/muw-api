@@ -1,10 +1,12 @@
 // @muw-owned
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Check } from 'lucide-react'
+
+import { Button } from '@/components/ui/button'
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
-import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 
 import * as api from './api'
@@ -107,24 +109,34 @@ export function ModelChannels({ group }: { group: ModelGroup }) {
                 className='flex flex-wrap items-center gap-2 px-3 py-2'
               >
                 <span className='min-w-56 font-mono text-xs'>{row.model_name}</span>
-                <span className='text-muted-foreground text-xs'>
+                <span
+                  className={
+                    selected.length > 0
+                      ? 'text-primary text-xs font-medium'
+                      : 'text-muted-foreground text-xs'
+                  }
+                >
                   {selected.length}/{row.channels.length}
                 </span>
                 <div className='flex flex-wrap gap-1'>
                   {row.channels.map((channel) => {
                     const on = selected.includes(channel.channel_id)
                     return (
-                      <Button
+                      <button
                         key={channel.channel_id}
                         type='button'
-                        size='sm'
-                        variant={on ? 'secondary' : 'outline'}
-                        className='h-6 px-2 text-xs'
+                        aria-pressed={on}
+                        className={
+                          on
+                            ? 'bg-primary text-primary-foreground border-primary inline-flex h-6 items-center gap-1 rounded-md border px-2 text-xs font-medium shadow-sm'
+                            : 'border-border text-muted-foreground hover:text-foreground inline-flex h-6 items-center gap-1 rounded-md border px-2 text-xs'
+                        }
                         onClick={() => toggle(row, channel.channel_id)}
                       >
+                        {on && <Check className='size-3' />}
                         #{channel.channel_id}
                         {channel.channel_name ? ` ${channel.channel_name}` : ''}
-                      </Button>
+                      </button>
                     )
                   })}
                   {row.channels.length > 1 && (

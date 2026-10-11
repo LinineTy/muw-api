@@ -146,17 +146,24 @@ export function ModelGroups() {
               id: 'name',
               header: t('Name'),
               cell: (group) => (
-                <button
-                  type='button'
-                  className={
-                    group.id === selectedId
-                      ? 'text-primary text-left font-medium underline-offset-4 hover:underline'
-                      : 'hover:text-foreground text-left underline-offset-4 hover:underline'
-                  }
-                  onClick={() => setSelectedId(group.id)}
-                >
-                  {group.name}
-                </button>
+                <span className='flex items-center gap-2'>
+                  <button
+                    type='button'
+                    className={
+                      group.id === selectedId
+                        ? 'text-primary text-left font-medium underline-offset-4 hover:underline'
+                        : 'hover:text-foreground text-left underline-offset-4 hover:underline'
+                    }
+                    onClick={() => setSelectedId(group.id)}
+                  >
+                    {group.name}
+                  </button>
+                  {group.id === selectedId && (
+                    <Badge className='bg-primary text-primary-foreground'>
+                      {t('Selected')}
+                    </Badge>
+                  )}
+                </span>
               ),
             },
             {
