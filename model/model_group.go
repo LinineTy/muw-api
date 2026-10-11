@@ -67,7 +67,7 @@ const (
 	RateLimitScopeUser           = "user"             // 用户自身的额度；user_id=0 表示对所有用户
 	RateLimitScopeUserGroup      = "user_group"       // 用户组额度（按 token/用户组名匹配）
 	RateLimitScopeModel          = "model"            // 模型全站桶：该模型所有渠道合计（保护上游）
-	RateLimitScopeUserChannel    = "user_channel"     // 用户 ×(渠道 × 模型)：把某人在这条渠道上的额度改掉
+	RateLimitScopeUserChannel    = "user_channel"     // 用户 ×(渠道 × 模型)：在该用户默认之上再加一层更严的
 	RateLimitScopeUserModelGroup = "user_model_group" // 某用户在某模型组的特殊额度
 )
 
@@ -559,15 +559,10 @@ func SaveModelGroup(in ModelGroup) (ModelGroup, error) {
 		return in, err
 	}
 	if name != cur.Name {
-		var dup int64
-		if err := DB.Model(&ModelGroup{}).Where("name = ? AND id <> ?", name, in.Id).Count(&dup).Error; err != nil {
-			return in, err
-		}
-		if dup > 0 {
-			return in, fmt.Errorf("模型组 %q 已存在", name)
-		}
+		// 组名是 abilities、渠道声明、令牌分组共用的那把钥匙：改名会让物化视图与分配表脱钩。
+		// 界面已经禁掉改名，这里也不放行；要换名字就新建一个组再搬过去。
+		return in, fmt.Errorf("模型组名不能改（要换名字请新建一个组）")
 	}
-	cur.Name = name
 	cur.DisplayName = in.DisplayName
 	cur.Remark = in.Remark
 	cur.Enabled = in.Enabled
@@ -607,8 +602,14 @@ func GetModelGroupModelNames(groupId int) ([]string, error) {
 	return names, nil
 }
 
-// SetModelGroupModelNames 整体替换"模型组挂的模型"清单。
-// ⚠️ 不动渠道侧分配：可用性 = 清单 ∩ 分配，取消挂载只是让它在清单里不存在。
+// SetModelGroupModelNames 整体替换"模型组挂的模型"清单，并让选路跟着动 ——
+// 可用性 = 清单 ∩ 渠道侧分配，所以进出清单必须落到分配表上，否则"取消挂载"看着生效、
+// 实际照样被服务（选路只读分配表）：
+//   - 取消挂载：把该模型的分配行置 false（行留着，方便回勾）
+//   - 重新挂载：把该模型原先关掉的分配行打开
+//
+// 只处理"进出清单"这两个转移：模型一直挂在清单里时，单条渠道的手工开关（"服务渠道"里点的）不动。
+// abilities 是仍被其它路径读的物化视图，跟着改同一个事实。
 func SetModelGroupModelNames(groupId int, names []string) error {
 	var g ModelGroup
 	if err := DB.First(&g, groupId).Error; err != nil {
@@ -624,15 +625,75 @@ func SetModelGroupModelNames(groupId int, names []string) error {
 		seen[n] = true
 		rows = append(rows, ModelGroupModel{ModelGroupId: groupId, ModelName: n, Enabled: true})
 	}
+	var current []ModelGroupModel
+	if err := DB.Where("model_group_id = ?", groupId).Find(&current).Error; err != nil {
+		return err
+	}
+	wasMounted := make(map[string]bool, len(current))
+	for _, r := range current {
+		wasMounted[r.ModelName] = true
+	}
+	var removed, added []string
+	for name := range wasMounted {
+		if !seen[name] {
+			removed = append(removed, name)
+		}
+	}
+	for name := range seen {
+		if !wasMounted[name] {
+			added = append(added, name)
+		}
+	}
 	return DB.Transaction(func(tx *gorm.DB) error {
 		if err := tx.Where("model_group_id = ?", groupId).Delete(&ModelGroupModel{}).Error; err != nil {
 			return err
 		}
-		if len(rows) == 0 {
-			return nil
+		if len(rows) > 0 {
+			if err := tx.CreateInBatches(rows, 200).Error; err != nil {
+				return err
+			}
 		}
-		return tx.CreateInBatches(rows, 200).Error
+		if err := applyMountChangeToAssignments(tx, groupId, g.Name, removed, added); err != nil {
+			return err
+		}
+		return nil
 	})
+}
+
+// applyMountChangeToAssignments 把"进出挂载清单"落到分配表与 abilities 上。
+func applyMountChangeToAssignments(tx *gorm.DB, groupId int, groupName string, removed, added []string) error {
+	if tx.Migrator().HasTable(&ChannelModelAssignment{}) {
+		if len(removed) > 0 {
+			if err := tx.Model(&ChannelModelAssignment{}).
+				Where("model_group_id = ? AND model_name in ?", groupId, removed).
+				Update("enabled", false).Error; err != nil {
+				return err
+			}
+		}
+		if len(added) > 0 {
+			if err := tx.Model(&ChannelModelAssignment{}).
+				Where("model_group_id = ? AND model_name in ?", groupId, added).
+				Update("enabled", true).Error; err != nil {
+				return err
+			}
+		}
+	}
+	if !tx.Migrator().HasTable(&Ability{}) {
+		return nil
+	}
+	if len(removed) > 0 {
+		if err := tx.Model(&Ability{}).Where("`group` = ? AND model in ?", groupName, removed).
+			Update("enabled", false).Error; err != nil {
+			return err
+		}
+	}
+	if len(added) > 0 {
+		if err := tx.Model(&Ability{}).Where("`group` = ? AND model in ?", groupName, added).
+			Update("enabled", true).Error; err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func GetUserGroupModelGroupIds(userGroup string) ([]int, error) {

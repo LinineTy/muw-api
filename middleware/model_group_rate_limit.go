@@ -3,6 +3,7 @@ package middleware
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/http"
 	"sync"
@@ -12,11 +13,12 @@ import (
 	"github.com/QuantumNous/new-api/constant"
 	"github.com/QuantumNous/new-api/model"
 	relaycommon "github.com/QuantumNous/new-api/relay/common"
+	"github.com/QuantumNous/new-api/relaykit/types"
 
 	"github.com/gin-gonic/gin"
 )
 
-// 限速（）：一次请求命中的每条限速各自判定，任一超限回 429。
+// 限速（）：一次请求命中的每条限速各自判定，任一超限回 429（谁写响应见下）。
 // 计数口径：渠道 × 模型 = 全站共享一个桶（保护上游）；用户侧各档按用户各自计数。
 // 窗口：QPS = 1 秒固定窗、RPM = 60 秒固定窗、"窗口档"按记录里配的秒数；
 // 窗口档里的"成功上限"只有成功请求才计数（在飞占位、收尾释放）。
@@ -53,8 +55,9 @@ return 1
 // ModelGroupRateLimit 用户侧限速（挂在 relay 与任务/视频等转发路由上）。
 func ModelGroupRateLimit() gin.HandlerFunc {
 	return func(c *gin.Context) {
-		// 进程内限流器（无 Redis 时的计数兜底）只初始化一次。
-		memoryLimiterOnce.Do(func() { inMemoryRateLimiter.Init(time.Minute) })
+		// 进程内限流器（无 Redis 时的计数兜底）只初始化一次。过期时长用全局那份：
+		// Init 幂等且先到先得，这里塞个更短的值会把其它限速的空闲淘汰一并改短。
+		memoryLimiterOnce.Do(func() { inMemoryRateLimiter.Init(common.RateLimitKeyExpirationDuration) })
 
 		var pending []*ruleReservation
 		defer func() {
@@ -73,8 +76,9 @@ func ModelGroupRateLimit() gin.HandlerFunc {
 				if !rule.HasAny() {
 					continue
 				}
-				reservation, allowed := applyRateRule(c, rule, true)
-				if !allowed {
+				reservation, limitErr := applyRateRule(c, rule, true)
+				if limitErr != nil {
+					abortWithOpenAiMessage(c, http.StatusTooManyRequests, limitErr.Error())
 					return
 				}
 				if reservation != nil {
@@ -87,50 +91,54 @@ func ModelGroupRateLimit() gin.HandlerFunc {
 }
 
 // CheckGatewayRateLimit 选完渠道、发上游之前判的桶：模型全站桶 / 渠道 × 模型桶 /
-// 用户 ×(渠道 × 模型)。返回 false 表示已超限（并已写入 429）。
-// 这一组不做成功计数（判定发生在请求结束之前，没有收尾钩子）。
-func CheckGatewayRateLimit(c *gin.Context, channelId int, modelName string) bool {
+// 用户 ×(渠道 × 模型)。超限返回一个 429 错误、**不写响应** —— 由调用方按普通错误处理：
+// 写响应的地方只该有一处，否则调用方以为拿到了渠道、会继续把请求打到上游。
+// nil = 放行。这一组不做成功计数（判定发生在请求结束之前，没有收尾钩子）。
+func CheckGatewayRateLimit(c *gin.Context, channelId int, modelName string) *types.NewAPIError {
 	for _, rule := range model.GatewayRateLimitRules(c.GetInt("id"), channelId, modelName) {
 		if !rule.HasAny() {
 			continue
 		}
-		if _, allowed := applyRateRule(c, rule, false); !allowed {
-			return false
+		if _, limitErr := applyRateRule(c, rule, false); limitErr != nil {
+			return limitErr
 		}
 	}
-	return true
+	return nil
 }
 
-// applyRateRule 判定一条限速档；点被占掉时返回占位（收尾要释放），第二返回值是是否放行。
-func applyRateRule(c *gin.Context, rule model.RateLimitRule, withSuccess bool) (*ruleReservation, bool) {
+// rateLimitError 造一条 429：不重试（同一档对所有渠道一致）。
+func rateLimitError(message string) *types.NewAPIError {
+	return types.NewError(
+		errors.New(message),
+		types.ErrorCodeRateLimitExceeded,
+		types.ErrOptionWithStatusCode(http.StatusTooManyRequests),
+		types.ErrOptionWithSkipRetry(),
+	)
+}
+
+// applyRateRule 判定一条限速档；点被占掉时返回占位（收尾要释放），第二返回值非 nil 表示超限
+// —— 只造错误、不写响应，写响应交给调用方。
+func applyRateRule(c *gin.Context, rule model.RateLimitRule, withSuccess bool) (*ruleReservation, *types.NewAPIError) {
 	if rule.Qps > 0 && !takeFixedWindow(c, rule.Key+":qps", rule.Qps, 1) {
-		abortWithOpenAiMessage(c, http.StatusTooManyRequests,
-			fmt.Sprintf("已达每秒请求上限（%d 次/秒）：%s", rule.Qps, rule.Target))
-		return nil, false
+		return nil, rateLimitError(fmt.Sprintf("已达每秒请求上限（%d 次/秒）：%s", rule.Qps, rule.Target))
 	}
 	if rule.Rpm > 0 && !takeFixedWindow(c, rule.Key+":rpm", rule.Rpm, 60) {
-		abortWithOpenAiMessage(c, http.StatusTooManyRequests,
-			fmt.Sprintf("已达每分钟请求上限（%d 次/分钟）：%s", rule.Rpm, rule.Target))
-		return nil, false
+		return nil, rateLimitError(fmt.Sprintf("已达每分钟请求上限（%d 次/分钟）：%s", rule.Rpm, rule.Target))
 	}
 	if rule.WindowSeconds <= 0 {
-		return nil, true
+		return nil, nil
 	}
 	if rule.WindowTotal > 0 && !takeFixedWindow(c, rule.Key+":win", rule.WindowTotal, rule.WindowSeconds) {
-		abortWithOpenAiMessage(c, http.StatusTooManyRequests,
-			fmt.Sprintf("已达每 %d 秒请求上限（%d 次）：%s", rule.WindowSeconds, rule.WindowTotal, rule.Target))
-		return nil, false
+		return nil, rateLimitError(fmt.Sprintf("已达每 %d 秒请求上限（%d 次）：%s", rule.WindowSeconds, rule.WindowTotal, rule.Target))
 	}
 	if withSuccess && rule.WindowSuccess > 0 {
 		reservation, allowed := reserveSuccessWindow(rule)
 		if !allowed {
-			abortWithOpenAiMessage(c, http.StatusTooManyRequests,
-				fmt.Sprintf("已达每 %d 秒成功请求上限（%d 次）：%s", rule.WindowSeconds, rule.WindowSuccess, rule.Target))
-			return nil, false
+			return nil, rateLimitError(fmt.Sprintf("已达每 %d 秒成功请求上限（%d 次）：%s", rule.WindowSeconds, rule.WindowSuccess, rule.Target))
 		}
-		return reservation, true
+		return reservation, nil
 	}
-	return nil, true
+	return nil, nil
 }
 
 // takeFixedWindow 固定窗计数：有 Redis 走 Lua（全站一致），否则退回进程内计数。

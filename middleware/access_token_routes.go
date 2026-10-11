@@ -300,7 +300,7 @@ var accessTokenRouteRules = map[string]accessTokenRouteRule{
 	"GET /api/model_group/admin/group/models":                   accessTokenScopeRule("group:read"),
 	"GET /api/model_group/admin/groups":                         accessTokenScopeRule("group:read"),
 	"GET /api/model_group/admin/rate_limits":                    accessTokenScopeRule("group:read"),
-	"GET /api/model_group/admin/model_channels":                 accessTokenScopeRule("group:read"),
+	"GET /api/model_group/admin/group/channels":                 accessTokenScopeRule("group:read"),
 	"GET /api/model_group/admin/user_group/groups":              accessTokenScopeRule("group:read"),
 	"GET /api/home-page-theme/:id":                              accessTokenScopeRule("option:read"),
 	"GET /api/home-page-theme/":                                 accessTokenScopeRule("option:read"),

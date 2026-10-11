@@ -122,7 +122,13 @@ func Distribute() func(c *gin.Context) {
 			}
 		}
 		common.SetContextKey(c, constant.ContextKeyRequestStartTime, time.Now())
-		SetupContextForSelectedChannel(c, channel, modelRequest.Model)
+		// 这一行的返回值上游是丢掉的：任务取结果那条路 channel 本来就是 nil，不选渠道。
+		// 限速是这里新加的、必须当场拦住，所以只对超限这一条收手，别的错误照旧不管。
+		if apiErr := SetupContextForSelectedChannel(c, channel, modelRequest.Model); apiErr != nil &&
+			apiErr.GetErrorCode() == types.ErrorCodeRateLimitExceeded {
+			abortWithOpenAiMessage(c, apiErr.StatusCode, apiErr.Error())
+			return
+		}
 		c.Next()
 		if channel != nil && c.Writer != nil && c.Writer.Status() < http.StatusBadRequest {
 			service.RecordChannelAffinity(c, channel.Id)
@@ -585,9 +591,10 @@ func SetupContextForSelectedChannel(c *gin.Context, channel *model.Channel, mode
 			}
 		}
 	}
-	// 渠道 × 模型的全站共享限速（保护上游）：选路完成、发上游之前判，超限直接 429。
-	if !CheckGatewayRateLimit(c, channel.Id, modelName) {
-		return nil
+	// 选完渠道、发上游之前判限速（模型桶 / 渠道 × 模型桶 / 用户 × 渠道桶），超限回 429：
+	// 错误交回调用方 —— 谁写响应谁负责，别在这里既写响应又让调用方以为拿到了渠道。
+	if apiErr := CheckGatewayRateLimit(c, channel.Id, modelName); apiErr != nil {
+		return apiErr
 	}
 	common.SetContextKey(c, constant.ContextKeyChannelId, channel.Id)
 	common.SetContextKey(c, constant.ContextKeyChannelName, channel.Name)

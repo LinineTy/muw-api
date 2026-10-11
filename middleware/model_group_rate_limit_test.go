@@ -9,6 +9,7 @@ import (
 	"time"
 
 	relaycommon "github.com/QuantumNous/new-api/relay/common"
+	"github.com/QuantumNous/new-api/relaykit/types"
 
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/constant"
@@ -167,7 +168,8 @@ func TestChannelModelBucketIsSharedAcrossUsers(t *testing.T) {
 	call := func(channelId int) int {
 		r := gin.New()
 		r.POST("/v1/chat/completions", func(c *gin.Context) {
-			if !CheckGatewayRateLimit(c, channelId, "m1") {
+			if apiErr := CheckGatewayRateLimit(c, channelId, "m1"); apiErr != nil {
+				c.JSON(apiErr.StatusCode, gin.H{"error": apiErr.Error()})
 				return
 			}
 			c.Status(http.StatusOK)
@@ -245,4 +247,39 @@ func TestSuccessWindowReservesInflightAdmission(t *testing.T) {
 	<-finished
 	// 第一条失败了 ⇒ 没占成功额度，可以再来
 	require.Equal(t, http.StatusOK, hit(r))
+}
+
+// 选完渠道那一组只造错误、不写响应：写响应的地方只该有一处，否则调用方以为拿到了渠道，
+// 会继续把请求打到上游（还照常计费）。
+func TestCheckGatewayRateLimitReturnsErrorWithoutWriting(t *testing.T) {
+	db := setupRateLimitTest(t)
+	seedLimits(t, db, []model.RateLimit{
+		{Scope: model.RateLimitScopeModel, ModelName: "m1", Rpm: 1, Enabled: true},
+	})
+
+	var got []*types.NewAPIError
+	r := gin.New()
+	r.POST("/v1/chat/completions", func(c *gin.Context) {
+		apiErr := CheckGatewayRateLimit(c, 3, "m1")
+		got = append(got, apiErr)
+		if apiErr == nil {
+			c.Status(http.StatusOK)
+		}
+	})
+	hitOnce := func() *httptest.ResponseRecorder {
+		w := httptest.NewRecorder()
+		r.ServeHTTP(w, httptest.NewRequest("POST", "/v1/chat/completions", nil))
+		return w
+	}
+
+	w := hitOnce()
+	require.Nil(t, got[0], "第一条应放行")
+	require.Equal(t, http.StatusOK, w.Code)
+
+	w = hitOnce()
+	require.NotNil(t, got[1], "第二条超限：返回错误交调用方处理")
+	require.Equal(t, http.StatusTooManyRequests, got[1].StatusCode)
+	require.Equal(t, types.ErrorCodeRateLimitExceeded, got[1].GetErrorCode())
+	require.True(t, types.IsSkipRetryError(got[1]), "同一档对所有渠道一致，不该重试")
+	require.Equal(t, 0, w.Body.Len(), "超限时这一层不该自己写响应")
 }

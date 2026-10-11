@@ -38,7 +38,7 @@ const LEVELS = [
   { value: 'user_group', label: 'User group', hint: 'Each user in this user group gets their own bucket' },
   { value: 'user', label: 'User (total)', hint: 'That user overall, regardless of channel' },
   { value: 'user_model_group', label: 'User × model group', hint: 'That user inside that model group' },
-  { value: 'user_channel', label: 'User × channel × model', hint: 'Replaces that user default on that channel for that model' },
+  { value: 'user_channel', label: 'User × channel × model', hint: 'Adds a stricter limit for that user on that channel for that model' },
 ]
 
 type Draft = {

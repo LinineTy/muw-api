@@ -76,3 +76,38 @@ func TestSetAssignmentEnabledUpdatesAbilitiesAndIndex(t *testing.T) {
 	_, ok = LoadAssignmentIndex()
 	require.False(t, ok)
 }
+
+// 取消挂载 = 真的不再服务：分配表与 abilities 一起关；回勾 = 重新服务；
+// 清单没变的那条模型，手工关掉的单条分配不受影响。
+func TestSetModelGroupModelNamesDrivesServing(t *testing.T) {
+	db := setupModelGroupDB(t, false)
+	require.NoError(t, db.Create(&Ability{Group: "high", Model: "m1", ChannelId: 1, Enabled: true}).Error)
+	require.NoError(t, db.Create(&Ability{Group: "high", Model: "m2", ChannelId: 1, Enabled: true}).Error)
+	require.NoError(t, ensureModelGroupTables(db))
+	require.NoError(t, BackfillModelGroupsFromLegacy(db))
+
+	var group ModelGroup
+	require.NoError(t, db.Where("name = ?", "high").First(&group).Error)
+
+	// 取消挂载 m2
+	require.NoError(t, SetModelGroupModelNames(group.Id, []string{"m1"}))
+	idx, ok := LoadAssignmentIndex()
+	require.True(t, ok)
+	_, served := idx["high"]["m2"]
+	require.False(t, served, "取消挂载后不该再被选路")
+	var ab Ability
+	require.NoError(t, db.Where("`group` = ? AND model = ?", "high", "m2").First(&ab).Error)
+	require.False(t, ab.Enabled, "abilities 是物化视图，必须跟着关")
+
+	// 手工关掉 m1 在这条渠道上的分配（"这个渠道不给用"），m1 一直挂在清单里
+	require.NoError(t, SetAssignmentEnabled(1, "high", "m1", false))
+
+	// 回勾 m2：重新服务；m1 的手工开关不该被顺手打开
+	require.NoError(t, SetModelGroupModelNames(group.Id, []string{"m1", "m2"}))
+	idx, ok = LoadAssignmentIndex()
+	require.True(t, ok)
+	ids := append([]int{}, idx["high"]["m2"]...)
+	require.Equal(t, []int{1}, ids, "回勾后要重新服务")
+	_, served = idx["high"]["m1"]
+	require.False(t, served, "清单没变的那条模型，手工关掉的分配不该被打开")
+}

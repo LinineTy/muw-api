@@ -8574,7 +8574,7 @@
     "Each user in this user group gets their own bucket": "Each user in this user group gets their own bucket",
     "That user overall, regardless of channel": "That user overall, regardless of channel",
     "That user inside that model group": "That user inside that model group",
-    "Replaces that user default on that channel for that model": "Replaces that user default on that channel for that model",
+    "Adds a stricter limit for that user on that channel for that model": "Áp thêm một giới hạn chặt hơn cho người dùng đó trên kênh và model đó",
     "Edit rate limit": "Edit rate limit",
     "New rate limit": "New rate limit",
     "Custom window (optional)": "Custom window (optional)",

@@ -115,7 +115,7 @@ func UserRateLimitRules(userId int, userGroup string) []RateLimitRule {
 }
 
 // GatewayRateLimitRules 选完渠道后要判的档：模型全站桶 / 渠道 × 模型桶 / 用户 ×(渠道 × 模型)。
-// 前两个是**全站共享**的桶（保护上游），第三个按用户各自算（把某人在这条渠道上的额度改掉）。
+// 前两个是**全站共享**的桶（保护上游），第三个按用户各自算（在该用户默认之上再加一层更严的）。
 func GatewayRateLimitRules(userId, channelId int, modelName string) []RateLimitRule {
 	if modelName == "" {
 		return nil
@@ -257,6 +257,11 @@ func SaveRateLimit(in RateLimit) (RateLimit, error) {
 		return in, fmt.Errorf("限速取值不能为负数")
 	}
 	if in.Id <= 0 {
+		if dupId, err := findDuplicateRateLimit(in); err != nil {
+			return in, err
+		} else if dupId > 0 {
+			return in, fmt.Errorf("已有一条同维度同目标的限速（#%d），改那条就行", dupId)
+		}
 		if err := DB.Create(&in).Error; err != nil {
 			return in, err
 		}
@@ -279,6 +284,53 @@ func SaveRateLimit(in RateLimit) (RateLimit, error) {
 		return in, err
 	}
 	return in, nil
+}
+
+// rateLimitDedupeKey 一条限速"限的是谁"的键（只取该维度有意义的字段）。
+func rateLimitDedupeKey(r RateLimit) (string, error) {
+	switch r.Scope {
+	case RateLimitScopeModelGroup:
+		return fmt.Sprintf("model_group|%d", r.ModelGroupId), nil
+	case RateLimitScopeChannelModel:
+		return fmt.Sprintf("channel_model|%d|%s", r.ChannelId, r.ModelName), nil
+	case RateLimitScopeUser:
+		return fmt.Sprintf("user|%d", r.UserId), nil
+	case RateLimitScopeUserGroup:
+		return fmt.Sprintf("user_group|%s", r.GroupName), nil
+	case RateLimitScopeUserModelGroup:
+		return fmt.Sprintf("user_model_group|%d|%d", r.UserId, r.ModelGroupId), nil
+	case RateLimitScopeModel:
+		return fmt.Sprintf("model|%s", r.ModelName), nil
+	case RateLimitScopeUserChannel:
+		return fmt.Sprintf("user_channel|%d|%d|%s", r.UserId, r.ChannelId, r.ModelName), nil
+	}
+	return "", fmt.Errorf("未知的限速维度: %q", r.Scope)
+}
+
+// findDuplicateRateLimit 找同维度同目标的那条。重复配置不是"两条各自判定"那么轻：
+// 两条会编成同一个计数键，每次请求被扣两格 —— 实际额度直接减半。
+func findDuplicateRateLimit(in RateLimit) (int, error) {
+	key, err := rateLimitDedupeKey(in)
+	if err != nil {
+		return 0, err
+	}
+	var rows []RateLimit
+	if err := DB.Where("scope = ?", in.Scope).Find(&rows).Error; err != nil {
+		return 0, err
+	}
+	for _, r := range rows {
+		if in.Id > 0 && r.Id == in.Id {
+			continue
+		}
+		other, err := rateLimitDedupeKey(r)
+		if err != nil {
+			continue
+		}
+		if other == key {
+			return r.Id, nil
+		}
+	}
+	return 0, nil
 }
 
 func DeleteRateLimit(id int) error {
