@@ -32,6 +32,11 @@ type ChannelSettings struct {
 	// HTTP2ConnectionShards spreads HTTP/2 traffic across N independent transports
 	// (1-8). Zero/unset means 1. Ignored when HTTPProtocol is "http1".
 	HTTP2ConnectionShards int `json:"http2_connection_shards,omitempty"`
+	// RetryStatusCodes 渠道级重试状态码表（）：如 "429" / "500-599"，逗号分隔。
+	// 留空 = 不启用渠道级重试，完全跟随全局重试策略。
+	RetryStatusCodes string `json:"retry_status_codes,omitempty"`
+	// RetryTimes 渠道级重试次数上限（）。留空 = 跟随全局 RetryTimes。
+	RetryTimes *int `json:"retry_times,omitempty"`
 }
 
 // BindsTaskPlugin reports whether the channel is bound to the task plugin,

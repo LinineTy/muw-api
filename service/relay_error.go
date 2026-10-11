@@ -39,10 +39,14 @@ func DecideRelayRetry(c *gin.Context, err *types.NewAPIError, retryTimes int) Po
 	if types.IsSkipRetryError(err) {
 		return PolicyDecision{Action: "stop", Reason: "non_retryable_error", Source: "system"}
 	}
-	if retryTimes <= 0 {
+	// 渠道级重试：命中该渠道自己的状态码表、且该渠道自己的重试次数还有余量时，
+	// 不受全局重试预算与全局重试码表限制（本地错误与全局禁用码已在上方拦下）。
+	code := err.StatusCode
+	channelRetry := code >= 100 && code <= 599 &&
+		ChannelRetryAllowed(c, c.GetInt("channel_id"), code, common.RetryTimes)
+	if retryTimes <= 0 && !channelRetry {
 		return PolicyDecision{Action: "stop", Reason: "attempt_budget_exhausted", Source: "global"}
 	}
-	code := err.StatusCode
 	if code >= 200 && code < 300 {
 		return PolicyDecision{Action: "stop", Reason: "system_retry_exclusion", Source: "system"}
 	}
@@ -51,6 +55,9 @@ func DecideRelayRetry(c *gin.Context, err *types.NewAPIError, retryTimes int) Po
 	}
 	if operation_setting.IsAlwaysSkipRetryCode(err.GetErrorCode()) || operation_setting.IsAlwaysSkipRetryStatusCode(code) {
 		return PolicyDecision{Action: "stop", Reason: "system_retry_exclusion", Source: "system"}
+	}
+	if channelRetry {
+		return PolicyDecision{Action: "retry", Reason: "retry_status_matched", Source: "channel"}
 	}
 	if operation_setting.ShouldRetryByStatusCode(code) {
 		return PolicyDecision{Action: "retry", Reason: "retry_status_matched", Source: "global"}
