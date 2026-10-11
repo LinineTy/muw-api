@@ -32,9 +32,14 @@ type ChannelSettings struct {
 	// HTTP2ConnectionShards spreads HTTP/2 traffic across N independent transports
 	// (1-8). Zero/unset means 1. Ignored when HTTPProtocol is "http1".
 	HTTP2ConnectionShards int `json:"http2_connection_shards,omitempty"`
-	// RetryStatusCodes 渠道级重试状态码表（）：如 "429" / "500-599"，逗号分隔。
-	// 留空 = 不启用渠道级重试，完全跟随全局重试策略。
-	RetryStatusCodes string `json:"retry_status_codes,omitempty"`
+	// RetryEnabled 渠道级重试开关（）。关 = 完全跟随全局重试策略。
+	RetryEnabled bool `json:"retry_enabled,omitempty"`
+	// RetryAddStatusCodes 在全局重试码表之外额外重试的状态码（），
+	// 形如 "429" / "500-599"，逗号分隔。
+	RetryAddStatusCodes string `json:"retry_add_status_codes,omitempty"`
+	// RetryRemoveStatusCodes 从全局重试码表里消去的状态码（），
+	// 形如 "500-503"，逗号分隔；消去优先于共用与追加。
+	RetryRemoveStatusCodes string `json:"retry_remove_status_codes,omitempty"`
 	// RetryTimes 渠道级重试次数上限（）。留空 = 跟随全局 RetryTimes。
 	RetryTimes *int `json:"retry_times,omitempty"`
 }

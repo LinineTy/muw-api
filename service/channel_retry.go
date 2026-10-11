@@ -13,15 +13,16 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-// ChannelRetryPolicy 渠道级重试策略：该渠道自己的可重试状态码表 + 重试次数上限。
-// 没配的渠道没有策略（nil），完全走全局重试规则。
+// ChannelRetryPolicy 渠道级重试策略：开关 + 在全局重试码表上追加/消去的状态码 + 次数上限。
+// 与全局重合的那部分共用（全局表里有、渠道没消去 → 同样重试）；开关关闭时没有策略（nil）。
 type ChannelRetryPolicy struct {
-	Ranges []operation_setting.StatusCodeRange
-	Times  *int
+	Enabled bool
+	Add     []operation_setting.StatusCodeRange
+	Remove  []operation_setting.StatusCodeRange
+	Times   *int
 }
 
-// ParseChannelRetryRanges 解析 "429,500-599" 形式的渠道级重试状态码表。
-// 空串返回 nil（= 不启用渠道级重试）；无法解析的片段忽略。
+// ParseChannelRetryRanges 解析 "429,500-599" 形式的状态码表；无法解析的片段忽略。
 func ParseChannelRetryRanges(spec string) []operation_setting.StatusCodeRange {
 	var ranges []operation_setting.StatusCodeRange
 	for _, part := range strings.Split(spec, ",") {
@@ -54,26 +55,46 @@ func parseChannelRetryRange(part string) (int, int, bool) {
 	return code, code, true
 }
 
-// ChannelRetryPolicyFromSetting 从渠道设置读出渠道级重试策略；没配返回 nil。
+// ChannelRetryPolicyFromSetting 从渠道设置读出渠道级重试策略；开关没开返回 nil。
 func ChannelRetryPolicyFromSetting(setting dto.ChannelSettings) *ChannelRetryPolicy {
-	ranges := ParseChannelRetryRanges(setting.RetryStatusCodes)
-	if len(ranges) == 0 && setting.RetryTimes == nil {
+	if !setting.RetryEnabled {
 		return nil
 	}
-	return &ChannelRetryPolicy{Ranges: ranges, Times: setting.RetryTimes}
+	return &ChannelRetryPolicy{
+		Enabled: true,
+		Add:     ParseChannelRetryRanges(setting.RetryAddStatusCodes),
+		Remove:  ParseChannelRetryRanges(setting.RetryRemoveStatusCodes),
+		Times:   setting.RetryTimes,
+	}
 }
 
-// MatchesCode 判断状态码是否落在该渠道自己的重试表里。
-func (p *ChannelRetryPolicy) MatchesCode(code int) bool {
-	if p == nil {
-		return false
-	}
-	for _, r := range p.Ranges {
+func matchesRanges(ranges []operation_setting.StatusCodeRange, code int) bool {
+	for _, r := range ranges {
 		if code >= r.Start && code <= r.End {
 			return true
 		}
 	}
 	return false
+}
+
+// ExcludesCode 该状态码被渠道显式消去（消去优先于共用与追加）。
+func (p *ChannelRetryPolicy) ExcludesCode(code int) bool {
+	return p != nil && p.Enabled && matchesRanges(p.Remove, code)
+}
+
+// MatchesCode 该状态码是否属于这个渠道的可重试码表：
+// 追加表命中 → 是；被消去 → 否；否则与全局表共用。
+func (p *ChannelRetryPolicy) MatchesCode(code int) bool {
+	if p == nil || !p.Enabled {
+		return false
+	}
+	if p.ExcludesCode(code) {
+		return false
+	}
+	if matchesRanges(p.Add, code) {
+		return true
+	}
+	return operation_setting.ShouldRetryByStatusCode(code)
 }
 
 // Budget 返回该渠道允许的重试次数（未配 RetryTimes 时跟随全局值）。
@@ -84,7 +105,7 @@ func (p *ChannelRetryPolicy) Budget(globalTimes int) int {
 	return *p.Times
 }
 
-// SelectedChannelRetryPolicy 返回本次请求当前渠道的渠道级重试策略；没配返回 nil。
+// SelectedChannelRetryPolicy 返回本次请求当前渠道的渠道级重试策略；没开返回 nil。
 func SelectedChannelRetryPolicy(c *gin.Context) *ChannelRetryPolicy {
 	if c == nil {
 		return nil
@@ -112,13 +133,18 @@ func ChannelAttemptCount(c *gin.Context, channelID int) int {
 }
 
 // ChannelRetryAllowed 判断这次失败能否按渠道级策略再试一次：
-// 命中该渠道自己的状态码表，且该渠道自己的重试次数还没花完。
+// 命中该渠道的可重试码表（追加或与全局共用），且该渠道自己的重试次数还没花完。
 func ChannelRetryAllowed(c *gin.Context, channelID, code, globalTimes int) bool {
 	policy := SelectedChannelRetryPolicy(c)
 	if policy == nil || !policy.MatchesCode(code) {
 		return false
 	}
 	return ChannelAttemptCount(c, channelID) <= policy.Budget(globalTimes)
+}
+
+// ChannelRetryExcluded 判断该状态码是否被当前渠道显式消去重试。
+func ChannelRetryExcluded(c *gin.Context, code int) bool {
+	return SelectedChannelRetryPolicy(c).ExcludesCode(code)
 }
 
 // ChannelRetryCeiling 返回本次请求允许的重试次数上界：全局预算与该渠道自己的预算取大。
