@@ -281,7 +281,9 @@ export const channelFormSchema = z
       .refine(isOptionalProxyURL, ERROR_MESSAGES.INVALID_PROXY),
     http_protocol: z.enum(['auto', 'http1']).optional(),
     http2_connection_shards: z.number().int().optional(),
-    retry_status_codes: z.string().optional(),
+    retry_enabled: z.boolean().optional(),
+    retry_add_status_codes: z.string().optional(),
+    retry_remove_status_codes: z.string().optional(),
     retry_times: z.number().int().optional(),
     pass_through_body_enabled: z.boolean().optional(),
     responses_websocket_enabled: z.boolean().optional(),
@@ -486,7 +488,9 @@ export const CHANNEL_FORM_DEFAULT_VALUES: ChannelFormValues = {
   proxy: '',
   http_protocol: HTTP_PROTOCOL_AUTO,
   http2_connection_shards: 1,
-  retry_status_codes: '',
+  retry_enabled: false,
+  retry_add_status_codes: '',
+  retry_remove_status_codes: '',
   retry_times: undefined,
   pass_through_body_enabled: false,
   responses_websocket_enabled: false,
@@ -541,7 +545,9 @@ export function transformChannelToFormDefaults(
     responses_websocket_enabled: false,
     system_prompt: '',
     system_prompt_override: false,
-    retry_status_codes: '',
+    retry_enabled: false,
+    retry_add_status_codes: '',
+    retry_remove_status_codes: '',
     retry_times: undefined as number | undefined,
   }
 
@@ -565,9 +571,14 @@ export function transformChannelToFormDefaults(
           parsed.responses_websocket_enabled === true,
         system_prompt: parsed.system_prompt || '',
         system_prompt_override: parsed.system_prompt_override || false,
-        retry_status_codes:
-          typeof parsed.retry_status_codes === 'string'
-            ? parsed.retry_status_codes
+        retry_enabled: parsed.retry_enabled === true,
+        retry_add_status_codes:
+          typeof parsed.retry_add_status_codes === 'string'
+            ? parsed.retry_add_status_codes
+            : '',
+        retry_remove_status_codes:
+          typeof parsed.retry_remove_status_codes === 'string'
+            ? parsed.retry_remove_status_codes
             : '',
         retry_times:
           typeof parsed.retry_times === 'number'
@@ -724,16 +735,23 @@ export function buildSettingJSON(formData: ChannelFormValues): string {
     system_prompt_override: formData.system_prompt_override || false,
   }
 
-  const retryStatusCodes = formData.retry_status_codes?.trim()
-  if (retryStatusCodes) {
-    settingObj.retry_status_codes = retryStatusCodes
-  }
-  if (
-    typeof formData.retry_times === 'number' &&
-    Number.isFinite(formData.retry_times) &&
-    formData.retry_times >= 0
-  ) {
-    settingObj.retry_times = formData.retry_times
+  if (formData.retry_enabled) {
+    settingObj.retry_enabled = true
+    const retryAddCodes = formData.retry_add_status_codes?.trim()
+    if (retryAddCodes) {
+      settingObj.retry_add_status_codes = retryAddCodes
+    }
+    const retryRemoveCodes = formData.retry_remove_status_codes?.trim()
+    if (retryRemoveCodes) {
+      settingObj.retry_remove_status_codes = retryRemoveCodes
+    }
+    if (
+      typeof formData.retry_times === 'number' &&
+      Number.isFinite(formData.retry_times) &&
+      formData.retry_times >= 0
+    ) {
+      settingObj.retry_times = formData.retry_times
+    }
   }
 
   const protocol = normalizeHttpProtocol(formData.http_protocol)

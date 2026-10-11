@@ -2072,23 +2072,38 @@ export function ChannelMutateDrawer({
 
   const channelRetryFields = (
     <div className='space-y-3'>
-      <div className='space-y-0.5'>
-        <FormLabel>{t('Channel retry policy')}</FormLabel>
-        <FormDescription>
-          {t(
-            'Retry these status codes on this channel. Empty keeps the global retry policy; retries also follow the channel rate limits'
-          )}
-        </FormDescription>
-      </div>
       <FormField
         control={form.control}
-        name='retry_status_codes'
+        name='retry_enabled'
+        render={({ field }) => (
+          <FormItem className='flex items-center justify-between px-4 py-3'>
+            <div className='space-y-0.5'>
+              <FormLabel>{t('Channel retry policy')}</FormLabel>
+              <FormDescription>
+                {t(
+                  'Retry the global status codes on this channel, plus the added ones and minus the removed ones'
+                )}
+              </FormDescription>
+            </div>
+            <FormControl>
+              <Switch
+                disabled={sensitiveLocked}
+                checked={field.value}
+                onCheckedChange={field.onChange}
+              />
+            </FormControl>
+          </FormItem>
+        )}
+      />
+      <FormField
+        control={form.control}
+        name='retry_add_status_codes'
         render={({ field }) => (
           <FormItem>
-            <FormLabel>{t('Retry status codes')}</FormLabel>
+            <FormLabel>{t('Additional status codes')}</FormLabel>
             <FormControl>
               <Input
-                placeholder='429,500-599'
+                placeholder='429'
                 disabled={sensitiveLocked}
                 {...field}
                 value={field.value ?? ''}
@@ -2096,6 +2111,26 @@ export function ChannelMutateDrawer({
             </FormControl>
             <FormDescription>
               {t('Comma separated, for example 429 or 500-599')}
+            </FormDescription>
+          </FormItem>
+        )}
+      />
+      <FormField
+        control={form.control}
+        name='retry_remove_status_codes'
+        render={({ field }) => (
+          <FormItem>
+            <FormLabel>{t('Removed status codes')}</FormLabel>
+            <FormControl>
+              <Input
+                placeholder='502-503'
+                disabled={sensitiveLocked}
+                {...field}
+                value={field.value ?? ''}
+              />
+            </FormControl>
+            <FormDescription>
+              {t('Removed codes are never retried on this channel')}
             </FormDescription>
           </FormItem>
         )}
