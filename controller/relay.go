@@ -374,9 +374,14 @@ func Relay(c *gin.Context, relayFormat types.RelayFormat) {
 	}
 
 	// 健康记录只记最终态：重试链路上的中间失败不再各自入账，避免污染模型健康页。
+	// 终局失败带上重试次数，面板里仍能看出这条是重试过的。
 	if newAPIError != nil && lastAttemptChannel != nil {
+		errMsg := newAPIError.Error()
+		if retryParam.GetRetry() > 0 {
+			errMsg = fmt.Sprintf("%s（重试 %d 次后仍失败）", errMsg, retryParam.GetRetry())
+		}
 		recordUserTraffic(relayInfo, lastAttemptChannel, false, lastAttemptDurationMS,
-			newAPIError.Error(), model.ClassifyRelayError(newAPIError))
+			errMsg, model.ClassifyRelayError(newAPIError))
 	}
 
 	useChannel := c.GetStringSlice("use_channel")
