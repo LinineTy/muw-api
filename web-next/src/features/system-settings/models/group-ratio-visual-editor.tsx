@@ -327,6 +327,21 @@ export const GroupRatioVisualEditor = memo(function GroupRatioVisualEditor({
     return [...names]
   }, [registry, modelGroupNames])
 
+  // 分家后这一维就是模型组：候选只列模型组，不再混进用户组名（老用户组条目不再可选）。
+  const groupNameOptions = useMemo(() => {
+    if (modelGroupNames.length === 0) {
+      return registryNames
+    }
+    const allowed = new Set(modelGroupNames)
+    const merged = new Set(modelGroupNames)
+    for (const name of registryNames) {
+      if (allowed.has(name)) {
+        merged.add(name)
+      }
+    }
+    return [...merged]
+  }, [modelGroupNames, registryNames])
+
   // Auto groups
   const autoGroupsList = useMemo(() => {
     return safeJsonParse<string[]>(autoGroups, {
@@ -363,8 +378,8 @@ export const GroupRatioVisualEditor = memo(function GroupRatioVisualEditor({
   )
 
   const autoGroupCandidates = useMemo(
-    () => registryNames.filter((name) => !autoGroupsList.includes(name)),
-    [registryNames, autoGroupsList]
+    () => groupNameOptions.filter((name) => !autoGroupsList.includes(name)),
+    [groupNameOptions, autoGroupsList]
   )
 
   return (
@@ -408,7 +423,7 @@ export const GroupRatioVisualEditor = memo(function GroupRatioVisualEditor({
       <TabsContent value='visibility' keepMounted>
         <GroupSpecialUsableRulesEditor
           value={groupSpecialUsableGroup}
-          groupOptions={registryNames}
+          groupOptions={groupNameOptions}
           onChange={(value) => onChange('GroupSpecialUsableGroup', value)}
         />
       </TabsContent>
@@ -464,7 +479,9 @@ export const GroupRatioVisualEditor = memo(function GroupRatioVisualEditor({
                         </span>
                       }
                     >
-                      {!registryNames.includes(group) && <UnknownGroupBadge />}
+                      {!groupNameOptions.includes(group) && (
+                        <UnknownGroupBadge />
+                      )}
                     </AutoGroupOrderItem>
                   ))}
                 </Reorder.Group>
