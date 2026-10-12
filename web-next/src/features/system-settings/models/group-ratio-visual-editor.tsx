@@ -1040,6 +1040,25 @@ function GroupOverrideRules({
   groupGroupRatio,
   onChange,
 }: GroupOverrideRulesProps) {
+  // 用户组（身份维度）——与模型组是两个名字空间，候选不能混
+  const [userGroupOptions, setUserGroupOptions] = useState<string[]>([])
+  useEffect(() => {
+    let cancelled = false
+    void (async () => {
+      try {
+        const { listUserGroups } = await import('@/features/model-groups/api')
+        const res = await listUserGroups()
+        if (!cancelled) {
+          setUserGroupOptions(res.data ?? [])
+        }
+      } catch {
+        // 拉不到就留空，不阻塞编辑
+      }
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [])
   const { t } = useTranslation()
   const [userGroupDialogOpen, setUserGroupDialogOpen] = useState(false)
   const [userGroupInput, setUserGroupInput] = useState<string | null>(null)
@@ -1357,7 +1376,7 @@ function GroupOverrideRules({
             <Label>{t('User group name')}</Label>
             <GroupNameSelect
               className='w-full'
-              options={registryNames}
+              options={userGroupOptions}
               value={userGroupInput}
               placeholder={t('Select a group')}
               onValueChange={setUserGroupInput}

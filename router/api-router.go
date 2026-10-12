@@ -255,6 +255,7 @@ func SetApiRouter(router *gin.Engine) {
 			modelGroupAdminRoute.DELETE("/group/:id", controller.AdminDeleteModelGroup)
 			modelGroupAdminRoute.GET("/group/models", controller.AdminGetModelGroupModels)
 			modelGroupAdminRoute.POST("/group/models/save", controller.AdminSaveModelGroupModels)
+			modelGroupAdminRoute.GET("/user_groups", controller.AdminListUserGroups)
 			modelGroupAdminRoute.GET("/user_group/groups", controller.AdminGetUserGroupModelGroups)
 			modelGroupAdminRoute.POST("/user_group/groups/save", controller.AdminSaveUserGroupModelGroups)
 			modelGroupAdminRoute.GET("/group/channels", controller.AdminModelGroupChannels)

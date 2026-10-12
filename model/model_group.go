@@ -1148,3 +1148,40 @@ func ReplaceUserGroupModelGroups(userGroup string, names ...string) error {
 	}
 	return DB.CreateInBatches(toAssign, 200).Error
 }
+
+// ListUserGroups 返回用户组清单（身份维度）：真实用户在用的组 ∪ 已有可用分配的组。
+// 与模型组是两个独立名字空间 —— 候选里不许混进模型组。
+func ListUserGroups() ([]string, error) {
+	if DB == nil {
+		return nil, nil
+	}
+	set := map[string]bool{}
+	if DB.Migrator().HasTable(&User{}) {
+		var groups []string
+		if err := DB.Model(&User{}).Distinct().Pluck("group", &groups).Error; err != nil {
+			return nil, err
+		}
+		for _, g := range groups {
+			if n := strings.TrimSpace(g); n != "" {
+				set[n] = true
+			}
+		}
+	}
+	if DB.Migrator().HasTable(&UserGroupModelGroup{}) {
+		var rows []UserGroupModelGroup
+		if err := DB.Find(&rows).Error; err != nil {
+			return nil, err
+		}
+		for _, r := range rows {
+			if n := strings.TrimSpace(r.UserGroup); n != "" {
+				set[n] = true
+			}
+		}
+	}
+	names := make([]string, 0, len(set))
+	for n := range set {
+		names = append(names, n)
+	}
+	sort.Strings(names)
+	return names, nil
+}

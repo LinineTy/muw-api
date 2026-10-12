@@ -2,7 +2,11 @@
 package controller
 
 import (
+	"github.com/QuantumNous/new-api/setting/ratio_setting"
+	"net/http"
+	"sort"
 	"strconv"
+	"strings"
 
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/model"
@@ -232,4 +236,26 @@ func AdminSaveModelGroupModelChannels(c *gin.Context) {
 		return
 	}
 	common.ApiSuccess(c, nil)
+}
+
+// AdminListUserGroups 返回用户组清单：真实用户在用的组 ∪ 配过用户组倍率的组 ∪ 已有可用分配的组。
+// （"用户组"是身份维度；模型组是另一个名字空间，候选里不能混。）
+func AdminListUserGroups(c *gin.Context) {
+	names, err := model.ListUserGroups()
+	if err != nil {
+		common.ApiError(c, err)
+		return
+	}
+	seen := map[string]bool{}
+	for _, n := range names {
+		seen[n] = true
+	}
+	for userGroup := range ratio_setting.GetGroupRatioSetting().GroupGroupRatio.ReadAll() {
+		if n := strings.TrimSpace(userGroup); n != "" && !seen[n] {
+			seen[n] = true
+			names = append(names, n)
+		}
+	}
+	sort.Strings(names)
+	c.JSON(http.StatusOK, gin.H{"success": true, "message": "", "data": names})
 }

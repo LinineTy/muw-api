@@ -81,9 +81,9 @@ export async function saveUserGroupModelGroups(
   ).data
 }
 
-/** 现有用户组（组名清单，来自分组倍率的键）—— /api/group/ 返回的就是字符串数组。 */
+/** 现有用户组清单（身份维度：真实用户在用的组 ∪ 配过倍率的组 ∪ 已有分配的组）。 */
 export async function listUserGroups(): Promise<ApiResult<string[]>> {
-  return (await api.get('/api/group/')).data
+  return (await api.get('/api/model_group/admin/user_groups')).data
 }
 
 export type RateLimit = {
