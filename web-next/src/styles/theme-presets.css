@@ -1141,8 +1141,11 @@ body[data-theme-preset='liquid-glass']::before {
 }
 
 /* 玻璃模糊留给"非容器"层(卡片/浮层自身):它们不会成为弹层的祖先 */
+/* 卡片([data-slot='card'])与自己的 bg-card 容器统一走"薄白 + 壁纸直透"，
+ * 不参与玻璃模糊：同一页里两种写法各带/不带模糊，视觉白度就会不一致；而且
+ * backdrop-filter 沿嵌套逐层累加，卡里放卡就是"糊上加糊"。
+ * 只给真正的浮层留模糊 —— 它们盖在内容上，需要把背后压下去。 */
 [data-theme-preset='liquid-glass'] :is(
-  [data-slot='card'],
   [data-slot='popover-content'],
   [data-slot='dropdown-menu-content'],
   [data-slot='dropdown-menu-sub-content']
@@ -1160,13 +1163,6 @@ body[data-theme-preset='liquid-glass']::before {
   [data-slot='dropdown-menu-content'],
   [data-slot='dropdown-menu-sub-content']
 ) {
-  backdrop-filter: none;
-}
-
-/* 例外：标记了 data-card-flat 的卡片保持"薄白 + 壁纸直透"的通透配方，不参与
- * 玻璃模糊。理由有二：① 公开页那种卡片本来就是通透的（模型广场的模型卡就是
- * 这个观感）；② backdrop-filter 会沿嵌套逐层累加，卡里再放卡就是"糊上加糊"。 */
-[data-theme-preset='liquid-glass'] [data-slot='card'][data-card-flat] {
   backdrop-filter: none;
 }
 

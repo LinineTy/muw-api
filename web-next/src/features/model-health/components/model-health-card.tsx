@@ -107,7 +107,7 @@ export function ModelHealthCard({
   const rateDiffers = Math.abs(overallRate - technicalRate) >= 0.05
 
   return (
-    <Card data-card-hover='false' data-card-flat className='gap-0 overflow-hidden py-0'>
+    <Card data-card-hover='false' className='gap-0 overflow-hidden py-0'>
       <div className='flex items-center gap-2 px-3 pt-2 sm:px-4'>
         <span className='min-w-0 flex-1 truncate font-mono text-sm font-medium'>
           {modelName}
