@@ -47,7 +47,7 @@ export const APP_DRAWER_OVERLAY_CLASS =
 
 /** 抽屉面板外观：高度、顶角圆角、底色只写在这里，桌面壳与手机壳共用。 */
 export const APP_DRAWER_PANEL_CLASS =
-  'bg-[var(--surface-drawer)] ring-foreground/10 h-[88%] overflow-hidden rounded-t-2xl ring-1'
+  'bg-[var(--surface-panel)] ring-foreground/10 h-[88%] overflow-hidden rounded-t-2xl ring-1'
 
 /**
  * 应用抽屉：顶部 tab（仅管理员）+ 平铺图标网格 + 右侧 A-Z 索引条 + 底部搜索。

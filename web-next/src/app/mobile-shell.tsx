@@ -140,8 +140,7 @@ export function MobileShell() {
               transition={APP_DRAWER_PANEL_TRANSITION}
               data-shell-surface='sheet'
               className={cn(
-                // 抽屉那档底色（--surface-drawer 比 --background 实）：短面板浮在
-                // 正在用的页面上，太透会把内容透上来糊成一片
+                // 与窗口/卡片同一档底色（--surface-panel）：短面板浮在正在用的页面上
                 APP_DRAWER_PANEL_CLASS,
                 'flex h-auto max-h-[72%] flex-col'
               )}
