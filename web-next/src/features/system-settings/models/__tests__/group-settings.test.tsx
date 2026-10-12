@@ -126,21 +126,10 @@ describe('group settings workspace', () => {
     expect(
       screen.queryByRole('table', { name: 'Pricing groups' })
     ).not.toBeInTheDocument()
-    await user.click(screen.getByRole('tab', { name: 'Group visibility' }))
-    await user.click(screen.getByRole('button', { name: 'Add rule' }))
+    // 分家后「额外可见」入口已下线：可用性由模型组页的「组可用」决定
     expect(
-      screen.getAllByRole('combobox', { name: 'Group name' })
-    ).toHaveLength(2)
-    await user.click(pricing)
-    await user.click(screen.getByRole('tab', { name: 'Group visibility' }))
-    expect(
-      screen.getAllByRole('combobox', { name: 'Group name' })
-    ).toHaveLength(2)
-    const toggle = screen.getByRole('button', { name: 'Rules for vip' })
-    await user.click(toggle)
-    expect(toggle).toHaveAttribute('aria-expanded', 'false')
-    await user.click(screen.getByRole('button', { name: 'Add rule' }))
-    expect(toggle).toHaveAttribute('aria-expanded', 'true')
+      screen.queryByRole('tab', { name: 'Group visibility' })
+    ).not.toBeInTheDocument()
   })
 
   it('reorders and removes auto groups with named controls and saves across sections', async () => {
@@ -162,7 +151,9 @@ describe('group settings workspace', () => {
     expect(screen.getByRole('button', { name: 'Move vip up' })).toBeDisabled()
     expect(screen.getByRole('button', { name: 'Move vip down' })).toBeDisabled()
     await user.click(screen.getByRole('tab', { name: 'Pricing groups' }))
-    await user.click(screen.getByRole('button', { name: 'Save group settings' }))
+    await user.click(
+      screen.getByRole('button', { name: 'Save group settings' })
+    )
     await waitFor(() => expect(onSave).toHaveBeenCalled())
     expect(onSave.mock.calls[0]?.[0]).toEqual(
       expect.objectContaining({
@@ -205,7 +196,9 @@ describe('group settings workspace', () => {
     )
     expect(screen.getByText('Not in pricing table')).toBeVisible()
     await user.click(screen.getByRole('tab', { name: 'Pricing groups' }))
-    await user.click(screen.getByRole('button', { name: 'Save group settings' }))
+    await user.click(
+      screen.getByRole('button', { name: 'Save group settings' })
+    )
     await waitFor(() => expect(onSave).toHaveBeenCalled())
     expect(JSON.parse(onSave.mock.calls[0][0].AutoGroups)).toEqual([
       'vip',
@@ -247,7 +240,9 @@ describe('group settings workspace', () => {
       { target: { value: '0' } }
     )
     await user.click(screen.getByRole('tab', { name: 'Pricing groups' }))
-    await user.click(screen.getByRole('button', { name: 'Save group settings' }))
+    await user.click(
+      screen.getByRole('button', { name: 'Save group settings' })
+    )
     await waitFor(() =>
       expect(
         screen.getByRole('tab', { name: 'Auto group order' })

@@ -83,7 +83,6 @@ import { toIntlLocale } from '@/i18n/languages'
 import { formatNumber } from '@/lib/format'
 
 import { safeJsonParse } from '../utils/json-parser'
-import { GroupSpecialUsableRulesEditor } from './group-special-usable-editor'
 
 export type GroupSettingsSection =
   | 'pricing'
@@ -396,9 +395,6 @@ export const GroupRatioVisualEditor = memo(function GroupRatioVisualEditor({
           <TabsTrigger value='overrides' className='px-3'>
             {t('Special ratio rules')}
           </TabsTrigger>
-          <TabsTrigger value='visibility' className='px-3'>
-            {t('Group visibility')}
-          </TabsTrigger>
           <TabsTrigger value='auto' className='px-3'>
             {t('Auto group order')}
           </TabsTrigger>
@@ -418,13 +414,6 @@ export const GroupRatioVisualEditor = memo(function GroupRatioVisualEditor({
           registry={registry}
           groupGroupRatio={groupGroupRatio}
           onChange={onChange}
-        />
-      </TabsContent>
-      <TabsContent value='visibility' keepMounted>
-        <GroupSpecialUsableRulesEditor
-          value={groupSpecialUsableGroup}
-          groupOptions={groupNameOptions}
-          onChange={(value) => onChange('GroupSpecialUsableGroup', value)}
         />
       </TabsContent>
       <TabsContent value='auto' keepMounted>
