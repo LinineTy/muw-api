@@ -122,3 +122,80 @@ func TestModelGroupShadowAgainstDB(t *testing.T) {
 	}
 	require.Empty(t, diffs, "影子比对必须 0 差异")
 }
+
+// ── 旧清单 → 用户组可用模型组（一次性回填）──────────────────────
+
+func setupUserGroupBackfillDB(t *testing.T) *gorm.DB {
+	t.Helper()
+	db, err := gorm.Open(sqlite.Open(":memory:"), &gorm.Config{})
+	require.NoError(t, err)
+	require.NoError(t, db.AutoMigrate(&User{}, &Option{}))
+	require.NoError(t, ensureModelGroupTables(db))
+	prev, prevLog := DB, LOG_DB
+	DB, LOG_DB = db, db
+	t.Cleanup(func() { DB, LOG_DB = prev, prevLog })
+	return db
+}
+
+// 旧清单里的名字两边都建一份：模型组各一条，真实用户组拿到整份可用集。
+func TestBackfillUserGroupModelGroupsFromLegacyCopiesTheList(t *testing.T) {
+	db := setupUserGroupBackfillDB(t)
+	require.NoError(t, db.Create(&User{Username: "a", Group: "tier0", AffCode: "aff-a"}).Error)
+	require.NoError(t, db.Create(&User{Username: "b", Group: "svip", AffCode: "aff-b"}).Error)
+	require.NoError(t, writeOptionValue(db, "UserUsableGroups", `{"default":"默认分组","low":"","high":""}`))
+
+	require.NoError(t, BackfillUserGroupModelGroupsFromLegacy(db))
+
+	var groups []ModelGroup
+	require.NoError(t, db.Order("name").Find(&groups).Error)
+	names := make([]string, 0, len(groups))
+	for _, g := range groups {
+		names = append(names, g.Name)
+	}
+	require.Equal(t, []string{"default", "high", "low", "svip", "tier0"}, names)
+
+	var assigns []UserGroupModelGroup
+	require.NoError(t, db.Find(&assigns).Error)
+	require.Len(t, assigns, 8) // 2 个用户组 × （3 个清单名 + 自己）
+}
+
+// 「额外可见」的 ± 补丁照旧生效：-: 移除、+: 追加。
+func TestBackfillUserGroupModelGroupsFromLegacyHonorsSpecialPatches(t *testing.T) {
+	db := setupUserGroupBackfillDB(t)
+	require.NoError(t, db.Create(&User{Username: "a", Group: "tier0", AffCode: "aff-a"}).Error)
+	require.NoError(t, writeOptionValue(db, "UserUsableGroups", `{"default":"","low":""}`))
+	require.NoError(t, writeOptionValue(db, "group_ratio_setting.group_special_usable_group", `{"tier0":{"-:low":"","+:high":""}}`))
+
+	require.NoError(t, BackfillUserGroupModelGroupsFromLegacy(db))
+
+	var groups []ModelGroup
+	require.NoError(t, db.Find(&groups).Error)
+	byId := map[int]string{}
+	for _, g := range groups {
+		byId[g.Id] = g.Name
+	}
+	var assigns []UserGroupModelGroup
+	require.NoError(t, db.Find(&assigns).Error)
+	pairs := map[string]bool{}
+	for _, a := range assigns {
+		pairs[a.UserGroup+"->"+byId[a.ModelGroupId]] = true
+	}
+	require.True(t, pairs["tier0->default"])
+	require.True(t, pairs["tier0->high"])
+	require.False(t, pairs["tier0->low"])
+}
+
+// 一次性：跑过之后，管理员删掉的分配不会被回填加回来。
+func TestBackfillUserGroupModelGroupsFromLegacyRunsOnce(t *testing.T) {
+	db := setupUserGroupBackfillDB(t)
+	require.NoError(t, db.Create(&User{Username: "a", Group: "tier0", AffCode: "aff-a"}).Error)
+	require.NoError(t, writeOptionValue(db, "UserUsableGroups", `{"default":""}`))
+	require.NoError(t, BackfillUserGroupModelGroupsFromLegacy(db))
+
+	require.NoError(t, db.Where(map[string]any{"user_group": "tier0"}).Delete(&UserGroupModelGroup{}).Error)
+	require.NoError(t, BackfillUserGroupModelGroupsFromLegacy(db))
+
+	var count int64
+	require.NoError(t, db.Model(&UserGroupModelGroup{}).Count(&count).Error)
+	require.EqualValues(t, 0, count)
+}

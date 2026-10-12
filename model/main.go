@@ -452,6 +452,11 @@ func migrateDB() error {
 	if err := BackfillModelGroupsFromLegacy(DB); err != nil {
 		return err
 	}
+	// 旧分组清单（UserUsableGroups + 额外可见的 ± 补丁）一次性复制成「模型组 + 用户组可用分配」：
+	// 只增不减、跑一次封口，多余的行由管理员在界面上自行删除。
+	if err := BackfillUserGroupModelGroupsFromLegacy(DB); err != nil {
+		return err
+	}
 	applied, err := readAppliedMigrationNames(DB)
 	if err != nil {
 		return err

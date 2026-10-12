@@ -2,9 +2,13 @@
 package model
 
 import (
+	"encoding/json"
+	"errors"
 	"fmt"
 	"sort"
+	"strconv"
 	"strings"
+	"time"
 
 	"github.com/QuantumNous/new-api/common"
 	"gorm.io/gorm"
@@ -830,4 +834,238 @@ func ListAssignments(channelId, modelGroupId int) ([]AssignmentView, error) {
 		return nil, err
 	}
 	return rows, nil
+}
+
+// ── 旧分组清单迁移（一次性）─────────────────────────────────────
+// 旧世界的"可用组"是一份分不清用户组还是模型组的清单：库选项 UserUsableGroups（全局清单）
+// 加上 group_ratio_setting 里的 GroupSpecialUsableGroup（按用户组的 ± 补丁）。分家后这一维
+// 由「模型组」承载，所以这里把老清单整份复制过来：
+//
+//	· 清单里出现的每个名字 → 确保 model_groups 有一行（缺才建，不覆盖已有行）
+//	· 每个用户组 → 把它在老清单里的可用集整份写成「用户组 × 模型组」分配
+//
+// 只增不减：管理员在界面上删掉多余的行之后不会被回填加回来（用一次性标记封口）。
+const modelGroupLegacyBackfillOptionKey = "ModelGroupLegacyBackfillDone"
+
+func BackfillUserGroupModelGroupsFromLegacy(db *gorm.DB) error {
+	if db == nil || !db.Migrator().HasTable(&ModelGroup{}) || !db.Migrator().HasTable(&UserGroupModelGroup{}) {
+		return nil
+	}
+	done, err := readOptionValue(db, modelGroupLegacyBackfillOptionKey)
+	if err != nil {
+		return err
+	}
+	if done != "" {
+		return nil
+	}
+
+	usable := readOptionStringMap(db, "UserUsableGroups")
+	special := readOptionSpecialUsableGroups(db)
+
+	var userGroups []string
+	if db.Migrator().HasTable(&User{}) {
+		if err := db.Model(&User{}).Distinct().Pluck("group", &userGroups).Error; err != nil {
+			return err
+		}
+	}
+
+	// 老清单里出现过的名字 + 真实用户组：都按「模型组」建出来（分不清，就两边都建一份）
+	wanted := map[string]bool{}
+	for name := range usable {
+		if n := strings.TrimSpace(name); n != "" {
+			wanted[n] = true
+		}
+	}
+	for _, patch := range special {
+		for raw := range patch {
+			if n := usablePatchGroupName(raw); n != "" {
+				wanted[n] = true
+			}
+		}
+	}
+	for _, raw := range userGroups {
+		if n := strings.TrimSpace(raw); n != "" {
+			wanted[n] = true
+		}
+	}
+	if len(wanted) == 0 {
+		return markModelGroupLegacyBackfillDone(db)
+	}
+
+	existing := map[string]int{}
+	var rows []ModelGroup
+	if err := db.Find(&rows).Error; err != nil {
+		return err
+	}
+	for _, r := range rows {
+		existing[r.Name] = r.Id
+	}
+	missing := make([]string, 0, len(wanted))
+	for name := range wanted {
+		if _, ok := existing[name]; !ok {
+			missing = append(missing, name)
+		}
+	}
+	sort.Strings(missing)
+	toCreate := make([]ModelGroup, 0, len(missing))
+	for _, name := range missing {
+		toCreate = append(toCreate, ModelGroup{Name: name, DisplayName: name, Enabled: true})
+	}
+	if len(toCreate) > 0 {
+		if err := db.CreateInBatches(toCreate, 100).Error; err != nil {
+			return err
+		}
+		if err := db.Find(&rows).Error; err != nil {
+			return err
+		}
+		existing = map[string]int{}
+		for _, r := range rows {
+			existing[r.Name] = r.Id
+		}
+	}
+
+	seen := map[string]bool{}
+	var assigned []UserGroupModelGroup
+	if err := db.Find(&assigned).Error; err != nil {
+		return err
+	}
+	for _, r := range assigned {
+		seen[fmt.Sprintf("%s\x00%d", r.UserGroup, r.ModelGroupId)] = true
+	}
+	var newAssigns []UserGroupModelGroup
+	for _, raw := range userGroups {
+		userGroup := strings.TrimSpace(raw)
+		if userGroup == "" {
+			continue
+		}
+		for name := range legacyUsableGroupSet(usable, special[userGroup], userGroup) {
+			gid, ok := existing[name]
+			if !ok {
+				continue
+			}
+			key := fmt.Sprintf("%s\x00%d", userGroup, gid)
+			if seen[key] {
+				continue
+			}
+			seen[key] = true
+			newAssigns = append(newAssigns, UserGroupModelGroup{UserGroup: userGroup, ModelGroupId: gid, Enabled: true})
+		}
+	}
+	if len(newAssigns) > 0 {
+		if err := db.CreateInBatches(newAssigns, 200).Error; err != nil {
+			return err
+		}
+	}
+	common.SysLog(fmt.Sprintf("[model-group] 旧清单回填：模型组 +%d，用户组可用分配 +%d", len(toCreate), len(newAssigns)))
+	return markModelGroupLegacyBackfillDone(db)
+}
+
+// legacyUsableGroupSet 复刻旧口径：全局清单 + 该用户组的 ± / 直接补丁；
+// 用户组自己不在清单里时补上自己（老逻辑就是这么兜的）。
+func legacyUsableGroupSet(usable, patch map[string]string, userGroup string) map[string]bool {
+	set := make(map[string]bool, len(usable))
+	for name := range usable {
+		if n := strings.TrimSpace(name); n != "" {
+			set[n] = true
+		}
+	}
+	for raw := range patch {
+		key := strings.TrimSpace(raw)
+		if after, ok := strings.CutPrefix(key, "-:"); ok {
+			delete(set, strings.TrimSpace(after))
+			continue
+		}
+		if after, ok := strings.CutPrefix(key, "+:"); ok {
+			key = strings.TrimSpace(after)
+		}
+		if key != "" {
+			set[key] = true
+		}
+	}
+	if n := strings.TrimSpace(userGroup); n != "" && !set[n] {
+		set[n] = true
+	}
+	return set
+}
+
+// usablePatchGroupName 取「额外可见」补丁项里的组名（去掉 ± 前缀）。
+func usablePatchGroupName(raw string) string {
+	key := strings.TrimSpace(raw)
+	if after, ok := strings.CutPrefix(key, "-:"); ok {
+		return strings.TrimSpace(after)
+	}
+	if after, ok := strings.CutPrefix(key, "+:"); ok {
+		return strings.TrimSpace(after)
+	}
+	return key
+}
+
+func markModelGroupLegacyBackfillDone(db *gorm.DB) error {
+	return writeOptionValue(db, modelGroupLegacyBackfillOptionKey, strconv.FormatInt(time.Now().Unix(), 10))
+}
+
+// readOptionValue 直读 options 表（迁移发生在启动早期，内存里的库选项还没加载）。
+func readOptionValue(db *gorm.DB, key string) (string, error) {
+	if db == nil || !db.Migrator().HasTable(&Option{}) {
+		return "", nil
+	}
+	var row Option
+	if err := db.Where(map[string]any{"key": key}).First(&row).Error; err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return "", nil
+		}
+		return "", err
+	}
+	return row.Value, nil
+}
+
+func readOptionStringMap(db *gorm.DB, key string) map[string]string {
+	raw, err := readOptionValue(db, key)
+	if err != nil || raw == "" {
+		return map[string]string{}
+	}
+	out := map[string]string{}
+	if err := json.Unmarshal([]byte(raw), &out); err != nil {
+		common.SysLog("[model-group] 库选项解析失败：" + key)
+		return map[string]string{}
+	}
+	return out
+}
+
+// readOptionSpecialUsableGroups 读旧的「额外可见」补丁。它可能被拆成
+// group_ratio_setting.group_special_usable_group 单键，也可能整体存在 group_ratio_setting 里。
+func readOptionSpecialUsableGroups(db *gorm.DB) map[string]map[string]string {
+	if raw, err := readOptionValue(db, "group_ratio_setting.group_special_usable_group"); err == nil && raw != "" {
+		out := map[string]map[string]string{}
+		if err := json.Unmarshal([]byte(raw), &out); err == nil {
+			return out
+		}
+	}
+	raw, err := readOptionValue(db, "group_ratio_setting")
+	if err != nil || raw == "" {
+		return map[string]map[string]string{}
+	}
+	var wrapped struct {
+		GroupSpecialUsableGroup map[string]map[string]string `json:"group_special_usable_group"`
+	}
+	if err := json.Unmarshal([]byte(raw), &wrapped); err != nil {
+		return map[string]map[string]string{}
+	}
+	return wrapped.GroupSpecialUsableGroup
+}
+
+func writeOptionValue(db *gorm.DB, key, value string) error {
+	if db == nil || !db.Migrator().HasTable(&Option{}) {
+		return nil
+	}
+	var row Option
+	err := db.Where(map[string]any{"key": key}).First(&row).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return db.Create(&Option{Key: key, Value: value}).Error
+	}
+	if err != nil {
+		return err
+	}
+	row.Value = value
+	return db.Save(&row).Error
 }
