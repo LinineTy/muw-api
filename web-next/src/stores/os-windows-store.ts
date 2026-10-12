@@ -35,7 +35,7 @@ const STORAGE_KEY = 'os-windows'
 
 function loadPersisted(): Pick<
   OsWindowState,
-  'id' | 'url' | 'title' | 'icon'
+  'id' | 'url' | 'title' | 'icon' | 'maximized'
 >[] {
   try {
     const raw = sessionStorage.getItem(STORAGE_KEY)
@@ -52,7 +52,15 @@ function persist(windows: OsWindowState[]) {
     sessionStorage.setItem(
       STORAGE_KEY,
       JSON.stringify(
-        windows.map(({ id, url, title, icon }) => ({ id, url, title, icon }))
+        windows.map(({ id, url, title, icon, maximized }) => ({
+          id,
+          url,
+          title,
+          icon,
+          // 最大化也要留住:漏掉它,重载/会话恢复后窗口会带着最大化从宽度
+          // 退回默认几何(默认宽本来就接近满屏),看着像"尺寸还在、状态没了"。
+          maximized,
+        }))
       )
     )
   } catch {
@@ -67,7 +75,12 @@ type OsWindowsStore = {
   openWindow: (nav: { url: string; title: string; icon?: string }) => void
   /** 兼容恢复:只按 url 恢复 */
   restoreWindows: (
-    navs: { url: string; title: string; icon?: string }[]
+    navs: {
+      url: string
+      title: string
+      icon?: string
+      maximized?: boolean
+    }[]
   ) => void
   /** 窗口内跳转后同步该窗口的 url 与标题(几何/z 序等其余状态不动) */
   syncWindowUrl: (id: string, url: string, title: string) => void
@@ -205,7 +218,7 @@ export const useOsWindowsStore = create<OsWindowsStore>((set, get) => ({
           y: geo.y,
           w: geo.w,
           h: geo.h,
-          maximized: false,
+          maximized: nav.maximized ?? false,
           minimized: false,
           zIndex: nextZ(current),
           /** 恢复窗标懒加载:唤起时才挂真 src,避免刷新后 N 个 iframe 齐发请求(429) */

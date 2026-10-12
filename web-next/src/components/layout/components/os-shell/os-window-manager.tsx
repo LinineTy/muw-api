@@ -1,5 +1,6 @@
 // @muw-owned
 import { useNavigate } from '@tanstack/react-router'
+import { AppWindow } from 'lucide-react'
 import { useEffect, useRef } from 'react'
 
 import { MOBILE_BREAKPOINT } from '@/hooks/use-mobile'
@@ -97,7 +98,11 @@ export function OsWindowManager() {
         restoreWindows(
           persisted.map((p) => {
             const nav = matchOsNavItem(items, p.url)
-            return { url: p.url, title: nav?.title ?? p.title }
+            return {
+              url: p.url,
+              title: nav?.title ?? p.title,
+              maximized: p.maximized,
+            }
           })
         )
       }
@@ -120,7 +125,11 @@ export function OsWindowManager() {
         restoreWindows(
           persisted.map((p) => {
             const nav = matchOsNavItem(items, p.url)
-            return { url: p.url, title: nav?.title ?? p.title }
+            return {
+              url: p.url,
+              title: nav?.title ?? p.title,
+              maximized: p.maximized,
+            }
           })
         )
       }
@@ -142,7 +151,8 @@ export function OsWindowManager() {
             key={w.id}
             win={w}
             active={w.id === activeId}
-            icon={nav?.icon}
+            // 兜底:窗口 URL 认不回导航项时(没登记别名/无独立入口的页面)也要有图标
+            icon={nav?.icon ?? AppWindow}
           />
         )
       })}
