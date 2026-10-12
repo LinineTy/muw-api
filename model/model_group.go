@@ -1069,3 +1069,82 @@ func writeOptionValue(db *gorm.DB, key, value string) error {
 	row.Value = value
 	return db.Save(&row).Error
 }
+
+// ReplaceUserGroupModelGroups 把某用户组的可用模型组整份设成 names（缺的模型组一并建出来），
+// 不在名单里的老分配一并删掉 —— 对应界面上「组可用」的一次保存。
+func ReplaceUserGroupModelGroups(userGroup string, names ...string) error {
+	userGroup = strings.TrimSpace(userGroup)
+	if DB == nil || userGroup == "" {
+		return nil
+	}
+	if !DB.Migrator().HasTable(&ModelGroup{}) || !DB.Migrator().HasTable(&UserGroupModelGroup{}) {
+		if err := ensureModelGroupTables(DB); err != nil {
+			return err
+		}
+	}
+	existing := map[string]int{}
+	var groups []ModelGroup
+	if err := DB.Find(&groups).Error; err != nil {
+		return err
+	}
+	for _, g := range groups {
+		existing[g.Name] = g.Id
+	}
+	var toCreate []ModelGroup
+	for _, raw := range names {
+		n := strings.TrimSpace(raw)
+		if n == "" {
+			continue
+		}
+		if _, ok := existing[n]; !ok {
+			toCreate = append(toCreate, ModelGroup{Name: n, DisplayName: n, Enabled: true})
+		}
+	}
+	if len(toCreate) > 0 {
+		if err := DB.CreateInBatches(toCreate, 100).Error; err != nil {
+			return err
+		}
+		if err := DB.Find(&groups).Error; err != nil {
+			return err
+		}
+		existing = map[string]int{}
+		for _, g := range groups {
+			existing[g.Name] = g.Id
+		}
+	}
+	target := map[int]bool{}
+	for _, raw := range names {
+		if id, ok := existing[strings.TrimSpace(raw)]; ok {
+			target[id] = true
+		}
+	}
+	var rows []UserGroupModelGroup
+	if err := DB.Where("user_group = ?", userGroup).Find(&rows).Error; err != nil {
+		return err
+	}
+	current := map[int]bool{}
+	var stale []int
+	for _, r := range rows {
+		if target[r.ModelGroupId] {
+			current[r.ModelGroupId] = true
+			continue
+		}
+		stale = append(stale, r.Id)
+	}
+	if len(stale) > 0 {
+		if err := DB.Where("id IN ?", stale).Delete(&UserGroupModelGroup{}).Error; err != nil {
+			return err
+		}
+	}
+	var toAssign []UserGroupModelGroup
+	for id := range target {
+		if !current[id] {
+			toAssign = append(toAssign, UserGroupModelGroup{UserGroup: userGroup, ModelGroupId: id, Enabled: true})
+		}
+	}
+	sort.Slice(toAssign, func(i, j int) bool { return toAssign[i].ModelGroupId < toAssign[j].ModelGroupId })
+	if len(toAssign) == 0 {
+		return nil
+	}
+	return DB.CreateInBatches(toAssign, 200).Error
+}

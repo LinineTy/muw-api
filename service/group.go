@@ -1,7 +1,6 @@
 package service
 
 import (
-	"strings"
 
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/constant"
@@ -11,65 +10,23 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-func legacyUserUsableGroups(userGroup string) map[string]string {
-	groupsCopy := setting.GetUserUsableGroupsCopy()
-	if userGroup != "" {
-		specialSettings, b := ratio_setting.GetGroupRatioSetting().GroupSpecialUsableGroup.Get(userGroup)
-		if b {
-			// 处理特殊可用分组
-			for specialGroup, desc := range specialSettings {
-				if after, ok := strings.CutPrefix(specialGroup, "-:"); ok {
-					// 移除分组
-					groupToRemove := after
-					delete(groupsCopy, groupToRemove)
-				} else if after, ok := strings.CutPrefix(specialGroup, "+:"); ok {
-					// 添加分组
-					groupToAdd := after
-					groupsCopy[groupToAdd] = desc
-				} else {
-					// 直接添加分组
-					groupsCopy[specialGroup] = desc
-				}
-			}
-		}
-		// 如果userGroup不在UserUsableGroups中，返回UserUsableGroups + userGroup
-		if _, ok := groupsCopy[userGroup]; !ok {
-			groupsCopy[userGroup] = "用户分组"
-		}
-	}
-	return groupsCopy
-}
-
-// GetUserUsableGroups 返回该用户可选的分组。
-// 分家之后：可选组 = 该用户组被分配的「模型组」（组可用）；老的"额外可见"
-// （GroupSpecialUsableGroup）只留作价格用途，不再决定可用性。
-// 该用户组一条分配都没有时回退旧逻辑，避免上线瞬间清空所有人的可选组。
-// ⚠️ 这里决定的是"显示与可选"，鉴权口径见 IsGroupAllowedForUser（过渡期并集容错）。
+// GetUserUsableGroups 返回该用户组可选的模型组 —— 只有该用户组拿到的那份分配。
+// （旧的分组清单在升级时由一次性迁移复制成模型组与用户组分配，这里不再回退。）
 func GetUserUsableGroups(userGroup string) map[string]string {
-	if names := model.GetUserGroupModelGroupNames(userGroup); len(names) > 0 {
-		groups := make(map[string]string, len(names))
-		for _, name := range names {
-			groups[name] = name
-		}
-		return groups
+	names := model.GetUserGroupModelGroupNames(userGroup)
+	groups := make(map[string]string, len(names))
+	for _, name := range names {
+		groups[name] = name
 	}
-	return legacyUserUsableGroups(userGroup)
+	return groups
 }
 
-// IsGroupAllowedForUser 鉴权口径：某个分组值能不能被这个用户使用。
-// 过渡期取并集 —— 新列表（模型组）∪ 已存在的模型组 ∪ 旧列表（定价分组/额外可见），
-// 这样存量令牌里那些老组名不会立刻 403；等配置收敛后旧来源自然失效。
+// IsGroupAllowedForUser 鉴权口径：只有该用户组被分配的模型组可用。
 func IsGroupAllowedForUser(userGroup, groupName string) bool {
 	if groupName == "" {
 		return true
 	}
-	if _, ok := GetUserUsableGroups(userGroup)[groupName]; ok {
-		return true
-	}
-	if model.ModelGroupExists(groupName) {
-		return true
-	}
-	_, ok := legacyUserUsableGroups(userGroup)[groupName]
+	_, ok := GetUserUsableGroups(userGroup)[groupName]
 	return ok
 }
 

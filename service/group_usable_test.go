@@ -11,7 +11,7 @@ import (
 	"gorm.io/gorm"
 )
 
-// 分家后可选组来源 = 该用户组被分配的模型组；没有分配时回退旧逻辑（不清空）。
+// 分家后可选组来源 = 该用户组被分配的模型组；没有分配就是空（旧清单已由一次性迁移复制过来）。
 func TestGetUserUsableGroupsFromModelGroupAssignments(t *testing.T) {
 	db, err := gorm.Open(sqlite.Open(":memory:"), &gorm.Config{})
 	require.NoError(t, err)
@@ -35,12 +35,12 @@ func TestGetUserUsableGroupsFromModelGroupAssignments(t *testing.T) {
 	require.Contains(t, groups, "high")
 	require.NotContains(t, groups, "off", "停用的模型组不该出现在可选组里")
 
-	// 鉴权口径：新列表 ∪ 已存在的模型组 ∪ 旧列表（存量令牌里的老组名不该立刻 403）
+	// 鉴权口径：只有该用户组被分配的模型组可用
 	require.True(t, IsGroupAllowedForUser("tier1", "low"))
 	require.True(t, IsGroupAllowedForUser("tier1", ""))
 	require.True(t, model.ModelGroupExists("low"))
 	require.False(t, model.ModelGroupExists("off"))
 
-	// 没有任何分配的组 → 回退旧逻辑，不能返回空
-	require.NotEmpty(t, GetUserUsableGroups("nobody-assigned"))
+	// 没有任何分配的组 → 就是空的（不再有旧清单兜底）
+	require.Empty(t, GetUserUsableGroups("nobody-assigned"))
 }
