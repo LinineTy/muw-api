@@ -593,6 +593,14 @@ export function transformChannelToFormDefaults(
     }
   }
 
+  // 渠道级重试是渠道自己的列（不在 setting 里）——挂账户也不会被剥离
+  extraSettings.retry_enabled = channel.retry_enabled === true
+  extraSettings.retry_add_status_codes = channel.retry_add_status_codes ?? ''
+  extraSettings.retry_remove_status_codes =
+    channel.retry_remove_status_codes ?? ''
+  extraSettings.retry_times =
+    typeof channel.retry_times === 'number' ? channel.retry_times : undefined
+
   // Parse type-specific settings from settings field
   let vertexKeyType: 'json' | 'api_key' = 'json'
   let azureResponsesVersion = ''
@@ -738,24 +746,6 @@ export function buildSettingJSON(formData: ChannelFormValues): string {
     system_prompt_override: formData.system_prompt_override || false,
   }
 
-  if (formData.retry_enabled) {
-    settingObj.retry_enabled = true
-    const retryAddCodes = formData.retry_add_status_codes?.trim()
-    if (retryAddCodes) {
-      settingObj.retry_add_status_codes = retryAddCodes
-    }
-    const retryRemoveCodes = formData.retry_remove_status_codes?.trim()
-    if (retryRemoveCodes) {
-      settingObj.retry_remove_status_codes = retryRemoveCodes
-    }
-    if (
-      typeof formData.retry_times === 'number' &&
-      Number.isFinite(formData.retry_times) &&
-      formData.retry_times >= 0
-    ) {
-      settingObj.retry_times = formData.retry_times
-    }
-  }
 
   const protocol = normalizeHttpProtocol(formData.http_protocol)
   const shards =
@@ -1019,6 +1009,10 @@ export function transformFormDataToCreatePayload(formData: ChannelFormValues): {
     tag: formData.tag || null,
     remark: formData.remark || '',
     setting: buildSettingJSON(formData),
+    retry_enabled: formData.retry_enabled === true,
+    retry_add_status_codes: (formData.retry_add_status_codes || '').trim(),
+    retry_remove_status_codes: (formData.retry_remove_status_codes || '').trim(),
+    retry_times: typeof formData.retry_times === 'number' ? formData.retry_times : null,
     param_override: formData.param_override || null,
     header_override: formData.header_override || null,
     settings: buildSettingsJSON(formData),
@@ -1086,6 +1080,10 @@ export function transformFormDataToUpdatePayload(
     tag: formData.tag || null,
     remark: formData.remark || '',
     setting: buildSettingJSON(formData),
+    retry_enabled: formData.retry_enabled === true,
+    retry_add_status_codes: (formData.retry_add_status_codes || '').trim(),
+    retry_remove_status_codes: (formData.retry_remove_status_codes || '').trim(),
+    retry_times: typeof formData.retry_times === 'number' ? formData.retry_times : null,
     param_override: formData.param_override || null,
     header_override: formData.header_override || null,
     settings: buildSettingsJSON(formData),

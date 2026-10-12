@@ -138,6 +138,11 @@ export const channelSchema = z.object({
       })
     )
     .optional(),
+  // 渠道级重试：渠道自己的列（放 setting 里会被挂账户渠道的剥离逻辑丢掉）
+  retry_enabled: z.boolean().optional(),
+  retry_add_status_codes: z.string().optional(),
+  retry_remove_status_codes: z.string().optional(),
+  retry_times: z.number().nullable().optional(),
 })
 
 export type Channel = z.infer<typeof channelSchema>

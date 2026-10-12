@@ -1281,6 +1281,29 @@ export function useChannelsColumns(
         enableSorting: false,
       },
 
+      // 渠道级重试列：配没配在外面一眼看到（独立列，挂账户的渠道同样适用）
+      {
+        accessorKey: 'retry_enabled',
+        header: t('Channel retry policy'),
+        meta: { mobileHidden: true },
+        cell: ({ row }) => {
+          if (row.original.retry_enabled !== true) {
+            return <span className='text-muted-foreground text-xs'>-</span>
+          }
+          const codes = (row.original.retry_add_status_codes || '').trim()
+          return (
+            <StatusBadge
+              label={codes || '+'}
+              autoColor={codes || 'retry'}
+              size='sm'
+              className='-ml-1.5'
+            />
+          )
+        },
+        size: 100,
+        enableSorting: false,
+      },
+
       // Priority column
       {
         accessorKey: 'priority',
