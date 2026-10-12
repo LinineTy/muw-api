@@ -93,17 +93,15 @@ function FilterChip(props: {
   return (
     <Button
       type='button'
-      variant='outline'
+      // 选中态用 default（主色组合），未选中用 outline。
+      // ⚠️ 不能固定 outline 再靠 className 加 bg：琉璃主题有一条
+      // [data-theme-preset='liquid-glass'] [data-slot='button'][data-variant='outline']
+      // { background-color: transparent } 会把底吃掉，只剩描边有色。
+      variant={props.active ? 'default' : 'outline'}
       size='sm'
       onClick={props.onClick}
       aria-pressed={props.active}
-      // 选中态走主色实底：原来用 secondary 只是把底提亮一格，暗色主题下几乎看不出
-      // 差别。用 primary token，各主题（含 Anthropic）自动跟随自己的强调色。
-      className={cn(
-        'h-auto max-w-full gap-1.5 px-2 py-1 text-xs',
-        props.active &&
-          'border-primary bg-primary text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground'
-      )}
+      className='h-auto max-w-full gap-1.5 px-2 py-1 text-xs'
       title={props.option.label}
     >
       {props.option.icon && (
