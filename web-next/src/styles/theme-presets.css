@@ -1103,9 +1103,12 @@ body[data-theme-preset='liquid-glass']::before {
   backdrop-filter: blur(var(--glass-blur-shell));
 }
 
-/* 液态玻璃的"表面特征"：一道斜向高光 + 顶缘亮线（与按钮同一套配方语言）。
- * 只动 background-image 与 border-top-color，不碰 box-shadow —— 窗口/抽屉的
- * 悬浮投影由组件侧给，混在一个 box-shadow 声明里会互相覆盖。 */
+/* 液态玻璃的"表面特征"分两档，别混用：
+ * ① 大面（窗口/Dock/磁贴/组件/面板/抽屉）**不铺斜向打光** —— 那是一整片色块压在
+ *    内容上，看着脏；只留一道很淡的顶缘亮线，提示"这块面有厚度"。
+ * ② 卡片（[data-slot='card']）才是"玻璃卡"：给它顶缘高光描边 + 一道很浅的顶部
+ *    内阴影，这才是卡片该有的质感特征（此前打在窗口上、卡片反而没有）。
+ * 两者都只动 border-color / box-shadow，不碰 background-image 与 backdrop-filter。 */
 [data-theme-preset='liquid-glass']
   :is(
     [data-shell-surface='window'],
@@ -1116,12 +1119,17 @@ body[data-theme-preset='liquid-glass']::before {
     [data-shell-surface='sheet'],
     [data-shell-surface='drawer']
   ) {
-  background-image: linear-gradient(
-    155deg,
-    oklch(1 0 0 / 0.18),
-    transparent 46%
-  );
-  border-top-color: oklch(1 0 0 / 0.45);
+  border-top-color: oklch(1 0 0 / 0.24);
+}
+/* 卡片的"高光描边"：整圈一道淡高光 + 顶缘更亮的一条，再叠一道内顶亮线。
+ * 内阴影用重复选择器抬高特异性——组件侧的 shadow-* 工具类是 0,1,0，
+ * 单靠 [data-slot='card'] 压不住（实测 box-shadow 被算成 none）。 */
+[data-theme-preset='liquid-glass'] [data-slot='card'] {
+  border-color: oklch(1 0 0 / 0.22);
+  border-top-color: oklch(1 0 0 / 0.55);
+}
+[data-theme-preset='liquid-glass'] [data-slot='card'][data-slot='card'] {
+  box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.30);
 }
 /* overlay 不声明 backdrop-filter：它带模糊会把后代面板的 backdrop 采样锁在
  * 自己的 backdrop root 里，面板就糊不到壁纸了（真机 Chrome 上就是"面板没有模糊"）。
