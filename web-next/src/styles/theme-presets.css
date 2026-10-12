@@ -1145,10 +1145,7 @@ body[data-theme-preset='liquid-glass']::before {
   [data-slot='card'],
   [data-slot='popover-content'],
   [data-slot='dropdown-menu-content'],
-  [data-slot='dropdown-menu-sub-content'],
-  /* 公开页那些自己写 bg-card 的容器（模型广场/排行榜/模型健康的区块）：
-   * 它们不是 Card 组件，之前只有白底、没有玻璃，质感与其它表面不一致。 */
-  .bg-card
+  [data-slot='dropdown-menu-sub-content']
 ) {
   backdrop-filter: blur(var(--glass-blur-shell));
 }
