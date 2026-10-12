@@ -1097,7 +1097,9 @@ body[data-theme-preset='liquid-glass']::before {
  *    任何非 none 的 backdrop-filter 都会为 fixed 后代创建 containing block，
  *    弹层会被整体平移。
  * 2. 底色用 color-mix 现算，不引入 :root 转发变量：自定义属性在声明它的元素上
- *    求值，:root 的转发会固定成基础 token，预设块自己的覆盖再也进不来。 */
+ *    求值，:root 的转发会固定成基础 token，预设块自己的覆盖再也进不来。
+ * 3. 手势（拖动/缩放）期间保持模糊，不额外关：本块不带 @layer，优先于 utilities 层的
+ *    工具类，组件里再写 backdrop-blur-none 也不生效 —— 要改就改这里。 */
 [data-theme-preset='liquid-glass'] [data-shell-surface='window'] {
   background-color: color-mix(in oklab, var(--card) 70%, transparent);
   backdrop-filter: blur(var(--glass-blur-shell));

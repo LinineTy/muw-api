@@ -209,8 +209,8 @@ export function AppWindow(props: { instance: AppInstance }) {
           ? 'border-primary/40 ring-primary/25 shadow-[0_24px_80px_rgba(0,0,0,0.22)] ring-1'
           : 'opacity-95 shadow-[0_12px_40px_rgba(0,0,0,0.12)]',
         dragging && 'select-none',
-        // 手势期间关掉模糊/滤镜并提示合成器：backdrop-blur 每帧重算是这段最贵的一笔
-        'data-[gesture]:will-change-[width,height,left,top] data-[gesture]:backdrop-blur-none data-[gesture]:saturate-100'
+        // 手势期间给合成器提示、饱和度复位；模糊归主题层管（见 theme-presets.css 壳层配方）
+        'data-[gesture]:will-change-[width,height,left,top] data-[gesture]:saturate-100'
       )}
     >
       <ContextMenu>
