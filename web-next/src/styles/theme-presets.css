@@ -1150,6 +1150,13 @@ body[data-theme-preset='liquid-glass']::before {
   backdrop-filter: blur(var(--glass-blur-shell));
 }
 
+/* 例外：标记了 data-card-flat 的卡片保持"薄白 + 壁纸直透"的通透配方，不参与
+ * 玻璃模糊。理由有二：① 公开页那种卡片本来就是通透的（模型广场的模型卡就是
+ * 这个观感）；② backdrop-filter 会沿嵌套逐层累加，卡里再放卡就是"糊上加糊"。 */
+[data-theme-preset='liquid-glass'] [data-slot='card'][data-card-flat] {
+  backdrop-filter: none;
+}
+
 /* 弹窗容器(对话框/抽屉/sheet)的模糊改由 ::before 内层承载,容器自身不带 backdrop-filter。
  * 原因:backdrop-filter 祖先会成为 fixed 后代的 containing block,而 Combobox/Select 的弹层
  * 会被 Base UI 的嵌套 portal 带进这些面板里 —— 它按视口算好的 left/top 会被面板自身位置
