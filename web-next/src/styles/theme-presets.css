@@ -1150,6 +1150,19 @@ body[data-theme-preset='liquid-glass']::before {
   backdrop-filter: blur(var(--glass-blur-shell));
 }
 
+/* 窗体（iframe）内部的卡片与浮层：窗口自己已经是一层玻璃，里面的卡再叠一层
+ * 就是"糊上加糊"——背景先被窗口糊一次、又被卡糊一次，字都发虚。
+ * html.os-in-window 由窗口内布局挂上（见 authenticated-layout），父页规则管不到
+ * iframe 内部，所以这个判断必须写在里面。 */
+[data-theme-preset='liquid-glass'] html.os-in-window :is(
+  [data-slot='card'],
+  [data-slot='popover-content'],
+  [data-slot='dropdown-menu-content'],
+  [data-slot='dropdown-menu-sub-content']
+) {
+  backdrop-filter: none;
+}
+
 /* 例外：标记了 data-card-flat 的卡片保持"薄白 + 壁纸直透"的通透配方，不参与
  * 玻璃模糊。理由有二：① 公开页那种卡片本来就是通透的（模型广场的模型卡就是
  * 这个观感）；② backdrop-filter 会沿嵌套逐层累加，卡里再放卡就是"糊上加糊"。 */
