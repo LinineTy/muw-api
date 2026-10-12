@@ -1,6 +1,7 @@
 // @muw-owned
 
-import { LayoutGrid, Layers, X } from 'lucide-react'
+import { HeartPulse, Layers, LayoutGrid, X } from 'lucide-react'
+import { useQuery } from '@tanstack/react-query'
 import { AnimatePresence, motion } from 'motion/react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -8,6 +9,8 @@ import { useTranslation } from 'react-i18next'
 import { useOsShellNavigate } from '@/components/layout/components/os-shell/os-open'
 import { OsPreferencesDialog } from '@/components/layout/components/os-shell/os-preferences-dialog'
 import { ProfileDropdown } from '@/components/profile-dropdown'
+import { getModelHealth } from '@/features/model-health/api'
+import { summarizeModelHealth } from '@/features/model-health/lib/summary'
 import { cn } from '@/lib/utils'
 
 import {
@@ -31,6 +34,57 @@ import { useShellRouting } from './use-shell-routing'
  * 时页面状态、滚动位置都还在。跨应用打开走「覆盖当前」（旧实例退回最近任务，
  * 不销毁），需要时再从最近任务里捞回来。
  */
+/** 健康度的取色档（与桌面壳那个健康组件同一套档位） */
+function healthTone(value: number | null) {
+  if (value === null) return 'text-muted-foreground'
+  if (value >= 99) return 'text-primary'
+  if (value >= 90) return 'text-amber-500'
+  return 'text-destructive'
+}
+
+/**
+ * 状态栏里的模型健康胶囊（图标 + 百分比）。
+ *
+ * 口径与桌面壳那个健康组件、以及健康页顶部汇总卡**完全同一份**：成功率取
+ * `summarizeModelHealth`，queryKey 也一致（['model-health', 1, false]）——
+ * 三个地方互相命中同一份缓存，也保证"健康度"不会一处一个样。
+ * 没样本时显示 `—`（不显示假的 100%）。
+ */
+function ModelHealthPill() {
+  const { t } = useTranslation()
+  const osNavigate = useOsShellNavigate()
+
+  const { data } = useQuery({
+    queryKey: ['model-health', 1, false],
+    queryFn: () => getModelHealth({ days: 1 }),
+    retry: false,
+    staleTime: 60000,
+    refetchInterval: 120000,
+  })
+
+  const rows = data?.data ?? []
+  const value =
+    rows.length > 0
+      ? Math.max(0, Math.min(100, summarizeModelHealth(rows).successRate))
+      : null
+  const tone = healthTone(value)
+
+  return (
+    <button
+      type='button'
+      aria-label={t('Model Health')}
+      title={t('Model Health')}
+      onClick={() => osNavigate('/model-health')}
+      className='border-border/60 hover:bg-accent flex h-7 shrink-0 items-center gap-1 rounded-full border px-2'
+    >
+      <HeartPulse className={cn('size-3.5', tone)} aria-hidden='true' />
+      <span className='text-xs font-medium tabular-nums'>
+        {value === null ? '—' : `${Math.round(value)}%`}
+      </span>
+    </button>
+  )
+}
+
 export function MobileShell() {
   const { t } = useTranslation()
   const osNavigate = useOsShellNavigate()
@@ -70,6 +124,7 @@ export function MobileShell() {
         <span className='min-w-0 flex-1 truncate px-1 text-sm font-medium'>
           {active ? t(active.title) : t('Apps')}
         </span>
+        <ModelHealthPill />
         {opened.length > 0 && (
           <button
             type='button'
