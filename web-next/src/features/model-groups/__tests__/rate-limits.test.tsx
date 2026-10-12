@@ -6,8 +6,8 @@ import { createInstance } from 'i18next'
 import { I18nextProvider, initReactI18next } from 'react-i18next'
 import { describe, expect, it } from 'vitest'
 
-import { RateLimits } from '../rate-limits'
 import type { RateLimit } from '../api'
+import { RateLimits } from '../rate-limits'
 import type { ApiResult, ModelGroup } from '../types'
 
 const i18n = createInstance()
@@ -47,26 +47,31 @@ function renderBlock(rows: RateLimit[] = []) {
     success: true,
     data: rows,
   } as ApiResult<RateLimit[]>)
-  queryClient.setQueryData(['model-groups', 'channel-options'], [
-    { id: 3, name: 'openai-a', models: ['gpt-4o', 'gpt-4o-mini'] },
-  ])
+  queryClient.setQueryData(
+    ['model-groups', 'channel-options'],
+    [{ id: 3, name: 'openai-a', models: ['gpt-4o', 'gpt-4o-mini'] }]
+  )
   return render(
     <QueryClientProvider client={queryClient}>
       <I18nextProvider i18n={i18n}>
-        <RateLimits groups={groups} userGroups={['default', 'vip']} models={['gpt-4o']} />
+        <RateLimits
+          groups={groups}
+          userGroups={['default', 'vip']}
+          models={['gpt-4o']}
+        />
       </I18nextProvider>
     </QueryClientProvider>
   )
 }
 
 describe('RateLimits', () => {
-  it('列表按层次 + 对象分列显示，RPM 与 QPS 各自一列', () => {
+  it('列表按层次卡片显示，RPM 与 QPS 各自一格', () => {
     renderBlock([limit])
 
     expect(screen.getByText('Channel × model (shared bucket)')).toBeVisible()
     expect(screen.getByText('#3 openai-a · gpt-4o')).toBeVisible()
-    expect(screen.getByText('60')).toBeVisible()
-    expect(screen.getByText('2')).toBeVisible()
+    expect(screen.getByText('RPM 60')).toBeVisible()
+    expect(screen.getByText('QPS 2')).toBeVisible()
   })
 
   it('新建走弹窗，并给出这一层的说明', async () => {

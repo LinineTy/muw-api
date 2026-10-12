@@ -5,7 +5,6 @@ import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
-import { StaticDataTable } from '@/components/data-table'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Combobox } from '@/components/ui/combobox'
@@ -330,82 +329,56 @@ export function RateLimits({
         />
       </div>
 
-      <StaticDataTable
-        data={filteredLimits}
-        columns={[
-          {
-            id: 'level',
-            header: t('Level'),
-            className: 'w-56',
-            cell: (row) => (
-              <Badge variant='outline'>{levelLabel(row.scope)}</Badge>
-            ),
-          },
-          { id: 'target', header: t('Target'), cell: (row) => target(row) },
-          {
-            id: 'rpm',
-            header: 'RPM',
-            className: 'w-20',
-            cell: (row) => row.rpm || '—',
-          },
-          {
-            id: 'qps',
-            header: 'QPS',
-            className: 'w-20',
-            cell: (row) => row.qps || '—',
-          },
-          {
-            id: 'window',
-            header: t('Window'),
-            className: 'w-32',
-            cell: (row) => windowText(row),
-          },
-          {
-            id: 'enabled',
-            header: t('Enabled'),
-            className: 'w-20',
-            cell: (row) => (
+      <div className='grid gap-2 lg:grid-cols-2'>
+        {filteredLimits.map((row) => (
+          <div
+            key={row.id}
+            className='flex items-start justify-between gap-3 rounded-lg border p-3'
+          >
+            <div className='min-w-0 space-y-1'>
+              <div className='flex flex-wrap items-center gap-2'>
+                <Badge variant='outline'>{levelLabel(row.scope)}</Badge>
+                <span className='truncate text-sm'>{target(row)}</span>
+              </div>
+              <div className='text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1 text-xs'>
+                {row.rpm > 0 && <span>RPM {row.rpm}</span>}
+                {row.qps > 0 && <span>QPS {row.qps}</span>}
+                <span>{windowText(row)}</span>
+              </div>
+            </div>
+            <div className='flex shrink-0 items-center gap-1'>
               <Switch
                 checked={row.enabled}
                 disabled={toggleMutation.isPending}
                 onCheckedChange={() => toggleMutation.mutate(row)}
               />
-            ),
-          },
-          {
-            id: 'actions',
-            header: t('Actions'),
-            className: 'w-24 text-right',
-            cell: (row) => (
-              <div className='flex justify-end gap-1'>
-                <Button
-                  variant='ghost'
-                  size='icon-sm'
-                  aria-label={t('Edit')}
-                  onClick={() =>
-                    setDraft({
-                      ...EMPTY,
-                      ...row,
-                      user_label: row.user_name ?? '',
-                    })
-                  }
-                >
-                  <Pencil className='size-4' />
-                </Button>
-                <Button
-                  variant='ghost'
-                  size='icon-sm'
-                  aria-label={t('Delete')}
-                  disabled={deleteMutation.isPending}
-                  onClick={() => deleteMutation.mutate(row.id)}
-                >
-                  <Trash2 className='size-4' />
-                </Button>
-              </div>
-            ),
-          },
-        ]}
-      />
+              <Button
+                variant='ghost'
+                size='icon-sm'
+                aria-label={t('Edit')}
+                onClick={() =>
+                  setDraft({
+                    ...EMPTY,
+                    ...row,
+                    user_label: row.user_name ?? '',
+                  })
+                }
+              >
+                <Pencil className='size-4' />
+              </Button>
+              <Button
+                variant='ghost'
+                size='icon-sm'
+                aria-label={t('Delete')}
+                disabled={deleteMutation.isPending}
+                onClick={() => deleteMutation.mutate(row.id)}
+              >
+                <Trash2 className='size-4' />
+              </Button>
+            </div>
+          </div>
+        ))}
+      </div>
 
       <Dialog
         open={draft !== null}
