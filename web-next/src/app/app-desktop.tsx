@@ -5,8 +5,9 @@ import { useTranslation } from 'react-i18next'
 
 import { OS_WIDGETS } from '@/components/layout/components/os-shell/os-widget-registry'
 
-/** 多格组件内部格子之间的缝（与桌面网格的视觉间距一致） */
-const WIDGET_INNER_GAP = '0.75rem'
+/** 多格组件内部格子之间的缝：取 4px，与组件之间的间距一致（原来无缝会贴死，
+ *  给到 12px 又比外侧间距还宽、不协调）。 */
+const WIDGET_INNER_GAP = '0.25rem'
 import { useOsWidgetStore } from '@/components/layout/components/os-shell/os-widget-store'
 import {
   ContextMenu,
