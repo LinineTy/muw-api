@@ -795,7 +795,7 @@
     "Automatically selects the best available group with circuit breaker mechanism": "自动选择可用分组，失败时触发熔断切换",
     "Automatically sync model list when upstream changes are detected": "检测到上游模型变更时自动同步模型列表",
     "Availability (last 24h)": "可用率（最近 24 小时）",
-    "Available": "可用",
+    "Available": "当前可用",
     "Available Balance": "可用余额",
     "Available Models": "可用模型",
     "Available Rewards": "可用奖励",
@@ -8600,8 +8600,11 @@
     "Custom window (optional)": "自定义窗口（可选）",
     "0 means no limit": "填 0 = 不限",
     "successful": "成功",
-    "ModelScope quota": "ModelScope 额度",
-    "ModelScope quota available": "当前可用",
-    "ModelScope daily quota used up": "当日额度已用完"
+    "Manual rules": "手动配置",
+    "Disable on status codes": "停用状态码",
+    "Disable on error keyword": "停用错误信息",
+    "Both must match; one keyword per line": "状态码与错误信息都命中才停用；错误信息每行一个。",
+    "Channel availability": "可用状态",
+    "Disabled by rule": "已被停用"
   }
 }

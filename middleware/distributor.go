@@ -603,6 +603,8 @@ func SetupContextForSelectedChannel(c *gin.Context, channel *model.Channel, mode
 	common.SetContextKey(c, constant.ContextKeyChannelSetting, channel.GetSetting())
 	// 渠道级重试必须取自渠道自己的列：挂账户渠道的 setting 是账户的，读不到渠道配置。
 	common.SetContextKey(c, constant.ContextKeyChannelRetry, service.ChannelRetryPolicyFromChannel(channel))
+	// 手动停用规则同理取自渠道自己的列。
+	common.SetContextKey(c, constant.ContextKeyChannelDisableRule, service.ChannelDisableRuleFromChannel(channel))
 	common.SetContextKey(c, constant.ContextKeyChannelOtherSetting, channel.GetOtherSettings())
 	switch channel.Type {
 	case constant.ChannelTypeTaskPlugin:

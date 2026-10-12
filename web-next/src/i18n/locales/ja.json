@@ -795,7 +795,7 @@
     "Automatically selects the best available group with circuit breaker mechanism": "回路ブレーカーメカニズム付きで最適な利用可能なグループを自動的に選択",
     "Automatically sync model list when upstream changes are detected": "アップストリームの変更が検出されたときにモデルリストを自動的に同期",
     "Availability (last 24h)": "可用性（過去 24 時間）",
-    "Available": "空き",
+    "Available": "利用可能",
     "Available Balance": "利用可能残高",
     "Available Models": "利用可能なモデル",
     "Available Rewards": "利用可能な報酬",
@@ -8600,8 +8600,11 @@
     "Custom window (optional)": "Custom window (optional)",
     "0 means no limit": "0 means no limit",
     "successful": "successful",
-    "ModelScope quota": "ModelScope クォータ",
-    "ModelScope quota available": "利用可能",
-    "ModelScope daily quota used up": "当日の割り当てを使い切りました"
+    "Manual rules": "手動ルール",
+    "Disable on status codes": "無効化するステータスコード",
+    "Disable on error keyword": "無効化するエラーメッセージ",
+    "Both must match; one keyword per line": "ステータスコードとキーワードの両方が一致したときのみ無効化します。キーワードは 1 行に 1 つ。",
+    "Channel availability": "利用可否",
+    "Disabled by rule": "無効化済み"
   }
 }

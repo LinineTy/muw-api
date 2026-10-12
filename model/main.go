@@ -438,6 +438,9 @@ func migrateDB() error {
 	}
 	// channel_accounts 表（渠道↔账户 N:N 绑定）+ 存量绑定回填:幂等，每次启动执行。
 	// 顺序固定——先建表、再回填，最后才允许读路径依赖绑定表。
+	if err := ensureChannelDisableRuleColumns(DB); err != nil {
+		return err
+	}
 	if err := ensureChannelRetryColumns(DB); err != nil {
 		return err
 	}
@@ -1854,6 +1857,22 @@ func ensureChannelRetryColumns(db *gorm.DB) error {
 		return nil
 	}
 	for _, field := range []string{"RetryEnabled", "RetryAddStatusCodes", "RetryRemoveStatusCodes", "RetryTimes"} {
+		if db.Migrator().HasColumn(&Channel{}, field) {
+			continue
+		}
+		if err := db.Migrator().AddColumn(&Channel{}, field); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// ensureChannelDisableRuleColumns 给存量库补上「手动停用规则」两列（幂等）。
+func ensureChannelDisableRuleColumns(db *gorm.DB) error {
+	if db == nil || !db.Migrator().HasTable(&Channel{}) {
+		return nil
+	}
+	for _, field := range []string{"DisableStatusCodes", "DisableKeywords"} {
 		if db.Migrator().HasColumn(&Channel{}, field) {
 			continue
 		}

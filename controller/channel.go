@@ -1560,6 +1560,11 @@ func UpdateChannel(c *gin.Context) {
 	// coding_plan_*）从渠道更新路径剥离——凭证编辑走账户接口，渠道侧忽略这些
 	// 字段的变更（避免渠道 legacy 列与账户双写漂移）。未挂账户的 legacy 渠道
 	// 保持原更新语义。
+	// 手动停用规则同样是渠道自己的列：显式带上才改，没带沿用原值。
+	if _, ok := requestData["disable_status_codes"]; !ok {
+		channel.DisableStatusCodes = originChannel.DisableStatusCodes
+		channel.DisableKeywords = originChannel.DisableKeywords
+	}
 	// 渠道级重试是渠道自己的列：显式带上才改，没带就沿用原值（部分更新语义）。
 	if _, ok := requestData["retry_enabled"]; !ok {
 		channel.RetryEnabled = originChannel.RetryEnabled

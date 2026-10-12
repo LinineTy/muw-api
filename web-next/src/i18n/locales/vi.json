@@ -8600,8 +8600,11 @@
     "Custom window (optional)": "Custom window (optional)",
     "0 means no limit": "0 means no limit",
     "successful": "successful",
-    "ModelScope quota": "Hạn mức ModelScope",
-    "ModelScope quota available": "Khả dụng",
-    "ModelScope daily quota used up": "Đã dùng hết hạn mức trong ngày"
+    "Manual rules": "Quy tắc thủ công",
+    "Disable on status codes": "Vô hiệu theo mã trạng thái",
+    "Disable on error keyword": "Vô hiệu theo nội dung lỗi",
+    "Both must match; one keyword per line": "Chỉ vô hiệu khi cả mã trạng thái và một từ khóa đều khớp. Mỗi dòng một từ khóa.",
+    "Channel availability": "Khả dụng",
+    "Disabled by rule": "Đã vô hiệu"
   }
 }

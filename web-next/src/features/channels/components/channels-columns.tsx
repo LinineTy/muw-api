@@ -1316,14 +1316,17 @@ export function useChannelsColumns(
         enableSorting: false,
       },
 
-      // ModelScope 免费额度状态：额度按天重置，用尽时渠道会被自动停用
+      // 可用状态：配了手动停用规则才显示（✓ 当前可用 / ✗ 已被停用）
       {
-        id: 'modelscope_quota',
-        header: t('ModelScope quota'),
+        id: 'channel_availability',
+        header: t('Channel availability'),
         meta: { mobileHidden: true },
         cell: ({ row }) => {
           const channel = row.original as Channel
-          if (!(channel.base_url || '').includes('api-inference.modelscope.cn')) {
+          const hasRule =
+            !!(channel.disable_status_codes || '').trim() &&
+            !!(channel.disable_keywords || '').trim()
+          if (!hasRule) {
             return <span className='text-muted-foreground text-xs'>-</span>
           }
           let statusReason = ''
@@ -1335,18 +1338,14 @@ export function useChannelsColumns(
           } catch {
             /* empty */
           }
-          const exhausted =
+          const disabledByRule =
             channel.status === 3 &&
-            statusReason === 'ModelScope quota exhausted'
+            statusReason === 'matched the manual disable rule'
 
           return (
             <StatusBadge
-              label={
-                exhausted
-                  ? t('ModelScope daily quota used up')
-                  : t('ModelScope quota available')
-              }
-              variant={exhausted ? 'danger' : 'success'}
+              label={disabledByRule ? t('Disabled by rule') : t('Available')}
+              variant={disabledByRule ? 'danger' : 'success'}
               size='sm'
               className='-ml-1.5'
             />

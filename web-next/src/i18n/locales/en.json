@@ -8600,8 +8600,11 @@
     "Custom window (optional)": "Custom window (optional)",
     "0 means no limit": "0 means no limit",
     "successful": "successful",
-    "ModelScope quota": "ModelScope quota",
-    "ModelScope quota available": "Available",
-    "ModelScope daily quota used up": "Daily quota used up"
+    "Manual rules": "Manual rules",
+    "Disable on status codes": "Disable on status codes",
+    "Disable on error keyword": "Disable on error keyword",
+    "Both must match; one keyword per line": "The channel is disabled only when both the status codes and one of the keywords match. One keyword per line.",
+    "Channel availability": "Availability",
+    "Disabled by rule": "Disabled"
   }
 }

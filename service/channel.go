@@ -2,7 +2,6 @@ package service
 
 import (
 	"fmt"
-	"net/http"
 	"strings"
 
 	"github.com/QuantumNous/new-api/common"
@@ -55,21 +54,36 @@ func EnableChannel(channelId int, usingKey string, channelName string) {
 	}
 }
 
-// modelScopeInferenceHost ModelScope 免费推理域名；额度用尽的判定只对它生效。
-const modelScopeInferenceHost = "api-inference.modelscope.cn"
-
-// IsModelScopeQuotaExhausted 判断是不是 ModelScope 当日免费额度用尽。
-// 该额度每天重置，用尽时上游返回 429 + "insufficient balance"；
-// 命中后停用渠道，次日额度恢复由渠道测试自动放回来。
-// 只认 ModelScope 的域名，别的厂商用同样文案不受影响。
-func IsModelScopeQuotaExhausted(baseURL string, err *types.NewAPIError) bool {
-	if err == nil || err.StatusCode != http.StatusTooManyRequests {
+// ShouldDisableByChannelRule 按渠道自己配的规则判断要不要停用。
+// 状态码与错误信息**两项都配且同时命中**才停用 —— 规则是运营自己下的意图，
+// 一旦命中就说明确实没得用了，没必要再放宽条件。
+func ShouldDisableByChannelRule(statusCodes string, keywords string, err *types.NewAPIError) bool {
+	if err == nil {
 		return false
 	}
-	if !strings.Contains(strings.ToLower(baseURL), modelScopeInferenceHost) {
+	statusCodes = strings.TrimSpace(statusCodes)
+	keywords = strings.TrimSpace(keywords)
+	if statusCodes == "" || keywords == "" {
 		return false
 	}
-	return strings.Contains(strings.ToLower(err.Error()), "insufficient balance")
+	matchedCode := false
+	for _, r := range ParseChannelRetryRanges(statusCodes) {
+		if err.StatusCode >= r.Start && err.StatusCode <= r.End {
+			matchedCode = true
+			break
+		}
+	}
+	if !matchedCode {
+		return false
+	}
+	message := strings.ToLower(err.Error())
+	for _, keyword := range strings.Split(keywords, "\n") {
+		keyword = strings.TrimSpace(strings.ToLower(keyword))
+		if keyword != "" && strings.Contains(message, keyword) {
+			return true
+		}
+	}
+	return false
 }
 
 func ShouldDisableChannel(err *types.NewAPIError) bool {

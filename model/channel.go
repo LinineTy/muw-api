@@ -51,6 +51,9 @@ type Channel struct {
 	RetryAddStatusCodes    string  `json:"retry_add_status_codes" gorm:"column:retry_add_status_codes;type:varchar(255);default:''"`
 	RetryRemoveStatusCodes string  `json:"retry_remove_status_codes" gorm:"column:retry_remove_status_codes;type:varchar(255);default:''"`
 	RetryTimes             *int    `json:"retry_times" gorm:"column:retry_times"`
+	// 手动停用规则：两项都配且同时命中才停用（独立列，挂账户渠道也不受影响）
+	DisableStatusCodes string `json:"disable_status_codes" gorm:"column:disable_status_codes;type:varchar(255);default:''"`
+	DisableKeywords    string `json:"disable_keywords" gorm:"column:disable_keywords;type:varchar(512);default:''"`
 	Setting                *string `json:"setting" gorm:"type:text"` // 渠道额外设置
 	ParamOverride          *string `json:"param_override" gorm:"type:text"`
 	HeaderOverride         *string `json:"header_override" gorm:"type:text"`
@@ -126,9 +129,9 @@ type Channel struct {
 
 const ChannelStatusReasonAllKeysDisabled = "All keys are disabled"
 
-// ChannelStatusReasonModelScopeQuotaExhausted 渠道因 ModelScope 当日免费额度用尽被自动停用。
-// 该额度按天重置，次日渠道测试通过后会自动恢复。
-const ChannelStatusReasonModelScopeQuotaExhausted = "ModelScope quota exhausted"
+// ChannelStatusReasonManualRuleMatched 渠道命中了手动配置的停用规则（状态码 + 错误信息）。
+// 停用后由渠道测试负责放回来。
+const ChannelStatusReasonManualRuleMatched = "matched the manual disable rule"
 
 type ChannelInfo struct {
 	IsMultiKey             bool                  `json:"is_multi_key"`                        // 是否多Key模式

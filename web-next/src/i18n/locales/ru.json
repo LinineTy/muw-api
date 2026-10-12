@@ -795,7 +795,7 @@
     "Automatically selects the best available group with circuit breaker mechanism": "Автоматически выбирает лучшую доступную группу с механизмом circuit breaker",
     "Automatically sync model list when upstream changes are detected": "Автоматически синхронизировать список моделей при обнаружении изменений у провайдера",
     "Availability (last 24h)": "Доступность (последние 24 ч)",
-    "Available": "Доступно",
+    "Available": "Доступен",
     "Available Balance": "Доступный баланс",
     "Available Models": "Доступные модели",
     "Available Rewards": "Доступные награды",
@@ -8600,8 +8600,11 @@
     "Custom window (optional)": "Custom window (optional)",
     "0 means no limit": "0 means no limit",
     "successful": "successful",
-    "ModelScope quota": "Квота ModelScope",
-    "ModelScope quota available": "Доступно",
-    "ModelScope daily quota used up": "Дневная квота исчерпана"
+    "Manual rules": "Ручные правила",
+    "Disable on status codes": "Отключать по кодам",
+    "Disable on error keyword": "Отключать по тексту ошибки",
+    "Both must match; one keyword per line": "Канал отключается, только если совпали и код, и одно из ключевых слов. По одному слову в строке.",
+    "Channel availability": "Доступность",
+    "Disabled by rule": "Отключён"
   }
 }

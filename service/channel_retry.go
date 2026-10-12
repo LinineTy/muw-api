@@ -56,6 +56,26 @@ func parseChannelRetryRange(part string) (int, int, bool) {
 	return code, code, true
 }
 
+// ChannelDisableRule 渠道手动配置的停用规则（状态码 + 错误信息，两项都命中才停用）。
+type ChannelDisableRule struct {
+	StatusCodes string
+	Keywords    string
+}
+
+// ChannelDisableRuleFromChannel 从渠道自己的列读停用规则；没配返回 nil。
+func ChannelDisableRuleFromChannel(channel *model.Channel) *ChannelDisableRule {
+	if channel == nil {
+		return nil
+	}
+	if strings.TrimSpace(channel.DisableStatusCodes) == "" || strings.TrimSpace(channel.DisableKeywords) == "" {
+		return nil
+	}
+	return &ChannelDisableRule{
+		StatusCodes: channel.DisableStatusCodes,
+		Keywords:    channel.DisableKeywords,
+	}
+}
+
 // ChannelRetryPolicyFromChannel 从渠道自己的重试列构造策略；开关没开返回 nil。
 // 这是渠道级重试的唯一权威来源（挂账户与否都不受影响）。
 func ChannelRetryPolicyFromChannel(channel *model.Channel) *ChannelRetryPolicy {
