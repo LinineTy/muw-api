@@ -134,10 +134,13 @@ export function MobileShell() {
           >
             <motion.div
               data-slot='recents-panel'
-              initial={{ y: '100%', opacity: 0.55 }}
+              initial={{ y: '100%', opacity: 0 }}
               animate={{ y: 0, opacity: 1 }}
-              exit={{ y: '100%', opacity: 0.55 }}
-              transition={APP_DRAWER_PANEL_TRANSITION}
+              exit={{ y: '100%', opacity: 0 }}
+              transition={{
+                ...APP_DRAWER_PANEL_TRANSITION,
+                opacity: { duration: 0.5, ease: 'easeOut' },
+              }}
               data-shell-surface='sheet'
               className={cn(
                 // 与窗口/卡片同一档底色（--surface-panel）：短面板浮在正在用的页面上
@@ -226,10 +229,13 @@ export function MobileShell() {
           >
             <motion.div
               data-slot='app-drawer-panel'
-              initial={{ y: '100%', opacity: 0.55 }}
+              initial={{ y: '100%', opacity: 0 }}
               animate={{ y: 0, opacity: 1 }}
-              exit={{ y: '100%', opacity: 0.55 }}
-              transition={APP_DRAWER_PANEL_TRANSITION}
+              exit={{ y: '100%', opacity: 0 }}
+              transition={{
+                ...APP_DRAWER_PANEL_TRANSITION,
+                opacity: { duration: 0.5, ease: 'easeOut' },
+              }}
               data-shell-surface='drawer'
               className={APP_DRAWER_PANEL_CLASS}
               onClick={(event) => event.stopPropagation()}

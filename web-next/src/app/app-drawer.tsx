@@ -37,7 +37,7 @@ export const APP_DRAWER_OVERLAY_TRANSITION: Transition = {
 
 /** 抽屉面板：自下而上升起，关闭反向下沉。 */
 export const APP_DRAWER_PANEL_TRANSITION: Transition = {
-  duration: 0.15,
+  duration: 0.3,
   ease: DRAWER_EASE,
 }
 

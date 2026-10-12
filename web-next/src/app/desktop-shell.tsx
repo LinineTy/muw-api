@@ -67,10 +67,13 @@ export function DesktopShell() {
           >
             <motion.div
               data-slot='app-drawer-panel'
-              initial={{ y: '100%', opacity: 0.55 }}
+              initial={{ y: '100%', opacity: 0 }}
               animate={{ y: 0, opacity: 1 }}
-              exit={{ y: '100%', opacity: 0.55 }}
-              transition={APP_DRAWER_PANEL_TRANSITION}
+              exit={{ y: '100%', opacity: 0 }}
+              transition={{
+                ...APP_DRAWER_PANEL_TRANSITION,
+                opacity: { duration: 0.5, ease: 'easeOut' },
+              }}
               data-shell-surface='drawer'
               className={cn(APP_DRAWER_PANEL_CLASS, 'mx-auto w-full max-w-3xl')}
               onClick={(event) => event.stopPropagation()}
