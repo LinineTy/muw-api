@@ -197,7 +197,7 @@ export function MobileNavFab() {
           : { touchAction: 'none' }
       }
       className={cn(
-        'bg-popover text-primary border-border/60 fixed z-[70] flex size-12 items-center justify-center border shadow-[0_8px_24px_rgba(0,0,0,0.15)] backdrop-blur saturate-150',
+        'bg-popover text-primary border-border/60 fixed z-[70] flex size-12 items-center justify-center border shadow-[0_8px_24px_rgba(0,0,0,0.15)] backdrop-blur',
         !offset && 'right-6 bottom-6',
         isDragging
           ? 'cursor-grabbing'

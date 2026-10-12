@@ -106,7 +106,7 @@ export function OsDock() {
       <nav
         aria-label='Dock'
         data-shell-surface='dock'
-        className='border-border/60 flex items-end gap-1 rounded-2xl border bg-[var(--surface-dialog)] px-2 py-1.5 shadow-[0_12px_40px_rgba(0,0,0,0.16)] saturate-150'
+        className='border-border/60 flex items-end gap-1 rounded-2xl border bg-[var(--surface-dialog)] px-2 py-1.5 shadow-[0_12px_40px_rgba(0,0,0,0.16)]'
       >
         <SearchBall />
 
@@ -118,7 +118,7 @@ export function OsDock() {
         <nav
           aria-label='Dock Windows'
           data-shell-surface='dock'
-          className='border-border/60 flex items-end gap-1 rounded-2xl border bg-[var(--surface-dialog)] px-2 py-1.5 shadow-[0_12px_40px_rgba(0,0,0,0.16)] saturate-150'
+          className='border-border/60 flex items-end gap-1 rounded-2xl border bg-[var(--surface-dialog)] px-2 py-1.5 shadow-[0_12px_40px_rgba(0,0,0,0.16)]'
         >
           {windows.map((win) => {
             const nav = matchOsNavItem(items, win.url)

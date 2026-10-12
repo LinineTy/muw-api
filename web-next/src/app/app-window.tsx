@@ -198,7 +198,7 @@ export function AppWindow(props: { instance: AppInstance }) {
         zIndex: instance.zIndex,
       }}
       className={cn(
-        'bg-[var(--surface-panel)] absolute flex flex-col overflow-hidden border border-border/60 saturate-150',
+        'bg-[var(--surface-panel)] absolute flex flex-col overflow-hidden border border-border/60',
         // 开/关窗动画走 CSS 关键帧：动画结束即回到无 transform 状态，
         // 不会像常驻 transform 那样给窗口内 fixed 浮层再造一层包含块。
         instance.closing
@@ -209,8 +209,8 @@ export function AppWindow(props: { instance: AppInstance }) {
           ? 'border-primary/40 ring-primary/25 shadow-[0_24px_80px_rgba(0,0,0,0.22)] ring-1'
           : 'opacity-95 shadow-[0_12px_40px_rgba(0,0,0,0.12)]',
         dragging && 'select-none',
-        // 手势期间给合成器提示、饱和度复位；模糊归主题层管（见 theme-presets.css 壳层配方）
-        'data-[gesture]:will-change-[width,height,left,top] data-[gesture]:saturate-100'
+        // 手势期间给合成器提示；模糊归主题层管（见 theme-presets.css 壳层配方）
+        'data-[gesture]:will-change-[width,height,left,top]'
       )}
     >
       <ContextMenu>

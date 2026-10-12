@@ -234,7 +234,7 @@ export function OsWindowFrame({
         data-shell-surface='window'
         className={cn(
           // 亮暗统一琉璃配方:暗色 --card 自带低透明度,壁纸可透出
-          'border-border/60 relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border bg-[var(--surface-panel)] saturate-150',
+          'border-border/60 relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border bg-[var(--surface-panel)]',
           // 最大化贴边:去圆角;激活窗加淡描边置前强调
           win.maximized && 'rounded-none',
           active && 'border-primary/40 ring-primary/25 ring-1',

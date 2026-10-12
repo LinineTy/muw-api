@@ -18,7 +18,7 @@ import { FAB_BALL } from './os-ball-style'
  *   否则被窗口挡住就失去存在意义(已定)
  * - 面板锚 Dock 上方居中:bottom-4.5rem + motion x:'-50%'(tailwind translate
  *   会被 motion 的 transform 覆盖,居中必须交给 motion 自己)
- * - 卡与遮罩 portal 到 body:**Dock 胶囊自带 backdrop-blur(8px)**,
+ * - 卡与遮罩 portal 到 body:**Dock 胶囊自带 backdrop-filter**,
  *   backdrop-filter 祖先会为后代 fixed 元素创建 containing block 并破坏
  *   卡自身的磨砂合成(卡底 bg-sidebar/80 在琉璃下仅 8% 白,磨砂一失效
  *   就整卡透明)——portal 出去恢复"直接坐壁纸上"的原渲染环境
@@ -64,7 +64,7 @@ export function NavTiles() {
                 transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
                 data-os-ball-card='nav'
                 data-shell-surface='panel'
-                className='border-border/70 fixed bottom-[4.25rem] left-1/2 z-[90] flex max-h-[calc(100svh-8rem)] w-[40rem] origin-bottom flex-col overflow-hidden rounded-2xl border bg-[var(--surface-dialog)] shadow-[0_20px_60px_rgba(0,0,0,0.2)] saturate-150'
+                className='border-border/70 fixed bottom-[4.25rem] left-1/2 z-[90] flex max-h-[calc(100svh-8rem)] w-[40rem] origin-bottom flex-col overflow-hidden rounded-2xl border bg-[var(--surface-dialog)] shadow-[0_20px_60px_rgba(0,0,0,0.2)]'
               >
                 <div className='min-h-0 flex-1 overflow-y-auto p-3'>
                   {/* Win 开始页风格:分类标题 + 图标上文字下的磁贴网格 */}
