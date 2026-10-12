@@ -201,9 +201,7 @@ export function AppWindow(props: { instance: AppInstance }) {
         'bg-[var(--surface-panel)] absolute flex flex-col overflow-hidden border border-border/60',
         // 开/关窗动画走 CSS 关键帧：动画结束即回到无 transform 状态，
         // 不会像常驻 transform 那样给窗口内 fixed 浮层再造一层包含块。
-        instance.closing
-          ? 'animate-out fade-out-0 zoom-out-95 fill-mode-forwards duration-150'
-          : 'animate-in fade-in-0 zoom-in-95 duration-200',
+        instance.closing ? 'shell-window-out' : 'shell-window-in',
         instance.maximized ? 'rounded-none' : 'rounded-2xl',
         isActive
           ? 'border-primary/40 ring-primary/25 shadow-[0_24px_80px_rgba(0,0,0,0.22)] ring-1'

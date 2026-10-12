@@ -826,6 +826,30 @@ html.os-in-window [data-slot='sidebar-gap'] {
   transition: none !important;
 }
 
+/* 壳层窗口入场/退场：缩放（合成属性）短、透明度长。
+ * 原因：元素在跑合成位移动画时浏览器会跳过 backdrop 采样，模糊要等动画停下才出现；
+ * 把透明度拉长，那段"还没有模糊"的时间就落在窗口尚未显形的阶段里，观感上不再跳。 */
+@keyframes shell-window-in-scale {
+  from { transform: scale(0.96); }
+  to { transform: none; }
+}
+@keyframes shell-window-in-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes shell-window-out-scale {
+  from { transform: none; }
+  to { transform: scale(0.96); }
+}
+.shell-window-in {
+  animation:
+    shell-window-in-scale 0.2s ease-out,
+    shell-window-in-fade 0.45s ease-out;
+}
+.shell-window-out {
+  animation: shell-window-out-scale 0.18s ease-in;
+}
+
 /* OS 窗口开/关动画(纯 CSS,不依赖 motion——AnimatePresence 对包裹组件的
    initial/exit 传播在生产构建下不生效,最大化/恢复仍走 CSS transition) */
 @keyframes os-window-restore {

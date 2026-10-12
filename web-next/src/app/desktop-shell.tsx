@@ -69,7 +69,7 @@ export function DesktopShell() {
               data-slot='app-drawer-panel'
               initial={{ y: '100%', opacity: 0 }}
               animate={{ y: 0, opacity: 1 }}
-              exit={{ y: '100%', opacity: 0 }}
+              exit={{ y: '100%' }}
               transition={{
                 ...APP_DRAWER_PANEL_TRANSITION,
                 opacity: { duration: 0.5, ease: 'easeOut' },
