@@ -239,6 +239,16 @@ func validateAccount(account *model.Account, isAdd bool) error {
 			return fmt.Errorf("编码套餐恢复阈值必须在 0-100 之间")
 		}
 	}
+	// 两套自动停用互斥：编码套餐按余量停、手动停用规则按错误停，都改同一个账户
+	// 状态（各自写 status_reason），同时开必然互相覆盖 —— 只允许留一个。
+	planOn := account.CodingPlanProvider != nil &&
+		strings.TrimSpace(*account.CodingPlanProvider) != "" &&
+		*account.CodingPlanProvider != string(service.CodingPlanProviderDisabled)
+	ruleOn := strings.TrimSpace(account.DisableStatusCodes) != "" &&
+		strings.TrimSpace(account.DisableKeywords) != ""
+	if planOn && ruleOn {
+		return fmt.Errorf("编码套餐监控与手动停用规则只能开一个")
+	}
 	return nil
 }
 

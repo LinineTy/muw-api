@@ -130,8 +130,12 @@ export function AccountMutateDrawer({
         setPlanEnableThreshold(
           account.coding_plan_enable_threshold ?? DEFAULT_ENABLE_THRESHOLD
         )
+        const planOn =
+          (account.coding_plan_provider ?? '') !== '' &&
+          account.coding_plan_provider !== CODING_PLAN_PROVIDER_DISABLED
         setRuleEnabled(
-          Boolean((account.disable_status_codes ?? '').trim()) &&
+          !planOn &&
+            Boolean((account.disable_status_codes ?? '').trim()) &&
             Boolean((account.disable_keywords ?? '').trim())
         )
         setRuleStatusCodes(account.disable_status_codes ?? '')
@@ -379,7 +383,10 @@ export function AccountMutateDrawer({
                 <Switch
                   aria-label={t('Manual disable rule')}
                   checked={ruleEnabled}
-                  onCheckedChange={setRuleEnabled}
+                  onCheckedChange={(v) => {
+                    setRuleEnabled(v)
+                    if (v) setPlanEnabled(false)
+                  }}
                 />
               </div>
               {ruleEnabled && (
@@ -424,7 +431,12 @@ export function AccountMutateDrawer({
                 <Switch
                   aria-label={t('Coding plan quota monitoring')}
                   checked={planEnabled}
-                  onCheckedChange={setPlanEnabled}
+                  onCheckedChange={(v) => {
+                    setPlanEnabled(v)
+                    // 两套自动停用互斥：套餐按余量停、手动规则按错误停，都改同一个
+                    // 账户状态，同时开必然打架（互相覆盖状态原因）。
+                    if (v) setRuleEnabled(false)
+                  }}
                 />
               </div>
               {planEnabled && (
