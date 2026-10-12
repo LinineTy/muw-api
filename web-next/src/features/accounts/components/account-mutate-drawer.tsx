@@ -92,6 +92,7 @@ export function AccountMutateDrawer({
   const [planKey, setPlanKey] = useState('')
   const [planKeyTouched, setPlanKeyTouched] = useState(false)
   const [planAutoControl, setPlanAutoControl] = useState(false)
+  const [ruleEnabled, setRuleEnabled] = useState(false)
   const [ruleStatusCodes, setRuleStatusCodes] = useState('')
   const [ruleKeywords, setRuleKeywords] = useState('')
   const [planDisableThreshold, setPlanDisableThreshold] = useState(
@@ -128,6 +129,10 @@ export function AccountMutateDrawer({
         )
         setPlanEnableThreshold(
           account.coding_plan_enable_threshold ?? DEFAULT_ENABLE_THRESHOLD
+        )
+        setRuleEnabled(
+          Boolean((account.disable_status_codes ?? '').trim()) &&
+            Boolean((account.disable_keywords ?? '').trim())
         )
         setRuleStatusCodes(account.disable_status_codes ?? '')
         setRuleKeywords(account.disable_keywords ?? '')
@@ -168,8 +173,8 @@ export function AccountMutateDrawer({
             ? planDisableThreshold
             : undefined,
           coding_plan_enable_threshold: planEnabled ? planEnableThreshold : undefined,
-          disable_status_codes: ruleStatusCodes.trim(),
-          disable_keywords: ruleKeywords.trim(),
+          disable_status_codes: ruleEnabled ? ruleStatusCodes.trim() : '',
+          disable_keywords: ruleEnabled ? ruleKeywords.trim() : '',
         }
         if (keyTouched && key !== '') {
           payload.key = key
@@ -192,8 +197,8 @@ export function AccountMutateDrawer({
           coding_plan_auto_control: planEnabled ? planAutoControl : false,
           coding_plan_disable_threshold: planEnabled ? planDisableThreshold : undefined,
           coding_plan_enable_threshold: planEnabled ? planEnableThreshold : undefined,
-          disable_status_codes: ruleStatusCodes.trim(),
-          disable_keywords: ruleKeywords.trim(),
+          disable_status_codes: ruleEnabled ? ruleStatusCodes.trim() : '',
+          disable_keywords: ruleEnabled ? ruleKeywords.trim() : '',
         })
       }
     },
@@ -364,12 +369,21 @@ export function AccountMutateDrawer({
                 渠道——额度/凭证是账户属性，一个账户被多个渠道绑定时只配一处，命中也
                 只停账户，选路自会跳过它。 */}
             <div className='space-y-3 rounded-lg border p-3'>
-              <div className='space-y-0.5'>
-                <p className='text-sm font-medium'>{t('Manual disable rule')}</p>
-                <p className='text-muted-foreground text-xs'>
-                  {t('Both must match; one keyword per line')}
-                </p>
+              <div className='flex items-center justify-between'>
+                <div className='space-y-0.5'>
+                  <p className='text-sm font-medium'>{t('Manual disable rule')}</p>
+                  <p className='text-muted-foreground text-xs'>
+                    {t('Both must match; one keyword per line')}
+                  </p>
+                </div>
+                <Switch
+                  aria-label={t('Manual disable rule')}
+                  checked={ruleEnabled}
+                  onCheckedChange={setRuleEnabled}
+                />
               </div>
+              {ruleEnabled && (
+              <div className='space-y-3'>
               <div className='space-y-1.5'>
                 <Label className='text-xs'>
                   {t('Disable on status codes')}
@@ -391,6 +405,8 @@ export function AccountMutateDrawer({
                   onChange={(e) => setRuleKeywords(e.target.value)}
                 />
               </div>
+              </div>
+              )}
             </div>
             {/* 编码套餐监控：开关 + 厂商，查询地址固定走厂商官方，与 base_url 无关 */}
             <div className='space-y-3 rounded-lg border p-3'>

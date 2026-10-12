@@ -8606,7 +8606,7 @@
     "Both must match; one keyword per line": "ステータスコードとキーワードの両方が一致したときのみ無効化します。キーワードは 1 行に 1 つ。",
     "Channel availability": "利用可否",
     "Disabled by rule": "無効化済み",
-    "Success rate and latency per model and channel, from recent liveness checks": "モデル・チャネルごとの成功率と遅延。直近の死活チェックに基づきます。"
-  },
-  "Manual disable rule": "手動無効化ルール"
+    "Success rate and latency per model and channel, from recent liveness checks": "モデル・チャネルごとの成功率と遅延。直近の死活チェックに基づきます。",
+    "Manual disable rule": "手動無効化ルール"
+  }
 }

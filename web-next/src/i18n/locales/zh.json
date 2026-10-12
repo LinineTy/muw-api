@@ -8606,7 +8606,7 @@
     "Both must match; one keyword per line": "状态码与错误信息都命中才停用；错误信息每行一个。",
     "Channel availability": "可用状态",
     "Disabled by rule": "已被停用",
-    "Success rate and latency per model and channel, from recent liveness checks": "各模型在各渠道的成功率与延迟，数据来自最近的测活检测。"
-  },
-  "Manual disable rule": "手动停用规则"
+    "Success rate and latency per model and channel, from recent liveness checks": "各模型在各渠道的成功率与延迟，数据来自最近的测活检测。",
+    "Manual disable rule": "手动停用规则"
+  }
 }

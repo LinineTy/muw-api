@@ -8606,7 +8606,7 @@
     "Both must match; one keyword per line": "Le canal est désactivé seulement si le code et un mot-clé correspondent. Un mot-clé par ligne.",
     "Channel availability": "Disponibilité",
     "Disabled by rule": "Désactivé",
-    "Success rate and latency per model and channel, from recent liveness checks": "Taux de réussite et latence par modèle et par canal, d’après les tests de disponibilité récents."
-  },
-  "Manual disable rule": "Règle de désactivation manuelle"
+    "Success rate and latency per model and channel, from recent liveness checks": "Taux de réussite et latence par modèle et par canal, d’après les tests de disponibilité récents.",
+    "Manual disable rule": "Règle de désactivation manuelle"
+  }
 }
