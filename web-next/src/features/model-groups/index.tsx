@@ -36,6 +36,7 @@ export function ModelGroups() {
   const queryClient = useQueryClient()
   const [selectedId, setSelectedId] = useState<number | null>(null)
   const [tab, setTab] = useState('models')
+  const [section, setSection] = useState('groups')
   const [modelsText, setModelsText] = useState('')
   const [pendingDelete, setPendingDelete] = useState<ModelGroup | null>(null)
   const [form, setForm] = useState<{
@@ -112,8 +113,12 @@ export function ModelGroups() {
         return
       }
       toast.success(t('Saved'))
-      void queryClient.invalidateQueries({ queryKey: ['model-groups', 'models'] })
-      void queryClient.invalidateQueries({ queryKey: ['model-groups', 'group-channels'] })
+      void queryClient.invalidateQueries({
+        queryKey: ['model-groups', 'models'],
+      })
+      void queryClient.invalidateQueries({
+        queryKey: ['model-groups', 'group-channels'],
+      })
     },
     onError: () => toast.error(t('Request failed')),
   })
@@ -134,154 +139,186 @@ export function ModelGroups() {
       </SectionPageLayout.Actions>
 
       <SectionPageLayout.Content>
-        <p className='text-muted-foreground text-sm'>
-          {t(
-            'A user group can use model groups; a model group mounts models and picks the channels that serve them'
-          )}
-        </p>
-        <StaticDataTable
-          data={groups}
-          columns={[
-            {
-              id: 'name',
-              header: t('Name'),
-              cell: (group) => (
-                <span className='flex items-center gap-2'>
-                  <button
-                    type='button'
-                    className={
-                      group.id === selectedId
-                        ? 'text-primary text-left font-medium underline-offset-4 hover:underline'
-                        : 'hover:text-foreground text-left underline-offset-4 hover:underline'
-                    }
-                    onClick={() => setSelectedId(group.id)}
-                  >
-                    {group.name}
-                  </button>
-                  {group.id === selectedId && (
-                    <Badge className='bg-primary text-primary-foreground'>
-                      {t('Selected')}
-                    </Badge>
-                  )}
-                </span>
-              ),
-            },
-            {
-              id: 'display_name',
-              header: t('Display name'),
-              cell: (group) => group.display_name,
-            },
-            {
-              id: 'models',
-              header: t('Models'),
-              className: 'w-24',
-              cell: (group) => group.model_count,
-            },
-            {
-              id: 'enabled',
-              header: t('Enabled'),
-              className: 'w-24',
-              cell: (group) =>
-                group.enabled ? (
-                  <Badge variant='secondary'>{t('Enabled')}</Badge>
-                ) : (
-                  <Badge variant='outline'>{t('Disabled')}</Badge>
-                ),
-            },
-            {
-              id: 'actions',
-              header: t('Actions'),
-              className: 'w-24 text-right',
-              cell: (group) => (
-                <div className='flex justify-end gap-1'>
-                  <Button
-                    variant='ghost'
-                    size='icon-sm'
-                    aria-label={t('Edit')}
-                    onClick={() =>
-                      setForm({
-                        id: group.id,
-                        name: group.name,
-                        display_name: group.display_name,
-                        remark: group.remark,
-                        enabled: group.enabled,
-                      })
-                    }
-                  >
-                    <Pencil className='size-4' />
-                  </Button>
-                  <Button
-                    variant='ghost'
-                    size='icon-sm'
-                    aria-label={t('Delete')}
-                    onClick={() => setPendingDelete(group)}
-                  >
-                    <Trash2 className='size-4' />
-                  </Button>
+        <Tabs value={section} onValueChange={setSection}>
+          <TabsList>
+            <TabsTrigger value='groups'>{t('Model groups')}</TabsTrigger>
+            <TabsTrigger value='limits'>{t('Request rate limits')}</TabsTrigger>
+            <TabsTrigger value='access'>{t('Group access')}</TabsTrigger>
+          </TabsList>
+
+          <TabsContent value='groups' className='space-y-3'>
+            <p className='text-muted-foreground text-sm'>
+              {t(
+                'A user group can use model groups; a model group mounts models and picks the channels that serve them'
+              )}
+            </p>
+            <StaticDataTable
+              data={groups}
+              columns={[
+                {
+                  id: 'name',
+                  header: t('Name'),
+                  cell: (group) => (
+                    <span className='flex items-center gap-2'>
+                      <button
+                        type='button'
+                        className={
+                          group.id === selectedId
+                            ? 'text-primary text-left font-medium underline-offset-4 hover:underline'
+                            : 'hover:text-foreground text-left underline-offset-4 hover:underline'
+                        }
+                        onClick={() => setSelectedId(group.id)}
+                      >
+                        {group.name}
+                      </button>
+                      {group.id === selectedId && (
+                        <Badge className='bg-primary text-primary-foreground'>
+                          {t('Selected')}
+                        </Badge>
+                      )}
+                    </span>
+                  ),
+                },
+                {
+                  id: 'display_name',
+                  header: t('Display name'),
+                  cell: (group) => group.display_name,
+                },
+                {
+                  id: 'models',
+                  header: t('Models'),
+                  className: 'w-24',
+                  cell: (group) => group.model_count,
+                },
+                {
+                  id: 'enabled',
+                  header: t('Enabled'),
+                  className: 'w-24',
+                  cell: (group) =>
+                    group.enabled ? (
+                      <Badge variant='secondary'>{t('Enabled')}</Badge>
+                    ) : (
+                      <Badge variant='outline'>{t('Disabled')}</Badge>
+                    ),
+                },
+                {
+                  id: 'actions',
+                  header: t('Actions'),
+                  className: 'w-24 text-right',
+                  cell: (group) => (
+                    <div className='flex justify-end gap-1'>
+                      <Button
+                        variant='ghost'
+                        size='icon-sm'
+                        aria-label={t('Edit')}
+                        onClick={() =>
+                          setForm({
+                            id: group.id,
+                            name: group.name,
+                            display_name: group.display_name,
+                            remark: group.remark,
+                            enabled: group.enabled,
+                          })
+                        }
+                      >
+                        <Pencil className='size-4' />
+                      </Button>
+                      <Button
+                        variant='ghost'
+                        size='icon-sm'
+                        aria-label={t('Delete')}
+                        onClick={() => setPendingDelete(group)}
+                      >
+                        <Trash2 className='size-4' />
+                      </Button>
+                    </div>
+                  ),
+                },
+              ]}
+            />
+
+            {selected === null ? (
+              <p className='text-muted-foreground flex items-center gap-2 text-sm'>
+                <Boxes className='size-4' />
+                {t(
+                  'Select a model group above to mount models and pick channels'
+                )}
+              </p>
+            ) : (
+              <div className='space-y-3 rounded-lg border p-4'>
+                <div className='text-sm font-medium'>
+                  {t('Model group')}: {selected.name}
                 </div>
-              ),
-            },
-          ]}
-        />
+                <Tabs value={tab} onValueChange={setTab}>
+                  <TabsList>
+                    <TabsTrigger value='models'>
+                      {t('Mounted models')}
+                    </TabsTrigger>
+                    <TabsTrigger value='channels'>
+                      {t('Serving channels')}
+                    </TabsTrigger>
+                  </TabsList>
 
-        {selected === null ? (
-          <p className='text-muted-foreground flex items-center gap-2 text-sm'>
-            <Boxes className='size-4' />
-            {t('Select a model group above to mount models and pick channels')}
-          </p>
-        ) : (
-          <div className='space-y-3 rounded-lg border p-4'>
-            <div className='text-sm font-medium'>
-              {t('Model group')}: {selected.name}
-            </div>
-            <Tabs value={tab} onValueChange={setTab}>
-              <TabsList>
-                <TabsTrigger value='models'>{t('Mounted models')}</TabsTrigger>
-                <TabsTrigger value='channels'>{t('Serving channels')}</TabsTrigger>
-              </TabsList>
+                  <TabsContent value='models' className='space-y-3'>
+                    <p className='text-muted-foreground text-sm'>
+                      {t(
+                        'One model per line; everyone using this group can call these models'
+                      )}
+                    </p>
+                    <Textarea
+                      className='min-h-32 font-mono text-xs'
+                      value={modelsText}
+                      placeholder={t('One model per line')}
+                      onChange={(event) => setModelsText(event.target.value)}
+                    />
+                    <div className='flex justify-end'>
+                      <Button
+                        disabled={saveModelsMutation.isPending}
+                        onClick={() =>
+                          saveModelsMutation.mutate({
+                            groupId: selected.id,
+                            models: modelsText
+                              .split('\n')
+                              .map((line) => line.trim())
+                              .filter((line) => line !== ''),
+                          })
+                        }
+                      >
+                        {t('Save')}
+                      </Button>
+                    </div>
+                  </TabsContent>
 
-              <TabsContent value='models' className='space-y-3'>
-                <p className='text-muted-foreground text-sm'>
-                  {t('One model per line; everyone using this group can call these models')}
-                </p>
-                <Textarea
-                  className='min-h-32 font-mono text-xs'
-                  value={modelsText}
-                  placeholder={t('One model per line')}
-                  onChange={(event) => setModelsText(event.target.value)}
-                />
-                <div className='flex justify-end'>
-                  <Button
-                    disabled={saveModelsMutation.isPending}
-                    onClick={() =>
-                      saveModelsMutation.mutate({
-                        groupId: selected.id,
-                        models: modelsText
-                          .split('\n')
-                          .map((line) => line.trim())
-                          .filter((line) => line !== ''),
-                      })
-                    }
-                  >
-                    {t('Save')}
-                  </Button>
-                </div>
-              </TabsContent>
+                  <TabsContent value='channels'>
+                    <ModelChannels group={selected} />
+                  </TabsContent>
+                </Tabs>
+              </div>
+            )}
+          </TabsContent>
 
-              <TabsContent value='channels'>
-                <ModelChannels group={selected} />
-              </TabsContent>
-            </Tabs>
-          </div>
-        )}
+          <TabsContent value='limits' className='space-y-3'>
+            <RateLimits
+              groups={groups}
+              userGroups={userGroups}
+              models={mounted}
+            />
+          </TabsContent>
 
-        <RateLimits groups={groups} userGroups={userGroups} models={mounted} />
-        <UserGroupModelGroups groups={groups} userGroups={userGroups} />
+          <TabsContent value='access' className='space-y-3'>
+            <UserGroupModelGroups groups={groups} userGroups={userGroups} />
+          </TabsContent>
+        </Tabs>
 
-        <Dialog open={form !== null} onOpenChange={(open) => !open && setForm(null)}>
+        <Dialog
+          open={form !== null}
+          onOpenChange={(open) => !open && setForm(null)}
+        >
           <DialogContent>
             <DialogHeader>
-              <DialogTitle>{form?.id ? t('Edit model group') : t('New model group')}</DialogTitle>
+              <DialogTitle>
+                {form?.id ? t('Edit model group') : t('New model group')}
+              </DialogTitle>
             </DialogHeader>
             {form && (
               <div className='space-y-4'>
@@ -290,30 +327,40 @@ export function ModelGroups() {
                   <Input
                     value={form.name}
                     disabled={Boolean(form.id)}
-                    onChange={(event) => setForm({ ...form, name: event.target.value })}
+                    onChange={(event) =>
+                      setForm({ ...form, name: event.target.value })
+                    }
                   />
                   <p className='text-muted-foreground text-xs'>
-                    {t('Used by channel assignments and rate limits; renaming is disabled')}
+                    {t(
+                      'Used by channel assignments and rate limits; renaming is disabled'
+                    )}
                   </p>
                 </div>
                 <div className='space-y-1.5'>
                   <Label>{t('Display name')}</Label>
                   <Input
                     value={form.display_name}
-                    onChange={(event) => setForm({ ...form, display_name: event.target.value })}
+                    onChange={(event) =>
+                      setForm({ ...form, display_name: event.target.value })
+                    }
                   />
                 </div>
                 <div className='space-y-1.5'>
                   <Label>{t('Remark')}</Label>
                   <Input
                     value={form.remark}
-                    onChange={(event) => setForm({ ...form, remark: event.target.value })}
+                    onChange={(event) =>
+                      setForm({ ...form, remark: event.target.value })
+                    }
                   />
                 </div>
                 <div className='flex items-center gap-2'>
                   <Switch
                     checked={form.enabled}
-                    onCheckedChange={(value) => setForm({ ...form, enabled: Boolean(value) })}
+                    onCheckedChange={(value) =>
+                      setForm({ ...form, enabled: Boolean(value) })
+                    }
                   />
                   <Label>{t('Enabled')}</Label>
                 </div>

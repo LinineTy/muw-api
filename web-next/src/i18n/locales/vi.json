@@ -3114,6 +3114,7 @@
     "Force AUTH LOGIN": "Bắt buộc AUTH LOGIN",
     "Force Enable": "Ép buộc bật",
     "Force Format": "Buộc định dạng",
+    "Group access": "Quyền của nhóm",
     "Retry the global status codes on this channel, plus the added ones and minus the removed ones": "Kênh này theo bảng mã chung: mã được thêm sẽ thử lại, mã bị loại bỏ thì không",
     "Additional status codes": "Mã trạng thái thêm vào",
     "Removed status codes": "Mã trạng thái loại bỏ",

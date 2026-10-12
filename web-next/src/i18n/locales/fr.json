@@ -3114,6 +3114,7 @@
     "Force AUTH LOGIN": "Forcer AUTH LOGIN",
     "Force Enable": "Forcer",
     "Force Format": "Forcer le format",
+    "Group access": "Accès des groupes",
     "Retry the global status codes on this channel, plus the added ones and minus the removed ones": "Ce canal suit la liste globale des codes de statut : les codes ajoutés sont réessayés, les codes retirés ne le sont jamais",
     "Additional status codes": "Codes de statut ajoutés",
     "Removed status codes": "Codes de statut retirés",
