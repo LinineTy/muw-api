@@ -99,7 +99,7 @@ export function PlaygroundConversationBar({
           disabled={disabled}
           onClick={() => onModeChange('chat')}
           size='xs'
-          variant={mode === 'chat' ? 'secondary' : 'ghost'}
+          variant={mode === 'chat' ? 'default' : 'ghost'}
         >
           <MessageSquareText />
           <span className='hidden sm:inline'>{t('Chat')}</span>
@@ -109,7 +109,7 @@ export function PlaygroundConversationBar({
           disabled={disabled}
           onClick={() => onModeChange('image')}
           size='xs'
-          variant={mode === 'image' ? 'secondary' : 'ghost'}
+          variant={mode === 'image' ? 'default' : 'ghost'}
         >
           <ImageIcon />
           <span className='hidden sm:inline'>{t('Image generation')}</span>

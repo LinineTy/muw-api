@@ -212,7 +212,7 @@ export function RouteModeBadges(props: { routes: AdvancedCustomRoute[] }) {
       {getRouteConverters(props.routes).map((item) => (
         <Badge
           key={item.converter}
-          variant={item.converter === 'none' ? 'secondary' : 'outline'}
+          variant={item.converter === 'none' ? 'default' : 'outline'}
           className='max-w-full'
         >
           {item.converter === 'none' ? (

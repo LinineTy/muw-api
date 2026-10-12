@@ -1,6 +1,6 @@
 // @muw-owned
 import { useQuery } from '@tanstack/react-query'
-import { AlertTriangle, EyeOff, RefreshCw } from 'lucide-react'
+import { AlertTriangle, EyeOff, RefreshCw, Search, X } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -27,6 +27,8 @@ import { HealthLegend } from './components/health-legend'
 import { ModelHealthCard } from './components/model-health-card'
 import { ROLE } from '@/lib/roles'
 import { useAuthStore } from '@/stores/auth-store'
+import { Input } from '@/components/ui/input'
+import { cn } from '@/lib/utils'
 
 import { ModelHealthSummary } from './components/model-health-summary'
 import { summarizeModelHealth } from './lib/summary'
@@ -44,6 +46,7 @@ export function ModelHealth() {
   const [unhealthyOnly, setUnhealthyOnly] = useState(false)
   // 隐藏渠道瓷砖那一行（含翻页器），只留模型卡头部；不持久化，每次进来默认显示
   const [hideChannels, setHideChannels] = useState(false)
+  const [search, setSearch] = useState('')
   const userRole = useAuthStore((s) => s.auth.user?.role)
   const isAdmin = Boolean(userRole && userRole >= ROLE.ADMIN)
 
@@ -66,7 +69,17 @@ export function ModelHealth() {
     if (list) list.push(row)
     else groups.set(row.model_name, [row])
   }
-  const modelNames = [...groups.keys()].sort((a, b) => a.localeCompare(b))
+  const allModelNames = [...groups.keys()].sort((a, b) => a.localeCompare(b))
+  const keyword = search.trim().toLowerCase()
+  const modelNames = keyword
+    ? allModelNames.filter(
+        (name) =>
+          name.toLowerCase().includes(keyword) ||
+          (groups.get(name) ?? []).some((row) =>
+            (row.channel_name ?? "").toLowerCase().includes(keyword)
+          )
+      )
+    : allModelNames
 
   let content: ReactNode
   if (healthQuery.isLoading) {
@@ -146,7 +159,9 @@ export function ModelHealth() {
             title={t('Refresh')}
             aria-label={t('Refresh')}
           >
-            <RefreshCw className='size-4' />
+            <RefreshCw
+              className={cn('size-4', healthQuery.isFetching && 'animate-spin')}
+            />
           </button>
         </div>
         <p className='text-muted-foreground/80 max-w-2xl text-sm'>
@@ -156,6 +171,26 @@ export function ModelHealth() {
         </p>
       </section>
       <div className='flex flex-wrap items-center gap-2'>
+        <div className='relative w-full sm:w-[280px]'>
+          <Search className='text-muted-foreground/60 pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2' />
+          <Input
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder={t('Search models')}
+            aria-label={t('Search models')}
+            className='h-9 pl-10'
+          />
+          {search ? (
+            <button
+              type='button'
+              onClick={() => setSearch('')}
+              aria-label={t('Clear')}
+              className='text-muted-foreground hover:text-foreground absolute top-1/2 right-2.5 -translate-y-1/2'
+            >
+              <X className='size-3.5' />
+            </button>
+          ) : null}
+        </div>
         <div className='flex flex-wrap items-center gap-2'>
           <Select
             value={days}

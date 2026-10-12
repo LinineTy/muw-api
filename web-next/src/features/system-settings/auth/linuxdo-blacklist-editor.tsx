@@ -131,7 +131,7 @@ export function LinuxDOBlacklistEditor({
           {visibleEntries.map((entry) => (
             <Badge
               key={entry.id}
-              variant={entry.type === 'id' ? 'secondary' : 'outline'}
+              variant={entry.type === 'id' ? 'default' : 'outline'}
             >
               {entry.type === 'id' ? `#${entry.value}` : entry.value}
             </Badge>

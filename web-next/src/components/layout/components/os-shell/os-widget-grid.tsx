@@ -15,7 +15,7 @@ import type { CSSProperties, ReactNode } from 'react'
 export const WIDGET_COLUMNS = 3
 export const WIDGET_COL_REM = 7
 export const WIDGET_ROW_REM = 6.25
-export const WIDGET_GAP_X_REM = 0.5
+export const WIDGET_GAP_X_REM = 0.75
 export const WIDGET_GAP_Y_REM = 0.5
 
 /** 右区总宽（rem）：3 列 + 2 条列缝 */

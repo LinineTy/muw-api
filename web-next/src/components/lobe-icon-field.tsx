@@ -51,7 +51,7 @@ export function LobeIconField(props: {
           <Button
             type='button'
             size='sm'
-            variant={!usesCustom ? 'secondary' : 'outline'}
+            variant={!usesCustom ? 'default' : 'outline'}
             aria-pressed={!usesCustom}
             onClick={() => {
               setCustom(false)
@@ -63,7 +63,7 @@ export function LobeIconField(props: {
           <Button
             type='button'
             size='sm'
-            variant={usesCustom ? 'secondary' : 'outline'}
+            variant={usesCustom ? 'default' : 'outline'}
             aria-pressed={usesCustom}
             onClick={() => setCustom(true)}
           >
