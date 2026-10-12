@@ -134,9 +134,9 @@ export function MobileShell() {
           >
             <motion.div
               data-slot='recents-panel'
-              initial={{ y: '100%' }}
-              animate={{ y: 0 }}
-              exit={{ y: '100%' }}
+              initial={{ y: '100%', opacity: 0.55 }}
+              animate={{ y: 0, opacity: 1 }}
+              exit={{ y: '100%', opacity: 0.55 }}
               transition={APP_DRAWER_PANEL_TRANSITION}
               data-shell-surface='sheet'
               className={cn(
@@ -226,9 +226,9 @@ export function MobileShell() {
           >
             <motion.div
               data-slot='app-drawer-panel'
-              initial={{ y: '100%' }}
-              animate={{ y: 0 }}
-              exit={{ y: '100%' }}
+              initial={{ y: '100%', opacity: 0.55 }}
+              animate={{ y: 0, opacity: 1 }}
+              exit={{ y: '100%', opacity: 0.55 }}
               transition={APP_DRAWER_PANEL_TRANSITION}
               data-shell-surface='drawer'
               className={APP_DRAWER_PANEL_CLASS}
