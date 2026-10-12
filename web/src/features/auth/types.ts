@@ -209,6 +209,8 @@ export interface SystemStatus {
     cpu_usage?: number
     memory_usage?: number
   }
+  log_export_enabled?: boolean
+  log_max_range_days?: number
   [key: string]: unknown
 }
 
