@@ -3114,6 +3114,7 @@
     "Force AUTH LOGIN": "Принудительный AUTH LOGIN",
     "Force Enable": "Принудительно включить",
     "Force Format": "Принудительный формат",
+    "Bound model groups": "Привязанные группы моделей",
     "Group access": "Доступ групп",
     "Retry the global status codes on this channel, plus the added ones and minus the removed ones": "Канал следует общей таблице кодов: добавленные коды повторяются, исключённые — нет",
     "Additional status codes": "Добавленные коды",

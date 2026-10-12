@@ -141,7 +141,6 @@ import {
   getAllModels,
   getChannel,
   getChannelDefaultBaseURLs,
-  getGroups,
   getPrefillGroups,
   getTaskPluginOptions,
   refreshCodexCredential,
@@ -554,10 +553,13 @@ export function ChannelMutateDrawer({
     meta: { errorToast: false },
   })
 
-  // Fetch available groups
+  // 渠道绑定的是模型组：分组字段的值会镜像成该渠道在模型组下的渠道分配
   const { data: groupsData, isLoading: isLoadingGroups } = useQuery({
-    queryKey: ['groups'],
-    queryFn: async () => requireServerSuccess(await getGroups()),
+    queryKey: ['model-groups', 'options'],
+    queryFn: async () => {
+      const { listModelGroups } = await import('@/features/model-groups/api')
+      return requireServerSuccess(await listModelGroups())
+    },
     enabled: open && !showProviderPicker,
   })
 
@@ -767,13 +769,31 @@ export function ChannelMutateDrawer({
 
   // Transform groups to multi-select options
   const groupOptions = useMemo(() => {
-    if (!groupsData?.data) return []
-    const allGroups = new Set([...groupsData.data, ...(currentGroups || [])])
-    return [...allGroups].map((group) => ({
-      value: group,
-      label: group,
-    }))
+    const modelGroups = groupsData?.data ?? []
+    // 兼容历史值：表单里已有的组名即使没有对应模型组也保留，避免打开抽屉就丢值
+    const allGroups = new Set([
+      ...modelGroups.map((group) => group.name),
+      ...(currentGroups || []),
+    ])
+    return [...allGroups].map((group) => {
+      const found = modelGroups.find((item) => item.name === group)
+      return {
+        value: group,
+        label: found?.display_name
+          ? `${group}（${found.display_name}）`
+          : group,
+      }
+    })
   }, [groupsData, currentGroups])
+
+  // 绑定小结：这条渠道绑了哪些模型组、每组几个模型（只读，取自当前表单值）
+  const boundGroupSummary = useMemo(() => {
+    const models = parseModelsString(currentModels)
+    const groups = (form.getValues('group') ?? []).filter(
+      (group) => group.trim() !== ''
+    )
+    return groups.map((group) => `${group} · ${models.length}`)
+  }, [currentModels, form])
 
   // Parse current models as array
   const currentModelsArray = useMemo(
@@ -3845,6 +3865,11 @@ export function ChannelMutateDrawer({
                       />
                     )}
                   </FormControl>
+                  {boundGroupSummary.length > 0 && (
+                    <p className='text-muted-foreground text-xs'>
+                      {t('Bound model groups')}: {boundGroupSummary.join(' | ')}
+                    </p>
+                  )}
                   <FormMessage />
                 </FormItem>
               )}
