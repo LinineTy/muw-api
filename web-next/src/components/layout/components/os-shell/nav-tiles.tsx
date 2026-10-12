@@ -64,7 +64,7 @@ export function NavTiles() {
                 transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
                 data-os-ball-card='nav'
                 data-shell-surface='panel'
-                className='border-border/70 fixed bottom-[4.25rem] left-1/2 z-[90] flex max-h-[calc(100svh-8rem)] w-[40rem] origin-bottom flex-col overflow-hidden rounded-2xl border bg-[var(--surface-dialog)] shadow-[0_20px_60px_rgba(0,0,0,0.2)]'
+                className='border-border/70 fixed bottom-[4.25rem] left-1/2 z-[90] flex max-h-[calc(100svh-8rem)] w-[40rem] origin-bottom flex-col overflow-hidden rounded-2xl border bg-[var(--surface-panel)] shadow-[0_20px_60px_rgba(0,0,0,0.2)]'
               >
                 <div className='min-h-0 flex-1 overflow-y-auto p-3'>
                   {/* Win 开始页风格:分类标题 + 图标上文字下的磁贴网格 */}
