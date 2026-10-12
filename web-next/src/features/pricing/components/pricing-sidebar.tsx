@@ -93,11 +93,17 @@ function FilterChip(props: {
   return (
     <Button
       type='button'
-      variant={props.active ? 'secondary' : 'outline'}
+      variant='outline'
       size='sm'
       onClick={props.onClick}
       aria-pressed={props.active}
-      className='h-auto max-w-full gap-1.5 px-2 py-1 text-xs'
+      // 选中态走主色实底：原来用 secondary 只是把底提亮一格，暗色主题下几乎看不出
+      // 差别。用 primary token，各主题（含 Anthropic）自动跟随自己的强调色。
+      className={cn(
+        'h-auto max-w-full gap-1.5 px-2 py-1 text-xs',
+        props.active &&
+          'border-primary bg-primary text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground'
+      )}
       title={props.option.label}
     >
       {props.option.icon && (
@@ -109,7 +115,7 @@ function FilterChip(props: {
           className={cn(
             'rounded-md px-1.5 py-0.5 text-[12px]',
             props.active
-              ? 'bg-background text-foreground'
+              ? 'bg-primary-foreground/20 text-primary-foreground'
               : 'bg-muted text-muted-foreground'
           )}
         >
