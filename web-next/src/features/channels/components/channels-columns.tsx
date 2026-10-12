@@ -1291,13 +1291,25 @@ export function useChannelsColumns(
             return <span className='text-muted-foreground text-xs'>-</span>
           }
           const codes = (row.original.retry_add_status_codes || '').trim()
+          const removed = (row.original.retry_remove_status_codes || '').trim()
+          const times = row.original.retry_times
+          const hasTimes = typeof times === 'number'
+          const detail = [
+            codes ? `+${codes}` : '',
+            removed ? `-${removed}` : '',
+            hasTimes ? `x${times}` : '',
+          ]
+            .filter(Boolean)
+            .join(' ')
           return (
-            <StatusBadge
-              label={codes || '+'}
-              autoColor={codes || 'retry'}
-              size='sm'
-              className='-ml-1.5'
-            />
+            <span title={detail}>
+              <StatusBadge
+                label={`${codes || '+'}${hasTimes ? ` x${times}` : ''}`}
+                autoColor={codes || 'retry'}
+                size='sm'
+                className='-ml-1.5'
+              />
+            </span>
           )
         },
         size: 100,
