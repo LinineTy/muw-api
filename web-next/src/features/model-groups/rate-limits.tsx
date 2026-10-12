@@ -32,13 +32,41 @@ import type { ModelGroup } from './types'
 
 /** 限制的层次：前两个是**全站共享**的桶（保护上游），其余按用户各自算。 */
 const LEVELS = [
-  { value: 'model', label: 'Model (shared bucket)', hint: 'All channels of this model share one bucket, to protect upstreams' },
-  { value: 'channel_model', label: 'Channel × model (shared bucket)', hint: 'That channel serving that model shares one bucket, to protect upstreams' },
-  { value: 'model_group', label: 'Model group', hint: 'Each user assigned to this model group gets their own bucket' },
-  { value: 'user_group', label: 'User group', hint: 'Each user in this user group gets their own bucket' },
-  { value: 'user', label: 'User (total)', hint: 'That user overall, regardless of channel' },
-  { value: 'user_model_group', label: 'User × model group', hint: 'That user inside that model group' },
-  { value: 'user_channel', label: 'User × channel × model', hint: 'Adds a stricter limit for that user on that channel for that model' },
+  {
+    value: 'model',
+    label: 'Model (shared bucket)',
+    hint: 'All channels of this model share one bucket, to protect upstreams',
+  },
+  {
+    value: 'channel_model',
+    label: 'Channel × model (shared bucket)',
+    hint: 'That channel serving that model shares one bucket, to protect upstreams',
+  },
+  {
+    value: 'model_group',
+    label: 'Model group',
+    hint: 'Each user assigned to this model group gets their own bucket',
+  },
+  {
+    value: 'user_group',
+    label: 'User group',
+    hint: 'Each user in this user group gets their own bucket',
+  },
+  {
+    value: 'user',
+    label: 'User (total)',
+    hint: 'That user overall, regardless of channel',
+  },
+  {
+    value: 'user_model_group',
+    label: 'User × model group',
+    hint: 'That user inside that model group',
+  },
+  {
+    value: 'user_channel',
+    label: 'User × channel × model',
+    hint: 'Adds a stricter limit for that user on that channel for that model',
+  },
 ]
 
 type Draft = {
@@ -74,9 +102,12 @@ const EMPTY: Draft = {
   enabled: true,
 }
 
-const needsModel = (scope: string) => scope === 'model' || scope === 'channel_model' || scope === 'user_channel'
-const needsChannel = (scope: string) => scope === 'channel_model' || scope === 'user_channel'
-const needsGroup = (scope: string) => scope === 'model_group' || scope === 'user_model_group'
+const needsModel = (scope: string) =>
+  scope === 'model' || scope === 'channel_model' || scope === 'user_channel'
+const needsChannel = (scope: string) =>
+  scope === 'channel_model' || scope === 'user_channel'
+const needsGroup = (scope: string) =>
+  scope === 'model_group' || scope === 'user_model_group'
 const needsUserGroup = (scope: string) => scope === 'user_group'
 const needsUser = (scope: string) =>
   scope === 'user' || scope === 'user_model_group' || scope === 'user_channel'
@@ -95,6 +126,8 @@ export function RateLimits({
   const [draft, setDraft] = useState<Draft | null>(null)
   const [userKeyword, setUserKeyword] = useState('')
   const [advanced, setAdvanced] = useState(false)
+  const [levelFilter, setLevelFilter] = useState('all')
+  const [targetKeyword, setTargetKeyword] = useState('')
 
   const limitsQuery = useQuery({
     queryKey: ['model-groups', 'rate-limits'],
@@ -117,7 +150,9 @@ export function RateLimits({
   const userOptions = usersQuery.data ?? []
 
   const refresh = () =>
-    void queryClient.invalidateQueries({ queryKey: ['model-groups', 'rate-limits'] })
+    void queryClient.invalidateQueries({
+      queryKey: ['model-groups', 'rate-limits'],
+    })
 
   const saveMutation = useMutation({
     mutationFn: (body: Partial<api.RateLimit>) => api.saveRateLimit(body),
@@ -141,7 +176,8 @@ export function RateLimits({
   })
 
   const toggleMutation = useMutation({
-    mutationFn: (row: api.RateLimit) => api.saveRateLimit({ ...row, enabled: !row.enabled }),
+    mutationFn: (row: api.RateLimit) =>
+      api.saveRateLimit({ ...row, enabled: !row.enabled }),
     onSuccess: () => refresh(),
     onError: () => toast.error(t('Request failed')),
   })
@@ -149,7 +185,8 @@ export function RateLimits({
   const levelLabel = (scope: string) =>
     t(LEVELS.find((level) => level.value === scope)?.label ?? scope)
 
-  const groupName = (id: number) => groups.find((group) => group.id === id)?.name ?? `#${id}`
+  const groupName = (id: number) =>
+    groups.find((group) => group.id === id)?.name ?? `#${id}`
 
   const target = (row: api.RateLimit) => {
     const parts: string[] = []
@@ -157,9 +194,14 @@ export function RateLimits({
       case 'model':
       case 'channel_model':
       case 'user_channel':
-        if (row.user_id > 0) parts.push(`#${row.user_id}${row.user_name ? ` ${row.user_name}` : ''}`)
+        if (row.user_id > 0)
+          parts.push(
+            `#${row.user_id}${row.user_name ? ` ${row.user_name}` : ''}`
+          )
         if (row.channel_id > 0)
-          parts.push(`#${row.channel_id} ${row.channel_name ?? channels.find((c) => c.id === row.channel_id)?.name ?? ''}`.trim())
+          parts.push(
+            `#${row.channel_id} ${row.channel_name ?? channels.find((c) => c.id === row.channel_id)?.name ?? ''}`.trim()
+          )
         parts.push(row.model_name)
         return parts.join(' · ')
       case 'model_group':
@@ -175,12 +217,26 @@ export function RateLimits({
     }
   }
 
+  // 筛选：类型（scope）+ 目标文本，大小写不敏感（文本顺带匹配类型标签）
+  const filteredLimits = useMemo(() => {
+    const keyword = targetKeyword.trim().toLowerCase()
+    return limits.filter((row) => {
+      if (levelFilter !== 'all' && row.scope !== levelFilter) return false
+      if (!keyword) return true
+      return (
+        target(row).toLowerCase().includes(keyword) ||
+        levelLabel(row.scope).toLowerCase().includes(keyword)
+      )
+    })
+  }, [limits, levelFilter, targetKeyword])
+
   // 紧凑写法：60s · 20次 · 成功10（详细字段在弹窗里）
   const windowText = (row: api.RateLimit) => {
     if (!row.window_seconds) return '—'
     const parts: string[] = [`${row.window_seconds}s`]
     if (row.window_total > 0) parts.push(`${row.window_total}${t('times')}`)
-    if (row.window_success > 0) parts.push(`${t('successful')}${row.window_success}`)
+    if (row.window_success > 0)
+      parts.push(`${t('successful')}${row.window_success}`)
     return parts.length > 1 ? parts.join(' · ') : '—'
   }
 
@@ -195,7 +251,8 @@ export function RateLimits({
         min={0}
         value={draft ? draft[key] : 0}
         onChange={(event) =>
-          draft && setDraft({ ...draft, [key]: Number(event.target.value) || 0 })
+          draft &&
+          setDraft({ ...draft, [key]: Number(event.target.value) || 0 })
         }
       />
     </div>
@@ -206,7 +263,8 @@ export function RateLimits({
   // 选模型时的可选项：**选中渠道的模型**优先，加上当前组的挂载模型与已配的那个（也允许手填）
   const modelOptions = useMemo(() => {
     const set = new Set<string>(models)
-    for (const model of channels.find((c) => c.id === draft?.channel_id)?.models ?? []) {
+    for (const model of channels.find((c) => c.id === draft?.channel_id)
+      ?.models ?? []) {
       set.add(model)
     }
     if (draft?.model_name) set.add(draft.model_name)
@@ -236,19 +294,72 @@ export function RateLimits({
         {t('Limits add up: a request must pass every limit that matches it')}
       </p>
 
+      <div className='flex flex-col gap-2 sm:flex-row sm:items-center'>
+        <Select
+          items={[
+            { value: 'all', label: t('All') },
+            ...LEVELS.map((level) => ({
+              value: level.value,
+              label: t(level.label),
+            })),
+          ]}
+          value={levelFilter}
+          onValueChange={(value) => setLevelFilter(String(value))}
+        >
+          <SelectTrigger>
+            <SelectValue>
+              {levelFilter === 'all' ? t('All') : levelLabel(levelFilter)}
+            </SelectValue>
+          </SelectTrigger>
+          <SelectContent alignItemWithTrigger={false}>
+            <SelectItem value='all'>
+              <span className='whitespace-nowrap'>{t('All')}</span>
+            </SelectItem>
+            {LEVELS.map((level) => (
+              <SelectItem key={level.value} value={level.value}>
+                <span className='whitespace-nowrap'>{t(level.label)}</span>
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <Input
+          className='sm:flex-1'
+          value={targetKeyword}
+          placeholder={t('Search')}
+          onChange={(event) => setTargetKeyword(event.target.value)}
+        />
+      </div>
+
       <StaticDataTable
-        data={limits}
+        data={filteredLimits}
         columns={[
           {
             id: 'level',
             header: t('Level'),
             className: 'w-56',
-            cell: (row) => <Badge variant='outline'>{levelLabel(row.scope)}</Badge>,
+            cell: (row) => (
+              <Badge variant='outline'>{levelLabel(row.scope)}</Badge>
+            ),
           },
           { id: 'target', header: t('Target'), cell: (row) => target(row) },
-          { id: 'rpm', header: 'RPM', className: 'w-20', cell: (row) => row.rpm || '—' },
-          { id: 'qps', header: 'QPS', className: 'w-20', cell: (row) => row.qps || '—' },
-          { id: 'window', header: t('Window'), className: 'w-32', cell: (row) => windowText(row) },
+          {
+            id: 'rpm',
+            header: 'RPM',
+            className: 'w-20',
+            cell: (row) => row.rpm || '—',
+          },
+          {
+            id: 'qps',
+            header: 'QPS',
+            className: 'w-20',
+            cell: (row) => row.qps || '—',
+          },
+          {
+            id: 'window',
+            header: t('Window'),
+            className: 'w-32',
+            cell: (row) => windowText(row),
+          },
           {
             id: 'enabled',
             header: t('Enabled'),
@@ -296,7 +407,10 @@ export function RateLimits({
         ]}
       />
 
-      <Dialog open={draft !== null} onOpenChange={(open) => !open && setDraft(null)}>
+      <Dialog
+        open={draft !== null}
+        onOpenChange={(open) => !open && setDraft(null)}
+      >
         <DialogContent className='sm:max-w-2xl'>
           <DialogHeader>
             <DialogTitle>
@@ -309,9 +423,14 @@ export function RateLimits({
               <div className='space-y-1.5'>
                 <Label>{t('Level')}</Label>
                 <Select
-                  items={LEVELS.map((level) => ({ value: level.value, label: t(level.label) }))}
+                  items={LEVELS.map((level) => ({
+                    value: level.value,
+                    label: t(level.label),
+                  }))}
                   value={draft.scope}
-                  onValueChange={(value) => setDraft({ ...draft, scope: String(value) })}
+                  onValueChange={(value) =>
+                    setDraft({ ...draft, scope: String(value) })
+                  }
                 >
                   <SelectTrigger className='w-full'>
                     <SelectValue>{levelLabel(draft.scope)}</SelectValue>
@@ -319,13 +438,17 @@ export function RateLimits({
                   <SelectContent alignItemWithTrigger={false}>
                     {LEVELS.map((level) => (
                       <SelectItem key={level.value} value={level.value}>
-                        <span className='whitespace-nowrap'>{t(level.label)}</span>
+                        <span className='whitespace-nowrap'>
+                          {t(level.label)}
+                        </span>
                       </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
                 {activeLevel && (
-                  <p className='text-muted-foreground text-xs'>{t(activeLevel.hint)}</p>
+                  <p className='text-muted-foreground text-xs'>
+                    {t(activeLevel.hint)}
+                  </p>
                 )}
               </div>
 
@@ -334,9 +457,14 @@ export function RateLimits({
                   <div className='space-y-1.5'>
                     <Label>{t('Models')}</Label>
                     <Combobox
-                      options={modelOptions.map((model) => ({ value: model, label: model }))}
+                      options={modelOptions.map((model) => ({
+                        value: model,
+                        label: model,
+                      }))}
                       value={draft.model_name || null}
-                      onValueChange={(value) => setDraft({ ...draft, model_name: value ?? '' })}
+                      onValueChange={(value) =>
+                        setDraft({ ...draft, model_name: value ?? '' })
+                      }
                       allowCustomValue
                       placeholder={t('Models')}
                       searchPlaceholder={t('Search')}
@@ -352,9 +480,14 @@ export function RateLimits({
                         value: String(channel.id),
                         label: `#${channel.id} ${channel.name}`,
                       }))}
-                      value={draft.channel_id > 0 ? String(draft.channel_id) : null}
+                      value={
+                        draft.channel_id > 0 ? String(draft.channel_id) : null
+                      }
                       onValueChange={(value) =>
-                        setDraft({ ...draft, channel_id: Number(value ?? 0) || 0 })
+                        setDraft({
+                          ...draft,
+                          channel_id: Number(value ?? 0) || 0,
+                        })
                       }
                       placeholder={t('Channels')}
                       searchPlaceholder={t('Search')}
@@ -366,19 +499,26 @@ export function RateLimits({
                   <div className='space-y-1.5'>
                     <Label>{t('Model group')}</Label>
                     <Select
-                      items={groups.map((group) => ({ value: String(group.id), label: group.name }))}
+                      items={groups.map((group) => ({
+                        value: String(group.id),
+                        label: group.name,
+                      }))}
                       value={String(draft.model_group_id)}
                       onValueChange={(value) =>
                         setDraft({ ...draft, model_group_id: Number(value) })
                       }
                     >
                       <SelectTrigger className='w-full'>
-                        <SelectValue>{groupName(draft.model_group_id)}</SelectValue>
+                        <SelectValue>
+                          {groupName(draft.model_group_id)}
+                        </SelectValue>
                       </SelectTrigger>
                       <SelectContent alignItemWithTrigger={false}>
                         {groups.map((group) => (
                           <SelectItem key={group.id} value={String(group.id)}>
-                            <span className='whitespace-nowrap'>{group.name}</span>
+                            <span className='whitespace-nowrap'>
+                              {group.name}
+                            </span>
                           </SelectItem>
                         ))}
                       </SelectContent>
@@ -390,9 +530,14 @@ export function RateLimits({
                   <div className='space-y-1.5'>
                     <Label>{t('User group')}</Label>
                     <Combobox
-                      options={userGroups.map((name) => ({ value: name, label: name }))}
+                      options={userGroups.map((name) => ({
+                        value: name,
+                        label: name,
+                      }))}
                       value={draft.group_name || null}
-                      onValueChange={(value) => setDraft({ ...draft, group_name: value ?? '' })}
+                      onValueChange={(value) =>
+                        setDraft({ ...draft, group_name: value ?? '' })
+                      }
                       allowCustomValue
                       placeholder={t('User group')}
                       searchPlaceholder={t('Search')}
@@ -424,19 +569,27 @@ export function RateLimits({
                               type='button'
                               className='hover:bg-accent w-full px-2 py-1 text-left text-sm'
                               onClick={() => {
-                                setDraft({ ...draft, user_id: user.id, user_label: user.username })
+                                setDraft({
+                                  ...draft,
+                                  user_id: user.id,
+                                  user_label: user.username,
+                                })
                                 setUserKeyword('')
                               }}
                             >
                               #{user.id} · {user.username}
-                              {user.display_name ? ` (${user.display_name})` : ''}
+                              {user.display_name
+                                ? ` (${user.display_name})`
+                                : ''}
                             </button>
                           </li>
                         ))}
                       </ul>
                     )}
                     {draft.scope === 'user' && (
-                      <p className='text-muted-foreground text-xs'>{t('0 means all users')}</p>
+                      <p className='text-muted-foreground text-xs'>
+                        {t('0 means all users')}
+                      </p>
                     )}
                   </div>
                 )}
@@ -446,7 +599,9 @@ export function RateLimits({
                 {numberField('RPM', 'rpm')}
                 {numberField('QPS', 'qps')}
               </div>
-              <p className='text-muted-foreground text-xs'>{t('0 means no limit')}</p>
+              <p className='text-muted-foreground text-xs'>
+                {t('0 means no limit')}
+              </p>
 
               <div className='space-y-3 rounded-md border p-3'>
                 <Button
@@ -460,9 +615,15 @@ export function RateLimits({
                 </Button>
                 {advanced && (
                   <div className='grid gap-4 sm:grid-cols-3'>
-                    {numberField(`${t('Window')} (${t('seconds')})`, 'window_seconds')}
+                    {numberField(
+                      `${t('Window')} (${t('seconds')})`,
+                      'window_seconds'
+                    )}
                     {numberField(t('Requests per window'), 'window_total')}
-                    {numberField(t('Successful requests per window'), 'window_success')}
+                    {numberField(
+                      t('Successful requests per window'),
+                      'window_success'
+                    )}
                   </div>
                 )}
               </div>
@@ -470,7 +631,9 @@ export function RateLimits({
               <div className='flex items-center gap-2'>
                 <Switch
                   checked={draft.enabled}
-                  onCheckedChange={(value) => setDraft({ ...draft, enabled: Boolean(value) })}
+                  onCheckedChange={(value) =>
+                    setDraft({ ...draft, enabled: Boolean(value) })
+                  }
                 />
                 <Label>{t('Enabled')}</Label>
               </div>
