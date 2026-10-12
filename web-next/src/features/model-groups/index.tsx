@@ -6,7 +6,6 @@ import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
 import { ConfirmDialog } from '@/components/confirm-dialog'
-import { StaticDataTable } from '@/components/data-table'
 import { SectionPageLayout } from '@/components/layout'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -152,90 +151,87 @@ export function ModelGroups() {
                 'A user group can use model groups; a model group mounts models and picks the channels that serve them'
               )}
             </p>
-            <StaticDataTable
-              data={groups}
-              columns={[
-                {
-                  id: 'name',
-                  header: t('Name'),
-                  cell: (group) => (
-                    <span className='flex items-center gap-2'>
-                      <button
-                        type='button'
-                        className={
-                          group.id === selectedId
-                            ? 'text-primary text-left font-medium underline-offset-4 hover:underline'
-                            : 'hover:text-foreground text-left underline-offset-4 hover:underline'
-                        }
-                        onClick={() => setSelectedId(group.id)}
-                      >
-                        {group.name}
-                      </button>
-                      {group.id === selectedId && (
-                        <Badge className='bg-primary text-primary-foreground'>
-                          {t('Selected')}
-                        </Badge>
-                      )}
-                    </span>
-                  ),
-                },
-                {
-                  id: 'display_name',
-                  header: t('Display name'),
-                  cell: (group) => group.display_name,
-                },
-                {
-                  id: 'models',
-                  header: t('Models'),
-                  className: 'w-24',
-                  cell: (group) => group.model_count,
-                },
-                {
-                  id: 'enabled',
-                  header: t('Enabled'),
-                  className: 'w-24',
-                  cell: (group) =>
-                    group.enabled ? (
-                      <Badge variant='secondary'>{t('Enabled')}</Badge>
-                    ) : (
-                      <Badge variant='outline'>{t('Disabled')}</Badge>
-                    ),
-                },
-                {
-                  id: 'actions',
-                  header: t('Actions'),
-                  className: 'w-24 text-right',
-                  cell: (group) => (
-                    <div className='flex justify-end gap-1'>
-                      <Button
-                        variant='ghost'
-                        size='icon-sm'
-                        aria-label={t('Edit')}
-                        onClick={() =>
-                          setForm({
-                            id: group.id,
-                            name: group.name,
-                            display_name: group.display_name,
-                            remark: group.remark,
-                            enabled: group.enabled,
-                          })
-                        }
-                      >
-                        <Pencil className='size-4' />
-                      </Button>
-                      <Button
-                        variant='ghost'
-                        size='icon-sm'
-                        aria-label={t('Delete')}
-                        onClick={() => setPendingDelete(group)}
-                      >
-                        <Trash2 className='size-4' />
-                      </Button>
+            <div className='grid gap-3 sm:grid-cols-2 xl:grid-cols-3'>
+              {groups.map((group) => {
+                const isSelected = group.id === selectedId
+                return (
+                  <div
+                    key={group.id}
+                    role='button'
+                    tabIndex={0}
+                    onClick={() => setSelectedId(group.id)}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Enter' || event.key === ' ') {
+                        setSelectedId(group.id)
+                      }
+                    }}
+                    className={`cursor-pointer rounded-lg border p-4 transition-colors ${
+                      isSelected
+                        ? 'border-primary bg-primary/5'
+                        : 'hover:border-primary/60'
+                    }`}
+                  >
+                    <div className='flex items-start justify-between gap-2'>
+                      <div className='min-w-0 space-y-1'>
+                        <div className='flex items-center gap-2'>
+                          <span className='truncate text-sm font-medium'>
+                            {group.name}
+                          </span>
+                          {isSelected && (
+                            <Badge className='bg-primary text-primary-foreground'>
+                              {t('Selected')}
+                            </Badge>
+                          )}
+                        </div>
+                        {group.display_name && (
+                          <div className='text-muted-foreground truncate text-xs'>
+                            {group.display_name}
+                          </div>
+                        )}
+                      </div>
+                      <div className='flex shrink-0 gap-1'>
+                        <Button
+                          variant='ghost'
+                          size='icon-sm'
+                          aria-label={t('Edit')}
+                          onClick={(event) => {
+                            event.stopPropagation()
+                            setForm({
+                              id: group.id,
+                              name: group.name,
+                              display_name: group.display_name,
+                              remark: group.remark,
+                              enabled: group.enabled,
+                            })
+                          }}
+                        >
+                          <Pencil className='size-4' />
+                        </Button>
+                        <Button
+                          variant='ghost'
+                          size='icon-sm'
+                          aria-label={t('Delete')}
+                          onClick={(event) => {
+                            event.stopPropagation()
+                            setPendingDelete(group)
+                          }}
+                        >
+                          <Trash2 className='size-4' />
+                        </Button>
+                      </div>
                     </div>
-                  ),
-                },
-              ]}
-            />
+                    <div className='text-muted-foreground mt-3 flex items-center gap-3 text-xs'>
+                      <span>
+                        {group.model_count} {t('Models')}
+                      </span>
+                      <Badge variant={group.enabled ? 'secondary' : 'outline'}>
+                        {group.enabled ? t('Enabled') : t('Disabled')}
+                      </Badge>
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
 
             {selected === null ? (
               <p className='text-muted-foreground flex items-center gap-2 text-sm'>
