@@ -1101,9 +1101,30 @@ body[data-theme-preset='liquid-glass']::before {
   ) {
   backdrop-filter: blur(var(--glass-blur-shell));
 }
-[data-theme-preset='liquid-glass'] [data-shell-surface='overlay'] {
-  backdrop-filter: blur(var(--glass-blur-overlay));
+
+/* 液态玻璃的"表面特征"：一道斜向高光 + 顶缘亮线（与按钮同一套配方语言）。
+ * 只动 background-image 与 border-top-color，不碰 box-shadow —— 窗口/抽屉的
+ * 悬浮投影由组件侧给，混在一个 box-shadow 声明里会互相覆盖。 */
+[data-theme-preset='liquid-glass']
+  :is(
+    [data-shell-surface='window'],
+    [data-shell-surface='dock'],
+    [data-shell-surface='tile'],
+    [data-shell-surface='widget'],
+    [data-shell-surface='panel'],
+    [data-shell-surface='sheet'],
+    [data-shell-surface='drawer']
+  ) {
+  background-image: linear-gradient(
+    155deg,
+    oklch(1 0 0 / 0.18),
+    transparent 46%
+  );
+  border-top-color: oklch(1 0 0 / 0.45);
 }
+/* overlay 不声明 backdrop-filter：它带模糊会把后代面板的 backdrop 采样锁在
+ * 自己的 backdrop root 里，面板就糊不到壁纸了（真机 Chrome 上就是"面板没有模糊"）。
+ * 遮罩只留一层 10% 黑。 */
 [data-theme-preset='liquid-glass'] :is(
   [data-slot='card'],
   [data-slot='dialog-content'],

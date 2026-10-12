@@ -75,7 +75,6 @@ for (const file of walk(ROOT)) {
       j++
     }
     const body = src.slice(braceIdx + 1, j - 1)
-    const startLine = src.slice(0, i).split('\n').length
     const compactSel = sel.replace(/\s+/g, ' ').trim()
     const slotSel = sel.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\s+/g, ' ').trim()
     if (
@@ -83,7 +82,7 @@ for (const file of walk(ROOT)) {
       /(^|\n)\s*(background-color|backdrop-filter):/.test(body)
     ) {
       const slots = [...new Set(slotSel.match(/\[data-slot='[a-z-]+'\]/g) || [])].join(' ')
-      push(`theme-presets.css:${startLine}:slot-surface`, `按组件刷表面：${slots || compactSel.slice(0, 80)}`)
+      push(`theme-presets.css:slot-surface:${slots || compactSel.slice(0, 80)}`, `按组件刷表面：${slots || compactSel.slice(0, 80)}`)
     }
     i = j
   }
@@ -94,7 +93,7 @@ for (const file of walk(ROOT)) {
   const src = fs.readFileSync(PRESETS, 'utf8')
   src.split('\n').forEach((line, i) => {
     const m = /backdrop-filter:\s*blur\((\d+)px\)/.exec(line)
-    if (m) push(`theme-presets.css:${i + 1}:hardcoded-blur`, `写死的模糊半径 ${m[1]}px：${line.trim().slice(0, 70)}`)
+    if (m) push(`theme-presets.css:hardcoded-blur:${m[1]}px`, `写死的模糊半径 ${m[1]}px：${line.trim().slice(0, 70)}`)
   })
 }
 
@@ -103,7 +102,7 @@ for (const file of walk(ROOT)) {
   const src = fs.readFileSync(PRESETS, 'utf8')
   src.split('\n').forEach((line, i) => {
     const m = /backdrop-filter:\s*blur\((\d+)px\)/.exec(line)
-    if (m) push(`theme-presets.css:${i + 1}:hardcoded-blur`, `写死的模糊半径 ${m[1]}px：${line.trim().slice(0, 70)}`)
+    if (m) push(`theme-presets.css:hardcoded-blur:${m[1]}px`, `写死的模糊半径 ${m[1]}px：${line.trim().slice(0, 70)}`)
   })
 }
 
