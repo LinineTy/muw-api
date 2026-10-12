@@ -4,6 +4,9 @@ import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { OS_WIDGETS } from '@/components/layout/components/os-shell/os-widget-registry'
+
+/** 多格组件内部格子之间的缝（与桌面网格的视觉间距一致） */
+const WIDGET_INNER_GAP = '0.75rem'
 import { useOsWidgetStore } from '@/components/layout/components/os-shell/os-widget-store'
 import {
   ContextMenu,
@@ -224,6 +227,9 @@ export function AppDesktop() {
                           ? {
                               gridTemplateColumns: `repeat(${item.span.col}, 1fr)`,
                               gridTemplateRows: `repeat(${item.span.row}, 1fr)`,
+                              // 多格组件内部的格子之间要有缝：2x1 的 system-load 是
+                              // 两个 1x1（CPU/内存），没 gap 时两张卡严丝合缝贴一起。
+                              gap: WIDGET_INNER_GAP,
                             }
                           : undefined
                       }
