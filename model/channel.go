@@ -46,10 +46,15 @@ type Channel struct {
 	AutoBan           *int    `json:"auto_ban" gorm:"default:1"`
 	OtherInfo         string  `json:"other_info"`
 	Tag               *string `json:"tag" gorm:"index"`
-	Setting           *string `json:"setting" gorm:"type:text"` // 渠道额外设置
-	ParamOverride     *string `json:"param_override" gorm:"type:text"`
-	HeaderOverride    *string `json:"header_override" gorm:"type:text"`
-	Remark            *string `json:"remark" gorm:"type:varchar(255)" validate:"max=255"`
+	// 渠道级重试：独立列（放 setting 里会被「挂账户渠道」的剥离逻辑丢掉）
+	RetryEnabled           bool    `json:"retry_enabled" gorm:"column:retry_enabled;default:false"`
+	RetryAddStatusCodes    string  `json:"retry_add_status_codes" gorm:"column:retry_add_status_codes;type:varchar(255);default:''"`
+	RetryRemoveStatusCodes string  `json:"retry_remove_status_codes" gorm:"column:retry_remove_status_codes;type:varchar(255);default:''"`
+	RetryTimes             *int    `json:"retry_times" gorm:"column:retry_times"`
+	Setting                *string `json:"setting" gorm:"type:text"` // 渠道额外设置
+	ParamOverride          *string `json:"param_override" gorm:"type:text"`
+	HeaderOverride         *string `json:"header_override" gorm:"type:text"`
+	Remark                 *string `json:"remark" gorm:"type:varchar(255)" validate:"max=255"`
 	// add after v0.8.5
 	ChannelInfo ChannelInfo `json:"channel_info" gorm:"type:json"`
 

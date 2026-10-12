@@ -7,6 +7,7 @@ import (
 
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/constant"
+	"github.com/QuantumNous/new-api/model"
 	"github.com/QuantumNous/new-api/relaykit/dto"
 	"github.com/QuantumNous/new-api/setting/operation_setting"
 
@@ -53,6 +54,20 @@ func parseChannelRetryRange(part string) (int, int, bool) {
 		return 0, 0, false
 	}
 	return code, code, true
+}
+
+// ChannelRetryPolicyFromChannel 从渠道自己的重试列构造策略；开关没开返回 nil。
+// 这是渠道级重试的唯一权威来源（挂账户与否都不受影响）。
+func ChannelRetryPolicyFromChannel(channel *model.Channel) *ChannelRetryPolicy {
+	if channel == nil || !channel.RetryEnabled {
+		return nil
+	}
+	return &ChannelRetryPolicy{
+		Enabled: true,
+		Add:     ParseChannelRetryRanges(channel.RetryAddStatusCodes),
+		Remove:  ParseChannelRetryRanges(channel.RetryRemoveStatusCodes),
+		Times:   channel.RetryTimes,
+	}
 }
 
 // ChannelRetryPolicyFromSetting 从渠道设置读出渠道级重试策略；开关没开返回 nil。
@@ -109,6 +124,9 @@ func (p *ChannelRetryPolicy) Budget(globalTimes int) int {
 func SelectedChannelRetryPolicy(c *gin.Context) *ChannelRetryPolicy {
 	if c == nil {
 		return nil
+	}
+	if policy, ok := common.GetContextKeyType[*ChannelRetryPolicy](c, constant.ContextKeyChannelRetry); ok {
+		return policy
 	}
 	setting, ok := common.GetContextKeyType[dto.ChannelSettings](c, constant.ContextKeyChannelSetting)
 	if !ok {

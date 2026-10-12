@@ -438,6 +438,9 @@ func migrateDB() error {
 	}
 	// channel_accounts 表（渠道↔账户 N:N 绑定）+ 存量绑定回填:幂等，每次启动执行。
 	// 顺序固定——先建表、再回填，最后才允许读路径依赖绑定表。
+	if err := ensureChannelRetryColumns(DB); err != nil {
+		return err
+	}
 	if err := ensureChannelAccountsTable(DB); err != nil {
 		return err
 	}
@@ -1839,6 +1842,24 @@ func ensureSubscriptionOrderPinColumns(db *gorm.DB) error {
 	}
 	if !db.Migrator().HasColumn(&SubscriptionOrder{}, "pin_product_id") {
 		return db.Migrator().AddColumn(&SubscriptionOrder{}, "pin_product_id")
+	}
+	return nil
+}
+
+// ensureChannelRetryColumns 给存量库补上渠道级重试的四列（幂等）。
+// 这几项必须是渠道自己的列：放在渠道 setting 里时，挂账户的渠道保存会被剥离、
+// 读取时 GetSetting() 又直接返回账户设置 —— 等于配不上也用不了。
+func ensureChannelRetryColumns(db *gorm.DB) error {
+	if db == nil || !db.Migrator().HasTable(&Channel{}) {
+		return nil
+	}
+	for _, field := range []string{"RetryEnabled", "RetryAddStatusCodes", "RetryRemoveStatusCodes", "RetryTimes"} {
+		if db.Migrator().HasColumn(&Channel{}, field) {
+			continue
+		}
+		if err := db.Migrator().AddColumn(&Channel{}, field); err != nil {
+			return err
+		}
 	}
 	return nil
 }
