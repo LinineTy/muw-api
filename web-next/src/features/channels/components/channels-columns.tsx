@@ -1323,12 +1323,6 @@ export function useChannelsColumns(
         meta: { mobileHidden: true },
         cell: ({ row }) => {
           const channel = row.original as Channel
-          const hasRule =
-            !!(channel.disable_status_codes || '').trim() &&
-            !!(channel.disable_keywords || '').trim()
-          if (!hasRule) {
-            return <span className='text-muted-foreground text-xs'>-</span>
-          }
           let statusReason = ''
           try {
             const otherInfo = channel.other_info

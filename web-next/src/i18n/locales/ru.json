@@ -1073,7 +1073,7 @@
     "You can create up to {{count}} access tokens": "Можно создать не более {{count}} токенов доступа",
     "`, `-nothinking`, and effort suffixes such as `-high` while routing to the correct Gemini variant. When off, model names are sent upstream unchanged.": "суффиксы `, `-nothinking` и суффиксы усилия, такие как `-high`, при маршрутизации к правильному варианту Gemini. При отключении имена моделей отправляются вверх по потоку без изменений.",
     "accounts": "账户",
-    "footer.new\u0061pi.projectAttributionSuffix": "Все права защищены. Разработано участниками проекта.",
+    "footer.newapi.projectAttributionSuffix": "Все права защищены. Разработано участниками проекта.",
     "keys": "密钥",
     "disabled in this channel": "本渠道内停用",
     "Bound product:": "Привязанный продукт:",
@@ -8607,5 +8607,6 @@
     "Channel availability": "Доступность",
     "Disabled by rule": "Отключён",
     "Success rate and latency per model and channel, from recent liveness checks": "Успешность и задержка по моделям и каналам, по данным последних проверок доступности."
-  }
+  },
+  "Manual disable rule": "Правило ручного отключения"
 }

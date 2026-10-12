@@ -2090,55 +2090,6 @@ export function ChannelMutateDrawer({
     />
   )
 
-  const manualDisableRuleFields = (
-    <div className='space-y-3'>
-      <div className='space-y-0.5'>
-        <FormLabel>{t('Manual rules')}</FormLabel>
-        <FormDescription>
-          {t('Both must match; one keyword per line')}
-        </FormDescription>
-      </div>
-      <FormField
-        control={form.control}
-        name='disable_status_codes'
-        render={({ field }) => (
-          <FormItem>
-            <FormLabel>{t('Disable on status codes')}</FormLabel>
-            <FormControl>
-              <Input
-                placeholder='429'
-                disabled={sensitiveLocked}
-                {...field}
-                value={field.value ?? ''}
-              />
-            </FormControl>
-            <FormDescription>
-              {t('Comma separated, for example 429 or 500-599')}
-            </FormDescription>
-          </FormItem>
-        )}
-      />
-      <FormField
-        control={form.control}
-        name='disable_keywords'
-        render={({ field }) => (
-          <FormItem>
-            <FormLabel>{t('Disable on error keyword')}</FormLabel>
-            <FormControl>
-              <Textarea
-                rows={2}
-                disabled={sensitiveLocked}
-                placeholder='insufficient balance'
-                {...field}
-                value={field.value ?? ''}
-              />
-            </FormControl>
-          </FormItem>
-        )}
-      />
-    </div>
-  )
-
   const channelRetryFields = (
     <div className='space-y-3'>
       <FormField
@@ -5125,7 +5076,6 @@ export function ChannelMutateDrawer({
                 />
                 {formatFields}
                 {channelRetryFields}
-                {manualDisableRuleFields}
                 {ollamaOpenAIChatFields}
                 {thinkingFields}
                 {currentType !== CHANNEL_TYPE_ADVANCED_CUSTOM &&

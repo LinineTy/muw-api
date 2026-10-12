@@ -257,6 +257,9 @@ func AddAccount(c *gin.Context) {
 		CodingPlanAutoControl      *bool   `json:"coding_plan_auto_control"`
 		CodingPlanDisableThreshold *int    `json:"coding_plan_disable_threshold"`
 		CodingPlanEnableThreshold  *int    `json:"coding_plan_enable_threshold"`
+		// 手动停用规则（状态码 + 错误关键词，两项都命中才停用该账户）
+		DisableStatusCodes *string `json:"disable_status_codes"`
+		DisableKeywords    *string `json:"disable_keywords"`
 		Remark                     *string `json:"remark"`
 		// 多 key 支持：multi_to_single 语义（换行分隔 key 合一存储）
 		IsMultiKey   bool   `json:"is_multi_key"`
@@ -280,6 +283,8 @@ func AddAccount(c *gin.Context) {
 		CodingPlanAutoControl:      req.CodingPlanAutoControl,
 		CodingPlanDisableThreshold: req.CodingPlanDisableThreshold,
 		CodingPlanEnableThreshold:  req.CodingPlanEnableThreshold,
+		DisableStatusCodes:         derefString(req.DisableStatusCodes),
+		DisableKeywords:            derefString(req.DisableKeywords),
 		Remark:                     req.Remark,
 		CreatedTime:                common.GetTimestamp(),
 	}
@@ -339,6 +344,9 @@ func UpdateAccount(c *gin.Context) {
 		CodingPlanAutoControl      *bool   `json:"coding_plan_auto_control"`
 		CodingPlanDisableThreshold *int    `json:"coding_plan_disable_threshold"`
 		CodingPlanEnableThreshold  *int    `json:"coding_plan_enable_threshold"`
+		// 手动停用规则（状态码 + 错误关键词，两项都命中才停用该账户）
+		DisableStatusCodes *string `json:"disable_status_codes"`
+		DisableKeywords    *string `json:"disable_keywords"`
 		Remark                     *string `json:"remark"`
 		Status                     *int    `json:"status"`
 		MultiKeyMode               *string `json:"multi_key_mode"`
@@ -412,6 +420,14 @@ func UpdateAccount(c *gin.Context) {
 	if req.CodingPlanEnableThreshold != nil {
 		account.CodingPlanEnableThreshold = req.CodingPlanEnableThreshold
 		changedFields = append(changedFields, "coding_plan_enable_threshold")
+	}
+	if req.DisableStatusCodes != nil {
+		account.DisableStatusCodes = *req.DisableStatusCodes
+		changedFields = append(changedFields, "disable_status_codes")
+	}
+	if req.DisableKeywords != nil {
+		account.DisableKeywords = *req.DisableKeywords
+		changedFields = append(changedFields, "disable_keywords")
 	}
 	if req.Remark != nil {
 		account.Remark = req.Remark

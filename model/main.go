@@ -438,7 +438,7 @@ func migrateDB() error {
 	}
 	// channel_accounts 表（渠道↔账户 N:N 绑定）+ 存量绑定回填:幂等，每次启动执行。
 	// 顺序固定——先建表、再回填，最后才允许读路径依赖绑定表。
-	if err := ensureChannelDisableRuleColumns(DB); err != nil {
+	if err := ensureAccountDisableRuleColumns(DB); err != nil {
 		return err
 	}
 	if err := ensureChannelRetryColumns(DB); err != nil {
@@ -1867,16 +1867,18 @@ func ensureChannelRetryColumns(db *gorm.DB) error {
 	return nil
 }
 
-// ensureChannelDisableRuleColumns 给存量库补上「手动停用规则」两列（幂等）。
-func ensureChannelDisableRuleColumns(db *gorm.DB) error {
-	if db == nil || !db.Migrator().HasTable(&Channel{}) {
+// ensureAccountDisableRuleColumns 给存量库补上账户的「手动停用规则」两列（幂等）。
+// 规则挂在账户上而不是渠道上：额度/凭证是账户属性，一个账户被多个渠道绑定时
+// 只需停一处，选路自会跳过（与套餐自动控停账户的做法一致）。
+func ensureAccountDisableRuleColumns(db *gorm.DB) error {
+	if db == nil || !db.Migrator().HasTable(&Account{}) {
 		return nil
 	}
 	for _, field := range []string{"DisableStatusCodes", "DisableKeywords"} {
-		if db.Migrator().HasColumn(&Channel{}, field) {
+		if db.Migrator().HasColumn(&Account{}, field) {
 			continue
 		}
-		if err := db.Migrator().AddColumn(&Channel{}, field); err != nil {
+		if err := db.Migrator().AddColumn(&Account{}, field); err != nil {
 			return err
 		}
 	}

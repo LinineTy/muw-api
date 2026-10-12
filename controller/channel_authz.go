@@ -158,8 +158,6 @@ var channelNonSensitiveFields = map[string]struct{}{
 	"retry_remove_status_codes": {},
 	"retry_times":               {},
 	// 手动停用规则（状态码 + 错误信息），不涉及凭据，属非敏感
-	"disable_status_codes": {},
-	"disable_keywords":     {},
 	// 渠道内模型设置（禁用/上下文覆盖），不涉及凭据，属非敏感
 	"model_settings": {},
 }

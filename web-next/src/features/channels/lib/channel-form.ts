@@ -286,8 +286,6 @@ export const channelFormSchema = z
     retry_add_status_codes: z.string().optional(),
     retry_remove_status_codes: z.string().optional(),
     retry_times: z.number().int().optional(),
-    disable_status_codes: z.string().optional(),
-    disable_keywords: z.string().optional(),
     pass_through_body_enabled: z.boolean().optional(),
     responses_websocket_enabled: z.boolean().optional(),
     system_prompt: z.string().optional(),
@@ -496,8 +494,6 @@ export const CHANNEL_FORM_DEFAULT_VALUES: ChannelFormValues = {
   retry_add_status_codes: '',
   retry_remove_status_codes: '',
   retry_times: undefined,
-  disable_status_codes: '',
-  disable_keywords: '',
   pass_through_body_enabled: false,
   responses_websocket_enabled: false,
   system_prompt: '',
@@ -555,8 +551,6 @@ export function transformChannelToFormDefaults(
     retry_add_status_codes: '',
     retry_remove_status_codes: '',
     retry_times: undefined as number | undefined,
-    disable_status_codes: '',
-    disable_keywords: '',
   }
 
   if (channel.setting) {
@@ -579,8 +573,6 @@ export function transformChannelToFormDefaults(
           parsed.responses_websocket_enabled === true,
         system_prompt: parsed.system_prompt || '',
         system_prompt_override: parsed.system_prompt_override || false,
-        disable_status_codes: '',
-        disable_keywords: '',
         retry_enabled: parsed.retry_enabled === true,
         retry_add_status_codes:
           typeof parsed.retry_add_status_codes === 'string'
@@ -608,9 +600,6 @@ export function transformChannelToFormDefaults(
     channel.retry_remove_status_codes ?? ''
   extraSettings.retry_times =
     typeof channel.retry_times === 'number' ? channel.retry_times : undefined
-  // 手动停用规则同样是渠道自己的列（不在 setting 里）
-  extraSettings.disable_status_codes = channel.disable_status_codes ?? ''
-  extraSettings.disable_keywords = channel.disable_keywords ?? ''
 
   // Parse type-specific settings from settings field
   let vertexKeyType: 'json' | 'api_key' = 'json'
@@ -1024,8 +1013,6 @@ export function transformFormDataToCreatePayload(formData: ChannelFormValues): {
     retry_add_status_codes: (formData.retry_add_status_codes || '').trim(),
     retry_remove_status_codes: (formData.retry_remove_status_codes || '').trim(),
     retry_times: typeof formData.retry_times === 'number' ? formData.retry_times : null,
-    disable_status_codes: (formData.disable_status_codes || '').trim(),
-    disable_keywords: (formData.disable_keywords || '').trim(),
     param_override: formData.param_override || null,
     header_override: formData.header_override || null,
     settings: buildSettingsJSON(formData),
@@ -1097,8 +1084,6 @@ export function transformFormDataToUpdatePayload(
     retry_add_status_codes: (formData.retry_add_status_codes || '').trim(),
     retry_remove_status_codes: (formData.retry_remove_status_codes || '').trim(),
     retry_times: typeof formData.retry_times === 'number' ? formData.retry_times : null,
-    disable_status_codes: (formData.disable_status_codes || '').trim(),
-    disable_keywords: (formData.disable_keywords || '').trim(),
     param_override: formData.param_override || null,
     header_override: formData.header_override || null,
     settings: buildSettingsJSON(formData),

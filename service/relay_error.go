@@ -79,18 +79,30 @@ func ProcessChannelError(c *gin.Context, channelError types.ChannelError, err *t
 		return
 	}
 	logger.LogError(c, fmt.Sprintf("channel error (channel #%d, status code: %d): %s", channelError.ChannelId, err.StatusCode, common.LocalLogPreview(err.MaskSensitiveErrorWithStatusCode())))
-	// 渠道自己配了停用规则并命中时同样停用（状态码 + 错误信息都中才算）。
-	byChannelRule := false
-	if rule, ok := common.GetContextKeyType[*ChannelDisableRule](c, constant.ContextKeyChannelDisableRule); ok && rule != nil {
-		byChannelRule = ShouldDisableByChannelRule(rule.StatusCodes, rule.Keywords, err)
-	}
-	if (ShouldDisableChannel(err) || byChannelRule) && channelError.AutoBan {
-		reason := err.MaskSensitiveErrorWithStatusCode()
-		if byChannelRule {
-			reason = model.ChannelStatusReasonManualRuleMatched
+	// 账户配了手动停用规则并命中时停【账户】（不是渠道）：额度/凭证是账户属性，
+	// 同一账户被多个渠道绑定时停一处即可，选路自会跳过它；只有渠道绑定的账户全部
+	// 不可用时才轮到渠道自己（判据在 DisableAccountWithChannels 里）。
+	if rule, ok := common.GetContextKeyType[*AccountDisableRule](c, constant.ContextKeyAccountDisableRule); ok && rule != nil &&
+		ShouldDisableByRule(rule.StatusCodes, rule.Keywords, err) {
+		if accountId := common.GetContextKeyInt(c, constant.ContextKeyChannelAccountId); accountId > 0 {
+			gopool.Go(func() {
+				acc, aerr := model.GetAccountById(accountId, true)
+				if aerr != nil || acc == nil {
+					return
+				}
+				members, merr := model.GetChannelsBoundToAccount(accountId)
+				if merr != nil {
+					return
+				}
+				if DisableAccountWithChannels(context.Background(), acc, members, model.ChannelStatusReasonManualRuleMatched) {
+					model.InitChannelCache()
+				}
+			})
 		}
+	}
+	if ShouldDisableChannel(err) && channelError.AutoBan {
 		gopool.Go(func() {
-			DisableChannel(channelError, reason)
+			DisableChannel(channelError, err.MaskSensitiveErrorWithStatusCode())
 		})
 	}
 

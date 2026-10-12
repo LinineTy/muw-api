@@ -92,6 +92,8 @@ export function AccountMutateDrawer({
   const [planKey, setPlanKey] = useState('')
   const [planKeyTouched, setPlanKeyTouched] = useState(false)
   const [planAutoControl, setPlanAutoControl] = useState(false)
+  const [ruleStatusCodes, setRuleStatusCodes] = useState('')
+  const [ruleKeywords, setRuleKeywords] = useState('')
   const [planDisableThreshold, setPlanDisableThreshold] = useState(
     DEFAULT_DISABLE_THRESHOLD
   )
@@ -127,6 +129,8 @@ export function AccountMutateDrawer({
         setPlanEnableThreshold(
           account.coding_plan_enable_threshold ?? DEFAULT_ENABLE_THRESHOLD
         )
+        setRuleStatusCodes(account.disable_status_codes ?? '')
+        setRuleKeywords(account.disable_keywords ?? '')
         setPlanKey('')
         setPlanKeyTouched(false)
       } catch {
@@ -164,6 +168,8 @@ export function AccountMutateDrawer({
             ? planDisableThreshold
             : undefined,
           coding_plan_enable_threshold: planEnabled ? planEnableThreshold : undefined,
+          disable_status_codes: ruleStatusCodes.trim(),
+          disable_keywords: ruleKeywords.trim(),
         }
         if (keyTouched && key !== '') {
           payload.key = key
@@ -186,6 +192,8 @@ export function AccountMutateDrawer({
           coding_plan_auto_control: planEnabled ? planAutoControl : false,
           coding_plan_disable_threshold: planEnabled ? planDisableThreshold : undefined,
           coding_plan_enable_threshold: planEnabled ? planEnableThreshold : undefined,
+          disable_status_codes: ruleStatusCodes.trim(),
+          disable_keywords: ruleKeywords.trim(),
         })
       }
     },
@@ -352,6 +360,38 @@ export function AccountMutateDrawer({
               <Input value={remark} onChange={(e) => setRemark(e.target.value)} />
             </div>
 
+            {/* 手动停用规则：两项都配且同时命中才停用**该账户**。规则挂账户而不是
+                渠道——额度/凭证是账户属性，一个账户被多个渠道绑定时只配一处，命中也
+                只停账户，选路自会跳过它。 */}
+            <div className='space-y-3 rounded-lg border p-3'>
+              <div className='space-y-0.5'>
+                <p className='text-sm font-medium'>{t('Manual disable rule')}</p>
+                <p className='text-muted-foreground text-xs'>
+                  {t('Both must match; one keyword per line')}
+                </p>
+              </div>
+              <div className='space-y-1.5'>
+                <Label className='text-xs'>
+                  {t('Disable on status codes')}
+                </Label>
+                <Input
+                  placeholder='429'
+                  value={ruleStatusCodes}
+                  onChange={(e) => setRuleStatusCodes(e.target.value)}
+                />
+              </div>
+              <div className='space-y-1.5'>
+                <Label className='text-xs'>
+                  {t('Disable on error keyword')}
+                </Label>
+                <Textarea
+                  rows={2}
+                  placeholder='insufficient balance'
+                  value={ruleKeywords}
+                  onChange={(e) => setRuleKeywords(e.target.value)}
+                />
+              </div>
+            </div>
             {/* 编码套餐监控：开关 + 厂商，查询地址固定走厂商官方，与 base_url 无关 */}
             <div className='space-y-3 rounded-lg border p-3'>
               <div className='flex items-center justify-between'>

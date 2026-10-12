@@ -8,8 +8,8 @@ import (
 	"github.com/QuantumNous/new-api/relaykit/types"
 )
 
-// TestShouldDisableByChannelRule 覆盖手动停用规则：状态码与错误信息必须同时命中。
-func TestShouldDisableByChannelRule(t *testing.T) {
+// TestShouldDisableByRule 覆盖手动停用规则：状态码与错误信息必须同时命中。
+func TestShouldDisableByRule(t *testing.T) {
 	cases := []struct {
 		name        string
 		statusCodes string
@@ -90,7 +90,7 @@ func TestShouldDisableByChannelRule(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			if got := ShouldDisableByChannelRule(tc.statusCodes, tc.keywords, tc.err); got != tc.want {
+			if got := ShouldDisableByRule(tc.statusCodes, tc.keywords, tc.err); got != tc.want {
 				t.Fatalf("got %v, want %v", got, tc.want)
 			}
 		})

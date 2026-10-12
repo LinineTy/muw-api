@@ -130,11 +130,11 @@ func runCodingPlanAutoControlOnce() {
 		disable, enable := CodingPlanAccountAutoControlThresholds(account)
 		switch decideCodingPlanAutoControl(account.Status, statusReason, utilization, disable, enable) {
 		case CodingPlanAutoControlDisable:
-			if disableAccountWithChannels(ctx, account, members) {
+			if DisableAccountWithChannels(ctx, account, members, CodingPlanExhaustedReason) {
 				changed = true
 			}
 		case CodingPlanAutoControlEnable:
-			if enableAccountWithChannels(ctx, account, members) {
+			if EnableAccountWithChannels(ctx, account, members, CodingPlanExhaustedReason, CodingPlanRecoveredReason) {
 				changed = true
 			}
 		}
@@ -161,11 +161,11 @@ func accountIds(accounts []*model.Account) []int {
 // 一个渠道可绑多个账户，某个账户烧完只让该渠道在选路时跳过它（见
 // model.Channel.getNextKeyAcrossAccounts）。只有当渠道绑定的账户**全部**不可用时，
 // 才把渠道自己也置为不可用，保持"渠道不可用"的对外语义（单账户渠道行为与旧版一致）。
-func disableAccountWithChannels(ctx context.Context, account *model.Account, members []*model.Channel) bool {
+func DisableAccountWithChannels(ctx context.Context, account *model.Account, members []*model.Channel, reason string) bool {
 	changed := false
 	// 账户置禁用 + 状态原因(滞回判据)。
 	info := account.GetOtherInfo()
-	info["status_reason"] = CodingPlanExhaustedReason
+	info["status_reason"] = reason
 	info["status_time"] = common.GetTimestamp()
 	account.SetOtherInfo(info)
 	account.Status = common.ChannelStatusAutoDisabled
@@ -185,7 +185,7 @@ func disableAccountWithChannels(ctx context.Context, account *model.Account, mem
 			logger.LogInfo(ctx, fmt.Sprintf("coding plan auto-control: account skipped by channel (still has usable account): account_id=%d channel_id=%d name=%s", account.Id, ch.Id, ch.Name))
 			continue
 		}
-		if model.UpdateChannelStatus(ch.Id, "", common.ChannelStatusAutoDisabled, CodingPlanExhaustedReason) {
+		if model.UpdateChannelStatus(ch.Id, "", common.ChannelStatusAutoDisabled, reason) {
 			changed = true
 			logger.LogInfo(ctx, fmt.Sprintf("coding plan auto-control: channel disabled (all bound accounts unusable): account_id=%d channel_id=%d name=%s", account.Id, ch.Id, ch.Name))
 		}
@@ -195,10 +195,10 @@ func disableAccountWithChannels(ctx context.Context, account *model.Account, mem
 
 // enableAccountWithChannels 恢复:恢复账户 + 只恢复由本任务禁用的渠道
 // (status_reason == 套餐恢复/耗尽标记);手动禁用与 relay 错误禁用的渠道不动。
-func enableAccountWithChannels(ctx context.Context, account *model.Account, members []*model.Channel) bool {
+func EnableAccountWithChannels(ctx context.Context, account *model.Account, members []*model.Channel, disableReason string, recoverReason string) bool {
 	changed := false
 	info := account.GetOtherInfo()
-	info["status_reason"] = CodingPlanRecoveredReason
+	info["status_reason"] = recoverReason
 	info["status_time"] = common.GetTimestamp()
 	account.SetOtherInfo(info)
 	account.Status = common.ChannelStatusEnabled
@@ -212,10 +212,10 @@ func enableAccountWithChannels(ctx context.Context, account *model.Account, memb
 		if ch.Status != common.ChannelStatusAutoDisabled {
 			continue
 		}
-		if fmt.Sprint(ch.GetOtherInfo()["status_reason"]) != CodingPlanExhaustedReason {
+		if fmt.Sprint(ch.GetOtherInfo()["status_reason"]) != disableReason {
 			continue
 		}
-		if model.UpdateChannelStatus(ch.Id, "", common.ChannelStatusEnabled, CodingPlanRecoveredReason) {
+		if model.UpdateChannelStatus(ch.Id, "", common.ChannelStatusEnabled, recoverReason) {
 			changed = true
 			logger.LogInfo(ctx, fmt.Sprintf("coding plan auto-control: linked channel re-enabled: account_id=%d channel_id=%d name=%s", account.Id, ch.Id, ch.Name))
 		}

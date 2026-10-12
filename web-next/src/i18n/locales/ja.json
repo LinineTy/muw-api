@@ -1073,7 +1073,7 @@
     "You can create up to {{count}} access tokens": "アクセストークンは最大 {{count}} 個まで作成できます",
     "`, `-nothinking`, and effort suffixes such as `-high` while routing to the correct Gemini variant. When off, model names are sent upstream unchanged.": "`、`-nothinking`、および `-high` などの推論強度サフィックスを、正しい Gemini バリアントにルーティングする際に使用します。オフの場合、モデル名はそのまま上流に送信されます。",
     "accounts": "账户",
-    "footer.new\u0061pi.projectAttributionSuffix": "すべての権利を留保します。プロジェクトコントリビューターにより設計・開発されています。",
+    "footer.newapi.projectAttributionSuffix": "すべての権利を留保します。プロジェクトコントリビューターにより設計・開発されています。",
     "keys": "密钥",
     "disabled in this channel": "本渠道内停用",
     "Bound product:": "紐付け済み商品:",
@@ -8607,5 +8607,6 @@
     "Channel availability": "利用可否",
     "Disabled by rule": "無効化済み",
     "Success rate and latency per model and channel, from recent liveness checks": "モデル・チャネルごとの成功率と遅延。直近の死活チェックに基づきます。"
-  }
+  },
+  "Manual disable rule": "手動無効化ルール"
 }

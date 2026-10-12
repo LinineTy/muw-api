@@ -54,10 +54,10 @@ func EnableChannel(channelId int, usingKey string, channelName string) {
 	}
 }
 
-// ShouldDisableByChannelRule 按渠道自己配的规则判断要不要停用。
+// ShouldDisableByRule 按账户自己配的规则判断要不要停用。
 // 状态码与错误信息**两项都配且同时命中**才停用 —— 规则是运营自己下的意图，
 // 一旦命中就说明确实没得用了，没必要再放宽条件。
-func ShouldDisableByChannelRule(statusCodes string, keywords string, err *types.NewAPIError) bool {
+func ShouldDisableByRule(statusCodes string, keywords string, err *types.NewAPIError) bool {
 	if err == nil {
 		return false
 	}

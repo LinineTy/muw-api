@@ -73,6 +73,11 @@ type Account struct {
 	CodingPlanAutoControl      *bool `json:"coding_plan_auto_control"`
 	CodingPlanDisableThreshold *int  `json:"coding_plan_disable_threshold"`
 	CodingPlanEnableThreshold  *int  `json:"coding_plan_enable_threshold"`
+	// 手动停用规则：两项都配且同时命中才停用**该账户**（状态码 + 错误关键词）。
+	// 停账户而不是停渠道——额度/凭证是账户属性，同一账户被多个渠道绑定时只停一处，
+	// 选路自会跳过它；渠道绑定的账户全部不可用才轮到渠道自己不可用。
+	DisableStatusCodes string `json:"disable_status_codes" gorm:"column:disable_status_codes;type:varchar(255);default:''"`
+	DisableKeywords    string `json:"disable_keywords" gorm:"column:disable_keywords;type:varchar(512);default:''"`
 
 	UpdatedAt int64 `json:"updated_at" gorm:"autoUpdateTime"`
 
@@ -579,4 +584,27 @@ func CleanupOrphanPrivateAccounts() (int64, error) {
 	}
 	result := DB.Where("id in (?)", orphans).Delete(&Account{})
 	return result.RowsAffected, result.Error
+}
+
+// GetAccountsDisabledByManualRule 取被手动规则停用的账户（探测恢复的扫描面）。
+// 判据与恢复侧一致：状态是自动停用，且状态原因就是这条规则。
+func GetAccountsDisabledByManualRule(limit int) ([]*Account, error) {
+	if limit <= 0 {
+		limit = 20
+	}
+	var accounts []*Account
+	err := DB.Where("status = ?", common.ChannelStatusAutoDisabled).
+		Order("id asc").
+		Limit(limit).
+		Find(&accounts).Error
+	if err != nil {
+		return nil, err
+	}
+	out := make([]*Account, 0, len(accounts))
+	for _, a := range accounts {
+		if fmt.Sprint(a.GetOtherInfo()["status_reason"]) == ChannelStatusReasonManualRuleMatched {
+			out = append(out, a)
+		}
+	}
+	return out, nil
 }

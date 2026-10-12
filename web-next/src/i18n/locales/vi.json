@@ -1073,7 +1073,7 @@
     "You can create up to {{count}} access tokens": "Bạn có thể tạo tối đa {{count}} token truy cập",
     "`, `-nothinking`, and effort suffixes such as `-high` while routing to the correct Gemini variant. When off, model names are sent upstream unchanged.": "`, `-nothinking` và các hậu tố mức suy luận như `-high` khi định tuyến đến biến thể Gemini đúng. Khi tắt, tên mô hình được gửi nguyên vẹn lên upstream.",
     "accounts": "账户",
-    "footer.new\u0061pi.projectAttributionSuffix": "Bản quyền được bảo lưu. Được thiết kế và phát triển bởi các cộng tác viên dự án.",
+    "footer.newapi.projectAttributionSuffix": "Bản quyền được bảo lưu. Được thiết kế và phát triển bởi các cộng tác viên dự án.",
     "keys": "密钥",
     "disabled in this channel": "本渠道内停用",
     "Bound product:": "Sản phẩm đã liên kết:",
@@ -8607,5 +8607,6 @@
     "Channel availability": "Khả dụng",
     "Disabled by rule": "Đã vô hiệu",
     "Success rate and latency per model and channel, from recent liveness checks": "Tỷ lệ thành công và độ trễ theo mô hình và kênh, từ các lần kiểm tra gần đây."
-  }
+  },
+  "Manual disable rule": "Quy tắc vô hiệu thủ công"
 }

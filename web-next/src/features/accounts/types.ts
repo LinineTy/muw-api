@@ -50,6 +50,9 @@ export interface Account {
   coding_plan_auto_control?: boolean | null
   coding_plan_disable_threshold?: number | null
   coding_plan_enable_threshold?: number | null
+  // 手动停用规则：两项都配且同时命中才停用该账户（额度/凭证是账户属性）
+  disable_status_codes?: string | null
+  disable_keywords?: string | null
   updated_at?: number
   auto_generated?: boolean
 }
@@ -142,6 +145,9 @@ export interface CreateAccountRequest {
   coding_plan_auto_control?: boolean | null
   coding_plan_disable_threshold?: number | null
   coding_plan_enable_threshold?: number | null
+  // 手动停用规则：两项都配且同时命中才停用该账户（额度/凭证是账户属性）
+  disable_status_codes?: string | null
+  disable_keywords?: string | null
   remark?: string | null
   is_multi_key?: boolean
   multi_key_mode?: string
@@ -161,6 +167,9 @@ export interface UpdateAccountRequest {
   coding_plan_auto_control?: boolean | null
   coding_plan_disable_threshold?: number | null
   coding_plan_enable_threshold?: number | null
+  // 手动停用规则：两项都配且同时命中才停用该账户（额度/凭证是账户属性）
+  disable_status_codes?: string | null
+  disable_keywords?: string | null
   remark?: string | null
   status?: number
   multi_key_mode?: string

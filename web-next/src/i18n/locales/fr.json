@@ -1073,7 +1073,7 @@
     "You can create up to {{count}} access tokens": "Vous pouvez créer jusqu’à {{count}} jetons d’accès",
     "`, `-nothinking`, and effort suffixes such as `-high` while routing to the correct Gemini variant. When off, model names are sent upstream unchanged.": "`, `-nothinking` et les suffixes d’effort tels que `-high` lors du routage vers la variante Gemini correcte. Désactivé, les noms de modèle sont envoyés en amont tels quels.",
     "accounts": "账户",
-    "footer.new\u0061pi.projectAttributionSuffix": "Tous droits réservés. Conçu et développé par les contributeurs du projet.",
+    "footer.newapi.projectAttributionSuffix": "Tous droits réservés. Conçu et développé par les contributeurs du projet.",
     "keys": "密钥",
     "disabled in this channel": "本渠道内停用",
     "Bound product:": "Produit associé :",
@@ -8607,5 +8607,6 @@
     "Channel availability": "Disponibilité",
     "Disabled by rule": "Désactivé",
     "Success rate and latency per model and channel, from recent liveness checks": "Taux de réussite et latence par modèle et par canal, d’après les tests de disponibilité récents."
-  }
+  },
+  "Manual disable rule": "Règle de désactivation manuelle"
 }
