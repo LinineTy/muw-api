@@ -8605,6 +8605,7 @@
     "Disable on error keyword": "停用錯誤訊息",
     "Both must match; one keyword per line": "狀態碼與錯誤訊息都命中才停用；錯誤訊息每行一個。",
     "Channel availability": "可用狀態",
-    "Disabled by rule": "已被停用"
+    "Disabled by rule": "已被停用",
+    "Success rate and latency per model and channel, from recent liveness checks": "各模型在各渠道的成功率與延遲，資料來自最近的測活檢測。"
   }
 }

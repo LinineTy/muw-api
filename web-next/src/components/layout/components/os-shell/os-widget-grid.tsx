@@ -6,7 +6,7 @@ import type { CSSProperties, ReactNode } from 'react'
  *
  * 桌面是**分区**布局：左区图标网格、右区小组件。两区共用同一套度量，
  * 所以组件卡和图标是严格对齐的 ——
- *   列 7rem、行 6.25rem、列缝 0.25rem（对齐图标网格的 gap-x-1）、行缝 0.5rem（gap-y-2）
+ *   列 7rem、行 6.25rem、列缝 0.5rem（与行缝一致：原来只有一半，并排的 1x1 看着贴在一起）、行缝 0.5rem（gap-y-2）
  * 图标网格见 os-desktop-placeholder.tsx，组件尺寸档见 os-widget.tsx。
  *
  * 右区固定 3 列（= 21.5rem，正好等于 max 档 3x2/3x3 的宽度），窄屏整块隐藏 ——
@@ -15,7 +15,7 @@ import type { CSSProperties, ReactNode } from 'react'
 export const WIDGET_COLUMNS = 3
 export const WIDGET_COL_REM = 7
 export const WIDGET_ROW_REM = 6.25
-export const WIDGET_GAP_X_REM = 0.25
+export const WIDGET_GAP_X_REM = 0.5
 export const WIDGET_GAP_Y_REM = 0.5
 
 /** 右区总宽（rem）：3 列 + 2 条列缝 */

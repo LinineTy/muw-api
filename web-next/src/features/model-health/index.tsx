@@ -4,7 +4,7 @@ import { AlertTriangle, EyeOff, RefreshCw } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { SectionPageLayout } from '@/components/layout'
+import { PageTransition } from '@/components/page-transition'
 import {
   Empty,
   EmptyDescription,
@@ -117,7 +117,7 @@ export function ModelHealth() {
         />
         <HealthLegend />
         {/* 模型卡两列（≥1120px）：渠道少的模型不再右边空一大片，一行能看两个模型 */}
-        <div className='grid gap-3 min-[1120px]:grid-cols-2'>
+        <div className='grid grid-cols-1 gap-3 sm:gap-4 md:grid-cols-2 xl:grid-cols-3'>
           {modelNames.map((name) => (
             <ModelHealthCard
               key={name}
@@ -132,10 +132,13 @@ export function ModelHealth() {
   }
 
   return (
-    <SectionPageLayout fixedContent>
-      <SectionPageLayout.Title>
-        <span className='flex min-w-0 items-center gap-2'>
-          <span className='truncate'>{t('Model Health')}</span>
+    <PageTransition className='space-y-6'>
+      {/* 标题区对齐公开页（排行榜 / 模型广场同一套字号与说明） */}
+      <section className='space-y-2'>
+        <div className='flex items-center gap-2'>
+          <h1 className='text-[clamp(1.75rem,4vw,2.5rem)] leading-[1.15] font-bold tracking-tight'>
+            {t('Model Health')}
+          </h1>
           <button
             type='button'
             onClick={() => healthQuery.refetch()}
@@ -145,9 +148,14 @@ export function ModelHealth() {
           >
             <RefreshCw className='size-4' />
           </button>
-        </span>
-      </SectionPageLayout.Title>
-      <SectionPageLayout.Actions>
+        </div>
+        <p className='text-muted-foreground/80 max-w-2xl text-sm'>
+          {t(
+            'Success rate and latency per model and channel, from recent liveness checks'
+          )}
+        </p>
+      </section>
+      <div className='flex flex-wrap items-center gap-2'>
         <div className='flex flex-wrap items-center gap-2'>
           <Select
             value={days}
@@ -196,10 +204,8 @@ export function ModelHealth() {
             />
           </MobileToggleMenu>
         </div>
-      </SectionPageLayout.Actions>
-      <SectionPageLayout.Content>
-        <div className='h-full overflow-y-auto px-2 py-2'>{content}</div>
-      </SectionPageLayout.Content>
-    </SectionPageLayout>
+      </div>
+      {content}
+    </PageTransition>
   )
 }

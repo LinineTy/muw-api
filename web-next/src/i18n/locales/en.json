@@ -8605,6 +8605,7 @@
     "Disable on error keyword": "Disable on error keyword",
     "Both must match; one keyword per line": "The channel is disabled only when both the status codes and one of the keywords match. One keyword per line.",
     "Channel availability": "Availability",
-    "Disabled by rule": "Disabled"
+    "Disabled by rule": "Disabled",
+    "Success rate and latency per model and channel, from recent liveness checks": "Success rate and latency per model and channel, from recent liveness checks."
   }
 }

@@ -8605,6 +8605,7 @@
     "Disable on error keyword": "Отключать по тексту ошибки",
     "Both must match; one keyword per line": "Канал отключается, только если совпали и код, и одно из ключевых слов. По одному слову в строке.",
     "Channel availability": "Доступность",
-    "Disabled by rule": "Отключён"
+    "Disabled by rule": "Отключён",
+    "Success rate and latency per model and channel, from recent liveness checks": "Успешность и задержка по моделям и каналам, по данным последних проверок доступности."
   }
 }

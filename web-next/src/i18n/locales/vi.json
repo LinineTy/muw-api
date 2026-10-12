@@ -8605,6 +8605,7 @@
     "Disable on error keyword": "Vô hiệu theo nội dung lỗi",
     "Both must match; one keyword per line": "Chỉ vô hiệu khi cả mã trạng thái và một từ khóa đều khớp. Mỗi dòng một từ khóa.",
     "Channel availability": "Khả dụng",
-    "Disabled by rule": "Đã vô hiệu"
+    "Disabled by rule": "Đã vô hiệu",
+    "Success rate and latency per model and channel, from recent liveness checks": "Tỷ lệ thành công và độ trễ theo mô hình và kênh, từ các lần kiểm tra gần đây."
   }
 }
