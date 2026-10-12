@@ -128,7 +128,7 @@ export function MobileShell() {
             exit={{ opacity: 0 }}
             transition={APP_DRAWER_OVERLAY_TRANSITION}
             data-shell-surface='overlay'
-            className={cn(APP_DRAWER_OVERLAY_CLASS, 'bg-black/10')}
+            className={APP_DRAWER_OVERLAY_CLASS}
             onClick={() => setRecentsOpen(false)}
             data-testid='recents-overlay'
           >

@@ -1052,21 +1052,15 @@ body[data-theme-preset='liquid-glass']::before {
  * 注意:这里只定义画布本身(所有变体通用);inset 变体的贴边/高度调整在
  * 下方"inset 变体专属"块。 */
 [data-theme-preset='liquid-glass'] [data-slot='sidebar-inset'] {
-  background-color: oklch(1 0 0 / var(--glass-a-canvas));
-  backdrop-filter: blur(8px) saturate(140%);
-}
-.dark [data-theme-preset='liquid-glass'] [data-slot='sidebar-inset'] {
-  background-color: oklch(0.13 0 0 / var(--glass-a-canvas));
+  background-color: var(--surface-canvas);
+  backdrop-filter: blur(var(--glass-blur-shell)) saturate(140%);
 }
 /* 公开页画布与内部内容区统一:背景驯服后不需要 55% 白遮罩,降到和 sidebar-inset
  * 相同的 10% 白,玻璃更透、背景图更可见;整页轻霜的 blur(18px) 由 body::before
  * 的 filter 链提供(见上方注释),容器自身绝不能带 backdrop-filter——否则内部
  * fixed 顶栏会随页面滚走。 */
 [data-theme-preset='liquid-glass'] [data-slot='public-layout'] {
-  background-color: oklch(1 0 0 / var(--glass-a-canvas));
-}
-.dark [data-theme-preset='liquid-glass'] [data-slot='public-layout'] {
-  background-color: oklch(0.13 0 0 / var(--glass-a-canvas));
+  background-color: var(--surface-canvas);
 }
 /* 轻玻璃面板配方:透明背景 + 极轻模糊,主要靠 --border 边框和圆角区分。
  * 背景图在面板下清晰可见——参考概览页系统负载卡片的透明质感。
@@ -1131,7 +1125,7 @@ body[data-theme-preset='liquid-glass']::before {
   [data-slot='dropdown-menu-content'],
   [data-slot='dropdown-menu-sub-content']
 ) {
-  backdrop-filter: blur(8px) saturate(150%);
+  backdrop-filter: blur(var(--glass-blur-shell)) saturate(150%);
 }
 
 /* 弹窗容器(对话框/抽屉/sheet)的模糊改由 ::before 内层承载,容器自身不带 backdrop-filter。
@@ -1151,7 +1145,7 @@ body[data-theme-preset='liquid-glass']::before {
   z-index: -1;
   border-radius: inherit;
   pointer-events: none;
-  backdrop-filter: blur(8px) saturate(150%);
+  backdrop-filter: blur(var(--glass-blur-shell)) saturate(150%);
 }
 .dark
   [data-theme-preset='liquid-glass'] :is(
@@ -1278,7 +1272,7 @@ body[data-theme-preset='liquid-glass']::before {
  * 变成一块浮起的玻璃小方块(模型页定价列整列都是),与它们的极简语义冲突。 */
 [data-theme-preset='liquid-glass']
   [data-slot='button']:not([data-variant='ghost']):not([data-variant='link']) {
-  backdrop-filter: blur(16px) saturate(170%);
+  backdrop-filter: blur(var(--glass-blur-shell)) saturate(150%);
   box-shadow:
     inset 0 1px 0 oklch(1 0 0 / 0.35),
     inset 0 0 0 0.5px oklch(1 0 0 / 0.15),
@@ -1308,20 +1302,17 @@ body[data-theme-preset='liquid-glass']::before {
  * 改为轻玻璃底色 + 轻霜,滚动时盖住其下的行内容,同时保持玻璃质感。 */
 [data-theme-preset='liquid-glass'] .data-table-pinned-cell {
   background-color: oklch(1 0 0 / calc(var(--glass-a-control) * 1.2));
-  backdrop-filter: blur(10px) saturate(150%);
+  backdrop-filter: blur(var(--glass-blur-shell)) saturate(150%);
 }
 .dark [data-theme-preset='liquid-glass'] .data-table-pinned-cell {
   background-color: oklch(0.13 0 0 / calc(var(--glass-a-control) * 2));
 }
 
-/* 登录/注册/找回密码等 auth 页:画布与内部内容区统一(10% 白),背景图更透出;
- * 18px blur 保留保证表单文字可读。暗色同步统一为 0.13/0.35。 */
+/* 登录/注册/找回密码等 auth 页:画布取 --surface-canvas(与内容区同档),背景图更透出;
+ * 18px blur 保留:公开/认证页是自身一套视觉,不跟「玻璃厚度」滑条。 */
 [data-theme-preset='liquid-glass'] [data-slot='auth-layout'] {
-  background-color: oklch(1 0 0 / var(--glass-a-canvas));
+  background-color: var(--surface-canvas);
   backdrop-filter: blur(18px) saturate(160%);
-}
-.dark [data-theme-preset='liquid-glass'] [data-slot='auth-layout'] {
-  background-color: oklch(0.13 0 0 / var(--glass-a-canvas));
 }
 
 

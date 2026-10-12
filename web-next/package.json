@@ -22,7 +22,9 @@
     "copyright": "node scripts/add-copyright.mjs",
     "i18n:sync": "node scripts/sync-i18n.mjs",
     "knip": "knip",
-    "check:surfaces": "node scripts/check-surfaces.mjs"
+    "check:surfaces": "node scripts/check-surfaces.mjs",
+    "check:theme": "node scripts/check-theme-surfaces.mjs",
+    "check:theme": "node scripts/check-theme-surfaces.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.6.0",
