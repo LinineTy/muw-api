@@ -1316,6 +1316,46 @@ export function useChannelsColumns(
         enableSorting: false,
       },
 
+      // ModelScope 免费额度状态：额度按天重置，用尽时渠道会被自动停用
+      {
+        id: 'modelscope_quota',
+        header: t('ModelScope quota'),
+        meta: { mobileHidden: true },
+        cell: ({ row }) => {
+          const channel = row.original as Channel
+          if (!(channel.base_url || '').includes('api-inference.modelscope.cn')) {
+            return <span className='text-muted-foreground text-xs'>-</span>
+          }
+          let statusReason = ''
+          try {
+            const otherInfo = channel.other_info
+              ? JSON.parse(channel.other_info)
+              : null
+            statusReason = otherInfo?.status_reason || ''
+          } catch {
+            /* empty */
+          }
+          const exhausted =
+            channel.status === 3 &&
+            statusReason === 'ModelScope quota exhausted'
+
+          return (
+            <StatusBadge
+              label={
+                exhausted
+                  ? t('ModelScope daily quota used up')
+                  : t('ModelScope quota available')
+              }
+              variant={exhausted ? 'danger' : 'success'}
+              size='sm'
+              className='-ml-1.5'
+            />
+          )
+        },
+        size: 150,
+        enableSorting: false,
+      },
+
       // Priority column
       {
         accessorKey: 'priority',

@@ -8599,6 +8599,9 @@
     "New rate limit": "新建限速",
     "Custom window (optional)": "自定义窗口（可选）",
     "0 means no limit": "填 0 = 不限",
-    "successful": "成功"
+    "successful": "成功",
+    "ModelScope quota": "ModelScope 額度",
+    "ModelScope quota available": "目前可用",
+    "ModelScope daily quota used up": "當日額度已用完"
   }
 }

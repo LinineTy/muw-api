@@ -2,6 +2,7 @@ package service
 
 import (
 	"fmt"
+	"net/http"
 	"strings"
 
 	"github.com/QuantumNous/new-api/common"
@@ -52,6 +53,23 @@ func EnableChannel(channelId int, usingKey string, channelName string) {
 		content := fmt.Sprintf("通道「%s」（#%d）已被启用", channelName, channelId)
 		NotifyRootUser(formatNotifyType(channelId, common.ChannelStatusEnabled), subject, content)
 	}
+}
+
+// modelScopeInferenceHost ModelScope 免费推理域名；额度用尽的判定只对它生效。
+const modelScopeInferenceHost = "api-inference.modelscope.cn"
+
+// IsModelScopeQuotaExhausted 判断是不是 ModelScope 当日免费额度用尽。
+// 该额度每天重置，用尽时上游返回 429 + "insufficient balance"；
+// 命中后停用渠道，次日额度恢复由渠道测试自动放回来。
+// 只认 ModelScope 的域名，别的厂商用同样文案不受影响。
+func IsModelScopeQuotaExhausted(baseURL string, err *types.NewAPIError) bool {
+	if err == nil || err.StatusCode != http.StatusTooManyRequests {
+		return false
+	}
+	if !strings.Contains(strings.ToLower(baseURL), modelScopeInferenceHost) {
+		return false
+	}
+	return strings.Contains(strings.ToLower(err.Error()), "insufficient balance")
 }
 
 func ShouldDisableChannel(err *types.NewAPIError) bool {

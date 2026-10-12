@@ -79,8 +79,14 @@ func ProcessChannelError(c *gin.Context, channelError types.ChannelError, err *t
 		return
 	}
 	logger.LogError(c, fmt.Sprintf("channel error (channel #%d, status code: %d): %s", channelError.ChannelId, err.StatusCode, common.LocalLogPreview(err.MaskSensitiveErrorWithStatusCode())))
-	if ShouldDisableChannel(err) && channelError.AutoBan {
+	// ModelScope 免费额度用尽（429 + insufficient balance）也算该停用：
+	// 继续调用只会一直撞 429，停到次日额度重置更有意义。
+	modelScopeExhausted := IsModelScopeQuotaExhausted(c.GetString(string(constant.ContextKeyChannelBaseUrl)), err)
+	if (ShouldDisableChannel(err) || modelScopeExhausted) && channelError.AutoBan {
 		reason := err.MaskSensitiveErrorWithStatusCode()
+		if modelScopeExhausted {
+			reason = model.ChannelStatusReasonModelScopeQuotaExhausted
+		}
 		gopool.Go(func() {
 			DisableChannel(channelError, reason)
 		})

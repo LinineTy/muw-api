@@ -8599,6 +8599,9 @@
     "New rate limit": "New rate limit",
     "Custom window (optional)": "Custom window (optional)",
     "0 means no limit": "0 means no limit",
-    "successful": "successful"
+    "successful": "successful",
+    "ModelScope quota": "ModelScope quota",
+    "ModelScope quota available": "Available",
+    "ModelScope daily quota used up": "Daily quota used up"
   }
 }

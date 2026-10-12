@@ -126,6 +126,10 @@ type Channel struct {
 
 const ChannelStatusReasonAllKeysDisabled = "All keys are disabled"
 
+// ChannelStatusReasonModelScopeQuotaExhausted 渠道因 ModelScope 当日免费额度用尽被自动停用。
+// 该额度按天重置，次日渠道测试通过后会自动恢复。
+const ChannelStatusReasonModelScopeQuotaExhausted = "ModelScope quota exhausted"
+
 type ChannelInfo struct {
 	IsMultiKey             bool                  `json:"is_multi_key"`                        // 是否多Key模式
 	MultiKeySize           int                   `json:"multi_key_size"`                      // 多Key模式下的Key数量

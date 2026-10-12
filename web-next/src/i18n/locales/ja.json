@@ -8599,6 +8599,9 @@
     "New rate limit": "New rate limit",
     "Custom window (optional)": "Custom window (optional)",
     "0 means no limit": "0 means no limit",
-    "successful": "successful"
+    "successful": "successful",
+    "ModelScope quota": "ModelScope クォータ",
+    "ModelScope quota available": "利用可能",
+    "ModelScope daily quota used up": "当日の割り当てを使い切りました"
   }
 }
