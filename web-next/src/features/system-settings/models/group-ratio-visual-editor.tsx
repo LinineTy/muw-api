@@ -298,10 +298,34 @@ export const GroupRatioVisualEditor = memo(function GroupRatioVisualEditor({
     }))
   }, [groupRatio, userUsableGroups, topupGroupRatio])
 
-  const registryNames = useMemo(
-    () => registry.map((entry) => entry.name),
-    [registry]
-  )
+  // 分家后"可用组 / 额外可见 / auto 候选"这一维都是模型组：把模型组并进可选名字里，
+  // 免得还要手打组名（老字段保留，只作价格用途）。
+  const [modelGroupNames, setModelGroupNames] = useState<string[]>([])
+  useEffect(() => {
+    let cancelled = false
+    void (async () => {
+      try {
+        const { listModelGroups } = await import('@/features/model-groups/api')
+        const res = await listModelGroups()
+        if (!cancelled) {
+          setModelGroupNames((res.data ?? []).map((group) => group.name))
+        }
+      } catch {
+        // 拉不到模型组就只用现有名字，不影响这个页面本身的编辑
+      }
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  const registryNames = useMemo(() => {
+    const names = new Set(registry.map((entry) => entry.name))
+    for (const name of modelGroupNames) {
+      names.add(name)
+    }
+    return [...names]
+  }, [registry, modelGroupNames])
 
   // Auto groups
   const autoGroupsList = useMemo(() => {
