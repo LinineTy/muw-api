@@ -84,7 +84,7 @@ export function ModelHealth() {
   let content: ReactNode
   if (healthQuery.isLoading) {
     content = (
-      <div className='space-y-3'>
+      <div className='bg-card space-y-3 rounded-lg border p-3 sm:p-4'>
         <Skeleton className='h-20 w-full' />
         <Skeleton className='h-20 w-full' />
         <Skeleton className='h-20 w-full' />
