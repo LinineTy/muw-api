@@ -3114,6 +3114,7 @@
     "Force AUTH LOGIN": "強制 AUTH LOGIN",
     "Force Enable": "強制開啟",
     "Force Format": "強制格式化",
+    "Import model groups": "匯入模型組",
     "Bound model groups": "已綁定的模型組",
     "Group access": "組可用",
     "Retry the global status codes on this channel, plus the added ones and minus the removed ones": "該渠道依全域重試碼表重試：追加的碼額外重試，消去的碼不再重試",

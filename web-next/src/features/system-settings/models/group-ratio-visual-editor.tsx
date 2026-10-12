@@ -534,6 +534,28 @@ function GroupPricingTable({
     [emitRows, rows]
   )
 
+  // 分家后"分组"就是模型组：一键把模型组列表带进来，省得手打组名。
+  const importModelGroups = useCallback(async () => {
+    setSearch('')
+    const { listModelGroups } = await import('@/features/model-groups/api')
+    const res = await listModelGroups()
+    const names = (res.data ?? []).map((group) => group.name)
+    const existingNames = new Set(rows.map((row) => row.name.trim()))
+    const missing = names.filter((name) => name && !existingNames.has(name))
+    if (missing.length === 0) return
+    emitRows([
+      ...rows,
+      ...missing.map((name) => ({
+        _id: createGroupPricingId(),
+        name,
+        ratio: '1',
+        topupRatio: '',
+        selectable: true,
+        description: '',
+      })),
+    ])
+  }, [emitRows, rows])
+
   const addRow = useCallback(() => {
     setSearch('')
     const existingNames = new Set(rows.map((row) => row.name))
@@ -595,10 +617,19 @@ function GroupPricingTable({
               )}
             </CardDescription>
           </div>
-          <Button onClick={addRow} size='sm' className='sm:self-start'>
-            <Plus className='mr-2 h-4 w-4' />
-            {t('Add group')}
-          </Button>
+          <div className='flex flex-wrap items-center gap-2 sm:self-start'>
+            <Button onClick={addRow} size='sm'>
+              <Plus className='mr-2 h-4 w-4' />
+              {t('Add group')}
+            </Button>
+            <Button
+              variant='outline'
+              size='sm'
+              onClick={() => void importModelGroups()}
+            >
+              {t('Import model groups')}
+            </Button>
+          </div>
         </div>
       </CardHeader>
       <CardContent>

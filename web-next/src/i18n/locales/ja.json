@@ -3114,6 +3114,7 @@
     "Force AUTH LOGIN": "AUTH LOGINを強制",
     "Force Enable": "強制有効化",
     "Force Format": "強制フォーマット",
+    "Import model groups": "モデルグループを取り込む",
     "Bound model groups": "バインド済みのモデルグループ",
     "Group access": "グループの利用可否",
     "Retry the global status codes on this channel, plus the added ones and minus the removed ones": "このチャネルは全体の再試行コード表に従い、追加したコードは再試行し、除外したコードは再試行しません",
