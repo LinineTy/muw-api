@@ -3114,6 +3114,8 @@
     "Force AUTH LOGIN": "强制 AUTH LOGIN",
     "Force Enable": "强制开启",
     "Force Format": "强制格式化",
+    "Serving tier: channels and models are picked per model group": "服务层级：渠道与模型按模型组挑选",
+    "Identity only: the ratio applies on the fallback path": "仅身份用途：倍率只在回退路径上生效",
     "Import model groups": "导入模型组",
     "Bound model groups": "已绑定的模型组",
     "Group access": "组可用",

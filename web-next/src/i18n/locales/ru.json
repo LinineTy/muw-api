@@ -3114,6 +3114,8 @@
     "Force AUTH LOGIN": "Принудительный AUTH LOGIN",
     "Force Enable": "Принудительно включить",
     "Force Format": "Принудительный формат",
+    "Serving tier: channels and models are picked per model group": "Уровень сервиса: каналы и модели выбираются по группе моделей",
+    "Identity only: the ratio applies on the fallback path": "Только идентичность: коэффициент применяется на резервном пути",
     "Import model groups": "Импортировать группы моделей",
     "Bound model groups": "Привязанные группы моделей",
     "Group access": "Доступ групп",

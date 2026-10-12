@@ -3114,6 +3114,8 @@
     "Force AUTH LOGIN": "Bắt buộc AUTH LOGIN",
     "Force Enable": "Ép buộc bật",
     "Force Format": "Buộc định dạng",
+    "Serving tier: channels and models are picked per model group": "Tầng dịch vụ: kênh và mô hình được chọn theo nhóm mô hình",
+    "Identity only: the ratio applies on the fallback path": "Chỉ nhận diện: hệ số chỉ áp dụng trên đường dự phòng",
     "Import model groups": "Nhập nhóm mô hình",
     "Bound model groups": "Nhóm mô hình đã liên kết",
     "Group access": "Quyền của nhóm",

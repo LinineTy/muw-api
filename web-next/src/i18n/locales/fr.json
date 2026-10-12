@@ -3114,6 +3114,8 @@
     "Force AUTH LOGIN": "Forcer AUTH LOGIN",
     "Force Enable": "Forcer",
     "Force Format": "Forcer le format",
+    "Serving tier: channels and models are picked per model group": "Palier de service : canaux et modèles sont choisis par groupe de modèles",
+    "Identity only: the ratio applies on the fallback path": "Identité uniquement : le ratio s'applique sur le chemin de repli",
     "Import model groups": "Importer les groupes de modèles",
     "Bound model groups": "Groupes de modèles liés",
     "Group access": "Accès des groupes",

@@ -634,6 +634,39 @@ function GroupPricingTable({
       row.name.toLowerCase().includes(query) ||
       row.description.toLowerCase().includes(query)
   )
+  // 分家后这一页有两类行：模型组（主，= 服务层级/价格列）与用户组（辅，仅回退与自身当组用）。
+  // 这里把模型组名单取回来，按名单把行拆成两张表渲染，避免两类行混在一个列表里。
+  const [modelGroupNames, setModelGroupNames] = useState<string[]>([])
+  useEffect(() => {
+    let cancelled = false
+    void (async () => {
+      try {
+        const { listModelGroups } = await import('@/features/model-groups/api')
+        const res = await listModelGroups()
+        if (!cancelled) {
+          setModelGroupNames((res.data ?? []).map((group) => group.name))
+        }
+      } catch {
+        // 拉不到模型组名单就退化成一张表（全部归到用户组那张）
+      }
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  const modelGroupNameSet = useMemo(
+    () => new Set(modelGroupNames),
+    [modelGroupNames]
+  )
+  const modelGroupRows = useMemo(
+    () => visibleRows.filter((row) => modelGroupNameSet.has(row.name)),
+    [visibleRows, modelGroupNameSet]
+  )
+  const userGroupRows = useMemo(
+    () => visibleRows.filter((row) => !modelGroupNameSet.has(row.name)),
+    [visibleRows, modelGroupNameSet]
+  )
 
   return (
     <Card className={sectionCardClassName}>
@@ -686,150 +719,289 @@ function GroupPricingTable({
               </InputGroupAddon>
             )}
           </InputGroup>
-          <StaticDataTable
-            tableClassName='min-w-[760px]'
-            tableProps={{ 'aria-label': t('Pricing groups') }}
-            data={visibleRows}
-            getRowKey={(row) => row._id}
-            emptyClassName='text-muted-foreground h-20 text-sm'
-            emptyContent={
-              <EmptyState
-                className='min-h-40'
-                title={
-                  query
-                    ? t('No results found')
-                    : t('No groups yet. Add a group to get started.')
-                }
-                action={
-                  query ? (
-                    <Button
-                      variant='outline'
-                      size='sm'
-                      onClick={() => setSearch('')}
-                    >
-                      {t('Clear search')}
-                    </Button>
-                  ) : undefined
-                }
-              />
-            }
-            columns={[
-              {
-                id: 'group',
-                header: t('Group name'),
-                className: 'min-w-40',
-                cell: (row) => (
-                  <Input
-                    value={row.name}
-                    aria-label={t('Group name')}
-                    onChange={(event) =>
-                      updateRow(row._id, 'name', event.target.value)
-                    }
-                    aria-invalid={duplicateNames.includes(row.name.trim())}
-                  />
-                ),
-              },
-              {
-                id: 'ratio',
-                header: t('Ratio'),
-                className: 'w-28',
-                cell: (row) => (
-                  <Input
-                    type='number'
-                    min={0}
-                    step={0.0001}
-                    value={row.ratio}
-                    aria-label={t('Ratio')}
-                    onChange={(event) =>
-                      updateRow(row._id, 'ratio', event.target.value)
-                    }
-                  />
-                ),
-              },
-              {
-                id: 'topup-ratio',
-                header: t('Top-up ratio'),
-                className: 'w-28',
-                cell: (row) => (
-                  <Input
-                    type='number'
-                    min={0}
-                    step={0.0001}
-                    value={row.topupRatio}
-                    aria-label={t('Top-up ratio')}
-                    placeholder={t('Not set')}
-                    onChange={(event) =>
-                      updateRow(row._id, 'topupRatio', event.target.value)
-                    }
-                  />
-                ),
-              },
-              {
-                id: 'selectable',
-                header: t('User selectable'),
-                className: 'w-28 text-center',
-                cell: (row) => (
-                  <div className='flex justify-center'>
-                    <Checkbox
-                      checked={row.selectable}
-                      onCheckedChange={(checked) =>
-                        updateRow(row._id, 'selectable', checked === true)
-                      }
-                      aria-label={t('User selectable')}
-                    />
-                  </div>
-                ),
-              },
-              {
-                id: 'description',
-                header: t('Description'),
-                className: 'min-w-56',
-                cell: (row) =>
-                  row.selectable ? (
+          {userGroupRows.length > 0} && (
+          <div className='space-y-2'>
+            <div className='text-sm font-medium'>{t('Model group')}</div>
+            <p className='text-muted-foreground text-xs'>
+              {t(
+                'Serving tier: channels and models are picked per model group'
+              )}
+            </p>
+            <StaticDataTable
+              tableClassName='min-w-[760px]'
+              tableProps={{ 'aria-label': t('Pricing groups') }}
+              data={modelGroupRows}
+              getRowKey={(row) => row._id}
+              emptyClassName='text-muted-foreground h-20 text-sm'
+              emptyContent={
+                <EmptyState
+                  className='min-h-40'
+                  title={
+                    query
+                      ? t('No results found')
+                      : t('No groups yet. Add a group to get started.')
+                  }
+                  action={
+                    query ? (
+                      <Button
+                        variant='outline'
+                        size='sm'
+                        onClick={() => setSearch('')}
+                      >
+                        {t('Clear search')}
+                      </Button>
+                    ) : undefined
+                  }
+                />
+              }
+              columns={[
+                {
+                  id: 'group',
+                  header: t('Group name'),
+                  className: 'min-w-40',
+                  cell: (row) => (
                     <Input
-                      value={row.description}
-                      aria-label={t('Group description')}
-                      placeholder={t('Group description')}
+                      value={row.name}
+                      aria-label={t('Group name')}
                       onChange={(event) =>
-                        updateRow(row._id, 'description', event.target.value)
+                        updateRow(row._id, 'name', event.target.value)
+                      }
+                      aria-invalid={duplicateNames.includes(row.name.trim())}
+                    />
+                  ),
+                },
+                {
+                  id: 'ratio',
+                  header: t('Ratio'),
+                  className: 'w-28',
+                  cell: (row) => (
+                    <Input
+                      type='number'
+                      min={0}
+                      step={0.0001}
+                      value={row.ratio}
+                      aria-label={t('Ratio')}
+                      onChange={(event) =>
+                        updateRow(row._id, 'ratio', event.target.value)
                       }
                     />
-                  ) : (
-                    <span className='text-muted-foreground px-3 text-sm'>
-                      -
-                    </span>
                   ),
-              },
-              {
-                id: 'actions',
-                header: t('Actions'),
-                className: 'text-right',
-                cellClassName: 'text-right',
-                cell: (row) => (
-                  <div className='flex justify-end gap-1'>
-                    <Button
-                      variant='ghost'
-                      size='sm'
-                      onClick={() => onShowDetail(row.name.trim())}
-                      disabled={!row.name.trim()}
-                      aria-label={t('Details')}
-                    >
-                      <Info className='h-4 w-4' />
-                    </Button>
-                    <Button
-                      variant='ghost'
-                      size='sm'
-                      onClick={() => removeRow(row._id)}
-                      aria-label={t('Delete')}
-                    >
-                      <Trash2 className='h-4 w-4' />
-                    </Button>
-                  </div>
-                ),
-              },
-            ]}
-          />
-
+                },
+                {
+                  id: 'topup-ratio',
+                  header: t('Top-up ratio'),
+                  className: 'w-28',
+                  cell: (row) => (
+                    <Input
+                      type='number'
+                      min={0}
+                      step={0.0001}
+                      value={row.topupRatio}
+                      aria-label={t('Top-up ratio')}
+                      placeholder={t('Not set')}
+                      onChange={(event) =>
+                        updateRow(row._id, 'topupRatio', event.target.value)
+                      }
+                    />
+                  ),
+                },
+                {
+                  id: 'selectable',
+                  header: t('User selectable'),
+                  className: 'w-28 text-center',
+                  cell: (row) => (
+                    <div className='flex justify-center'>
+                      <Checkbox
+                        checked={row.selectable}
+                        onCheckedChange={(checked) =>
+                          updateRow(row._id, 'selectable', checked === true)
+                        }
+                        aria-label={t('User selectable')}
+                      />
+                    </div>
+                  ),
+                },
+                {
+                  id: 'description',
+                  header: t('Description'),
+                  className: 'min-w-56',
+                  cell: (row) =>
+                    row.selectable ? (
+                      <Input
+                        value={row.description}
+                        aria-label={t('Group description')}
+                        placeholder={t('Group description')}
+                        onChange={(event) =>
+                          updateRow(row._id, 'description', event.target.value)
+                        }
+                      />
+                    ) : (
+                      <span className='text-muted-foreground px-3 text-sm'>
+                        -
+                      </span>
+                    ),
+                },
+                {
+                  id: 'actions',
+                  header: t('Actions'),
+                  className: 'text-right',
+                  cellClassName: 'text-right',
+                  cell: (row) => (
+                    <div className='flex justify-end gap-1'>
+                      <Button
+                        variant='ghost'
+                        size='sm'
+                        onClick={() => onShowDetail(row.name.trim())}
+                        disabled={!row.name.trim()}
+                        aria-label={t('Details')}
+                      >
+                        <Info className='h-4 w-4' />
+                      </Button>
+                      <Button
+                        variant='ghost'
+                        size='sm'
+                        onClick={() => removeRow(row._id)}
+                        aria-label={t('Delete')}
+                      >
+                        <Trash2 className='h-4 w-4' />
+                      </Button>
+                    </div>
+                  ),
+                },
+              ]}
+            />
+          </div>
+          ){userGroupRows.length > 0} && (
+          <div className='space-y-2'>
+            <div className='text-sm font-medium'>{t('User group')}</div>
+            <p className='text-muted-foreground text-xs'>
+              {t('Identity only: the ratio applies on the fallback path')}
+            </p>
+            <StaticDataTable
+              tableClassName='min-w-[760px]'
+              tableProps={{ 'aria-label': t('Pricing groups') }}
+              data={userGroupRows}
+              getRowKey={(row) => row._id}
+              emptyClassName='text-muted-foreground h-20 text-sm'
+              emptyContent={undefined}
+              columns={[
+                {
+                  id: 'group',
+                  header: t('Group name'),
+                  className: 'min-w-40',
+                  cell: (row) => (
+                    <Input
+                      value={row.name}
+                      aria-label={t('Group name')}
+                      onChange={(event) =>
+                        updateRow(row._id, 'name', event.target.value)
+                      }
+                      aria-invalid={duplicateNames.includes(row.name.trim())}
+                    />
+                  ),
+                },
+                {
+                  id: 'ratio',
+                  header: t('Ratio'),
+                  className: 'w-28',
+                  cell: (row) => (
+                    <Input
+                      type='number'
+                      min={0}
+                      step={0.0001}
+                      value={row.ratio}
+                      aria-label={t('Ratio')}
+                      onChange={(event) =>
+                        updateRow(row._id, 'ratio', event.target.value)
+                      }
+                    />
+                  ),
+                },
+                {
+                  id: 'topup-ratio',
+                  header: t('Top-up ratio'),
+                  className: 'w-28',
+                  cell: (row) => (
+                    <Input
+                      type='number'
+                      min={0}
+                      step={0.0001}
+                      value={row.topupRatio}
+                      aria-label={t('Top-up ratio')}
+                      placeholder={t('Not set')}
+                      onChange={(event) =>
+                        updateRow(row._id, 'topupRatio', event.target.value)
+                      }
+                    />
+                  ),
+                },
+                {
+                  id: 'selectable',
+                  header: t('User selectable'),
+                  className: 'w-28 text-center',
+                  cell: (row) => (
+                    <div className='flex justify-center'>
+                      <Checkbox
+                        checked={row.selectable}
+                        onCheckedChange={(checked) =>
+                          updateRow(row._id, 'selectable', checked === true)
+                        }
+                        aria-label={t('User selectable')}
+                      />
+                    </div>
+                  ),
+                },
+                {
+                  id: 'description',
+                  header: t('Description'),
+                  className: 'min-w-56',
+                  cell: (row) =>
+                    row.selectable ? (
+                      <Input
+                        value={row.description}
+                        aria-label={t('Group description')}
+                        placeholder={t('Group description')}
+                        onChange={(event) =>
+                          updateRow(row._id, 'description', event.target.value)
+                        }
+                      />
+                    ) : (
+                      <span className='text-muted-foreground px-3 text-sm'>
+                        -
+                      </span>
+                    ),
+                },
+                {
+                  id: 'actions',
+                  header: t('Actions'),
+                  className: 'text-right',
+                  cellClassName: 'text-right',
+                  cell: (row) => (
+                    <div className='flex justify-end gap-1'>
+                      <Button
+                        variant='ghost'
+                        size='sm'
+                        onClick={() => onShowDetail(row.name.trim())}
+                        disabled={!row.name.trim()}
+                        aria-label={t('Details')}
+                      >
+                        <Info className='h-4 w-4' />
+                      </Button>
+                      <Button
+                        variant='ghost'
+                        size='sm'
+                        onClick={() => removeRow(row._id)}
+                        aria-label={t('Delete')}
+                      >
+                        <Trash2 className='h-4 w-4' />
+                      </Button>
+                    </div>
+                  ),
+                },
+              ]}
+            />
+          </div>
+          )
           {duplicateNames.length > 0 && (
             <p className='text-destructive text-sm'>
               {t('Duplicate group names: {{names}}', {

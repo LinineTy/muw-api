@@ -3114,6 +3114,8 @@
     "Force AUTH LOGIN": "AUTH LOGINを強制",
     "Force Enable": "強制有効化",
     "Force Format": "強制フォーマット",
+    "Serving tier: channels and models are picked per model group": "サービス階層：チャネルとモデルはモデルグループ単位で選びます",
+    "Identity only: the ratio applies on the fallback path": "身分のみ：倍率はフォールバック経路でのみ適用されます",
     "Import model groups": "モデルグループを取り込む",
     "Bound model groups": "バインド済みのモデルグループ",
     "Group access": "グループの利用可否",

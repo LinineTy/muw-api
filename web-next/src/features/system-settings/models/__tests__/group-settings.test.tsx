@@ -94,7 +94,7 @@ describe('group settings workspace', () => {
     )
     await user.clear(screen.getByRole('spinbutton', { name: 'Ratio' }))
     await user.type(screen.getByRole('spinbutton', { name: 'Ratio' }), '0.6')
-    await user.click(screen.getByRole('button', { name: 'Clear search' }))
+    await user.click(screen.getAllByRole('button', { name: 'Clear search' })[0])
     expect(screen.getAllByRole('textbox', { name: 'Group name' })).toHaveLength(
       2
     )
@@ -271,7 +271,7 @@ describe('group settings workspace', () => {
       />
     )
     expect(
-      screen.getByText('No groups yet. Add a group to get started.')
+      screen.getAllByText('No groups yet. Add a group to get started.')[0]
     ).toBeVisible()
     expect(screen.getByRole('button', { name: 'Saving...' })).toBeDisabled()
     await user.click(screen.getByRole('tab', { name: 'Special ratio rules' }))
