@@ -127,6 +127,7 @@ export function MobileShell() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={APP_DRAWER_OVERLAY_TRANSITION}
+            data-shell-surface='overlay'
             className={cn(APP_DRAWER_OVERLAY_CLASS, 'bg-black/10')}
             onClick={() => setRecentsOpen(false)}
             data-testid='recents-overlay'
@@ -137,11 +138,12 @@ export function MobileShell() {
               animate={{ y: 0 }}
               exit={{ y: '100%' }}
               transition={APP_DRAWER_PANEL_TRANSITION}
+              data-shell-surface='sheet'
               className={cn(
                 // 抽屉那档底色（--surface-drawer 比 --background 实）：短面板浮在
                 // 正在用的页面上，太透会把内容透上来糊成一片
                 APP_DRAWER_PANEL_CLASS,
-                'bg-[var(--surface-drawer)] flex h-auto max-h-[72%] flex-col backdrop-blur-[var(--glass-blur-shell)]'
+                'flex h-auto max-h-[72%] flex-col'
               )}
               onClick={(event) => event.stopPropagation()}
             >
@@ -218,6 +220,7 @@ export function MobileShell() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={APP_DRAWER_OVERLAY_TRANSITION}
+            data-shell-surface='overlay'
             className={APP_DRAWER_OVERLAY_CLASS}
             onClick={() => setDrawerOpen(false)}
             data-testid='app-drawer-overlay'
@@ -228,6 +231,7 @@ export function MobileShell() {
               animate={{ y: 0 }}
               exit={{ y: '100%' }}
               transition={APP_DRAWER_PANEL_TRANSITION}
+              data-shell-surface='drawer'
               className={APP_DRAWER_PANEL_CLASS}
               onClick={(event) => event.stopPropagation()}
             >

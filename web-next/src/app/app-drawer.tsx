@@ -43,11 +43,11 @@ export const APP_DRAWER_PANEL_TRANSITION: Transition = {
 
 /** 抽屉遮罩：铺满壳层、底对齐；桌面壳另加左右留边（`px-4`）。 */
 export const APP_DRAWER_OVERLAY_CLASS =
-  'bg-background/95 absolute inset-0 z-[70] flex flex-col justify-end backdrop-blur-[var(--glass-blur-overlay)]'
+  'bg-background/95 absolute inset-0 z-[70] flex flex-col justify-end'
 
 /** 抽屉面板外观：高度、顶角圆角、底色只写在这里，桌面壳与手机壳共用。 */
 export const APP_DRAWER_PANEL_CLASS =
-  'bg-background/70 ring-foreground/10 h-[88%] overflow-hidden rounded-t-2xl ring-1'
+  'bg-[var(--surface-drawer)] ring-foreground/10 h-[88%] overflow-hidden rounded-t-2xl ring-1'
 
 /**
  * 应用抽屉：顶部 tab（仅管理员）+ 平铺图标网格 + 右侧 A-Z 索引条 + 底部搜索。

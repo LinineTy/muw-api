@@ -1084,6 +1084,49 @@ body[data-theme-preset='liquid-glass']::before {
 .dark [data-theme-preset='liquid-glass'] [data-slot='sidebar-inner'] {
   background-color: transparent;
 }
+
+/* ── 玻璃壳层：窗体类表面 ─────────────────────────────────────────────────
+ * 壳层里的窗体类表面（窗口 / Dock / 桌面磁贴 / 桌面小部件 / 开始面板 / 抽屉 /
+ * 弹层遮罩）直接坐在壁纸上，是**唯一一批按预制分档**的表面：
+ * 琉璃下走"半透明底 + backdrop-filter"，其他预设是一块实色板子（实色底由
+ * 组件侧的语义变量给出：--surface-panel / --surface-dialog / --surface-drawer）。
+ * 因此这里只写琉璃这一档；新增预设默认落在实色档，不需要动本块。
+ *
+ * 两条约束：
+ * 1. 模糊整条只写在本块里。其他预设不得声明 backdrop-filter（blur(0px) 也不行）：
+ *    任何非 none 的 backdrop-filter 都会为 fixed 后代创建 containing block，
+ *    弹层会被整体平移。
+ * 2. 底色用 color-mix 现算，不引入 :root 转发变量：自定义属性在声明它的元素上
+ *    求值，:root 的转发会固定成基础 token，预设块自己的覆盖再也进不来。 */
+[data-theme-preset='liquid-glass'] [data-shell-surface='window'] {
+  background-color: color-mix(in oklab, var(--card) 70%, transparent);
+  backdrop-filter: blur(var(--glass-blur-shell));
+}
+[data-theme-preset='liquid-glass'] [data-shell-surface='dock'] {
+  background-color: color-mix(in oklab, var(--popover) 70%, transparent);
+  backdrop-filter: blur(var(--glass-blur-shell));
+}
+[data-theme-preset='liquid-glass'] [data-shell-surface='tile'] {
+  background-color: color-mix(in oklab, var(--popover) 55%, transparent);
+  backdrop-filter: blur(var(--glass-blur-shell));
+}
+[data-theme-preset='liquid-glass'] [data-shell-surface='widget'] {
+  background-color: color-mix(in oklab, var(--card) 90%, transparent);
+  backdrop-filter: blur(12px);
+}
+[data-theme-preset='liquid-glass'] [data-shell-surface='panel'] {
+  background-color: color-mix(in oklab, var(--sidebar) 80%, transparent);
+  backdrop-filter: blur(12px);
+}
+[data-theme-preset='liquid-glass'] [data-shell-surface='drawer'] {
+  background-color: color-mix(in oklab, var(--background) 70%, transparent);
+}
+[data-theme-preset='liquid-glass'] [data-shell-surface='sheet'] {
+  backdrop-filter: blur(var(--glass-blur-shell));
+}
+[data-theme-preset='liquid-glass'] [data-shell-surface='overlay'] {
+  backdrop-filter: blur(var(--glass-blur-overlay));
+}
 [data-theme-preset='liquid-glass'] :is(
   [data-slot='card'],
   [data-slot='dialog-content'],

@@ -72,7 +72,8 @@ export function OsDesktopPlaceholder() {
                   borderRadius:
                     'max(0px, calc(var(--radius) * 1.4 - 0.25rem))',
                 }}
-                className='bg-popover/55 border-border/40 group-hover:border-border/70 flex size-14 items-center justify-center border backdrop-blur-[6px] transition-transform duration-200 group-hover:scale-[1.04]'>
+                data-shell-surface='tile'
+                className='border-border/40 group-hover:border-border/70 flex size-14 items-center justify-center border bg-[var(--surface-panel)] transition-transform duration-200 group-hover:scale-[1.04]'>
                 {Icon ? <Icon className='size-6' aria-hidden='true' /> : null}
               </span>
               <span className='line-clamp-2 w-full text-center text-xs leading-tight'>

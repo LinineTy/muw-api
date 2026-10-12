@@ -85,6 +85,7 @@ export function OsWidget({
 
   return (
     <section
+      data-shell-surface='widget'
       aria-hidden={ariaHidden}
       style={{
         gridColumn: `span ${span.col}`,
@@ -98,7 +99,7 @@ export function OsWidget({
         // ⚠️ 内边距**不小于圆角半径**（圆角 1rem ⇒ 内边距 1rem/0.75rem）：
         // 1x1 原来单独收紧成 px-3 py-2，内容贴到圆角上像"糊边"（2026-09-12 实测性能显示那两张最明显）。
         // 所有尺寸统一 px-4 py-3，也顺便让各卡的标签左缘对齐在同一条竖线上。
-        'bg-card/90 border-border/70 flex h-full w-full flex-col overflow-hidden border px-4 py-3 backdrop-blur-md',
+        'bg-[var(--surface-panel)] border-border/70 flex h-full w-full flex-col overflow-hidden border px-4 py-3',
         span.radius,
         className
       )}

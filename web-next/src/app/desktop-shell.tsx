@@ -60,6 +60,7 @@ export function DesktopShell() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={APP_DRAWER_OVERLAY_TRANSITION}
+            data-shell-surface='overlay'
             className={cn(APP_DRAWER_OVERLAY_CLASS, 'px-4')}
             onClick={() => setDrawerOpen(false)}
             data-testid='app-drawer-overlay'
@@ -70,6 +71,7 @@ export function DesktopShell() {
               animate={{ y: 0 }}
               exit={{ y: '100%' }}
               transition={APP_DRAWER_PANEL_TRANSITION}
+              data-shell-surface='drawer'
               className={cn(APP_DRAWER_PANEL_CLASS, 'mx-auto w-full max-w-3xl')}
               onClick={(event) => event.stopPropagation()}
             >
