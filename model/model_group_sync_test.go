@@ -111,3 +111,35 @@ func TestSetModelGroupModelNamesDrivesServing(t *testing.T) {
 	_, served = idx["high"]["m1"]
 	require.False(t, served, "清单没变的那条模型，手工关掉的分配不该被打开")
 }
+
+// 渠道声明供货 → 挂载清单跟着补齐（只增不减）：模型组页的「模型数」读的就是这张表。
+func TestSyncAssignmentsForChannelMountsModels(t *testing.T) {
+	db := setupModelGroupDB(t, true)
+	ch := &Channel{Id: 7, Name: "c7", Key: "sk-y", Group: "high", Models: "m1,m2"}
+	require.NoError(t, db.Create(ch).Error)
+	require.NoError(t, ensureModelGroupTables(db))
+
+	require.NoError(t, SyncAssignmentsForChannel(nil, ch))
+	var group ModelGroup
+	require.NoError(t, db.Where("name = ?", "high").First(&group).Error)
+
+	var mounts int64
+	require.NoError(t, db.Model(&ModelGroupModel{}).Where("model_group_id = ?", group.Id).Count(&mounts).Error)
+	require.Equal(t, int64(2), mounts, "渠道声明的模型要挂进该组")
+
+	// 手工给这个组挂一个别的模型；渠道再保存一次（且不再声明 m2）——挂载只增不减
+	require.NoError(t, db.Create(&ModelGroupModel{ModelGroupId: group.Id, ModelName: "manual", Enabled: true}).Error)
+	ch.Models = "m1"
+	require.NoError(t, SyncAssignmentsForChannel(nil, ch))
+	require.NoError(t, db.Model(&ModelGroupModel{}).Where("model_group_id = ?", group.Id).Count(&mounts).Error)
+	require.Equal(t, int64(3), mounts, "m2 与手工挂的 manual 都要留着")
+
+	var m2 ModelGroupModel
+	require.NoError(t, db.Where("model_group_id = ? AND model_name = ?", group.Id, "m2").First(&m2).Error)
+	require.True(t, m2.Enabled)
+
+	// 分配该删的还是要删（挂载与分配是两回事）
+	var assignments int64
+	require.NoError(t, db.Model(&ChannelModelAssignment{}).Where("channel_id = ?", ch.Id).Count(&assignments).Error)
+	require.Equal(t, int64(1), assignments)
+}

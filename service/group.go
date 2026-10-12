@@ -11,7 +11,7 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-func GetUserUsableGroups(userGroup string) map[string]string {
+func legacyUserUsableGroups(userGroup string) map[string]string {
 	groupsCopy := setting.GetUserUsableGroupsCopy()
 	if userGroup != "" {
 		specialSettings, b := ratio_setting.GetGroupRatioSetting().GroupSpecialUsableGroup.Get(userGroup)
@@ -40,6 +40,39 @@ func GetUserUsableGroups(userGroup string) map[string]string {
 	return groupsCopy
 }
 
+// GetUserUsableGroups 返回该用户可选的分组。
+// 分家之后：可选组 = 该用户组被分配的「模型组」（组可用）；老的"额外可见"
+// （GroupSpecialUsableGroup）只留作价格用途，不再决定可用性。
+// 该用户组一条分配都没有时回退旧逻辑，避免上线瞬间清空所有人的可选组。
+// ⚠️ 这里决定的是"显示与可选"，鉴权口径见 IsGroupAllowedForUser（过渡期并集容错）。
+func GetUserUsableGroups(userGroup string) map[string]string {
+	if names := model.GetUserGroupModelGroupNames(userGroup); len(names) > 0 {
+		groups := make(map[string]string, len(names))
+		for _, name := range names {
+			groups[name] = name
+		}
+		return groups
+	}
+	return legacyUserUsableGroups(userGroup)
+}
+
+// IsGroupAllowedForUser 鉴权口径：某个分组值能不能被这个用户使用。
+// 过渡期取并集 —— 新列表（模型组）∪ 已存在的模型组 ∪ 旧列表（定价分组/额外可见），
+// 这样存量令牌里那些老组名不会立刻 403；等配置收敛后旧来源自然失效。
+func IsGroupAllowedForUser(userGroup, groupName string) bool {
+	if groupName == "" {
+		return true
+	}
+	if _, ok := GetUserUsableGroups(userGroup)[groupName]; ok {
+		return true
+	}
+	if model.ModelGroupExists(groupName) {
+		return true
+	}
+	_, ok := legacyUserUsableGroups(userGroup)[groupName]
+	return ok
+}
+
 func GroupInUserUsableGroups(userGroup, groupName string) bool {
 	_, ok := GetUserUsableGroups(userGroup)[groupName]
 	return ok
@@ -49,7 +82,11 @@ func IsUserSelectableGroup(userGroup, groupName string) bool {
 	if groupName == "" || groupName == "auto" {
 		return false
 	}
-	return GroupInUserUsableGroups(userGroup, groupName) && ratio_setting.ContainsGroupRatio(groupName)
+	if !GroupInUserUsableGroups(userGroup, groupName) {
+		return false
+	}
+	// 模型组可能只配了「用户组 × 模型组」的倍率（GroupGroupRatio），没有基础 GroupRatio 也算可选
+	return ratio_setting.ContainsGroupRatio(groupName) || model.ModelGroupExists(groupName)
 }
 
 // GetUserAutoGroup 根据用户分组获取自动分组设置

@@ -425,6 +425,7 @@ func SyncAssignmentsForChannel(tx *gorm.DB, channel *Channel) error {
 		existing[fmt.Sprintf("%d\x00%s", r.ModelGroupId, r.ModelName)] = true
 	}
 	want := map[string]bool{}
+	wantedMounts := map[string]ModelGroupModel{}
 	var toCreate []ChannelModelAssignment
 	for _, p := range desiredAssignmentsForChannel(channel) {
 		gid, ok := groupIds[p[0]]
@@ -439,6 +440,7 @@ func SyncAssignmentsForChannel(tx *gorm.DB, channel *Channel) error {
 		}
 		k := fmt.Sprintf("%d\x00%s", gid, p[1])
 		want[k] = true
+		wantedMounts[k] = ModelGroupModel{ModelGroupId: gid, ModelName: p[1], Enabled: true}
 		if !existing[k] {
 			toCreate = append(toCreate, ChannelModelAssignment{ChannelId: channel.Id, ModelGroupId: gid, ModelName: p[1], Enabled: true})
 		}
@@ -446,6 +448,39 @@ func SyncAssignmentsForChannel(tx *gorm.DB, channel *Channel) error {
 	if len(toCreate) > 0 {
 		if err := useDB.CreateInBatches(toCreate, 200).Error; err != nil {
 			return err
+		}
+	}
+
+	// 渠道声明供货时顺带把 (模型组 × 模型) 挂进该组的挂载清单（只增不减）：
+	// 模型组页的「模型数」与「挂的模型」列表都读这张表，不补就会出现“分配有、清单空”的不一致。
+	// 删除仍交人工在模型组页做 —— 一条渠道不再供某模型时，别的渠道可能还挂着它。
+	if len(wantedMounts) > 0 {
+		gidSet := map[int]bool{}
+		for _, mount := range wantedMounts {
+			gidSet[mount.ModelGroupId] = true
+		}
+		gids := make([]int, 0, len(gidSet))
+		for gid := range gidSet {
+			gids = append(gids, gid)
+		}
+		var mounted []ModelGroupModel
+		if err := useDB.Where("model_group_id IN ?", gids).Find(&mounted).Error; err != nil {
+			return err
+		}
+		have := map[string]bool{}
+		for _, mount := range mounted {
+			have[fmt.Sprintf("%d\x00%s", mount.ModelGroupId, mount.ModelName)] = true
+		}
+		var toMount []ModelGroupModel
+		for k, mount := range wantedMounts {
+			if !have[k] {
+				toMount = append(toMount, mount)
+			}
+		}
+		if len(toMount) > 0 {
+			if err := useDB.CreateInBatches(toMount, 200).Error; err != nil {
+				return err
+			}
 		}
 	}
 	for _, r := range rows {
@@ -694,6 +729,39 @@ func applyMountChangeToAssignments(tx *gorm.DB, groupId int, groupName string, r
 		}
 	}
 	return nil
+}
+
+// GetUserGroupModelGroupNames 返回该用户组被分配的模型组名（只含启用的模型组，按 id 稳定排序）。
+// DB 未就绪或没有任何分配时返回空，调用方据此回退旧逻辑。
+func GetUserGroupModelGroupNames(userGroup string) []string {
+	if DB == nil || userGroup == "" {
+		return nil
+	}
+	ids, err := GetUserGroupModelGroupIds(userGroup)
+	if err != nil || len(ids) == 0 {
+		return nil
+	}
+	var groups []ModelGroup
+	if err := DB.Where("id IN ? AND enabled = ?", ids, true).Order("id").Find(&groups).Error; err != nil {
+		return nil
+	}
+	names := make([]string, 0, len(groups))
+	for _, group := range groups {
+		names = append(names, group.Name)
+	}
+	return names
+}
+
+// ModelGroupExists 判断某个名字是否是启用中的模型组（分家后"分组值"就是模型组名）。
+func ModelGroupExists(name string) bool {
+	if DB == nil || name == "" {
+		return false
+	}
+	var count int64
+	if err := DB.Model(&ModelGroup{}).Where("name = ? AND enabled = ?", name, true).Count(&count).Error; err != nil {
+		return false
+	}
+	return count > 0
 }
 
 func GetUserGroupModelGroupIds(userGroup string) ([]int, error) {
