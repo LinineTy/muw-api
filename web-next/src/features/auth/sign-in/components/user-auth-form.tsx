@@ -522,11 +522,7 @@ export function UserAuthForm({
                   <Button
                     type='submit'
                     className={cn(AUTH_PRIMARY_BUTTON, 'mt-1')}
-                    disabled={
-                      isLoading ||
-                      !preAuthCheck.ready ||
-                      (requiresLegalConsent && !agreedToLegal)
-                    }
+                    disabled={isLoading || !preAuthCheck.ready}
                   >
                     {isLoading ? (
                       <Loader2 className='animate-spin' />
