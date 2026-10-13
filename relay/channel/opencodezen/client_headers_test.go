@@ -60,6 +60,44 @@ func TestNewClientIDFormat(t *testing.T) {
 	assert.NotEqual(t, msgID, newClientID("msg_", false))
 }
 
+// 上游按「12 位十六进制的低 12 位」读计数器，且只校验 x-opencode-session：≥64 一律返回
+// 403 FreeTierError（2026-10-14 实测边界：63 放行、64 拒）。所以计数器必须每毫秒从 1 重新数，
+// 这条守卫拦的正是"进程内全局自增"的写法。
+func TestNextIDCounterIsPerMillisecond(t *testing.T) {
+	const base = 1789660428000
+
+	for i := 1; i <= 5; i++ {
+		assert.Equal(t, uint64(i), nextIDCounter(base), "同一毫秒内应从 1 起递增")
+	}
+	assert.Equal(t, uint64(1), nextIDCounter(base+1), "跨毫秒必须归零")
+
+	// 模拟"每个 id 落在各自毫秒"的长跑：每次都必须重新从 1 起。
+	// 全局自增在这里会得到 1、2、3…… ⇒ 第 64 个起上游必拒。
+	for i := int64(0); i < 200; i++ {
+		require.Equal(t, uint64(1), nextIDCounter(base+1000+i),
+			"计数器不能随进程增长：上游对 session id 的计数器有 ≤63 的硬门槛")
+	}
+}
+
+// 守形态：真拿 applyClientHeaders 生成的会话 id 解出来的计数器，必须落在上游门槛内。
+func TestSessionIDCounterMeetsUpstreamLimit(t *testing.T) {
+	for i := 0; i < 5; i++ {
+		header := http.Header{}
+		applyClientHeaders(&header)
+
+		core := strings.TrimPrefix(header.Get("x-opencode-session"), "ses_")
+		require.Len(t, core, 26, "会话 id 形态：ses_ + 12 位十六进制 + 14 位随机")
+
+		value, err := strconv.ParseUint(core[:12], 16, 64)
+		require.NoError(t, err)
+
+		// 会话 id 是 ~v，取反还原出 CLI 当初塞进去的计数器
+		counter := (^value) & idCounterMask
+		assert.LessOrEqual(t, counter, uint64(63),
+			"会话 id 计数器 %d 超过上游上限 63：Zen 会回 403 FreeTierError", counter)
+	}
+}
+
 func TestApplyClientHeaders(t *testing.T) {
 	header := http.Header{}
 	applyClientHeaders(&header)

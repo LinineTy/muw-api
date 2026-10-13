@@ -77,7 +77,9 @@ export function ModelHealthCard({
           <HealthBlocks buckets={buckets} hideLatency={!isAdmin} />
         </div>
 
-        <div className='flex flex-wrap items-baseline gap-x-3 gap-y-1 px-3 pt-2 sm:px-4'>
+        {/* 底部留白挂在容器上：分类标签是条件渲染，不能让它顺带决定卡片的下边距 */}
+        <div className='space-y-2 px-3 pt-2 pb-3 sm:px-4'>
+          <div className='flex flex-wrap items-baseline gap-x-3 gap-y-1'>
           <span
             className={cn(
               'font-mono text-xl leading-none font-semibold tabular-nums',
@@ -110,12 +112,12 @@ export function ModelHealthCard({
           ) : null}
         </div>
 
-        <ErrorKindTags
-          upstream={stats.upstreamErrorCount}
-          client={stats.clientErrorCount}
-          moderation={stats.moderationCount}
-          className='px-3 pt-2 pb-3 sm:px-4'
-        />
+          <ErrorKindTags
+            upstream={stats.upstreamErrorCount}
+            client={stats.clientErrorCount}
+            moderation={stats.moderationCount}
+          />
+        </div>
       </Card>
 
       <ChannelsDialog

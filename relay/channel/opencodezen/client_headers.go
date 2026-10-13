@@ -5,15 +5,15 @@ import (
 	"crypto/rand"
 	"net/http"
 	"strings"
-	"sync/atomic"
+	"sync"
 	"time"
 
 	relaycommon "github.com/QuantumNous/new-api/relay/common"
 )
 
-// OpenCode Zen 网关的客户端校验（2026-09-17 逐条实测；09-19 增补第三道）：
+// OpenCode Zen 网关的客户端校验（2026-09-17 逐条实测；09-19 增补第三道，10-14 补第四道）：
 //
-//	免费套餐只放行「看起来来自 opencode CLI」的请求，判据三条，缺一不可：
+//	免费套餐只放行「看起来来自 opencode CLI」的请求，判据四条，缺一不可：
 //	  1. 请求头：User-Agent 里的版本号 + x-opencode-client / x-opencode-project /
 //	     x-opencode-request / x-opencode-session。乱填 id（长度或字符集对不上）会被拒，
 //	     陈旧 id 也会被拒 ⇒ 每次请求现算；UA 版本号实测有下限：写 opencode/1.0.0 返回
@@ -22,6 +22,10 @@ import (
 //	     （带 Accept: text/event-stream 的非流式请求同样 403）。
 //	  3. system 上下文必须含 opencode CLI 的真实内置提示词（子串匹配）——
 //	     见 free_tier_prompt.go，注入逻辑也在那里。
+//	  4. 客户端 id 里的计数器：x-opencode-request / x-opencode-session 的 12 位十六进制里，
+//	     低 12 位是「同一毫秒内自增」的计数器，上游**只校验 x-opencode-session** 那个 ——
+//	     计数器 ≥ 64 一律 403 FreeTierError（等于把计数位当 6 位看：时间戳必须落在同一个
+//	     64 ms 格子里）。所以计数器必须每毫秒从 1 重新数，见 nextIDCounter。
 //
 // 所以这里负责补客户端头；非流式请求由 adaptor.ensureFreeTierStreaming 提前拦下并给出人话。
 
@@ -36,13 +40,22 @@ const (
 
 // idAlphabet / idRandomLen 与 opencode CLI 的实现保持一致（base62、14 位）。
 const (
-	idAlphabet  = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"
-	idRandomLen = 14
-	hexDigits   = "0123456789abcdef"
+	idAlphabet = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"
+	// idCounterMask 是计数器能占的位宽（12 位，与 CLI 一致）
+	idCounterMask = 0xfff
+	idRandomLen   = 14
+	hexDigits     = "0123456789abcdef"
 )
 
-// idCounter 对应 CLI 里「同一毫秒内自增」的计数器，取低 12 位塞进 id 低位。
-var idCounter atomic.Uint64
+// idCounterMillis / idCounterValue 复刻 CLI 里「同一毫秒内自增」的计数器：毫秒一变就从 1 重新数。
+// ⚠️ 绝不能写成「进程内全局自增」：上游对 x-opencode-session 的计数器有硬门槛（≥64 直接 403，
+// 2026-10-14 实测边界：63 放行、64 拒），全局自增会让进程起来后第 32 发请求起整条免费档渠道
+// 100% 失败，且只能靠重启进程把计数器清零来恢复。
+var (
+	idCounterMu     sync.Mutex
+	idCounterMillis int64
+	idCounterValue  uint64
+)
 
 // applyClientHeaders 补齐 opencode CLI 的客户端头。
 // 这些头不含任何密钥，鉴权仍然走 Authorization（免费套餐 = Bearer public，见 resolveApiKey）。
@@ -61,12 +74,27 @@ func applyClientHeaders(req *http.Header) {
 
 // newClientID 生成 opencode 形态的 id：msg_/ses_ + 12 位十六进制 + 14 位 base62 随机串。
 func newClientID(prefix string, descending bool) string {
-	counter := idCounter.Add(1) & 0xfff
-	if counter == 0 {
-		// CLI 的计数器从 1 起，不会出现 0（避免与"没有计数器"的形态重合）
-		counter = 1
+	msMillis := time.Now().UnixMilli()
+	return prefix + clientIDTimePart(msMillis, nextIDCounter(msMillis), descending) + clientIDRandomPart()
+}
+
+// nextIDCounter 返回「该毫秒内的第几个 id」：同一毫秒内从 1 起递增，跨毫秒归零。
+// CLI 的证据链见上（第四道判据）：上游读的就是这个字段，溢出到 64 以上就会被拒。
+func nextIDCounter(msMillis int64) uint64 {
+	idCounterMu.Lock()
+	defer idCounterMu.Unlock()
+
+	if msMillis != idCounterMillis {
+		idCounterMillis = msMillis
+		idCounterValue = 0
 	}
-	return prefix + clientIDTimePart(time.Now().UnixMilli(), counter, descending) + clientIDRandomPart()
+	idCounterValue++
+	if idCounterValue > idCounterMask {
+		// 同一毫秒内不可能生成这么多 id（每个 id 对应一次上游请求）；真到了也只是钉在上限，
+		// 绝不回绕成 0（CLI 的计数器从 1 起）。
+		idCounterValue = idCounterMask
+	}
+	return idCounterValue
 }
 
 // clientIDTimePart 复刻 opencode CLI 的 Identifier 算法：

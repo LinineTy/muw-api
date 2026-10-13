@@ -128,7 +128,7 @@ export function ModelHealth() {
         />
         <HealthLegend />
         {/* 模型卡两列（≥1120px）：渠道少的模型不再右边空一大片，一行能看两个模型 */}
-        <div className='grid grid-cols-1 gap-3 sm:gap-4 md:grid-cols-2 xl:grid-cols-3'>
+        <div className='grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3'>
           {modelNames.map((name) => (
             <ModelHealthCard
               key={name}
