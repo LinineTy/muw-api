@@ -103,6 +103,11 @@ func injectFreeTierPromptResponses(request *dto.OpenAIResponsesRequest) {
 	if request == nil {
 		return
 	}
+	// 带 tools 的请求走 CLI 对话形态（工具名齐全、且**不含**标题提示词）：
+	// 两套形态互斥，注入提示词反而会把请求弄死。这类请求由 free_tier_tools.go 补齐工具名。
+	if hasFreeTierResponsesTools(request) {
+		return
+	}
 	if len(request.Instructions) == 0 || string(request.Instructions) == "null" {
 		request.Instructions, _ = json.Marshal(freeTierSystemPrompt)
 		return
@@ -116,6 +121,11 @@ func injectFreeTierPromptResponses(request *dto.OpenAIResponsesRequest) {
 // injectFreeTierPromptClaude 处理 anthropic 路径的 system 字段（string 或 block 数组）。
 func injectFreeTierPromptClaude(request *dto.ClaudeRequest) {
 	if request == nil {
+		return
+	}
+	// 带 tools 的请求走 CLI 对话形态（工具名齐全、且**不含**标题提示词）：
+	// 两套形态互斥，注入提示词反而会把请求弄死。这类请求由 free_tier_tools.go 补齐工具名。
+	if hasFreeTierClaudeTools(request) {
 		return
 	}
 	switch s := request.System.(type) {
@@ -142,6 +152,11 @@ func injectFreeTierPromptGemini(request *dto.GeminiChatRequest) {
 	if request == nil {
 		return
 	}
+	// 带 tools 的请求走 CLI 对话形态（工具名齐全、且**不含**标题提示词）：
+	// 两套形态互斥，注入提示词反而会把请求弄死。这类请求由 free_tier_tools.go 补齐工具名。
+	if hasFreeTierGeminiTools(request) {
+		return
+	}
 	if request.SystemInstructions == nil {
 		request.SystemInstructions = &dto.GeminiChatContent{Parts: []dto.GeminiPart{{Text: freeTierSystemPrompt}}}
 		return
@@ -163,5 +178,7 @@ func InjectFreeTierPromptForInfo(info *relaycommon.RelayInfo, request *dto.Gener
 		return false
 	}
 	injectFreeTierPromptOpenAI(request)
+	// 这条路径绕过 adaptor 转换，补工具名同样要做（带 tools 的请求上游要求那套名字齐全）。
+	padFreeTierTools(request)
 	return true
 }

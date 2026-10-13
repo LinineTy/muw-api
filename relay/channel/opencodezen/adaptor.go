@@ -123,6 +123,7 @@ func (a *Adaptor) ConvertOpenAIResponsesRequest(c *gin.Context, info *relaycommo
 	}
 	if isFreeTier(info) {
 		injectFreeTierPromptResponses(&request)
+		padFreeTierResponsesTools(&request)
 	}
 	return request, nil
 }
@@ -143,6 +144,7 @@ func (a *Adaptor) ConvertClaudeRequest(c *gin.Context, info *relaycommon.RelayIn
 	}
 	if isFreeTier(info) {
 		injectFreeTierPromptClaude(request)
+		padFreeTierClaudeTools(request)
 	}
 	return request, nil
 }
@@ -156,6 +158,7 @@ func (a *Adaptor) ConvertGeminiRequest(c *gin.Context, info *relaycommon.RelayIn
 	}
 	if isFreeTier(info) {
 		injectFreeTierPromptGemini(request)
+		padFreeTierGeminiTools(request)
 	}
 	return request, nil
 }

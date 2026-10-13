@@ -115,3 +115,49 @@ func TestFreeTierPromptUnchanged(t *testing.T) {
 		t.Fatalf("提示词结尾变了：%q", freeTierSystemPrompt[len(freeTierSystemPrompt)-30:])
 	}
 }
+
+// 带 tools 的请求：三条路径都不该注入提示词（否则两套形态混塞 ⇒ 上游 403）。
+
+func TestInjectSkipsWhenToolsPresent(t *testing.T) {
+	claude := &dto.ClaudeRequest{
+		System: "be nice",
+		Tools:  []any{map[string]any{"name": "my_tool"}},
+	}
+	injectFreeTierPromptClaude(claude)
+	if s, _ := claude.System.(string); s != "be nice" {
+		t.Fatalf("带 tools 的 Claude 请求不该被注入提示词，实际 %q", s)
+	}
+
+	responses := &dto.OpenAIResponsesRequest{Tools: json.RawMessage(`[{"type":"function","name":"my_tool"}]`)}
+	injectFreeTierPromptResponses(responses)
+	if len(responses.Instructions) != 0 {
+		t.Fatalf("带 tools 的 Responses 请求不该被注入提示词，实际 %s", responses.Instructions)
+	}
+
+	gemini := &dto.GeminiChatRequest{Tools: json.RawMessage(`[{"functionDeclarations":[{"name":"my_tool"}]}]`)}
+	injectFreeTierPromptGemini(gemini)
+	if gemini.SystemInstructions != nil {
+		t.Fatal("带 tools 的 Gemini 请求不该被注入提示词")
+	}
+}
+
+// 不带 tools 时三条路径照旧注入（标题生成形态）。
+func TestInjectStillAppliesWithoutTools(t *testing.T) {
+	claude := &dto.ClaudeRequest{System: "be nice"}
+	injectFreeTierPromptClaude(claude)
+	if s, _ := claude.System.(string); !promptPresent(s) {
+		t.Fatalf("无 tools 的 Claude 请求应注入提示词，实际 %q", s)
+	}
+
+	responses := &dto.OpenAIResponsesRequest{}
+	injectFreeTierPromptResponses(responses)
+	if !strings.Contains(string(responses.Instructions), "title generator") {
+		t.Fatalf("无 tools 的 Responses 请求应注入提示词，实际 %s", responses.Instructions)
+	}
+
+	gemini := &dto.GeminiChatRequest{}
+	injectFreeTierPromptGemini(gemini)
+	if gemini.SystemInstructions == nil || len(gemini.SystemInstructions.Parts) == 0 || !promptPresent(gemini.SystemInstructions.Parts[0].Text) {
+		t.Fatal("无 tools 的 Gemini 请求应注入提示词")
+	}
+}
