@@ -81,21 +81,22 @@ export function OAuthApplicationsPage() {
             <Tabs
               value={tab}
               onValueChange={setTab}
-              className='flex min-h-0 flex-col gap-3'
+              className='flex min-h-0 min-w-0 flex-col gap-3'
             >
-              <TabsList className='max-w-full flex-wrap justify-start group-data-horizontal/tabs:h-auto'>
-                <TabsTrigger value='applications'>
+              {/* 窄容器不换行：换行会压住下面那行筛选器/操作，改成横向滚动 */}
+              <TabsList className='no-scrollbar w-full justify-start overflow-x-auto'>
+                <TabsTrigger value='applications' className='shrink-0'>
                   {t('My applications')}
                 </TabsTrigger>
-                <TabsTrigger value='authorizations'>
+                <TabsTrigger value='authorizations' className='shrink-0'>
                   {t('Authorization records')}
                 </TabsTrigger>
-                <TabsTrigger value='usage'>{t('Usage')}</TabsTrigger>
+                <TabsTrigger value='usage' className='shrink-0'>{t('Usage')}</TabsTrigger>
                 {isAdmin ? (
-                  <TabsTrigger value='calls'>{t('Call records')}</TabsTrigger>
+                  <TabsTrigger value='calls' className='shrink-0'>{t('Call records')}</TabsTrigger>
                 ) : null}
                 {isAdmin ? (
-                  <TabsTrigger value='review'>
+                  <TabsTrigger value='review' className='shrink-0'>
                     {t('Application review')}
                   </TabsTrigger>
                 ) : null}
