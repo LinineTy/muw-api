@@ -3,13 +3,13 @@ export type TestTrendPoint = {
   created_at: number
   response_time: number
   success: boolean
-  /** 失败归类: client=请求自身问题(黄) / moderation=内容审核拦截(绿) / upstream=上游问题(红); 空=旧数据(按红渲染) */
+  /** 失败归类: client=请求自身问题(黄) / moderation=内容审核拦截(绿) / upstream_fault=上游 5xx(蓝) / upstream=上游问题(红); 空=旧数据(按红渲染) */
   error_kind?: string
 }
 
 export type FailureBreakdownItem = {
   reason: string
-  /** upstream / client / moderation；空 = 旧数据未分类 */
+  /** upstream / upstream_fault / client / moderation；空 = 旧数据未分类 */
   kind?: string
   count: number
 }

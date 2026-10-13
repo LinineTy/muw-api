@@ -7591,6 +7591,7 @@
     "Upstream connection": "上游连接",
     "Upstream did not return reset credit details.": "上游未返回重置次数详情。",
     "Upstream error": "上游异常",
+    "Upstream internal error": "上游内部错误",
     "Upstream model detection task started. Track progress in System Info, then refresh to review staged updates.": "上游模型检测任务已开始。可在「系统信息」中查看进度，完成后刷新以查看待处理的更新。",
     "Upstream model list": "上游模型列表",
     "Upstream model updates applied: {{added}} added, {{removed}} removed, {{ignored}} ignored this time, {{totalIgnored}} total ignored models": "已处理上游模型更新：加入 {{added}} 个，删除 {{removed}} 个，本次忽略 {{ignored}} 个，当前已忽略模型 {{totalIgnored}} 个",

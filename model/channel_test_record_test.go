@@ -83,7 +83,6 @@ func TestAggregateChannelTestRecordsEmpty(t *testing.T) {
 	assert.Empty(t, rows)
 }
 
-
 func TestMaskChannelIdentityForViewer(t *testing.T) {
 	rows := []ModelHealthRow{
 		{
@@ -227,7 +226,7 @@ func TestClassifyRelayError(t *testing.T) {
 		{"400 generic", newErr("bad request", "", 400), ErrorKindClient},
 		{"413 payload", newErr("payload too large", "", 413), ErrorKindClient},
 		{"429 rate limited", newErr("too many requests", "", 429), ErrorKindUpstream},
-		{"502 upstream", newErr("bad gateway", "", 502), ErrorKindUpstream},
+		{"502 upstream", newErr("bad gateway", "", 502), ErrorKindUpstreamFault},
 		{"401 upstream auth (relay 阶段=渠道key问题)", newErr("invalid api key", "", 401), ErrorKindUpstream},
 
 		// 上游非 2xx 包装(ErrorCodeBadResponseStatusCode):状态码即上游判定
@@ -235,10 +234,14 @@ func TestClassifyRelayError(t *testing.T) {
 		{"upstream raw 400", newErr("bad response status code 400", types.ErrorCodeBadResponseStatusCode, 400), ErrorKindClient},
 		{"upstream raw 429", newErr("bad response status code 429", types.ErrorCodeBadResponseStatusCode, 429), ErrorKindUpstream},
 		{"upstream raw 401", newErr("bad response status code 401", types.ErrorCodeBadResponseStatusCode, 401), ErrorKindUpstream},
-		{"upstream raw 503", newErr("bad response status code 503", types.ErrorCodeBadResponseStatusCode, 503), ErrorKindUpstream},
+		{"upstream raw 503", newErr("bad response status code 503", types.ErrorCodeBadResponseStatusCode, 503), ErrorKindUpstreamFault},
 		// 透传 errorCode + showBodyWhenFail 包装前缀:前缀不算上游特征,落状态码兜底
 		{"透传code+包装前缀+422", newErr("bad response status code 422, message: unknown parameter: tools", "some_upstream_code", 422), ErrorKindClient},
-		{"透传code+包装前缀+500", newErr("bad response status code 500, message: internal", "some_upstream_code", 500), ErrorKindUpstream},
+		{"透传code+包装前缀+500", newErr("bad response status code 500, message: internal", "some_upstream_code", 500), ErrorKindUpstreamFault},
+		// 上游 5xx 单列(upstream_fault):上游自己的内部错误
+		{"raw 500 internal error", newErr("status_code=500, internal error", types.ErrorCodeBadResponseStatusCode, 500), ErrorKindUpstreamFault},
+		{"raw 500 裸文本", newErr("internal server error", "", 500), ErrorKindUpstreamFault},
+		{"raw 504 gateway timeout", newErr("bad response status code 504", types.ErrorCodeBadResponseStatusCode, 504), ErrorKindUpstreamFault},
 
 		// 未知默认 upstream:拿不准先红,不掩盖真实故障
 		{"unknown", newErr("something odd happened", "", 0), ErrorKindUpstream},
@@ -314,10 +317,10 @@ func TestAggregateLastErrorPrefersNonClient(t *testing.T) {
 // TestTechnicalSuccessRate 边界:全成功、moderation 计入分子、空窗口。
 func TestTechnicalSuccessRate(t *testing.T) {
 	assert.InDelta(t, 100, technicalSuccessRate(10, 0, 10, 0), 0.001)
-	assert.InDelta(t, 100, technicalSuccessRate(0, 5, 5, 0), 0.001)   // 全部 moderation
-	assert.InDelta(t, 100, technicalSuccessRate(0, 0, 3, 3), 0.001)   // 全部 client
-	assert.InDelta(t, 50, technicalSuccessRate(1, 0, 3, 1), 0.001)    // 1/(3-1)
-	assert.InDelta(t, 100, technicalSuccessRate(0, 0, 0, 0), 0.001)   // 空窗口
+	assert.InDelta(t, 100, technicalSuccessRate(0, 5, 5, 0), 0.001) // 全部 moderation
+	assert.InDelta(t, 100, technicalSuccessRate(0, 0, 3, 3), 0.001) // 全部 client
+	assert.InDelta(t, 50, technicalSuccessRate(1, 0, 3, 1), 0.001)  // 1/(3-1)
+	assert.InDelta(t, 100, technicalSuccessRate(0, 0, 0, 0), 0.001) // 空窗口
 }
 
 func TestApplyChannelNames(t *testing.T) {

@@ -20,13 +20,15 @@ import { HealthBlocks } from './health-blocks'
 
 // lastErrorDotClass colors the per-channel last-error dot by failure kind,
 // mirroring the heartbeat block colors (amber=client, green=moderation,
-// red=upstream/legacy).
+// blue=upstream 5xx, red=upstream/legacy).
 function lastErrorDotClass(kind?: string): string {
   switch (kind) {
     case 'client':
       return 'bg-warning'
     case 'moderation':
       return 'bg-success'
+    case 'upstream_fault':
+      return 'bg-info'
     default:
       return 'bg-destructive'
   }

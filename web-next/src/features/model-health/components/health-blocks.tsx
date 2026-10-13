@@ -24,6 +24,7 @@ const BLOCK_GAP = 2 // px
 //                  channel is alive and worked end to end)
 //   amber/warning  client error — the request itself is broken (bad params,
 //                  unknown model, oversized context…); not the channel's fault
+//   info/blue      upstream 5xx — the upstream failed internally
 //   red            upstream error, or legacy records without error_kind
 //                  (unclassified failures stay red so real outages are never
 //                  de-emphasized)
@@ -34,6 +35,8 @@ function healthBlockClass(point: TestTrendPoint): string {
       return 'bg-warning'
     case 'moderation':
       return 'bg-success'
+    case 'upstream_fault':
+      return 'bg-info'
     default:
       return 'bg-destructive'
   }
@@ -47,6 +50,8 @@ function healthBlockLabel(t: (k: string) => string, point: TestTrendPoint) {
       return t('Bad request (client)')
     case 'moderation':
       return t('Content moderation')
+    case 'upstream_fault':
+      return t('Upstream internal error')
     default:
       return t('Failed')
   }

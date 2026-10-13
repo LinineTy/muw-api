@@ -39,11 +39,14 @@ const ChannelTestSourceUser = "user"
 //	client     请求自身的毛病(参数/格式/模型名/超上下文/余额不足/权限),换渠道
 //	           也救不了,不算渠道的病 → 黄
 //	moderation 上游正常处理并返回内容审核拦截——渠道活着且全链路工作 → 绿
-//	upstream   上游/系统侧问题(限流/配额/5xx/超时/渠道key失效) → 红
+//	upstream      上游/系统侧问题(限流/配额/超时/渠道key失效) → 红
+//	upstream_fault 上游原样返回 5xx——上游自己的内部错误(internal error /
+//	           502 / 503)→ 蓝
 const (
-	ErrorKindClient     = "client"
-	ErrorKindModeration = "moderation"
-	ErrorKindUpstream   = "upstream"
+	ErrorKindClient        = "client"
+	ErrorKindModeration    = "moderation"
+	ErrorKindUpstream      = "upstream"
+	ErrorKindUpstreamFault = "upstream_fault"
 )
 
 // moderationPatterns 内容审核特征。上游把审核拦截当业务结果返回(请求被正常
@@ -91,7 +94,13 @@ func matchesAny(lowerMsg string, patterns []string) bool {
 	return false
 }
 
-// ClassifyRelayError 把一次 relay 失败归类为 client / moderation / upstream。
+// isUpstreamFaultStatus reports whether the upstream itself answered 5xx.
+func isUpstreamFaultStatus(statusCode int) bool {
+	return statusCode >= 500 && statusCode < 600
+}
+
+// ClassifyRelayError 把一次 relay 失败归类为 client / moderation / upstream /
+// upstream_fault。
 // 判定顺序:结构化 errorCode 精确匹配 → 文本特征兜底 → 状态码 → 默认 upstream
 // (拿不准的先标红,绝不把真实故障淡化成黄色)。nil 返回空串(调用方仅对失败记录)。
 func ClassifyRelayError(apiErr *types.NewAPIError) string {
@@ -123,6 +132,10 @@ func ClassifyRelayError(apiErr *types.NewAPIError) string {
 	}
 	if matchesAny(lowerMsg, clientPatterns) {
 		return ErrorKindClient
+	}
+	// 上游原样 5xx:上游自己的内部错误,与 429/401/403 的限流、凭证问题分开。
+	if isUpstreamFaultStatus(apiErr.StatusCode) {
+		return ErrorKindUpstreamFault
 	}
 	// 上游侧:明确的传输/响应错误码。BadResponseStatusCode 除外——它是
 	// "上游原样返回非 2xx"的统一包装,真实语义在状态码里,单独分支判定。
@@ -169,7 +182,7 @@ type ChannelTestRecord struct {
 	Success      bool   `json:"success"`
 	ResponseTime int    `json:"response_time"` // milliseconds
 	ErrorReason  string `json:"error_reason" gorm:"type:text"`
-	// ErrorKind 失败归类(ErrorKindClient/Moderation/Upstream),成功时为空。
+	// ErrorKind 失败归类(ErrorKindClient/Moderation/Upstream/UpstreamFault),成功时为空。
 	// NULL/空 = 旧数据(未分类),展示侧按 upstream 红色保守渲染。
 	ErrorKind string `json:"error_kind" gorm:"type:varchar(16);index"`
 	Source    string `json:"source"` // ChannelTestSourceTest | ChannelTestSourceUser
@@ -284,7 +297,7 @@ func AggregateChannelTestRecords(records []ChannelTestRecord) []ModelHealthRow {
 				a.row.ClientErrorCount++
 			case ErrorKindModeration:
 				a.row.ModerationCount++
-			default: // upstream 及空(旧数据未分类,保守计上游)
+			default: // upstream/upstream_fault 及空(旧数据未分类,保守计上游)
 				a.row.UpstreamErrorCount++
 			}
 		}
