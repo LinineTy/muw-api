@@ -22,10 +22,9 @@ import (
 //	     （带 Accept: text/event-stream 的非流式请求同样 403）。
 //	  3. system 上下文必须含 opencode CLI 的真实内置提示词（子串匹配）——
 //	     见 free_tier_prompt.go，注入逻辑也在那里。
-//	  4. 客户端 id 里的计数器：x-opencode-request / x-opencode-session 的 12 位十六进制里，
-//	     低 12 位是「同一毫秒内自增」的计数器，上游**只校验 x-opencode-session** 那个 ——
-//	     计数器 ≥ 64 一律 403 FreeTierError（等于把计数位当 6 位看：时间戳必须落在同一个
-//	     64 ms 格子里）。所以计数器必须每毫秒从 1 重新数，见 nextIDCounter。
+//	  4. 客户端 id 的计数器：12 位十六进制的低 12 位是「同一毫秒内自增」的计数器，
+//	     上游只校验 x-opencode-session 那个，越攒越大就会被拒 ⇒ 计数器每毫秒从 1 重新数，
+//	     见 nextIDCounter。
 //
 // 所以这里负责补客户端头；非流式请求由 adaptor.ensureFreeTierStreaming 提前拦下并给出人话。
 
@@ -47,10 +46,8 @@ const (
 	hexDigits     = "0123456789abcdef"
 )
 
-// idCounterMillis / idCounterValue 复刻 CLI 里「同一毫秒内自增」的计数器：毫秒一变就从 1 重新数。
-// ⚠️ 绝不能写成「进程内全局自增」：上游对 x-opencode-session 的计数器有硬门槛（≥64 直接 403，
-// 2026-10-14 实测边界：63 放行、64 拒），全局自增会让进程起来后第 32 发请求起整条免费档渠道
-// 100% 失败，且只能靠重启进程把计数器清零来恢复。
+// idCounterMillis / idCounterValue 复刻 CLI 的「同一毫秒内自增」计数器：毫秒一变就从 1 重新数。
+// 上游会校验 x-opencode-session 的这个字段，只增不减的全局计数器会被判为非法。
 var (
 	idCounterMu     sync.Mutex
 	idCounterMillis int64
@@ -78,8 +75,7 @@ func newClientID(prefix string, descending bool) string {
 	return prefix + clientIDTimePart(msMillis, nextIDCounter(msMillis), descending) + clientIDRandomPart()
 }
 
-// nextIDCounter 返回「该毫秒内的第几个 id」：同一毫秒内从 1 起递增，跨毫秒归零。
-// CLI 的证据链见上（第四道判据）：上游读的就是这个字段，溢出到 64 以上就会被拒。
+// nextIDCounter 返回该毫秒内的第几个 id：同一毫秒内从 1 起递增，跨毫秒归零。
 func nextIDCounter(msMillis int64) uint64 {
 	idCounterMu.Lock()
 	defer idCounterMu.Unlock()
@@ -90,8 +86,8 @@ func nextIDCounter(msMillis int64) uint64 {
 	}
 	idCounterValue++
 	if idCounterValue > idCounterMask {
-		// 同一毫秒内不可能生成这么多 id（每个 id 对应一次上游请求）；真到了也只是钉在上限，
-		// 绝不回绕成 0（CLI 的计数器从 1 起）。
+		// 同一毫秒内不可能生成这么多 id（每个 id 对应一次上游请求）；真到了也只钉在上限，
+		// 不回绕成 0（CLI 的计数器从 1 起）。
 		idCounterValue = idCounterMask
 	}
 	return idCounterValue
