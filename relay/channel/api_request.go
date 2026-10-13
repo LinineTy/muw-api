@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"io"
 	"net/http"
-	"os"
 	"regexp"
 	"sort"
 	"strings"
@@ -321,13 +320,9 @@ func DoApiRequest(a Adaptor, c *gin.Context, info *common.RelayInfo, requestBody
 	logger.LogDebug(c, "fullRequestURL: %s", common.SanitizeURLForLog(fullRequestURL))
 	// 诊断开关（MUW_OC_WIRE_DUMP=1）：把即将交给 HTTP 客户端的请求体原样记下来，
 	// 与 adaptor 层的 dump 对照即可确认中间是否有环节改写了 body。平时无副作用。
-	if os.Getenv("MUW_OC_WIRE_DUMP") == "1" {
+	if common.WireDumpChannelAllowed(info.ChannelId) {
 		if raw, rerr := io.ReadAll(requestBody); rerr == nil {
-			shown := string(raw)
-			if len(shown) > 8000 {
-				shown = shown[:8000] + "...(truncated)"
-			}
-			logger.LogInfo(c, fmt.Sprintf("[oc-wire-final-body] len=%d body=%s", len(raw), shown))
+			logger.LogInfo(c, fmt.Sprintf("[oc-wire-final-body] len=%d body=%s", len(raw), common.WireDumpBody(raw)))
 			requestBody = bytes.NewReader(raw)
 		}
 	}
@@ -349,12 +344,11 @@ func DoApiRequest(a Adaptor, c *gin.Context, info *common.RelayInfo, requestBody
 	}
 	applyHeaderOverrideToRequest(req, headerOverride)
 	// 诊断开关：最终头 + 传输形态（这两项在 adaptor 层看不到）。
-	if os.Getenv("MUW_OC_WIRE_DUMP") == "1" {
+	if common.WireDumpChannelAllowed(info.ChannelId) {
 		masked := make([]string, 0, len(req.Header))
 		for k, v := range req.Header {
 			if strings.EqualFold(k, "Authorization") || strings.EqualFold(k, "X-Api-Key") {
-				joined := strings.Join(v, ",")
-				masked = append(masked, fmt.Sprintf("%s=[len:%d,prefix:%s]", k, len(joined), firstN(joined, 12)))
+				masked = append(masked, fmt.Sprintf("%s=[%s]", k, common.WireDumpHeaderValue(k, v)))
 				continue
 			}
 			masked = append(masked, fmt.Sprintf("%s=%q", k, strings.Join(v, ",")))

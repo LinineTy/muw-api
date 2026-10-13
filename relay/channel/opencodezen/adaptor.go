@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"io"
 	"net/http"
-	"os"
 	"strings"
 
 	"github.com/QuantumNous/new-api/logger"
@@ -75,7 +74,7 @@ func (a *Adaptor) SetupRequestHeader(c *gin.Context, req *http.Header, info *rel
 		req.Set("x-goog-api-key", apiKey)
 	}
 	// 诊断开关（与 DoRequest 的 body dump 配套）：把最终发出的头与 URL 落盘。
-	if os.Getenv("MUW_OC_WIRE_DUMP") == "1" {
+	if relaycommon.WireDumpChannelAllowed(info.ChannelId) {
 		authState := "none"
 		if apiKey == PublicApiKey {
 			authState = "public"
@@ -179,12 +178,9 @@ func (a *Adaptor) DoRequest(c *gin.Context, info *relaycommon.RelayInfo, request
 	// 诊断开关：MUW_OC_WIRE_DUMP=1 时把出站 body 与关键上下文原样落到日志。
 	// 免费档的放行判据是按请求「形态」匹配的，出问题时只有看到真正发出去的东西才能定位，
 	// 平时不设这个环境变量即完全无副作用。
-	if os.Getenv("MUW_OC_WIRE_DUMP") == "1" {
+	if relaycommon.WireDumpChannelAllowed(info.ChannelId) {
 		if raw, err := io.ReadAll(requestBody); err == nil {
-			shown := string(raw)
-			if len(shown) > 6000 {
-				shown = shown[:6000] + "...(truncated)"
-			}
+			shown := relaycommon.WireDumpBody(raw)
 			logger.LogInfo(c, fmt.Sprintf("[oc-wire] baseURL=%q upstreamModel=%q stream=%v keyEmpty=%v len=%d body=%s",
 				info.ChannelBaseUrl, info.UpstreamModelName, info.IsStream, strings.TrimSpace(info.ApiKey) == "", len(raw), shown))
 			requestBody = bytes.NewReader(raw)
