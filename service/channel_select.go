@@ -48,6 +48,19 @@ type RetryParam struct {
 	RequestPath  string
 	Retry        *int
 	resetNextTry bool
+	// Ceiling 本次请求当前生效的重试次数上界：全局预算与所选中渠道自己的预算取大，
+	// 由调用方每轮抬高。跨分组推进读它而不是 common.RetryTimes——否则渠道级重试
+	// 还有额度时，分组索引已按全局值走完，会以"无可用渠道"提前退出。
+	// 未设置(0)时退回全局值。
+	Ceiling int
+}
+
+// retryCeilingForAutoGroups 跨分组推进所用的上界。
+func (p *RetryParam) retryCeilingForAutoGroups() int {
+	if p != nil && p.Ceiling > 0 {
+		return p.Ceiling
+	}
+	return common.RetryTimes
 }
 
 func (p *RetryParam) GetRetry() int {
@@ -171,7 +184,7 @@ func CacheGetRandomSatisfiedChannel(param *RetryParam) (*model.Channel, string, 
 
 			// Prepare state for next retry
 			// 为下一次重试准备状态
-			if crossGroupRetry && priorityRetry >= common.RetryTimes {
+			if crossGroupRetry && priorityRetry >= param.retryCeilingForAutoGroups() {
 				// Current group has exhausted all retries, prepare to switch to next group
 				// This request still uses current group, but next retry will use next group
 				// 当前分组已用完所有重试次数，准备切换到下一个分组

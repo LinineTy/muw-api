@@ -125,3 +125,43 @@ func TestCacheGetRandomSatisfiedChannelUsesTokenAutoGroupsWhenGlobalAutoIsEmpty(
 	assert.Equal(t, "default", selectedGroup)
 	assert.Equal(t, "default", common.GetContextKeyString(ctx, constant.ContextKeyAutoGroup))
 }
+
+// TestCacheGetRandomSatisfiedChannelKeepsGroupWhileChannelBudgetRemains
+// 跨分组推进的节奏要跟着"本次请求实际生效的上界"走：渠道级重试把上界抬到 10 时，
+// 分组索引不能按全局 RetryTimes(=0) 提前走完——否则重试还有额度却以"无可用渠道"退出。
+func TestCacheGetRandomSatisfiedChannelKeepsGroupWhileChannelBudgetRemains(t *testing.T) {
+	db := setupChannelSelectAutoGroupsTest(t)
+	const modelName = "auto-groups-ceiling-model"
+	createChannelSelectAutoGroupsChannel(t, db, 2201, "vip", modelName)
+	createChannelSelectAutoGroupsChannel(t, db, 2202, "default", modelName)
+	model.InitChannelCache()
+
+	gin.SetMode(gin.TestMode)
+	ctx, _ := gin.CreateTestContext(httptest.NewRecorder())
+	common.SetContextKey(ctx, constant.ContextKeyUserGroup, "default")
+	common.SetContextKey(ctx, constant.ContextKeyTokenAutoGroups, []string{"vip", "default"})
+	common.SetContextKey(ctx, constant.ContextKeyTokenCrossGroupRetry, true)
+
+	retry := 0
+	param := &RetryParam{
+		Ctx:         ctx,
+		TokenGroup:  "auto",
+		ModelName:   modelName,
+		RequestPath: "/v1/chat/completions",
+		Retry:       &retry,
+		Ceiling:     10, // 渠道级重试抬高后的上界（全局 common.RetryTimes = 0）
+	}
+
+	first, selectedGroup, err := CacheGetRandomSatisfiedChannel(param)
+	require.NoError(t, err)
+	require.NotNil(t, first)
+	assert.Equal(t, "vip", selectedGroup)
+
+	for i := 0; i < 3; i++ {
+		param.IncreaseRetry()
+		channel, group, err := CacheGetRandomSatisfiedChannel(param)
+		require.NoError(t, err)
+		require.NotNil(t, channel)
+		assert.Equal(t, "vip", group, "上界没用完时不应推进到下一个分组")
+	}
+}

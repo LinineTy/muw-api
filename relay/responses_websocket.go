@@ -280,7 +280,7 @@ func (s *responsesWSSession) runCall(c *gin.Context, state *responsesWSCallState
 			return types.NewError(err, types.ErrorCodeBadResponse, types.ErrOptionWithSkipRetry())
 		}
 	} else {
-		retry := &service.RetryParam{Ctx: c, TokenGroup: common.GetContextKeyString(c, appconstant.ContextKeyUsingGroup), ModelName: modelName, RequestPath: c.Request.URL.Path, Retry: common.GetPointer(0)}
+		retry := &service.RetryParam{Ctx: c, TokenGroup: common.GetContextKeyString(c, appconstant.ContextKeyUsingGroup), ModelName: modelName, RequestPath: c.Request.URL.Path, Retry: common.GetPointer(0), Ceiling: common.RetryTimes}
 		wsRetryCeiling := common.RetryTimes
 		for ; retry.GetRetry() <= wsRetryCeiling; retry.IncreaseRetry() {
 			var channel *appmodel.Channel
@@ -291,6 +291,7 @@ func (s *responsesWSSession) runCall(c *gin.Context, state *responsesWSCallState
 			service.AppendUsedChannel(c, channel.Id)
 			if ceiling := service.ChannelRetryCeiling(c, common.RetryTimes); ceiling > wsRetryCeiling {
 				wsRetryCeiling = ceiling
+				retry.Ceiling = wsRetryCeiling
 			}
 			if info == nil {
 				info = relaycommon.GenRelayInfoResponses(c, &create.Request)

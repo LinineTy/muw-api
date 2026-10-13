@@ -287,6 +287,7 @@ func Relay(c *gin.Context, relayFormat types.RelayFormat) {
 		ModelName:   relayInfo.OriginModelName,
 		RequestPath: c.Request.URL.Path,
 		Retry:       common.GetPointer(0),
+		Ceiling:     common.RetryTimes,
 	}
 	relayInfo.RetryIndex = 0
 	relayInfo.LastError = nil
@@ -312,6 +313,7 @@ func Relay(c *gin.Context, relayFormat types.RelayFormat) {
 		service.AppendUsedChannel(c, channel.Id)
 		if ceiling := service.ChannelRetryCeiling(c, common.RetryTimes); ceiling > retryCeiling {
 			retryCeiling = ceiling
+			retryParam.Ceiling = retryCeiling
 		}
 		// 渠道级上下文覆盖校验：超限记入 LastError 并继续尝试下一渠道（其他渠道可能
 		// 有更大的 context_window 覆盖）。不调 processChannelError——这是配置性拒绝，
