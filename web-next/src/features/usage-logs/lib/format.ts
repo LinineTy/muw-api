@@ -697,3 +697,19 @@ function hasMissingTemplateParams(
   }
   return false
 }
+
+/** Token name to show for a log. Logs written without a token keep the stored name. */
+export function logTokenName(
+  log: Pick<UsageLog, 'token_id' | 'token_name'>,
+  _t?: (key: string, opts?: Record<string, unknown>) => string
+): string {
+  return log.token_name
+}
+
+/** Structured log content is not carried in this build; callers fall back to the raw content field. */
+export function renderLogContent(
+  _other: LogOtherData | null | undefined,
+  _t?: (key: string, opts?: Record<string, unknown>) => string
+): string | null {
+  return null
+}

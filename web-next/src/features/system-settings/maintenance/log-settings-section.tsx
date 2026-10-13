@@ -42,6 +42,7 @@ import {
   FormControl,
   FormDescription,
   FormField,
+  FormItem,
   FormLabel,
   FormMessage,
 } from '@/components/ui/form'
@@ -57,6 +58,8 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { Separator } from '@/components/ui/separator'
+import { SettingsFormGrid } from '../components/settings-form-layout'
+import { safeNumberFieldProps } from '../utils/numeric-field'
 import { Switch } from '@/components/ui/switch'
 import { api } from '@/lib/api'
 import dayjs from '@/lib/dayjs'
@@ -85,12 +88,20 @@ import type { LogCleanupTask } from '../types'
 
 const logSettingsSchema = z.object({
   LogConsumeEnabled: z.boolean(),
+  log_setting: z.object({
+    user_export_enabled: z.boolean(),
+    max_range_days: z.number().int().min(1),
+  }),
 })
 
 type LogSettingsFormValues = z.infer<typeof logSettingsSchema>
 
 type LogSettingsSectionProps = {
-  defaultEnabled: boolean
+  defaultValues: {
+    LogConsumeEnabled: boolean
+    'log_setting.user_export_enabled': boolean
+    'log_setting.max_range_days': number
+  }
 }
 
 type ServerLogInfo = {
@@ -145,15 +156,23 @@ function isActiveLogCleanupTask(task: LogCleanupTask | null) {
 }
 
 export function LogSettingsSection({
-  defaultEnabled,
+  defaultValues,
 }: LogSettingsSectionProps) {
   const { t } = useTranslation()
   const updateOption = useUpdateOption()
+  const formDefaults = useMemo<LogSettingsFormValues>(
+    () => ({
+      LogConsumeEnabled: defaultValues.LogConsumeEnabled,
+      log_setting: {
+        user_export_enabled: defaultValues['log_setting.user_export_enabled'],
+        max_range_days: defaultValues['log_setting.max_range_days'],
+      },
+    }),
+    [defaultValues]
+  )
   const form = useForm<LogSettingsFormValues>({
     resolver: zodResolver(logSettingsSchema),
-    defaultValues: {
-      LogConsumeEnabled: defaultEnabled,
-    },
+    defaultValues: formDefaults,
   })
 
   const [purgeDate, setPurgeDate] = useState<Date | undefined>(() =>
@@ -180,8 +199,8 @@ export function LogSettingsSection({
   }, [])
 
   useEffect(() => {
-    form.reset({ LogConsumeEnabled: defaultEnabled })
-  }, [defaultEnabled, form])
+    form.reset(formDefaults)
+  }, [formDefaults, form])
 
   useEffect(() => {
     fetchServerLogInfo()
@@ -263,11 +282,18 @@ export function LogSettingsSection({
   }, [logCleanupActive, logCleanupTaskId, t])
 
   const onSubmit = async (values: LogSettingsFormValues) => {
-    if (values.LogConsumeEnabled === defaultEnabled) return
-    await updateOption.mutateAsync({
-      key: 'LogConsumeEnabled',
-      value: values.LogConsumeEnabled,
-    })
+    const changes = [
+      ['LogConsumeEnabled', values.LogConsumeEnabled],
+      [
+        'log_setting.user_export_enabled',
+        values.log_setting.user_export_enabled,
+      ],
+      ['log_setting.max_range_days', values.log_setting.max_range_days],
+    ] as const
+    for (const [key, value] of changes) {
+      if (value === defaultValues[key]) continue
+      await updateOption.mutateAsync({ key, value })
+    }
   }
 
   const handleRequestCleanLogs = () => {
@@ -372,6 +398,61 @@ export function LogSettingsSection({
               </SettingsSwitchItem>
             )}
           />
+
+          <Separator />
+
+          <div className='flex min-w-0 flex-col gap-4'>
+            <h4 className='font-medium'>{t('Log search and export')}</h4>
+            <SettingsFormGrid>
+              <FormField
+                control={form.control}
+                name='log_setting.user_export_enabled'
+                render={({ field }) => (
+                  <SettingsSwitchItem>
+                    <SettingsSwitchContent>
+                      <FormLabel>{t('Allow users to export logs')}</FormLabel>
+                      <FormDescription>
+                        {t(
+                          'Users can download their own logs from the usage log page. Administrators can always export.'
+                        )}
+                      </FormDescription>
+                    </SettingsSwitchContent>
+                    <FormControl>
+                      <Switch
+                        checked={field.value}
+                        onCheckedChange={field.onChange}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </SettingsSwitchItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name='log_setting.max_range_days'
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>{t('Longest log time range (days)')}</FormLabel>
+                    <FormControl>
+                      <Input
+                        type='number'
+                        min={1}
+                        step={1}
+                        {...safeNumberFieldProps(field)}
+                      />
+                    </FormControl>
+                    <FormDescription>
+                      {t(
+                        'The longest time range a user can view at once in the logs and on the dashboard, and the longest range any export can cover.'
+                      )}
+                    </FormDescription>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </SettingsFormGrid>
+          </div>
+
 
           <SettingsControlGroup className='space-y-3'>
             <div>

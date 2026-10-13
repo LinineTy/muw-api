@@ -203,6 +203,8 @@ export interface SystemStatus {
   /** 激活页是否真需要人机校验（同上） */
   activation_challenge_required?: boolean
   custom_oauth_providers?: CustomOAuthProviderInfo[]
+  log_export_enabled?: boolean
+  log_max_range_days?: number
   visual_fallback_enabled?: boolean
   system_load_enabled?: boolean
   system_load?: {
