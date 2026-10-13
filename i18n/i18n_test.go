@@ -156,8 +156,9 @@ func TestLocalesRenderEveryKey(t *testing.T) {
 }
 
 // Web console responses carry the English source text as message_key plus its
-// params, and the web console translates them. The backend sends the same body
-// whatever language the request asks for.
+// params. This repository also renders the message field in Chinese for requests
+// that ask for it (its own console reads message directly); message_key keeps the
+// English source text, so consumers that translate it themselves are unaffected.
 func TestWebConsoleMessageResponse(t *testing.T) {
 	require.NoError(t, Init())
 	for _, tc := range []struct {
@@ -168,12 +169,12 @@ func TestWebConsoleMessageResponse(t *testing.T) {
 		{
 			name: "params",
 			err:  common.NewMessage("Channel {{name}} (#{{id}}) does not exist", map[string]any{"name": "{{id}}", "id": 7}),
-			want: `{"success":false,"message":"Channel {{id}} (#7) does not exist","message_key":"Channel {{name}} (#{{id}}) does not exist","message_params":{"id":7,"name":"{{id}}"}}`,
+			want: `{"success":false,"message":"渠道 {{id}}（#7）不存在","message_key":"Channel {{name}} (#{{id}}) does not exist","message_params":{"id":7,"name":"{{id}}"}}`,
 		},
 		{
 			name: "no params",
 			err:  common.NewMessage("Invalid parameters"),
-			want: `{"success":false,"message":"Invalid parameters","message_key":"Invalid parameters"}`,
+			want: `{"success":false,"message":"参数无效","message_key":"Invalid parameters"}`,
 		},
 		{
 			name: "plain error",

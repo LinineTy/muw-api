@@ -28,15 +28,31 @@ func NewMessage(key string, params ...map[string]any) *Message {
 // Error renders the English text, so a Message can be returned as an error and
 // reach the web console through ApiError.
 func (m *Message) Error() string {
-	if len(m.Params) == 0 {
-		return m.Key
+	return renderMessage(m.Key, m.Params)
+}
+
+// LocalizedText 渲染 web 控制台要显示的文本：lang 为 zh 且表里有对应中文时用中文，
+// 否则保持英文源文本。响应里的 message_key 不受影响（始终是英文源文本）。
+func (m *Message) LocalizedText(lang string) string {
+	template := m.Key
+	if lang == "zh" {
+		if zh, ok := webMessagesZH[m.Key]; ok {
+			template = zh
+		}
 	}
-	// One pass over the key, so a value that contains "{{name}}" stays as is.
-	pairs := make([]string, 0, len(m.Params)*2)
-	for name, value := range m.Params {
+	return renderMessage(template, m.Params)
+}
+
+func renderMessage(template string, params map[string]any) string {
+	if len(params) == 0 {
+		return template
+	}
+	// One pass, so a value that contains "{{name}}" stays as is.
+	pairs := make([]string, 0, len(params)*2)
+	for name, value := range params {
 		pairs = append(pairs, "{{"+name+"}}", fmt.Sprint(value))
 	}
-	return strings.NewReplacer(pairs...).Replace(m.Key)
+	return strings.NewReplacer(pairs...).Replace(template)
 }
 
 // Fields returns the response fields the web console translates. Callers put

@@ -26,11 +26,11 @@ const keyBodyReadError = "key_body_read_error"
 const CodeLoginDenied = "AUTH_LOGIN_DENIED"
 
 const (
-	LoginStatusUserDisabled           = "user_disabled"           // 账号被禁用
-	LoginStatusLinuxDOBlacklisted     = "linuxdo_blacklisted"     // LinuxDO 黑名单
-	LoginStatusUserLimitReached       = "user_limit_reached"      // 站点满员，建号被拒
-	LoginStatusRegistrationDisabled   = "registration_disabled"   // 注册关闭，建号被拒
-	LoginStatusUserDeleted            = "user_deleted"            // 账号已注销
+	LoginStatusUserDisabled         = "user_disabled"         // 账号被禁用
+	LoginStatusLinuxDOBlacklisted   = "linuxdo_blacklisted"   // LinuxDO 黑名单
+	LoginStatusUserLimitReached     = "user_limit_reached"    // 站点满员，建号被拒
+	LoginStatusRegistrationDisabled = "registration_disabled" // 注册关闭，建号被拒
+	LoginStatusUserDeleted          = "user_deleted"          // 账号已注销
 )
 
 var ErrRequestBodyTooLarge = errors.New("request body too large")
@@ -232,6 +232,7 @@ func ApiErrorStatus(c *gin.Context, status int, err error, fields ...gin.H) {
 	var message *Message
 	if errors.As(err, &message) {
 		maps.Copy(body, message.Fields())
+		body["message"] = message.LocalizedText(WebMessageLanguage(c))
 	}
 	for _, extra := range fields {
 		maps.Copy(body, extra)
@@ -250,7 +251,7 @@ func ApiSuccessT(c *gin.Context, key string, data any, params ...map[string]any)
 	message := NewMessage(key, params...)
 	body := gin.H{
 		"success": true,
-		"message": message.Error(),
+		"message": message.LocalizedText(WebMessageLanguage(c)),
 		"data":    data,
 	}
 	maps.Copy(body, message.Fields())
