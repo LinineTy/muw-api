@@ -1,6 +1,8 @@
 // @muw-owned
 import { useTranslation } from 'react-i18next'
 
+import { formatNumber } from '@/lib/format'
+
 import {
   Dialog,
   DialogContent,
@@ -46,6 +48,28 @@ export function ChannelDetailDialog({
             {row.model_name} · #{row.channel_id}
           </DialogDescription>
         </DialogHeader>
+        {row.top_errors?.length ? (
+          <div className='rounded-md border p-2'>
+            <p className='text-muted-foreground mb-1 text-xs'>
+              {t('Top failure reasons')}
+            </p>
+            <ul className='space-y-0.5'>
+              {row.top_errors.map((item) => (
+                <li
+                  key={`${item.kind ?? ''}:${item.reason}`}
+                  className='flex items-start gap-2'
+                >
+                  <span className='text-muted-foreground shrink-0 font-mono text-[11px] tabular-nums'>
+                    ×{formatNumber(item.count)}
+                  </span>
+                  <span className='min-w-0 font-mono text-[11px] break-words'>
+                    {item.reason}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
         <ChannelTestDetailPanel row={row} />
       </DialogContent>
     </Dialog>

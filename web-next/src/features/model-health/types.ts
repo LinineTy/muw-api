@@ -7,6 +7,13 @@ export type TestTrendPoint = {
   error_kind?: string
 }
 
+export type FailureBreakdownItem = {
+  reason: string
+  /** upstream / client / moderation；空 = 旧数据未分类 */
+  kind?: string
+  count: number
+}
+
 export type ModelHealthRow = {
   channel_id: number
   channel_name: string
@@ -23,6 +30,8 @@ export type ModelHealthRow = {
   trend: TestTrendPoint[]
   user_traffic_count?: number
   client_error_count?: number
+  /** 窗口内出现次数最多的失败原因（同文案合并，最多三条）；非管理员不下发 */
+  top_errors?: FailureBreakdownItem[]
   upstream_error_count?: number
   moderation_count?: number
 }

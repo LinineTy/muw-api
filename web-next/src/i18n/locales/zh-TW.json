@@ -1073,7 +1073,7 @@
     "You can create up to {{count}} access tokens": "最多可建立 {{count}} 個存取令牌",
     "`, `-nothinking`, and effort suffixes such as `-high` while routing to the correct Gemini variant. When off, model names are sent upstream unchanged.": "`、`-nothinking` 以及 `-high` 等推理強度後綴，同時路由到正確的 Gemini 變體。關閉後模型名原樣傳送給上游。",
     "accounts": "账户",
-    "footer.new\u0061pi.projectAttributionSuffix": "版權所有，由項目貢獻者設計與開發。",
+    "footer.newapi.projectAttributionSuffix": "版權所有，由項目貢獻者設計與開發。",
     "keys": "密钥",
     "disabled in this channel": "本渠道内停用",
     "Bound product:": "已連結產品：",
@@ -8606,6 +8606,7 @@
     "Both must match; one keyword per line": "狀態碼與錯誤訊息都命中才停用；錯誤訊息每行一個。",
     "Channel availability": "可用狀態",
     "Disabled by rule": "已被停用",
-    "Success rate and latency per model and channel, from recent liveness checks": "各模型在各渠道的成功率與延遲，資料來自最近的測活檢測。"
+    "Success rate and latency per model and channel, from recent liveness checks": "各模型在各渠道的成功率與延遲，資料來自最近的測活檢測。",
+    "Top failure reasons": "失敗原因 TOP3"
   }
 }

@@ -57,10 +57,10 @@ var moderationPatterns = []string{
 
 // clientPatterns 请求侧文本特征(上游透传的业务校验错误往往只剩文本)。
 var clientPatterns = []string{
-	"field ",      // field ReasoningEffort invalid / field Messages[0].Role invalid
-	"must be",     // must be set / must be one of / must be passed back
+	"field ",  // field ReasoningEffort invalid / field Messages[0].Role invalid
+	"must be", // must be set / must be one of / must be passed back
 	"not supported",
-	"not found",   // model is not found
+	"not found", // model is not found
 	"does not exist",
 	"invalid request",
 }
@@ -205,9 +205,19 @@ type ModelHealthRow struct {
 	// ClientErrorCount / ModerationCount 窗口内各类失败的条数。技术成功率把
 	// client 错误从分母剔除、moderation 视作成功;原始成功率可由前端用
 	// success_count/test_count 自行算出。
-	ClientErrorCount     int `json:"client_error_count"`
-	UpstreamErrorCount   int `json:"upstream_error_count"`
-	ModerationCount      int `json:"moderation_count"`
+	ClientErrorCount   int `json:"client_error_count"`
+	UpstreamErrorCount int `json:"upstream_error_count"`
+	ModerationCount    int `json:"moderation_count"`
+	// TopErrors 窗口内出现次数最多的失败原因（同文案合并计数，最多三条）。
+	// 只有管理员看得到：单看一条 last_error 容易把"上游在报错"读成"渠道有毛病"。
+	TopErrors []FailureBreakdownItem `json:"top_errors,omitempty"`
+}
+
+// FailureBreakdownItem 是某一条失败原因在窗口内的出现次数。
+type FailureBreakdownItem struct {
+	Reason string `json:"reason"`
+	Kind   string `json:"kind,omitempty"`
+	Count  int    `json:"count"`
 }
 
 // technicalSuccessRate 技术成功率 = (成功 + 审核拦截) / (总数 - client 错误)。
@@ -252,6 +262,8 @@ func AggregateChannelTestRecords(records []ChannelTestRecord) []ModelHealthRow {
 		lastAnyKind       string
 		lastNonClientErr  string
 		lastNonClientKind string
+		// errCounts 窗口内失败原因计数：key = kind + "\x00" + reason。
+		errCounts map[string]*FailureBreakdownItem
 	}
 	groups := make(map[string]*acc)
 	var order []string
@@ -291,6 +303,16 @@ func AggregateChannelTestRecords(records []ChannelTestRecord) []ModelHealthRow {
 				a.lastNonClientErr = r.ErrorReason
 				a.lastNonClientKind = r.ErrorKind
 			}
+			if a.errCounts == nil {
+				a.errCounts = make(map[string]*FailureBreakdownItem)
+			}
+			countKey := r.ErrorKind + "\x00" + r.ErrorReason
+			item, ok := a.errCounts[countKey]
+			if !ok {
+				item = &FailureBreakdownItem{Reason: r.ErrorReason, Kind: r.ErrorKind}
+				a.errCounts[countKey] = item
+			}
+			item.Count++
 		}
 		if len(a.trend) < channelTestTrendLimit {
 			a.trend = append(a.trend, TestTrendPoint{CreatedAt: r.CreatedAt, ResponseTime: r.ResponseTime, Success: r.Success, ErrorKind: r.ErrorKind})
@@ -314,10 +336,32 @@ func AggregateChannelTestRecords(records []ChannelTestRecord) []ModelHealthRow {
 			a.row.LastError = a.lastAnyErr
 			a.row.LastErrorKind = a.lastAnyKind
 		}
+		a.row.TopErrors = topFailureBreakdown(a.errCounts, 3)
 		a.row.Trend = a.trend
 		rows = append(rows, a.row)
 	}
 	return rows
+}
+
+// topFailureBreakdown 取出现次数最多的失败原因（同文案合并），最多 limit 条。
+func topFailureBreakdown(counts map[string]*FailureBreakdownItem, limit int) []FailureBreakdownItem {
+	if len(counts) == 0 {
+		return nil
+	}
+	items := make([]FailureBreakdownItem, 0, len(counts))
+	for _, item := range counts {
+		items = append(items, *item)
+	}
+	sort.SliceStable(items, func(i, j int) bool {
+		if items[i].Count != items[j].Count {
+			return items[i].Count > items[j].Count
+		}
+		return items[i].Reason < items[j].Reason
+	})
+	if len(items) > limit {
+		items = items[:limit]
+	}
+	return items
 }
 
 // MaskChannelIdentityForViewer strips channel-identifying fields and
@@ -355,6 +399,7 @@ func MaskChannelIdentityForViewer(rows []ModelHealthRow) []ModelHealthRow {
 		row.LastResponseTime = 0
 		row.LastError = ""
 		row.LastErrorKind = ""
+		row.TopErrors = nil
 		if len(row.Trend) > 0 {
 			trend := make([]TestTrendPoint, len(row.Trend))
 			copy(trend, row.Trend)

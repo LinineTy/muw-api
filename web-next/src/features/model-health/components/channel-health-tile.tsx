@@ -120,6 +120,18 @@ export function ChannelHealthTile({
             />
             <TooltipContent side='top' className='max-w-xs'>
               <p className='font-mono text-xs break-words'>{row.last_error}</p>
+              {row.top_errors?.length ? (
+                <div className='mt-1 space-y-0.5 border-t pt-1'>
+                  {row.top_errors.map((item) => (
+                    <p
+                      key={`${item.kind ?? ''}:${item.reason}`}
+                      className='font-mono text-[11px] break-words opacity-80'
+                    >
+                      ×{formatNumber(item.count)} {item.reason}
+                    </p>
+                  ))}
+                </div>
+              ) : null}
             </TooltipContent>
           </Tooltip>
         ) : null}
