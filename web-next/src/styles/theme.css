@@ -193,6 +193,8 @@ For commercial licensing, please contact support@quantumnous.com
   --surface-drawer: oklch(1 0 0);
   --surface-panel: oklch(1 0 0);
   --surface-dialog: oklch(1 0 0);
+  /* 弹层（不受内容层压底，需要更实的底）默认沿用 dialog */
+  --surface-overlay: var(--surface-dialog);
   --surface-muted: oklch(0.97 0 0);
   --line-panel: oklch(0.93 0 0);
   --surface-control-strength: 0%;
@@ -273,6 +275,7 @@ For commercial licensing, please contact support@quantumnous.com
   --surface-drawer: oklch(0.235 0 0);
   --surface-panel: oklch(0.285 0 0);
   --surface-dialog: oklch(0.305 0 0);
+  --surface-overlay: var(--surface-dialog);
   --surface-muted: oklch(0.305 0 0);
   --line-panel: oklch(1 0 0 / 10%);
   --surface-control-strength: 30%;

@@ -900,6 +900,8 @@ body[data-theme-radius='xl'] {
   --surface-drawer: oklch(1 0 0 / var(--glass-a-overlay));
   --surface-panel: oklch(1 0 0 / var(--glass-a-surface));
   --surface-dialog: oklch(1 0 0 / var(--glass-a-overlay));
+  /* 弹层：底比窗体更实（窗体内还有内容层压着，弹层直接坐在壁纸上）*/
+  --surface-overlay: oklch(1 0 0 / calc(var(--glass-a-overlay) + 0.15));
   --surface-muted: oklch(1 0 0 / var(--glass-a-control));
   --line-panel: oklch(0.9 0 0 / var(--glass-a-edge));
 }
@@ -994,6 +996,7 @@ body[data-theme-radius='xl'] {
   --surface-drawer: oklch(0.24 0 0 / calc(var(--glass-a-canvas) * 1.7));
   --surface-panel: oklch(0.13 0 0 / var(--glass-a-surface));
   --surface-dialog: oklch(0.13 0 0 / var(--glass-a-overlay));
+  --surface-overlay: oklch(0.13 0 0 / calc(var(--glass-a-overlay) + 0.35));
   --surface-muted: oklch(0.13 0 0 / var(--glass-a-control));
   --line-panel: oklch(1 0 0 / var(--glass-a-edge));
 }
