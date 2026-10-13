@@ -38,6 +38,7 @@ const defaults = {
   GroupRatio: '{"default":1,"vip":0.8}',
   TopupGroupRatio: '{"vip":1.2}',
   UserUsableGroups: '{"default":"Standard access","vip":"Premium access"}',
+  GroupDescriptions: '{"default":"Standard access","vip":"Premium access"}',
   GroupGroupRatio: '{}',
   AutoGroups: '["default","vip"]',
   MaxTokenAutoGroups: 5,
@@ -49,6 +50,7 @@ const schema = z.object({
   GroupRatio: z.string(),
   TopupGroupRatio: z.string(),
   UserUsableGroups: z.string(),
+  GroupDescriptions: z.string(),
   GroupGroupRatio: z.string(),
   AutoGroups: z.string(),
   MaxTokenAutoGroups: positiveIntegerSchema('Enter a positive integer'),
@@ -266,6 +268,7 @@ describe('group settings workspace', () => {
           GroupRatio: '{}',
           TopupGroupRatio: '{}',
           UserUsableGroups: '{}',
+          GroupDescriptions: '{}',
           AutoGroups: '[]',
         }}
       />

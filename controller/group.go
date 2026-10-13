@@ -41,7 +41,7 @@ func GetUserGroups(c *gin.Context) {
 	if _, ok := userUsableGroups["auto"]; ok {
 		usableGroups["auto"] = map[string]any{
 			"ratio": "auto",
-			"desc":  setting.GetUsableGroupDescription("auto"),
+			"desc":  setting.GetGroupDescription("auto"),
 		}
 	}
 	c.JSON(http.StatusOK, gin.H{
