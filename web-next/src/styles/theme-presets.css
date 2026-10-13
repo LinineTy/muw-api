@@ -812,6 +812,8 @@ body[data-theme-radius='xl'] {
     --glass-a-solid: calc(0.7 + 0.28 * var(--glass-t));
     /* 模糊半径跟着厚度走:厚=大半径霜面(类云母),薄=小半径清透 */
     --glass-blur-shell: calc(8px + 18px * var(--glass-t));
+    /* 弹层专用模糊：弹层没有内容层压底，背后是整张壁纸，窗体那档压不住亮部 */
+    --glass-blur-overlay-panel: calc(20px + 26px * var(--glass-t));
     --glass-blur-overlay: calc(2px + 12px * var(--glass-t));
   /* 背景驯服:aurora 渐变从高彩度亮色(0.9 亮度/0.075 彩度)收敛为低饱和柔和色
    * (0.78 亮度/0.045 彩度),让玻璃面板和圆角缝隙透出的都是不刺眼的柔和底。
@@ -901,7 +903,7 @@ body[data-theme-radius='xl'] {
   --surface-panel: oklch(1 0 0 / var(--glass-a-surface));
   --surface-dialog: oklch(1 0 0 / var(--glass-a-overlay));
   /* 弹层：底比窗体更实（窗体内还有内容层压着，弹层直接坐在壁纸上）*/
-  --surface-overlay: oklch(1 0 0 / calc(var(--glass-a-overlay) + 0.15));
+  --surface-overlay: oklch(1 0 0 / var(--glass-a-overlay));
   --surface-muted: oklch(1 0 0 / var(--glass-a-control));
   --line-panel: oklch(0.9 0 0 / var(--glass-a-edge));
 }
@@ -996,7 +998,7 @@ body[data-theme-radius='xl'] {
   --surface-drawer: oklch(0.24 0 0 / calc(var(--glass-a-canvas) * 1.7));
   --surface-panel: oklch(0.13 0 0 / var(--glass-a-surface));
   --surface-dialog: oklch(0.13 0 0 / var(--glass-a-overlay));
-  --surface-overlay: oklch(0.13 0 0 / calc(var(--glass-a-overlay) + 0.35));
+  --surface-overlay: oklch(0.13 0 0 / var(--glass-a-overlay));
   --surface-muted: oklch(0.13 0 0 / var(--glass-a-control));
   --line-panel: oklch(1 0 0 / var(--glass-a-edge));
 }
@@ -1058,6 +1060,12 @@ body[data-theme-preset='liquid-glass']::before {
 [data-theme-preset='liquid-glass'] [data-slot='sidebar-inset'] {
   background-color: var(--surface-canvas);
   backdrop-filter: blur(var(--glass-blur-shell));
+}
+
+/* 弹层（抽屉/弹窗）用更强一档的模糊——见 --glass-blur-overlay-panel 的注释 */
+[data-theme-preset='liquid-glass']
+  :is([data-shell-surface='dialog'], [data-shell-surface='drawer']) {
+  backdrop-filter: blur(var(--glass-blur-overlay-panel));
 }
 /* 公开页画布与内部内容区统一:背景驯服后不需要 55% 白遮罩,降到和 sidebar-inset
  * 相同的 10% 白,玻璃更透、背景图更可见;整页轻霜的 blur(18px) 由 body::before
