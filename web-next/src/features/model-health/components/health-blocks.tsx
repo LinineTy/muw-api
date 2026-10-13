@@ -9,7 +9,6 @@ import {
 } from '@/components/ui/tooltip'
 import { toIntlLocale } from '@/i18n/languages'
 import { formatNumber } from '@/lib/format'
-import { cn } from '@/lib/utils'
 
 import type { TrendBucket } from '../types'
 
@@ -29,9 +28,9 @@ function bucketSuccessRate(bucket: TrendBucket): number | null {
 }
 
 // bucketBackground 按桶成功率在 红→黄→绿 之间连续插值（不再分档跳色）：100% 全绿、
-// 0% 全红，中间经黄过渡。没有探测的时段返回 undefined，由 className 画成灰块——
-// 「这段没人用」和「这段在失败」一样要一眼看得出来。整段只有请求侧错误时给中性黄：
-// 渠道没被有效调用，既不算成功，也不算渠道故障。
+// 0% 全红，中间经黄过渡。没有探测的时段不画色块（露出条带的浅色底槽）——「这段没人用」
+// 与「这段在失败」因此一眼可分，同时避免了整条被灰色小方块糊成一片。整段只有请求侧
+// 错误时给中性黄：渠道没被有效调用，既不算成功，也不算渠道故障。
 function bucketBackground(bucket: TrendBucket): string | undefined {
   if (bucket.test_count === 0) return undefined
   const rate = bucketSuccessRate(bucket)
@@ -52,9 +51,9 @@ function formatClock(ts: number, locale?: string): string {
   })
 }
 
-// HealthBlocks 把 (渠道, 模型) 的健康画成一排方块：每格是一段时间（24 小时窗口下
-// 10 分钟、一周 1 小时、一月 6 小时）内该组合的全部探测汇总，颜色按该格成功率连续
-// 插值；没有探测的时段画灰块。格数按容器宽度自适应（从最新往回取）。
+// HealthBlocks 把 (渠道, 模型) 的健康画在一条浅色底槽上：每格是一段时间（24 小时窗口
+// 下 10 分钟、一周 1 小时、一月 6 小时）内该组合的全部探测汇总，颜色按该格成功率连续
+// 插值；没有探测的时段留空（只看得见底槽）。格数按容器宽度自适应（从最新往回取）。
 export function HealthBlocks({
   buckets,
   hideLatency = false,
@@ -108,7 +107,7 @@ export function HealthBlocks({
   return (
     <div
       ref={containerRef}
-      className='flex min-w-0 flex-1 items-center overflow-hidden'
+      className='bg-muted-foreground/12 flex h-2.5 min-w-0 flex-1 items-center overflow-hidden rounded-[2px]'
     >
       {visible.length === 0 ? (
         <span className='text-muted-foreground text-xs'>—</span>
@@ -125,14 +124,13 @@ export function HealthBlocks({
                     data-health-block
                     className='flex h-3 w-[5px] shrink-0 cursor-default items-center justify-center'
                   >
-                    <span
-                      data-health-cell
-                      className={cn(
-                        'h-2.5 w-[3px] rounded-[1px]',
-                        empty && 'bg-muted-foreground/25'
-                      )}
-                      style={{ background: bucketBackground(bucket) }}
-                    />
+                    {empty ? null : (
+                      <span
+                        data-health-cell
+                        className='h-full w-[3px] rounded-[1px]'
+                        style={{ background: bucketBackground(bucket) }}
+                      />
+                    )}
                   </span>
                 }
               />

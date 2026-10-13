@@ -41,7 +41,7 @@ async function tooltipText(): Promise<string> {
 
 // ⚠️ jsdom 里容器宽度为 0 ⇒ 每屏只画得下 1 格，逐色单独渲染
 describe('HealthBlocks 时间分桶条带', () => {
-  it('没记录的桶走灰块', () => {
+  it('没记录的桶不画色块（露出底槽），热区仍在', () => {
     render(
       <HealthBlocks
         buckets={[
@@ -49,8 +49,8 @@ describe('HealthBlocks 时间分桶条带', () => {
         ]}
       />
     )
-    // 没有内联背景 ⇒ 交给 className 的灰
-    expect(cells()[0].style.background).toBe('')
+    expect(cells()).toHaveLength(0)
+    expect(hits()).toHaveLength(1)
   })
 
   it('全成功的桶走到绿端', () => {
