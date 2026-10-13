@@ -97,6 +97,7 @@ type GroupRatioVisualEditorProps = {
   groupRatio: string
   topupGroupRatio: string
   userUsableGroups: string
+  groupDescriptions: string
   groupGroupRatio: string
   autoGroups: string
   maxTokenAutoGroupsField: ReactNode
@@ -158,14 +159,17 @@ function parseNestedRatioMap(
 function buildGroupPricingRows(
   groupRatio: string,
   userUsableGroups: string,
-  topupGroupRatio: string
+  topupGroupRatio: string,
+  groupDescriptions: string
 ): GroupPricingRow[] {
   const ratioMap = parseRatioMap(groupRatio)
   const usableMap = parseUsableMap(userUsableGroups)
+  const descMap = parseUsableMap(groupDescriptions)
   const topupMap = parseRatioMap(topupGroupRatio)
   const names = new Set([
     ...Object.keys(ratioMap),
     ...Object.keys(usableMap),
+    ...Object.keys(descMap),
     ...Object.keys(topupMap),
   ])
 
@@ -175,13 +179,15 @@ function buildGroupPricingRows(
     ratio: String(normalizeRatio(ratioMap[name])),
     topupRatio: Object.hasOwn(topupMap, name) ? String(topupMap[name]) : '',
     selectable: Object.hasOwn(usableMap, name),
-    description: String(usableMap[name] ?? ''),
+    // 描述与「用户可选」解耦；历史数据还在 UserUsableGroups 里，回退读取
+    description: String(descMap[name] ?? usableMap[name] ?? ''),
   }))
 }
 
 function serializeGroupPricingRows(rows: GroupPricingRow[]) {
   const groupRatio: Record<string, number> = {}
   const userUsableGroups: Record<string, string> = {}
+  const groupDescriptions: Record<string, string> = {}
   const topupGroupRatio: Record<string, number> = {}
 
   for (const row of rows) {
@@ -190,6 +196,9 @@ function serializeGroupPricingRows(rows: GroupPricingRow[]) {
     groupRatio[name] = normalizeRatio(row.ratio)
     if (row.selectable) {
       userUsableGroups[name] = row.description
+    }
+    if (row.description.trim() !== '') {
+      groupDescriptions[name] = row.description
     }
     const topup = row.topupRatio.trim()
     if (topup !== '' && Number.isFinite(Number(topup))) {
@@ -200,6 +209,7 @@ function serializeGroupPricingRows(rows: GroupPricingRow[]) {
   return {
     GroupRatio: JSON.stringify(groupRatio, null, 2),
     UserUsableGroups: JSON.stringify(userUsableGroups, null, 2),
+    GroupDescriptions: JSON.stringify(groupDescriptions, null, 2),
     TopupGroupRatio: JSON.stringify(topupGroupRatio, null, 2),
   }
 }
@@ -209,6 +219,7 @@ function groupPricingSignature(rows: GroupPricingRow[]): string {
   return JSON.stringify({
     groupRatio: parseRatioMap(serialized.GroupRatio),
     userUsableGroups: parseUsableMap(serialized.UserUsableGroups),
+    groupDescriptions: parseUsableMap(serialized.GroupDescriptions),
     topupGroupRatio: parseRatioMap(serialized.TopupGroupRatio),
   })
 }
@@ -216,11 +227,13 @@ function groupPricingSignature(rows: GroupPricingRow[]): string {
 function sourceGroupPricingSignature(
   groupRatio: string,
   userUsableGroups: string,
-  topupGroupRatio: string
+  topupGroupRatio: string,
+  groupDescriptions: string
 ): string {
   return JSON.stringify({
     groupRatio: parseRatioMap(groupRatio),
     userUsableGroups: parseUsableMap(userUsableGroups),
+    groupDescriptions: parseUsableMap(groupDescriptions),
     topupGroupRatio: parseRatioMap(topupGroupRatio),
   })
 }
@@ -272,6 +285,7 @@ export const GroupRatioVisualEditor = memo(function GroupRatioVisualEditor({
   groupRatio,
   topupGroupRatio,
   userUsableGroups,
+  groupDescriptions,
   groupGroupRatio,
   autoGroups,
   maxTokenAutoGroupsField,
@@ -295,7 +309,7 @@ export const GroupRatioVisualEditor = memo(function GroupRatioVisualEditor({
       name,
       ratio: normalizeRatio(ratioMap[name]),
     }))
-  }, [groupRatio, userUsableGroups, topupGroupRatio])
+  }, [groupRatio, userUsableGroups, topupGroupRatio, groupDescriptions])
 
   // 分家后"可用组 / 额外可见 / auto 候选"这一维都是模型组：把模型组并进可选名字里，
   // 免得还要手打组名（老字段保留，只作价格用途）。
@@ -404,6 +418,7 @@ export const GroupRatioVisualEditor = memo(function GroupRatioVisualEditor({
         <GroupPricingTable
           groupRatio={groupRatio}
           userUsableGroups={userUsableGroups}
+          groupDescriptions={groupDescriptions}
           topupGroupRatio={topupGroupRatio}
           onChange={onChange}
           onShowDetail={setDetailGroup}
@@ -493,6 +508,7 @@ export const GroupRatioVisualEditor = memo(function GroupRatioVisualEditor({
         registry={registry}
         topupGroupRatio={topupGroupRatio}
         userUsableGroups={userUsableGroups}
+        groupDescriptions={groupDescriptions}
         groupGroupRatio={groupGroupRatio}
         autoGroups={autoGroupsList}
         groupSpecialUsableGroup={groupSpecialUsableGroup}
@@ -504,6 +520,7 @@ export const GroupRatioVisualEditor = memo(function GroupRatioVisualEditor({
 type GroupPricingTableProps = {
   groupRatio: string
   userUsableGroups: string
+  groupDescriptions: string
   topupGroupRatio: string
   onChange: (field: string, value: string) => void
   onShowDetail: (name: string) => void
@@ -512,6 +529,7 @@ type GroupPricingTableProps = {
 function GroupPricingTable({
   groupRatio,
   userUsableGroups,
+  groupDescriptions,
   topupGroupRatio,
   onChange,
   onShowDetail,
@@ -519,13 +537,19 @@ function GroupPricingTable({
   const { t } = useTranslation()
   const [search, setSearch] = useState('')
   const [rows, setRows] = useState<GroupPricingRow[]>(() =>
-    buildGroupPricingRows(groupRatio, userUsableGroups, topupGroupRatio)
+    buildGroupPricingRows(
+      groupRatio,
+      userUsableGroups,
+      topupGroupRatio,
+      groupDescriptions
+    )
   )
 
   useEffect(() => {
     const incomingSignature = sourceGroupPricingSignature(
       groupRatio,
       userUsableGroups,
+  groupDescriptions,
       topupGroupRatio
     )
     setRows((currentRows) => {
@@ -535,10 +559,11 @@ function GroupPricingTable({
       return buildGroupPricingRows(
         groupRatio,
         userUsableGroups,
-        topupGroupRatio
+        topupGroupRatio,
+        groupDescriptions
       )
     })
-  }, [groupRatio, userUsableGroups, topupGroupRatio])
+  }, [groupRatio, userUsableGroups, topupGroupRatio, groupDescriptions])
 
   const emitRows = useCallback(
     (nextRows: GroupPricingRow[]) => {
@@ -546,6 +571,7 @@ function GroupPricingTable({
       const serialized = serializeGroupPricingRows(nextRows)
       onChange('GroupRatio', serialized.GroupRatio)
       onChange('UserUsableGroups', serialized.UserUsableGroups)
+      onChange('GroupDescriptions', serialized.GroupDescriptions)
       onChange('TopupGroupRatio', serialized.TopupGroupRatio)
     },
     [onChange]
@@ -1521,6 +1547,7 @@ type GroupDetailSheetProps = {
   registry: RegistryEntry[]
   topupGroupRatio: string
   userUsableGroups: string
+  groupDescriptions: string
   groupGroupRatio: string
   autoGroups: string[]
   groupSpecialUsableGroup: string
