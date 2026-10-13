@@ -219,6 +219,7 @@ function groupPricingSignature(rows: GroupPricingRow[]): string {
   return JSON.stringify({
     groupRatio: parseRatioMap(serialized.GroupRatio),
     userUsableGroups: parseUsableMap(serialized.UserUsableGroups),
+    groupDescriptions: parseUsableMap(serialized.GroupDescriptions),
     topupGroupRatio: parseRatioMap(serialized.TopupGroupRatio),
   })
 }
@@ -226,11 +227,13 @@ function groupPricingSignature(rows: GroupPricingRow[]): string {
 function sourceGroupPricingSignature(
   groupRatio: string,
   userUsableGroups: string,
-  topupGroupRatio: string
+  topupGroupRatio: string,
+  groupDescriptions: string
 ): string {
   return JSON.stringify({
     groupRatio: parseRatioMap(groupRatio),
     userUsableGroups: parseUsableMap(userUsableGroups),
+    groupDescriptions: parseUsableMap(groupDescriptions),
     topupGroupRatio: parseRatioMap(topupGroupRatio),
   })
 }
