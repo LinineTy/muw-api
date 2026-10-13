@@ -61,31 +61,35 @@ test.each([
   async (key, index) => {
     const user = userEvent.setup()
     render(<PricingFixture />)
-    const row = screen.getByDisplayValue('default').closest('tr')
-    assert(row)
-    const input = within(row).getAllByRole('spinbutton')[
-      index
-    ] as HTMLInputElement
-    fireEvent.change(input, { target: { value: '0.0' } })
-    expect(input.value).toBe('0.0')
-    await user.clear(input)
-    await user.type(input, '0.04')
-    expect(input).toHaveValue(0.04)
+    // 每次编辑后表格行会被重渲染，元素引用会失效，故按需重新查询
+    const spinbutton = () => {
+      const row = screen.getByDisplayValue('default').closest('tr')
+      assert(row)
+      // 按 aria-label 精确定位（该行有两个数值框，索引写法在有隐藏表格时会错位）
+      return within(row).getByRole('spinbutton', {
+        name: index === 0 ? 'Ratio' : 'Top-up ratio',
+      }) as HTMLInputElement
+    }
+    fireEvent.change(spinbutton(), { target: { value: '0.0' } })
+    expect(spinbutton().value).toBe('0.0')
+    await user.clear(spinbutton())
+    await user.type(spinbutton(), '0.04')
+    expect(spinbutton()).toHaveValue(0.04)
     await user.tab()
-    expect(input.checkValidity()).toBe(true)
+    expect(spinbutton().checkValidity()).toBe(true)
     const saved = JSON.parse(
       screen.getByRole('status', { name: 'Saved ratios' }).textContent ?? '{}'
     )
     expect(JSON.parse(saved[key])).toEqual({ default: 0.04 })
-    await user.clear(input)
-    await user.type(input, '0.0001')
-    expect(input).toHaveValue(0.0001)
-    expect(input.checkValidity()).toBe(true)
-    await user.clear(input)
-    await user.type(input, '0.00001')
-    expect(input.validity.stepMismatch).toBe(true)
-    await user.clear(input)
-    await user.type(input, '-0.04')
-    expect(input.validity.rangeUnderflow).toBe(true)
+    await user.clear(spinbutton())
+    await user.type(spinbutton(), '0.0001')
+    expect(spinbutton()).toHaveValue(0.0001)
+    expect(spinbutton().checkValidity()).toBe(true)
+    await user.clear(spinbutton())
+    await user.type(spinbutton(), '0.00001')
+    expect(spinbutton().validity.stepMismatch).toBe(true)
+    await user.clear(spinbutton())
+    await user.type(spinbutton(), '-0.04')
+    expect(spinbutton().validity.rangeUnderflow).toBe(true)
   }
 )
