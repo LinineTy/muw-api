@@ -4646,7 +4646,7 @@
     "Non-zero invitation rewards require compliance confirmation in Payment Gateway settings.": "0 以外の招待報酬には、支払いゲートウェイ設定でのコンプライアンス確認が必要です。",
     "None": "なし",
     "None (plugin declaration)": "なし（プラグインの宣言）",
-    "Normal": "Normal",
+    "Normal": "正常",
     "Normalized:": "正規化：",
     "Not Equals": "等しくない",
     "Not Set": "未設定",
@@ -8609,6 +8609,7 @@
     "Success rate and latency per model and channel, from recent liveness checks": "モデル・チャネルごとの成功率と遅延。直近の死活チェックに基づきます。",
     "Manual disable rule": "手動無効化ルール",
     "No accounts available": "利用可能なアカウントなし",
-    "Some accounts unavailable": "一部のアカウントが利用不可"
+    "Some accounts unavailable": "一部のアカウントが利用不可",
+    "Disabled by config rule": "設定ルールにより無効"
   }
 }

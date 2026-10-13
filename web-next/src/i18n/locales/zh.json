@@ -8609,6 +8609,7 @@
     "Success rate and latency per model and channel, from recent liveness checks": "各模型在各渠道的成功率与延迟，数据来自最近的测活检测。",
     "Manual disable rule": "手动停用规则",
     "No accounts available": "账户全部不可用",
-    "Some accounts unavailable": "部分账户不可用"
+    "Some accounts unavailable": "部分账户不可用",
+    "Disabled by config rule": "已遵循配置规则停用"
   }
 }

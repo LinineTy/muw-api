@@ -4646,7 +4646,7 @@
     "Non-zero invitation rewards require compliance confirmation in Payment Gateway settings.": "Phần thưởng mời khác 0 yêu cầu xác nhận tuân thủ trong cài đặt Cổng thanh toán.",
     "None": "Không có",
     "None (plugin declaration)": "Không có (theo khai báo plugin)",
-    "Normal": "Normal",
+    "Normal": "Bình thường",
     "Normalized:": "Chuẩn hóa:",
     "Not Equals": "Không bằng",
     "Not Set": "Chưa đặt",
@@ -8609,6 +8609,7 @@
     "Success rate and latency per model and channel, from recent liveness checks": "Tỷ lệ thành công và độ trễ theo mô hình và kênh, từ các lần kiểm tra gần đây.",
     "Manual disable rule": "Quy tắc vô hiệu thủ công",
     "No accounts available": "Không có tài khoản khả dụng",
-    "Some accounts unavailable": "Một số tài khoản không khả dụng"
+    "Some accounts unavailable": "Một số tài khoản không khả dụng",
+    "Disabled by config rule": "Bị vô hiệu theo quy tắc"
   }
 }

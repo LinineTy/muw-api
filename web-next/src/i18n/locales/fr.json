@@ -8609,6 +8609,7 @@
     "Success rate and latency per model and channel, from recent liveness checks": "Taux de réussite et latence par modèle et par canal, d’après les tests de disponibilité récents.",
     "Manual disable rule": "Règle de désactivation manuelle",
     "No accounts available": "Aucun compte disponible",
-    "Some accounts unavailable": "Certains comptes indisponibles"
+    "Some accounts unavailable": "Certains comptes indisponibles",
+    "Disabled by config rule": "Désactivé par la règle configurée"
   }
 }

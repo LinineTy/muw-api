@@ -23,6 +23,7 @@ import { useTranslation } from 'react-i18next'
 
 import { Badge } from '@/components/ui/badge'
 import { StatusBadge } from '@/components/status-badge'
+import { CheckCircle2, XCircle } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
   Tooltip,
@@ -216,7 +217,8 @@ export function useAccountsColumns(options: {
           const disabled = a.status !== 1
           return (
             <StatusBadge
-              label={disabled ? t('Disabled by rule') : t('Available')}
+              label={disabled ? t('Disabled by config rule') : t('Normal')}
+              icon={disabled ? XCircle : CheckCircle2}
               variant={disabled ? 'danger' : 'success'}
               size='sm'
             />

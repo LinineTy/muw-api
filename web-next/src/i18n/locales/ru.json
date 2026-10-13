@@ -4646,7 +4646,7 @@
     "Non-zero invitation rewards require compliance confirmation in Payment Gateway settings.": "Ненулевые награды за приглашения требуют подтверждения соответствия в настройках платежного шлюза.",
     "None": "Нет",
     "None (plugin declaration)": "Нет (объявлено плагином)",
-    "Normal": "Normal",
+    "Normal": "Норма",
     "Normalized:": "Нормализовано:",
     "Not Equals": "Не равно",
     "Not Set": "Не установлено",
@@ -8609,6 +8609,7 @@
     "Success rate and latency per model and channel, from recent liveness checks": "Успешность и задержка по моделям и каналам, по данным последних проверок доступности.",
     "Manual disable rule": "Правило ручного отключения",
     "No accounts available": "Нет доступных аккаунтов",
-    "Some accounts unavailable": "Часть аккаунтов недоступна"
+    "Some accounts unavailable": "Часть аккаунтов недоступна",
+    "Disabled by config rule": "Отключено по правилу"
   }
 }
