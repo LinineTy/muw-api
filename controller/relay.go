@@ -459,6 +459,19 @@ func fastTokenCountMetaForPricing(request dto.Request) *types.TokenCountMeta {
 	return meta
 }
 
+// appendPreviousUpstreamError 选不到渠道时，把**上一次尝试真实的上游错误**补进消息里。
+// 不补的话终端错误只剩"没有可用渠道"——看起来像这条渠道/分组全挂了，实际往往只是上游在报错，
+// 而模型健康页读的就是这条消息，很容易被误导（同一个模型看起来"整条不可用"，上游却在幸免）。
+func appendPreviousUpstreamError(apiErr *types.NewAPIError, info *relaycommon.RelayInfo) *types.NewAPIError {
+	if apiErr == nil || info == nil || info.LastError == nil {
+		return apiErr
+	}
+	if prev := strings.TrimSpace(info.LastError.Error()); prev != "" {
+		apiErr.SetMessage(fmt.Sprintf("%s；上一次尝试的上游错误：%s", apiErr.Error(), prev))
+	}
+	return apiErr
+}
+
 func getChannel(c *gin.Context, info *relaycommon.RelayInfo, retryParam *service.RetryParam) (*model.Channel, *types.NewAPIError) {
 	if info.ChannelMeta == nil {
 		autoBan := c.GetBool("auto_ban")
@@ -480,10 +493,10 @@ func getChannel(c *gin.Context, info *relaycommon.RelayInfo, retryParam *service
 	}
 	channel, selectGroup, err := service.CacheGetRandomSatisfiedChannel(retryParam)
 	if err != nil {
-		return nil, types.NewError(fmt.Errorf("获取分组 %s 下模型 %s 的可用渠道失败（retry）: %s", selectGroup, info.OriginModelName, err.Error()), types.ErrorCodeGetChannelFailed, types.ErrOptionWithSkipRetry())
+		return nil, appendPreviousUpstreamError(types.NewError(fmt.Errorf("获取分组 %s 下模型 %s 的可用渠道失败（retry）: %s", selectGroup, info.OriginModelName, err.Error()), types.ErrorCodeGetChannelFailed, types.ErrOptionWithSkipRetry()), info)
 	}
 	if channel == nil {
-		return nil, types.NewError(fmt.Errorf("分组 %s 下模型 %s 的可用渠道不存在（retry）", selectGroup, info.OriginModelName), types.ErrorCodeGetChannelFailed, types.ErrOptionWithSkipRetry())
+		return nil, appendPreviousUpstreamError(types.NewError(fmt.Errorf("分组 %s 下模型 %s 的可用渠道不存在（retry）", selectGroup, info.OriginModelName), types.ErrorCodeGetChannelFailed, types.ErrOptionWithSkipRetry()), info)
 	}
 
 	info.PriceData.GroupRatioInfo = helper.HandleGroupRatio(c, info)
