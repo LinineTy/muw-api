@@ -32,12 +32,14 @@ export function OAuthStatsCards(props: {
       className={cn('grid grid-cols-2 gap-3 @lg/content:grid-cols-4', props.className)}
     >
       {items.map((item) => (
-        <Card key={item.label}>
-          <CardContent className='py-3'>
-            <p className='text-muted-foreground text-xs'>{t(item.label)}</p>
+        <Card key={item.label} className='py-2.5'>
+          <CardContent className='px-3 py-0'>
+            <p className='text-muted-foreground text-xs leading-tight'>
+              {t(item.label)}
+            </p>
             <p
               className={cn(
-                'text-xl font-semibold tabular-nums',
+                'text-lg leading-tight font-semibold tabular-nums',
                 item.danger && 'text-destructive'
               )}
             >

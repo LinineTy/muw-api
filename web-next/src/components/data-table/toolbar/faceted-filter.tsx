@@ -89,13 +89,7 @@ function DataTableFacetedFilterInner<TData, TValue>({
         {selectedValues?.size > 0 && (
           <>
             <Separator orientation='vertical' className='mx-2 h-4' />
-            <Badge
-              variant='secondary'
-              className='rounded-sm px-1 font-normal @xl/content:hidden'
-            >
-              {selectedValues.size}
-            </Badge>
-            <div className='hidden space-x-1 @xl/content:flex'>
+            <div className='flex min-w-0 items-center gap-1'>
               {selectedValues.size > 2 ? (
                 <Badge
                   variant='secondary'

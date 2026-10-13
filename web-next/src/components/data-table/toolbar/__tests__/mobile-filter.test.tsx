@@ -145,6 +145,16 @@ it('retains mobile search and filter values after expanding and resets them whil
   ).not.toBeInTheDocument()
 })
 
+it('shows the selected filter value instead of a bare count on narrow containers', async () => {
+  // 窄容器下曾只显示数量（"Status 1"），看不出筛的是什么值。
+  setMobileViewport(true)
+  render(<Fixture collapsibleOnMobile />)
+
+  const chip = screen.getByRole('button', { name: /^Status/ })
+  expect(chip).toHaveTextContent('Enabled')
+  expect(chip).not.toHaveTextContent(/\b\d+\b/)
+})
+
 it.each([
   { mobile: false, collapsibleOnMobile: true, condition: 'on desktop' },
   { mobile: true, collapsibleOnMobile: undefined, condition: 'without opt-in' },

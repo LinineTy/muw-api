@@ -68,8 +68,11 @@ export function OAuthApplicationsPage() {
           </Button>
         </SectionPageLayout.Actions>
         <SectionPageLayout.Content>
-          <div className='grid h-full min-h-0 gap-4 @md/content:gap-5 @xl/content:grid-cols-[minmax(200px,260px)_minmax(0,1fr)]'>
-            <aside aria-label={t('Statistics')} className='min-w-0'>
+          <div className='grid h-full min-h-0 grid-rows-[minmax(0,1fr)] gap-4 @md/content:gap-5 @xl/content:grid-cols-[minmax(200px,260px)_minmax(0,1fr)]'>
+            <aside
+              aria-label={t('Statistics')}
+              className='min-h-0 min-w-0 overflow-y-auto'
+            >
               <OAuthStatsCards
                 stats={statsQuery.data ?? EMPTY_STATS}
                 className='grid-cols-2 gap-3 @md/content:grid-cols-4 @xl/content:grid-cols-1'
