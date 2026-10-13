@@ -42,6 +42,9 @@ type ChannelSettings struct {
 	RetryRemoveStatusCodes string `json:"retry_remove_status_codes,omitempty"`
 	// RetryTimes 渠道级重试次数上限（）。留空 = 跟随全局 RetryTimes。
 	RetryTimes *int `json:"retry_times,omitempty"`
+	// TLSInsecureSkipVerify accepts upstream certificates that fail
+	// verification, such as self-signed ones, for this channel only.
+	TLSInsecureSkipVerify bool `json:"tls_insecure_skip_verify,omitempty"`
 }
 
 // BindsTaskPlugin reports whether the channel is bound to the task plugin,

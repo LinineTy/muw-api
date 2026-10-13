@@ -136,6 +136,7 @@ func TestSubscriptionGroupCacheRefreshFailureDoesNotChangeCommittedResult(t *tes
 
 	message, err := AdminBindSubscription(user.Id, plan.Id, "test")
 	require.NoError(t, err)
+	require.NotNil(t, message)
 	assert.Contains(t, message, "pro")
 
 	var updated User
