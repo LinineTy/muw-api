@@ -309,7 +309,7 @@ export const GroupRatioVisualEditor = memo(function GroupRatioVisualEditor({
       name,
       ratio: normalizeRatio(ratioMap[name]),
     }))
-  }, [groupRatio, userUsableGroups, topupGroupRatio, groupDescriptions])
+  }, [groupRatio, userUsableGroups, topupGroupRatio])
 
   // 分家后"可用组 / 额外可见 / auto 候选"这一维都是模型组：把模型组并进可选名字里，
   // 免得还要手打组名（老字段保留，只作价格用途）。
@@ -563,7 +563,7 @@ function GroupPricingTable({
         groupDescriptions
       )
     })
-  }, [groupRatio, userUsableGroups, topupGroupRatio, groupDescriptions])
+  }, [groupRatio, userUsableGroups, topupGroupRatio])
 
   const emitRows = useCallback(
     (nextRows: GroupPricingRow[]) => {
@@ -851,24 +851,15 @@ function GroupPricingTable({
                     id: 'description',
                     header: t('Description'),
                     className: 'min-w-56',
-                    cell: (row) =>
-                      row.selectable ? (
+                    cell: (row) => (
                         <Input
-                          value={row.description}
+                          defaultValue={row.description}
                           aria-label={t('Group description')}
                           placeholder={t('Group description')}
-                          onChange={(event) =>
-                            updateRow(
-                              row._id,
-                              'description',
-                              event.target.value
-                            )
+                          onBlur={(event) =>
+                            updateRow(row._id, 'description', event.target.value)
                           }
                         />
-                      ) : (
-                        <span className='text-muted-foreground px-3 text-sm'>
-                          -
-                        </span>
                       ),
                   },
                   {
@@ -986,24 +977,15 @@ function GroupPricingTable({
                     id: 'description',
                     header: t('Description'),
                     className: 'min-w-56',
-                    cell: (row) =>
-                      row.selectable ? (
+                    cell: (row) => (
                         <Input
-                          value={row.description}
+                          defaultValue={row.description}
                           aria-label={t('Group description')}
                           placeholder={t('Group description')}
-                          onChange={(event) =>
-                            updateRow(
-                              row._id,
-                              'description',
-                              event.target.value
-                            )
+                          onBlur={(event) =>
+                            updateRow(row._id, 'description', event.target.value)
                           }
                         />
-                      ) : (
-                        <span className='text-muted-foreground px-3 text-sm'>
-                          -
-                        </span>
                       ),
                   },
                   {
