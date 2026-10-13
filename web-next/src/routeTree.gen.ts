@@ -34,6 +34,7 @@ import { Route as AuthenticatedSystemSettingsRouteRouteImport } from './routes/_
 import { Route as AboutIndexRouteImport } from './routes/about/index'
 import { Route as ModelHealthIndexRouteImport } from './routes/model-health/index'
 import { Route as OauthProviderRouteImport } from './routes/oauth/$provider'
+import { Route as OauthConsentRouteImport } from './routes/oauth/consent'
 import { Route as PricingIndexRouteImport } from './routes/pricing/index'
 import { Route as RankingsIndexRouteImport } from './routes/rankings/index'
 import { Route as SetupIndexRouteImport } from './routes/setup/index'
@@ -49,7 +50,6 @@ import { Route as AuthenticatedModelsIndexRouteImport } from './routes/_authenti
 import { Route as AuthenticatedModelsSectionRouteImport } from './routes/_authenticated/models/$section'
 import { Route as AuthenticatedNextIndexRouteImport } from './routes/_authenticated/next/index'
 import { Route as AuthenticatedOauthApplicationsRouteImport } from './routes/_authenticated/oauth/applications'
-import { Route as AuthenticatedOauthConsentRouteImport } from './routes/_authenticated/oauth/consent'
 import { Route as AuthenticatedOperationsStatsIndexRouteImport } from './routes/_authenticated/operations-stats/index'
 import { Route as AuthenticatedOrdersIndexRouteImport } from './routes/_authenticated/orders/index'
 import { Route as AuthenticatedPlaygroundIndexRouteImport } from './routes/_authenticated/playground/index'
@@ -210,6 +210,11 @@ const OauthProviderRoute = OauthProviderRouteImport.update({
   path: '/oauth/$provider',
   getParentRoute: () => rootRouteImport,
 } as any)
+const OauthConsentRoute = OauthConsentRouteImport.update({
+  id: '/oauth/consent',
+  path: '/oauth/consent',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PricingIndexRoute = PricingIndexRouteImport.update({
   id: '/pricing/',
   path: '/pricing/',
@@ -290,12 +295,6 @@ const AuthenticatedOauthApplicationsRoute =
   AuthenticatedOauthApplicationsRouteImport.update({
     id: '/oauth/applications',
     path: '/oauth/applications',
-    getParentRoute: () => AuthenticatedRouteRoute,
-  } as any)
-const AuthenticatedOauthConsentRoute =
-  AuthenticatedOauthConsentRouteImport.update({
-    id: '/oauth/consent',
-    path: '/oauth/consent',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 const AuthenticatedOperationsStatsIndexRoute =
@@ -529,6 +528,7 @@ export interface FileRoutesByFullPath {
   '/chat2link': typeof AuthenticatedChat2linkRoute
   '/os-desktop': typeof AuthenticatedOsDesktopRoute
   '/oauth/$provider': typeof OauthProviderRoute
+  '/oauth/consent': typeof OauthConsentRoute
   '/about/': typeof AboutIndexRoute
   '/model-health/': typeof ModelHealthIndexRoute
   '/pricing/': typeof PricingIndexRoute
@@ -539,7 +539,6 @@ export interface FileRoutesByFullPath {
   '/errors/$error': typeof AuthenticatedErrorsErrorRoute
   '/models/$section': typeof AuthenticatedModelsSectionRoute
   '/oauth/applications': typeof AuthenticatedOauthApplicationsRoute
-  '/oauth/consent': typeof AuthenticatedOauthConsentRoute
   '/usage-logs/$section': typeof AuthenticatedUsageLogsSectionRoute
   '/usage-logs/audit': typeof AuthenticatedUsageLogsAuditRoute
   '/accounts/': typeof AuthenticatedAccountsIndexRoute
@@ -604,6 +603,7 @@ export interface FileRoutesByTo {
   '/chat2link': typeof AuthenticatedChat2linkRoute
   '/os-desktop': typeof AuthenticatedOsDesktopRoute
   '/oauth/$provider': typeof OauthProviderRoute
+  '/oauth/consent': typeof OauthConsentRoute
   '/about': typeof AboutIndexRoute
   '/model-health': typeof ModelHealthIndexRoute
   '/pricing': typeof PricingIndexRoute
@@ -614,7 +614,6 @@ export interface FileRoutesByTo {
   '/errors/$error': typeof AuthenticatedErrorsErrorRoute
   '/models/$section': typeof AuthenticatedModelsSectionRoute
   '/oauth/applications': typeof AuthenticatedOauthApplicationsRoute
-  '/oauth/consent': typeof AuthenticatedOauthConsentRoute
   '/usage-logs/$section': typeof AuthenticatedUsageLogsSectionRoute
   '/usage-logs/audit': typeof AuthenticatedUsageLogsAuditRoute
   '/accounts': typeof AuthenticatedAccountsIndexRoute
@@ -683,6 +682,7 @@ export interface FileRoutesById {
   '/_authenticated/chat2link': typeof AuthenticatedChat2linkRoute
   '/_authenticated/os-desktop': typeof AuthenticatedOsDesktopRoute
   '/oauth/$provider': typeof OauthProviderRoute
+  '/oauth/consent': typeof OauthConsentRoute
   '/about/': typeof AboutIndexRoute
   '/model-health/': typeof ModelHealthIndexRoute
   '/pricing/': typeof PricingIndexRoute
@@ -693,7 +693,6 @@ export interface FileRoutesById {
   '/_authenticated/errors/$error': typeof AuthenticatedErrorsErrorRoute
   '/_authenticated/models/$section': typeof AuthenticatedModelsSectionRoute
   '/_authenticated/oauth/applications': typeof AuthenticatedOauthApplicationsRoute
-  '/_authenticated/oauth/consent': typeof AuthenticatedOauthConsentRoute
   '/_authenticated/usage-logs/$section': typeof AuthenticatedUsageLogsSectionRoute
   '/_authenticated/usage-logs/audit': typeof AuthenticatedUsageLogsAuditRoute
   '/_authenticated/accounts/': typeof AuthenticatedAccountsIndexRoute
@@ -761,6 +760,7 @@ export interface FileRouteTypes {
     | '/chat2link'
     | '/os-desktop'
     | '/oauth/$provider'
+    | '/oauth/consent'
     | '/about/'
     | '/model-health/'
     | '/pricing/'
@@ -771,7 +771,6 @@ export interface FileRouteTypes {
     | '/errors/$error'
     | '/models/$section'
     | '/oauth/applications'
-    | '/oauth/consent'
     | '/usage-logs/$section'
     | '/usage-logs/audit'
     | '/accounts/'
@@ -836,6 +835,7 @@ export interface FileRouteTypes {
     | '/chat2link'
     | '/os-desktop'
     | '/oauth/$provider'
+    | '/oauth/consent'
     | '/about'
     | '/model-health'
     | '/pricing'
@@ -846,7 +846,6 @@ export interface FileRouteTypes {
     | '/errors/$error'
     | '/models/$section'
     | '/oauth/applications'
-    | '/oauth/consent'
     | '/usage-logs/$section'
     | '/usage-logs/audit'
     | '/accounts'
@@ -914,6 +913,7 @@ export interface FileRouteTypes {
     | '/_authenticated/chat2link'
     | '/_authenticated/os-desktop'
     | '/oauth/$provider'
+    | '/oauth/consent'
     | '/about/'
     | '/model-health/'
     | '/pricing/'
@@ -924,7 +924,6 @@ export interface FileRouteTypes {
     | '/_authenticated/errors/$error'
     | '/_authenticated/models/$section'
     | '/_authenticated/oauth/applications'
-    | '/_authenticated/oauth/consent'
     | '/_authenticated/usage-logs/$section'
     | '/_authenticated/usage-logs/audit'
     | '/_authenticated/accounts/'
@@ -982,6 +981,7 @@ export interface RootRouteChildren {
   errors500Route: typeof errors500Route
   errors503Route: typeof errors503Route
   OauthProviderRoute: typeof OauthProviderRoute
+  OauthConsentRoute: typeof OauthConsentRoute
   AboutIndexRoute: typeof AboutIndexRoute
   ModelHealthIndexRoute: typeof ModelHealthIndexRoute
   PricingIndexRoute: typeof PricingIndexRoute
@@ -1167,6 +1167,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OauthProviderRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/oauth/consent': {
+      id: '/oauth/consent'
+      path: '/oauth/consent'
+      fullPath: '/oauth/consent'
+      preLoaderRoute: typeof OauthConsentRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/pricing/': {
       id: '/pricing/'
       path: '/pricing'
@@ -1270,13 +1277,6 @@ declare module '@tanstack/react-router' {
       path: '/oauth/applications'
       fullPath: '/oauth/applications'
       preLoaderRoute: typeof AuthenticatedOauthApplicationsRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/oauth/consent': {
-      id: '/_authenticated/oauth/consent'
-      path: '/oauth/consent'
-      fullPath: '/oauth/consent'
-      preLoaderRoute: typeof AuthenticatedOauthConsentRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/operations-stats/': {
@@ -1626,7 +1626,6 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedErrorsErrorRoute: typeof AuthenticatedErrorsErrorRoute
   AuthenticatedModelsSectionRoute: typeof AuthenticatedModelsSectionRoute
   AuthenticatedOauthApplicationsRoute: typeof AuthenticatedOauthApplicationsRoute
-  AuthenticatedOauthConsentRoute: typeof AuthenticatedOauthConsentRoute
   AuthenticatedUsageLogsSectionRoute: typeof AuthenticatedUsageLogsSectionRoute
   AuthenticatedUsageLogsAuditRoute: typeof AuthenticatedUsageLogsAuditRoute
   AuthenticatedAccountsIndexRoute: typeof AuthenticatedAccountsIndexRoute
@@ -1662,7 +1661,6 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedErrorsErrorRoute: AuthenticatedErrorsErrorRoute,
   AuthenticatedModelsSectionRoute: AuthenticatedModelsSectionRoute,
   AuthenticatedOauthApplicationsRoute: AuthenticatedOauthApplicationsRoute,
-  AuthenticatedOauthConsentRoute: AuthenticatedOauthConsentRoute,
   AuthenticatedUsageLogsSectionRoute: AuthenticatedUsageLogsSectionRoute,
   AuthenticatedUsageLogsAuditRoute: AuthenticatedUsageLogsAuditRoute,
   AuthenticatedAccountsIndexRoute: AuthenticatedAccountsIndexRoute,
@@ -1707,6 +1705,7 @@ const rootRouteChildren: RootRouteChildren = {
   errors500Route: errors500Route,
   errors503Route: errors503Route,
   OauthProviderRoute: OauthProviderRoute,
+  OauthConsentRoute: OauthConsentRoute,
   AboutIndexRoute: AboutIndexRoute,
   ModelHealthIndexRoute: ModelHealthIndexRoute,
   PricingIndexRoute: PricingIndexRoute,

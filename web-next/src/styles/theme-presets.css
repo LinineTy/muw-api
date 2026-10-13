@@ -1098,7 +1098,8 @@ body[data-theme-preset='liquid-glass']::before {
     [data-shell-surface='widget'],
     [data-shell-surface='panel'],
     [data-shell-surface='sheet'],
-    [data-shell-surface='drawer']
+    [data-shell-surface='drawer'],
+    [data-shell-surface='dialog']
   ) {
   backdrop-filter: blur(var(--glass-blur-shell));
 }
