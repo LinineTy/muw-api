@@ -22,6 +22,8 @@ import { useTranslation } from 'react-i18next'
 
 import { GroupBadge } from '@/components/group-badge'
 import { StatusBadgeTypeContext } from '@/components/status-badge'
+import { StatusBadge } from '@/components/status-badge'
+import { channelAccountAvailability } from './channels-columns'
 
 import { CHANNEL_STATUS } from '../constants'
 import { isTagAggregateRow, parseGroupsList } from '../lib'
@@ -148,6 +150,29 @@ function ChannelCardComponent({
             </dl>
           </div>
         </StatusBadgeTypeContext.Provider>
+
+        {/* 账户可用性：规则配在账户上，渠道能不能用取决于它绑的账户 */}
+        {!isTagRow && channelAccountAvailability(row.original.account_bindings) !== 'none' && (
+          <div className='border-t pt-2 text-xs'>
+            {(() => {
+              const a = channelAccountAvailability(row.original.account_bindings)
+              const label =
+                a === 'all-down'
+                  ? t('No accounts available')
+                  : a === 'partial'
+                    ? t('Some accounts unavailable')
+                    : t('Available')
+              const variant = a === 'all-down' ? 'danger' : a === 'partial' ? 'warning' : 'success'
+              return (
+                <StatusBadge
+                  label={label}
+                  variant={variant as 'danger' | 'warning' | 'success'}
+                  size='sm'
+                />
+              )
+            })()}
+          </div>
+        )}
 
         {/* Groups retain their compact, full-width footer. */}
         <div className='min-w-0'>

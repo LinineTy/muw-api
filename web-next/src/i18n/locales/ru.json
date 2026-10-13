@@ -8607,6 +8607,8 @@
     "Channel availability": "Доступность",
     "Disabled by rule": "Отключён",
     "Success rate and latency per model and channel, from recent liveness checks": "Успешность и задержка по моделям и каналам, по данным последних проверок доступности.",
-    "Manual disable rule": "Правило ручного отключения"
+    "Manual disable rule": "Правило ручного отключения",
+    "No accounts available": "Нет доступных аккаунтов",
+    "Some accounts unavailable": "Часть аккаунтов недоступна"
   }
 }

@@ -22,6 +22,7 @@ import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Badge } from '@/components/ui/badge'
+import { StatusBadge } from '@/components/status-badge'
 import { Button } from '@/components/ui/button'
 import {
   Tooltip,
@@ -201,6 +202,30 @@ export function useAccountsColumns(options: {
       },
       {
         // 隐藏列：供「套餐余量监控」筛选使用（同 referenced：不参与列显隐）。
+        id: 'disable_rule',
+        header: () => t('Manual disable rule'),
+        enableHiding: false,
+        cell: ({ row }) => {
+          const a = row.original.account
+          const on =
+            Boolean((a.disable_status_codes ?? '').trim()) &&
+            Boolean((a.disable_keywords ?? '').trim())
+          if (!on) {
+            return <span className='text-muted-foreground/40 text-xs'>-</span>
+          }
+          const disabled = a.status !== 1
+          return (
+            <StatusBadge
+              label={disabled ? t('Disabled by rule') : t('Available')}
+              variant={disabled ? 'danger' : 'success'}
+              size='sm'
+            />
+          )
+        },
+        size: 140,
+        enableSorting: false,
+      },
+      {
         id: 'monitoring',
         accessorFn: (item) =>
           isCodingPlanMonitored(item.account.coding_plan_provider) ? 1 : 0,

@@ -42,8 +42,12 @@ function AccountCardComponent({
   const balanceCell = renderCell('balance')
   const channelsCell = renderCell('channels')
   const codingPlanCell = renderCell('coding_plan')
+  const disableRuleCell = renderCell('disable_rule')
   const actionsCell = renderCell('actions')
   const monitored = isCodingPlanMonitored(account.coding_plan_provider)
+  const hasDisableRule =
+    Boolean((account.disable_status_codes ?? '').trim()) &&
+    Boolean((account.disable_keywords ?? '').trim())
 
   const dot = (
     <span className='text-muted-foreground/40' aria-hidden='true'>
@@ -91,6 +95,16 @@ function AccountCardComponent({
           <div className='min-w-0 truncate text-sm'>{channelsCell}</div>
         </div>
       </div>
+
+      {/* 手动停用规则：只在配了规则的账户上出现（两项都填才算开） */}
+      {hasDisableRule && (
+        <div className='min-w-0 border-t pt-2'>
+          <div className={cn('mb-1', labelClass)}>
+            {t('Manual disable rule')}
+          </div>
+          <div className='min-w-0'>{disableRuleCell}</div>
+        </div>
+      )}
 
       {/* 编码套餐余量：只在开了监控的账户上出现，整宽，与上面内容用分隔线隔开 */}
       {monitored && (

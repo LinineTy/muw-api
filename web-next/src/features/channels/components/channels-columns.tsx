@@ -1323,23 +1323,45 @@ export function useChannelsColumns(
         meta: { mobileHidden: true },
         cell: ({ row }) => {
           const channel = row.original as Channel
-          let statusReason = ''
-          try {
-            const otherInfo = channel.other_info
-              ? JSON.parse(channel.other_info)
-              : null
-            statusReason = otherInfo?.status_reason || ''
-          } catch {
-            /* empty */
+          // 停用规则配在【账户】上（额度/凭证是账户属性），所以这里要看账户：
+          // 渠道自身停没停只是其中一种情况，多数是"账户被停、渠道在选路时跳过它"。
+          const availability = channelAccountAvailability(
+            channel.account_bindings
+          )
+          if (availability === 'none') {
+            return (
+              <StatusBadge
+                label={t('Available')}
+                variant='success'
+                size='sm'
+                className='-ml-1.5'
+              />
+            )
           }
-          const disabledByRule =
-            channel.status === 3 &&
-            statusReason === 'matched the manual disable rule'
-
+          if (availability === 'all-down') {
+            return (
+              <StatusBadge
+                label={t('No accounts available')}
+                variant='danger'
+                size='sm'
+                className='-ml-1.5'
+              />
+            )
+          }
+          if (availability === 'partial') {
+            return (
+              <StatusBadge
+                label={t('Some accounts unavailable')}
+                variant='warning'
+                size='sm'
+                className='-ml-1.5'
+              />
+            )
+          }
           return (
             <StatusBadge
-              label={disabledByRule ? t('Disabled by rule') : t('Available')}
-              variant={disabledByRule ? 'danger' : 'success'}
+              label={t('Available')}
+              variant='success'
               size='sm'
               className='-ml-1.5'
             />
@@ -1466,4 +1488,21 @@ export function useChannelsColumns(
     ],
     [enableSelection, t, locale, sensitiveVisible]
   )
+}
+
+/**
+ * 渠道的账户可用性：停用规则配在【账户】上，所以"这条渠道还能不能用"要看它绑的
+ * 账户，而不是渠道自己的状态 —— 账户被停时渠道通常不跟着停，只是在选路时跳过它。
+ */
+export type ChannelAccountAvailability = 'none' | 'all-down' | 'partial' | 'ok'
+
+export function channelAccountAvailability(
+  bindings: { enabled?: boolean; status?: number }[] | null | undefined
+): ChannelAccountAvailability {
+  const on = (bindings ?? []).filter((b) => b.enabled)
+  if (on.length === 0) return 'none'
+  const usable = on.filter((b) => (b.status ?? 1) === 1)
+  if (usable.length === 0) return 'all-down'
+  if (usable.length < on.length) return 'partial'
+  return 'ok'
 }

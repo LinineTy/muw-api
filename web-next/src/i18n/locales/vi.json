@@ -8607,6 +8607,8 @@
     "Channel availability": "Khả dụng",
     "Disabled by rule": "Đã vô hiệu",
     "Success rate and latency per model and channel, from recent liveness checks": "Tỷ lệ thành công và độ trễ theo mô hình và kênh, từ các lần kiểm tra gần đây.",
-    "Manual disable rule": "Quy tắc vô hiệu thủ công"
+    "Manual disable rule": "Quy tắc vô hiệu thủ công",
+    "No accounts available": "Không có tài khoản khả dụng",
+    "Some accounts unavailable": "Một số tài khoản không khả dụng"
   }
 }

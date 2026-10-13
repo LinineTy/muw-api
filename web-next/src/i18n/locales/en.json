@@ -8607,6 +8607,8 @@
     "Channel availability": "Availability",
     "Disabled by rule": "Disabled",
     "Success rate and latency per model and channel, from recent liveness checks": "Success rate and latency per model and channel, from recent liveness checks.",
-    "Manual disable rule": "Manual disable rule"
+    "Manual disable rule": "Manual disable rule",
+    "No accounts available": "No accounts available",
+    "Some accounts unavailable": "Some accounts unavailable"
   }
 }
