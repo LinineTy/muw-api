@@ -28,6 +28,20 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
+// healthTrendBucketSeconds 按查询窗口挑心跳条的桶宽：一天 10 分钟、一周 1 小时、
+// 一个月 6 小时——桶数都在 120~170 之间，条带既能铺满又不会被压糊；再细的桶在
+// 一周/一月窗口下只会画成一条线，看不出「哪段没人用」。
+func healthTrendBucketSeconds(days int) int64 {
+	switch {
+	case days <= 1:
+		return 600
+	case days <= 7:
+		return 3600
+	default:
+		return 21600
+	}
+}
+
 // GetModelHealth aggregates channel test history per (channel, model) over a
 // configurable window. Filters: days (default 7), channel_id, q (search on
 // channel/model name), unhealthy (only rows with a failure in the window).
@@ -36,7 +50,11 @@ func GetModelHealth(c *gin.Context) {
 	if days <= 0 || days > 90 {
 		days = 7
 	}
-	cutoff := time.Now().Add(-time.Duration(days) * 24 * time.Hour).Unix()
+	now := time.Now().Unix()
+	cutoff := now - int64(days)*24*3600
+	// 心跳条按桶聚合：桶宽随窗口选，起点对齐到桶边界，前端才能按 Start 无缝拼接
+	bucketSeconds := healthTrendBucketSeconds(days)
+	windowStart := cutoff - cutoff%bucketSeconds
 	channelID, _ := strconv.Atoi(c.Query("channel_id"))
 	q := strings.TrimSpace(c.Query("q"))
 	unhealthyOnly := c.Query("unhealthy") == "true" || c.Query("unhealthy") == "1"
@@ -62,7 +80,7 @@ func GetModelHealth(c *gin.Context) {
 		return
 	}
 
-	rows := model.AggregateChannelTestRecords(records)
+	rows := model.AggregateChannelTestRecords(records, windowStart, now, bucketSeconds)
 	// 渠道名用 channels 表的实时名称（探活记录里只是写入时的快照，改名后会过期）
 	if len(rows) > 0 {
 		ids := make([]int, 0, len(rows))

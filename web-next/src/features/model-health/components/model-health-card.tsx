@@ -19,23 +19,38 @@ import { useAuthStore } from '@/stores/auth-store'
 import { clampPage, pageCount } from '../lib/layout'
 import { successRateVariant } from '../lib/success-rate-tier'
 import { usePerPage } from '../lib/use-per-page'
-import type { ModelHealthRow, TestTrendPoint } from '../types'
+import type { ModelHealthRow, TrendBucket } from '../types'
 import { ChannelDetailDialog } from './channel-detail-dialog'
 import { ChannelHealthTile } from './channel-health-tile'
 import { HealthBlocks } from './health-blocks'
 
-// mergeTrend combines every channel's probe history of a model into one
-// chronological strip (oldest → newest). The compact model-level heartbeat
-// renders as many newest blocks as fit the container width, so no hard cap here.
-function mergeTrend(rows: ModelHealthRow[]): TestTrendPoint[] {
-  const points: TestTrendPoint[] = []
+// mergeBuckets 把该模型下各渠道的桶序列合成一条：所有渠道共用同一套时间桶
+// （同一查询窗口），所以按桶起点相加即可；平均耗时按探测条数加权。
+function mergeBuckets(rows: ModelHealthRow[]): TrendBucket[] {
+  const buckets = new Map<number, TrendBucket>()
+  const latencySum = new Map<number, number>()
   for (const row of rows) {
-    for (const point of row.trend) points.push(point)
+    for (const bucket of row.trend) {
+      const current = buckets.get(bucket.start)
+      if (!current) {
+        buckets.set(bucket.start, { ...bucket })
+        latencySum.set(bucket.start, bucket.avg_response_time * bucket.test_count)
+        continue
+      }
+      const sum =
+        (latencySum.get(bucket.start) ?? 0) +
+        bucket.avg_response_time * bucket.test_count
+      latencySum.set(bucket.start, sum)
+      current.test_count += bucket.test_count
+      current.success_count += bucket.success_count
+      current.client_error_count += bucket.client_error_count
+      current.upstream_error_count += bucket.upstream_error_count
+      current.moderation_count += bucket.moderation_count
+      current.avg_response_time =
+        current.test_count > 0 ? Math.round(sum / current.test_count) : 0
+    }
   }
-  points.sort(
-    (a, b) => a.created_at - b.created_at || a.response_time - b.response_time
-  )
-  return points
+  return [...buckets.values()].sort((a, b) => a.start - b.start)
 }
 
 /**
@@ -74,10 +89,10 @@ export function ModelHealthCard({
   // 窄卡（手机，每页 1 张）例外，仍然占满整行。
   const columns = Math.min(perPage, Math.max(2, visible.length))
 
-  // 合并该模型所有渠道的心跳点。父组件每次渲染都会新建 rows，所以这个 memo 基本
+  // 合并该模型所有渠道的时间桶。父组件每次渲染都会新建 rows，所以这个 memo 基本
   // 每次都会重算 —— 留着只是为了不再重复排序；HealthBlocks 的量宽观测已不依赖
-  // trend 引用（依赖数组改成一次性布尔），刷新时机与它无关。
-  const trend = useMemo(() => mergeTrend(rows), [rows])
+  // 桶数组引用（依赖数组改成一次性布尔），刷新时机与它无关。
+  const buckets = useMemo(() => mergeBuckets(rows), [rows])
 
   const totalTests = rows.reduce((sum, row) => sum + row.test_count, 0)
   const totalUserTraffic = rows.reduce(
@@ -197,7 +212,7 @@ export function ModelHealthCard({
       </div>
 
       <div className='flex items-center gap-2 px-3 pb-1.5 sm:px-4'>
-        <HealthBlocks trend={trend} hideLatency={!isAdmin} />
+        <HealthBlocks buckets={buckets} hideLatency={!isAdmin} />
       </div>
 
       {!hideChannels && (

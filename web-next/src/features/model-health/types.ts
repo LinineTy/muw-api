@@ -1,15 +1,24 @@
 // @muw-owned
-export type TestTrendPoint = {
-  created_at: number
-  response_time: number
-  success: boolean
-  /** 失败归类: client=请求自身问题(黄) / moderation=内容审核拦截(绿) / upstream_fault=上游 5xx(蓝) / upstream=上游问题(红); 空=旧数据(按红渲染) */
-  error_kind?: string
+/**
+ * TrendBucket 是心跳条上的一格：一段固定时长（24 小时窗口下 10 分钟、一周 1 小时、
+ * 一月 6 小时）内该 (渠道, 模型) 的全部探测汇总。没有探测的时段后端也会返回一个
+ * 全零桶（test_count = 0），前端据此画灰块。
+ */
+export type TrendBucket = {
+  /** 桶起点（unix 秒，按桶宽对齐） */
+  start: number
+  test_count: number
+  success_count: number
+  client_error_count: number
+  upstream_error_count: number
+  moderation_count: number
+  /** 桶内平均耗时（ms）；非管理员视角为 0 */
+  avg_response_time: number
 }
 
 export type FailureBreakdownItem = {
   reason: string
-  /** upstream / upstream_fault / client / moderation；空 = 旧数据未分类 */
+  /** upstream / client / moderation；空 = 旧数据未分类或本次改动前的 upstream_fault */
   kind?: string
   count: number
 }
@@ -27,7 +36,7 @@ export type ModelHealthRow = {
   last_error: string
   /** 最近一次展示错误的归类,配合详情圆点分色 */
   last_error_kind?: string
-  trend: TestTrendPoint[]
+  trend: TrendBucket[]
   user_traffic_count?: number
   client_error_count?: number
   /** 窗口内出现次数最多的失败原因（同文案合并，最多三条）；非管理员不下发 */

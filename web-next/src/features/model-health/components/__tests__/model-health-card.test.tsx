@@ -17,7 +17,17 @@ function row(channelId: number): ModelHealthRow {
     last_response_time: 120,
     last_test_time: 1789890000,
     last_error: '',
-    trend: [{ created_at: 1789890000, response_time: 120, success: true }],
+    trend: [
+      {
+        start: 1789890000,
+        test_count: 10,
+        success_count: 10,
+        client_error_count: 0,
+        upstream_error_count: 0,
+        moderation_count: 0,
+        avg_response_time: 120,
+      },
+    ],
   }
 }
 

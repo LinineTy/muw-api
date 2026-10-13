@@ -19,7 +19,8 @@ func TestAggregateChannelTestRecords(t *testing.T) {
 		{Id: 5, ChannelId: 2, ChannelName: "B", ModelName: "gpt-4o", Success: true, ResponseTime: 50, CreatedAt: 2500},
 	}
 
-	rows := AggregateChannelTestRecords(records)
+	// 桶宽 1000s、窗口 [0, 4000] ⇒ 5 个桶（最后一个桶含 windowEnd 那一刻）
+	rows := AggregateChannelTestRecords(records, 0, 4000, 1000)
 	require.Len(t, rows, 3)
 
 	byKey := map[string]ModelHealthRow{}
@@ -36,8 +37,15 @@ func TestAggregateChannelTestRecords(t *testing.T) {
 	assert.Equal(t, 200, rowA.LastResponseTime) // newest probe succeeded at t=3000
 	assert.Equal(t, int64(3000), rowA.LastTestTime)
 	assert.Equal(t, "upstream 500", rowA.LastError) // most recent failure
-	require.Len(t, rowA.Trend, 3)
-	assert.False(t, rowA.Trend[1].Success)
+	// 趋势按时间桶：三条探测各落一格，没记录的桶返回全零（前端据此画灰块）
+	require.Len(t, rowA.Trend, 5)
+	assert.Equal(t, int64(0), rowA.Trend[0].Start)
+	assert.Equal(t, 0, rowA.Trend[0].TestCount)
+	assert.Equal(t, 1, rowA.Trend[1].TestCount)
+	assert.Equal(t, 1, rowA.Trend[1].SuccessCount)
+	assert.Equal(t, 1, rowA.Trend[2].TestCount)
+	assert.Equal(t, 0, rowA.Trend[2].SuccessCount)
+	assert.Equal(t, 1, rowA.Trend[3].SuccessCount)
 
 	// Channel 1 × gpt-4o-mini: 1 test, failed.
 	rowMini := byKey["1|gpt-4o-mini"]
@@ -52,7 +60,9 @@ func TestAggregateChannelTestRecords(t *testing.T) {
 	assert.Equal(t, "", rowB.LastError)
 }
 
-func TestAggregateChannelTestRecordsTrendWindow(t *testing.T) {
+func TestAggregateTrendBucketsCoverWindow(t *testing.T) {
+	// 探测全挤在窗口开头，桶列表仍要铺到窗口末尾——没人用的时段返回空桶，
+	// 前端才能把「最近一段时间没人用」画出来。
 	const total = 250
 	var records []ChannelTestRecord
 	for i := 1; i <= total; i++ {
@@ -67,19 +77,26 @@ func TestAggregateChannelTestRecordsTrendWindow(t *testing.T) {
 		})
 	}
 
-	rows := AggregateChannelTestRecords(records)
+	rows := AggregateChannelTestRecords(records, 1000, 1500, 100)
 	require.Len(t, rows, 1)
-	require.Len(t, rows[0].Trend, channelTestTrendLimit)
-	// Trend keeps the newest probes (ids total-limit+1 .. total).
-	assert.Equal(t, total-channelTestTrendLimit+1, rows[0].Trend[0].ResponseTime)
-	assert.Equal(t, total, rows[0].Trend[channelTestTrendLimit-1].ResponseTime)
-	// Counts still reflect the whole window.
+	require.Len(t, rows[0].Trend, 6)
+	assert.Equal(t, int64(1000), rows[0].Trend[0].Start)
+	assert.Equal(t, int64(1500), rows[0].Trend[5].Start)
+	assert.Equal(t, 0, rows[0].Trend[5].TestCount) // 尾部空桶也返回
+	// 计数仍覆盖整个窗口
 	assert.Equal(t, total, rows[0].TestCount)
 	assert.Equal(t, total/2, rows[0].SuccessCount)
+	covered := rows[0].Trend[0].TestCount + rows[0].Trend[1].TestCount + rows[0].Trend[2].TestCount
+	assert.Equal(t, total, covered)
+	// 桶宽为 0（未启用分桶）时不返回趋势，也不影响计数
+	flat := AggregateChannelTestRecords(records, 1000, 1500, 0)
+	require.Len(t, flat, 1)
+	assert.Empty(t, flat[0].Trend)
+	assert.Equal(t, total, flat[0].TestCount)
 }
 
 func TestAggregateChannelTestRecordsEmpty(t *testing.T) {
-	rows := AggregateChannelTestRecords(nil)
+	rows := AggregateChannelTestRecords(nil, 0, 0, 0)
 	assert.Empty(t, rows)
 }
 
@@ -91,9 +108,9 @@ func TestMaskChannelIdentityForViewer(t *testing.T) {
 			LastResponseTime: 200, LastTestTime: 3000, LastError: "upstream 500",
 			LastErrorKind: "upstream", UserTrafficCount: 1, ClientErrorCount: 0,
 			ModerationCount: 0,
-			Trend: []TestTrendPoint{
-				{CreatedAt: 1000, ResponseTime: 100, Success: true},
-				{CreatedAt: 2000, ResponseTime: 300, Success: false, ErrorKind: "upstream"},
+			Trend: []TrendBucket{
+				{Start: 1000, TestCount: 1, SuccessCount: 1, AvgResponseTime: 100},
+				{Start: 2000, TestCount: 1, UpstreamErrorCount: 1, AvgResponseTime: 300},
 			},
 		},
 	}
@@ -118,16 +135,16 @@ func TestMaskChannelIdentityForViewer(t *testing.T) {
 	assert.Equal(t, 1, row.UserTrafficCount)
 	assert.Equal(t, int64(3000), row.LastTestTime)
 	require.Len(t, row.Trend, 2)
-	assert.Equal(t, int64(2000), row.Trend[1].CreatedAt)
-	assert.False(t, row.Trend[1].Success)
-	assert.Equal(t, "upstream", row.Trend[1].ErrorKind)
-	// 单次探测的耗时也要抹掉（tooltip 不再暴露渠道速度）
-	assert.Equal(t, 0, row.Trend[0].ResponseTime)
-	assert.Equal(t, 0, row.Trend[1].ResponseTime)
+	assert.Equal(t, int64(2000), row.Trend[1].Start)
+	assert.Equal(t, 1, row.Trend[1].UpstreamErrorCount)
+	// 延迟也要抹掉（tooltip 不再暴露渠道速度），计数与成功率照旧下发
+	assert.Equal(t, 0, row.Trend[0].AvgResponseTime)
+	assert.Equal(t, 0, row.Trend[1].AvgResponseTime)
+	assert.Equal(t, 1, row.Trend[0].TestCount)
 
 	// 输入不被就地改写
 	assert.Equal(t, "Secret Upstream", rows[0].ChannelName)
-	assert.Equal(t, 100, rows[0].Trend[0].ResponseTime)
+	assert.Equal(t, 100, rows[0].Trend[0].AvgResponseTime)
 }
 
 func TestMaskChannelIdentityForViewerEmpty(t *testing.T) {
@@ -142,7 +159,7 @@ func TestAggregateChannelTestRecordsUserTrafficSource(t *testing.T) {
 		{Id: 4, ChannelId: 1, ChannelName: "A", ModelName: "deepseek-chat", Success: true, ResponseTime: 120, Source: "", CreatedAt: 4000}, // legacy rows have no source
 	}
 
-	rows := AggregateChannelTestRecords(records)
+	rows := AggregateChannelTestRecords(records, 0, 4000, 1000)
 	require.Len(t, rows, 1)
 	row := rows[0]
 	// UserTrafficCount counts only source == "user"; TestCount stays the total.
@@ -165,8 +182,8 @@ func TestAggregateChannelTestRecordsOrderIndependent(t *testing.T) {
 	shuffled := []ChannelTestRecord{
 		records[2], records[0], records[1],
 	}
-	ordered := AggregateChannelTestRecords(records)
-	unordered := AggregateChannelTestRecords(shuffled)
+	ordered := AggregateChannelTestRecords(records, 0, 3000, 1000)
+	unordered := AggregateChannelTestRecords(shuffled, 0, 3000, 1000)
 
 	require.Len(t, ordered, 1)
 	require.Len(t, unordered, 1)
@@ -177,10 +194,12 @@ func TestAggregateChannelTestRecordsOrderIndependent(t *testing.T) {
 	assert.Equal(t, a.LastResponseTime, b.LastResponseTime)
 	assert.Equal(t, a.LastError, b.LastError)
 	assert.Equal(t, a.LastTestTime, b.LastTestTime)
-	require.Len(t, a.Trend, 3)
-	require.Len(t, b.Trend, 3)
-	assert.Equal(t, a.Trend[0].CreatedAt, b.Trend[0].CreatedAt)
-	assert.Equal(t, a.Trend[2].CreatedAt, b.Trend[2].CreatedAt)
+	require.Len(t, a.Trend, 4)
+	require.Len(t, b.Trend, 4)
+	for i := range a.Trend {
+		assert.Equal(t, a.Trend[i].Start, b.Trend[i].Start)
+		assert.Equal(t, a.Trend[i].TestCount, b.Trend[i].TestCount)
+	}
 }
 
 // ── 错误归类(ClassifyRelayError)────────────────────────────────
@@ -226,7 +245,7 @@ func TestClassifyRelayError(t *testing.T) {
 		{"400 generic", newErr("bad request", "", 400), ErrorKindClient},
 		{"413 payload", newErr("payload too large", "", 413), ErrorKindClient},
 		{"429 rate limited", newErr("too many requests", "", 429), ErrorKindUpstream},
-		{"502 upstream", newErr("bad gateway", "", 502), ErrorKindUpstreamFault},
+		{"502 upstream", newErr("bad gateway", "", 502), ErrorKindUpstream},
 		{"401 upstream auth (relay 阶段=渠道key问题)", newErr("invalid api key", "", 401), ErrorKindUpstream},
 
 		// 上游非 2xx 包装(ErrorCodeBadResponseStatusCode):状态码即上游判定
@@ -234,14 +253,14 @@ func TestClassifyRelayError(t *testing.T) {
 		{"upstream raw 400", newErr("bad response status code 400", types.ErrorCodeBadResponseStatusCode, 400), ErrorKindClient},
 		{"upstream raw 429", newErr("bad response status code 429", types.ErrorCodeBadResponseStatusCode, 429), ErrorKindUpstream},
 		{"upstream raw 401", newErr("bad response status code 401", types.ErrorCodeBadResponseStatusCode, 401), ErrorKindUpstream},
-		{"upstream raw 503", newErr("bad response status code 503", types.ErrorCodeBadResponseStatusCode, 503), ErrorKindUpstreamFault},
+		{"upstream raw 503", newErr("bad response status code 503", types.ErrorCodeBadResponseStatusCode, 503), ErrorKindUpstream},
 		// 透传 errorCode + showBodyWhenFail 包装前缀:前缀不算上游特征,落状态码兜底
 		{"透传code+包装前缀+422", newErr("bad response status code 422, message: unknown parameter: tools", "some_upstream_code", 422), ErrorKindClient},
-		{"透传code+包装前缀+500", newErr("bad response status code 500, message: internal", "some_upstream_code", 500), ErrorKindUpstreamFault},
-		// 上游 5xx 单列(upstream_fault):上游自己的内部错误
-		{"raw 500 internal error", newErr("status_code=500, internal error", types.ErrorCodeBadResponseStatusCode, 500), ErrorKindUpstreamFault},
-		{"raw 500 裸文本", newErr("internal server error", "", 500), ErrorKindUpstreamFault},
-		{"raw 504 gateway timeout", newErr("bad response status code 504", types.ErrorCodeBadResponseStatusCode, 504), ErrorKindUpstreamFault},
+		{"透传code+包装前缀+500", newErr("bad response status code 500, message: internal", "some_upstream_code", 500), ErrorKindUpstream},
+		// 上游原样 5xx：同样归上游(红)——都是上游的错，不再单列一色
+		{"raw 500 internal error", newErr("status_code=500, internal error", types.ErrorCodeBadResponseStatusCode, 500), ErrorKindUpstream},
+		{"raw 500 裸文本", newErr("internal server error", "", 500), ErrorKindUpstream},
+		{"raw 504 gateway timeout", newErr("bad response status code 504", types.ErrorCodeBadResponseStatusCode, 504), ErrorKindUpstream},
 
 		// 未知默认 upstream:拿不准先红,不掩盖真实故障
 		{"unknown", newErr("something odd happened", "", 0), ErrorKindUpstream},
@@ -269,7 +288,7 @@ func TestAggregateErrorKinds(t *testing.T) {
 		{Id: 4, ChannelId: 1, ChannelName: "A", ModelName: "m", Success: false, ResponseTime: 300, ErrorReason: "input sensitive", ErrorKind: ErrorKindModeration, CreatedAt: 4000},
 	}
 
-	rows := AggregateChannelTestRecords(records)
+	rows := AggregateChannelTestRecords(records, 0, 4000, 1000)
 	require.Len(t, rows, 1)
 	row := rows[0]
 
@@ -283,11 +302,12 @@ func TestAggregateErrorKinds(t *testing.T) {
 	// LastError 优先非 client:最近一次失败是 moderation(t=4000),非 client → 展示它
 	assert.Equal(t, "input sensitive", row.LastError)
 	assert.Equal(t, ErrorKindModeration, row.LastErrorKind)
-	// trend 透传
-	require.Len(t, row.Trend, 4)
-	assert.Equal(t, ErrorKindClient, row.Trend[1].ErrorKind)
-	assert.Equal(t, ErrorKindUpstream, row.Trend[2].ErrorKind)
-	assert.Equal(t, ErrorKindModeration, row.Trend[3].ErrorKind)
+	// 桶内按类计数：请求侧错误单独计，块色由前端按成功率分档决定
+	require.Len(t, row.Trend, 5)
+	assert.Equal(t, 1, row.Trend[1].SuccessCount)
+	assert.Equal(t, 1, row.Trend[2].ClientErrorCount)
+	assert.Equal(t, 1, row.Trend[3].UpstreamErrorCount)
+	assert.Equal(t, 1, row.Trend[4].ModerationCount)
 }
 
 // TestAggregateLastErrorPrefersNonClient 用户 client 错误发生在渠道故障之后,
@@ -297,7 +317,7 @@ func TestAggregateLastErrorPrefersNonClient(t *testing.T) {
 		{Id: 1, ChannelId: 1, ChannelName: "A", ModelName: "m", Success: false, ResponseTime: 100, ErrorReason: "bad response status code 502", ErrorKind: ErrorKindUpstream, CreatedAt: 1000},
 		{Id: 2, ChannelId: 1, ChannelName: "A", ModelName: "m", Success: false, ResponseTime: 20, ErrorReason: "field Y must be set", ErrorKind: ErrorKindClient, CreatedAt: 2000},
 	}
-	rows := AggregateChannelTestRecords(records)
+	rows := AggregateChannelTestRecords(records, 0, 2000, 1000)
 	require.Len(t, rows, 1)
 	assert.Equal(t, "bad response status code 502", rows[0].LastError)
 	assert.Equal(t, ErrorKindUpstream, rows[0].LastErrorKind)
@@ -306,7 +326,7 @@ func TestAggregateLastErrorPrefersNonClient(t *testing.T) {
 		{Id: 1, ChannelId: 1, ChannelName: "A", ModelName: "m", Success: false, ResponseTime: 20, ErrorReason: "field A invalid", ErrorKind: ErrorKindClient, CreatedAt: 1000},
 		{Id: 2, ChannelId: 1, ChannelName: "A", ModelName: "m", Success: false, ResponseTime: 20, ErrorReason: "field B invalid", ErrorKind: ErrorKindClient, CreatedAt: 2000},
 	}
-	rows2 := AggregateChannelTestRecords(recordsAllClient)
+	rows2 := AggregateChannelTestRecords(recordsAllClient, 0, 2000, 1000)
 	require.Len(t, rows2, 1)
 	assert.Equal(t, "field B invalid", rows2[0].LastError)
 	assert.Equal(t, ErrorKindClient, rows2[0].LastErrorKind)

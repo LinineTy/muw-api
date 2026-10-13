@@ -7,82 +7,67 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '@/components/ui/tooltip'
-import { formatTimestampToDate } from '@/lib/format'
+import { toIntlLocale } from '@/i18n/languages'
+import { formatNumber } from '@/lib/format'
 
-import type { TestTrendPoint } from '../types'
+import type { TrendBucket } from '../types'
 
 // BLOCK_SIZE is the default-theme estimate; the actual rendered width (theme's
 // --spacing scales it up on large theme scales) is measured from the DOM.
-// 2026-09-23：方块压扁成 3×10 的细长条（纵向不变、横向压扁），同样宽度能放约 3 倍
-// 的历史，卡片密度上去了。
 const BLOCK_SIZE = 3 // px
 const BLOCK_GAP = 2 // px
 
-// healthBlockClass maps one probe outcome to its block color:
-//   green          success, or a moderation block (the upstream handled the
-//                  request and returned a business moderation verdict — the
-//                  channel is alive and worked end to end)
-//   amber/warning  client error — the request itself is broken (bad params,
-//                  unknown model, oversized context…); not the channel's fault
-//   info/blue      upstream 5xx — the upstream failed internally
-//   red            upstream error, or legacy records without error_kind
-//                  (unclassified failures stay red so real outages are never
-//                  de-emphasized)
-function healthBlockClass(point: TestTrendPoint): string {
-  if (point.success) return 'bg-success'
-  switch (point.error_kind) {
-    case 'client':
-      return 'bg-warning'
-    case 'moderation':
-      return 'bg-success'
-    case 'upstream_fault':
-      return 'bg-info'
-    default:
-      return 'bg-destructive'
-  }
+// bucketSuccessRate 桶的成功率（技术口径：请求侧错误不进分母、审核拦截计成功）。
+// 分母为 0（整段只有请求侧错误）返回 null——没有有效样本，谈不上渠道有病。
+function bucketSuccessRate(bucket: TrendBucket): number | null {
+  const denom = bucket.test_count - bucket.client_error_count
+  if (denom <= 0) return null
+  return ((bucket.success_count + bucket.moderation_count) / denom) * 100
 }
 
-// healthBlockLabel describes a failed probe by responsible party for tooltips.
-function healthBlockLabel(t: (k: string) => string, point: TestTrendPoint) {
-  if (point.success) return t('Success')
-  switch (point.error_kind) {
-    case 'client':
-      return t('Bad request (client)')
-    case 'moderation':
-      return t('Content moderation')
-    case 'upstream_fault':
-      return t('Upstream internal error')
-    default:
-      return t('Failed')
+// bucketBackground 按桶成功率在 红→黄→绿 之间连续插值（不再分档跳色）：100% 全绿、
+// 0% 全红，中间经黄过渡。没有探测的时段返回 undefined，由 className 画成灰块——
+// 「这段没人用」和「这段在失败」一样要一眼看得出来。整段只有请求侧错误时给中性黄：
+// 渠道没被有效调用，既不算成功，也不算渠道故障。
+function bucketBackground(bucket: TrendBucket): string | undefined {
+  if (bucket.test_count === 0) return undefined
+  const rate = bucketSuccessRate(bucket)
+  if (rate === null) return 'var(--warning)'
+  const t = Math.min(1, Math.max(0, rate / 100))
+  if (t >= 0.5) {
+    const k = Math.round((t - 0.5) * 200)
+    return `color-mix(in oklab, var(--warning) ${100 - k}%, var(--success) ${k}%)`
   }
+  const k = Math.round(t * 200)
+  return `color-mix(in oklab, var(--destructive) ${100 - k}%, var(--warning) ${k}%)`
 }
 
-// HealthBlocks renders the probe outcomes of a (channel, model) pair as a row of
-// fixed-size colored squares (Uptime Kuma style): green = success (incl.
-// moderation verdicts), amber = client-side request errors, red = upstream
-// failures. The number of blocks adapts to the container width — as many newest
-// blocks as fit — so the strip fills the available space instead of a fixed
-// count. Missing data renders as a muted dash.
+function formatClock(ts: number, locale?: string): string {
+  return new Date(ts * 1000).toLocaleTimeString(locale, {
+    hour: '2-digit',
+    minute: '2-digit',
+  })
+}
+
+// HealthBlocks 把 (渠道, 模型) 的健康画成一排方块：每格是一段时间（24 小时窗口下
+// 10 分钟、一周 1 小时、一月 6 小时）内该组合的全部探测汇总，颜色按该格成功率连续
+// 插值；没有探测的时段画灰块。格数按容器宽度自适应（从最新往回取）。
 export function HealthBlocks({
-  trend,
+  buckets,
   hideLatency = false,
 }: {
-  trend: TestTrendPoint[]
-  /** 普通用户视角：探测耗时不下发也不展示，tooltip 只给时间与结果 */
+  buckets: TrendBucket[]
+  /** 普通用户视角：探测耗时不下发也不展示，tooltip 只给时间段、次数与成功率 */
   hideLatency?: boolean
 }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
+  const locale = toIntlLocale(i18n.resolvedLanguage || i18n.language)
   const containerRef = useRef<HTMLDivElement>(null)
   const [containerWidth, setContainerWidth] = useState(0)
   const [blockSize, setBlockSize] = useState(BLOCK_SIZE)
 
-  // Observe the container ONCE. The trend prop is a fresh array on every parent
-  // render, so a trend-keyed effect would tear down and rebuild the observer
-  // constantly — and could miss a width change that lands between the disconnect
-  // and the re-observe (e.g. the admin Detail button appearing after mount),
-  // leaving the strip sized for a wider container and overflowing the row. A
-  // stable observer survives those re-renders and always reports the latest
-  // width; the block count is derived from that width in the render below.
+  // Observe the container ONCE. buckets 是每次父组件渲染都会新建的数组，用引用做
+  // 依赖会反复重挂观测器，还可能漏掉两次之间的宽度变化。
   useLayoutEffect(() => {
     const el = containerRef.current
     if (!el) return
@@ -93,36 +78,34 @@ export function HealthBlocks({
     return () => observer.disconnect()
   }, [])
 
-  const hasTrend = Boolean(trend && trend.length > 0)
-  // Derive the count from the LATEST measured width and block size so every
-  // re-render (trend data arriving, the container resizing) reflects the current
-  // layout — on any theme scale.
-  const count = hasTrend
+  const hasBuckets = Boolean(buckets && buckets.length > 0)
+  const count = hasBuckets
     ? Math.min(
-        Math.max(1, Math.floor((containerWidth + BLOCK_GAP) / (blockSize + BLOCK_GAP))),
-        trend.length
+        Math.max(
+          1,
+          Math.floor((containerWidth + BLOCK_GAP) / (blockSize + BLOCK_GAP))
+        ),
+        buckets.length
       )
     : 0
-  const visible = count > 0 ? trend.slice(-count) : []
+  const visible = count > 0 ? buckets.slice(-count) : []
+  // 桶宽由相邻桶起点推出（后端返回的桶是连续等宽的）
+  const bucketSeconds =
+    hasBuckets && buckets.length > 1 ? buckets[1].start - buckets[0].start : 0
 
   // Measure the real rendered block width once blocks are visible. The block
   // class is theme-scaled (`size-2.5` = calc(var(--spacing) * 2.5)), so on a
-  // large theme scale the blocks render wider than the 10px estimate — the fit
-  // calc must use the measured value or the strip overflows the container.
+  // large theme scale the blocks render wider than the 10px estimate.
   const hasBlocks = visible.length > 0
   useLayoutEffect(() => {
     if (!hasBlocks) return
-    const first = containerRef.current?.querySelector<HTMLElement>('[data-health-block]')
+    const first =
+      containerRef.current?.querySelector<HTMLElement>('[data-health-block]')
     if (!first) return
     const width = first.getBoundingClientRect().width
     if (width > 0) setBlockSize(width)
   }, [hasBlocks])
 
-  // The container div always renders (empty state included) so containerRef is
-  // populated from the start and the observer is set up before trend data
-  // arrives. `overflow-hidden` is a safety net: even if a measurement is ever
-  // stale by a block or two, the strip clips at its own edge instead of painting
-  // over the Detail button.
   return (
     <div
       ref={containerRef}
@@ -131,32 +114,70 @@ export function HealthBlocks({
       {visible.length === 0 ? (
         <span className='text-muted-foreground text-xs'>—</span>
       ) : (
-        // key 用下标:created_at 只有秒级精度,且对非管理员响应耗时已被抹掉,
-        // 「时间+耗时」无法唯一(同秒并发探测常见),会导致 React 重复 key。
-        // 这些块是无状态叶子节点,下标作 key 安全。
-        visible.map((point, index) => (
-          // oxlint-disable-next-line react/no-array-index-key -- 同秒探测点无数据可区分
-          <Tooltip key={`${point.created_at}-${index}`}>
-            <TooltipTrigger
-              render={
-                <span
-                  data-health-block
-                  className={`h-2.5 w-[3px] shrink-0 cursor-default rounded-[1px] ${healthBlockClass(point)}`}
-                />
-              }
-            />
-            <TooltipContent side='top' className='max-w-xs'>
-              <p className='font-mono text-xs'>
-                {formatTimestampToDate(point.created_at)}
-              </p>
-              <p className='font-mono text-xs'>
-                {hideLatency
-                  ? healthBlockLabel(t, point)
-                  : `${point.response_time}ms · ${healthBlockLabel(t, point)}`}
-              </p>
-            </TooltipContent>
-          </Tooltip>
-        ))
+        visible.map((bucket, index) => {
+          const rate = bucketSuccessRate(bucket)
+          const empty = bucket.test_count === 0
+          return (
+            // oxlint-disable-next-line react/no-array-index-key -- 桶起点已唯一，下标只作兜底
+            <Tooltip key={`${bucket.start}-${index}`}>
+              <TooltipTrigger
+                render={
+                  <span
+                    data-health-block
+                    className={`h-2.5 w-[3px] shrink-0 cursor-default rounded-[1px] ${
+                      empty ? 'bg-muted-foreground/25' : ''
+                    }`}
+                    style={{ background: bucketBackground(bucket) }}
+                  />
+                }
+              />
+              <TooltipContent side='top' className='max-w-xs'>
+                <p className='font-mono text-xs'>
+                  {bucketSeconds > 0
+                    ? `${formatClock(bucket.start, locale)} – ${formatClock(
+                        bucket.start + bucketSeconds,
+                        locale
+                      )}`
+                    : formatClock(bucket.start, locale)}
+                </p>
+                {empty ? (
+                  <p className='text-muted-foreground text-xs'>{t('No data')}</p>
+                ) : (
+                  <>
+                    <p className='font-mono text-xs'>
+                      {t(
+                        bucket.test_count === 1 ? '{{n}} test' : '{{n}} tests',
+                        { n: formatNumber(bucket.test_count) }
+                      )}
+                      {rate === null ? '' : ` · ${rate.toFixed(1)}%`}
+                      {!hideLatency && bucket.avg_response_time > 0
+                        ? ` · ${bucket.avg_response_time}ms`
+                        : ''}
+                    </p>
+                    {bucket.client_error_count > 0 ? (
+                      <p className='text-muted-foreground font-mono text-[11px]'>
+                        {formatNumber(bucket.client_error_count)} ×{' '}
+                        {t('Bad request (client)')}
+                      </p>
+                    ) : null}
+                    {bucket.upstream_error_count > 0 ? (
+                      <p className='text-muted-foreground font-mono text-[11px]'>
+                        {formatNumber(bucket.upstream_error_count)} ×{' '}
+                        {t('Upstream error')}
+                      </p>
+                    ) : null}
+                    {bucket.moderation_count > 0 ? (
+                      <p className='text-muted-foreground font-mono text-[11px]'>
+                        {formatNumber(bucket.moderation_count)} ×{' '}
+                        {t('Content moderation')}
+                      </p>
+                    ) : null}
+                  </>
+                )}
+              </TooltipContent>
+            </Tooltip>
+          )
+        })
       )}
     </div>
   )

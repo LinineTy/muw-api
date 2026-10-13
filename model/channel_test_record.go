@@ -39,14 +39,11 @@ const ChannelTestSourceUser = "user"
 //	client     请求自身的毛病(参数/格式/模型名/超上下文/余额不足/权限),换渠道
 //	           也救不了,不算渠道的病 → 黄
 //	moderation 上游正常处理并返回内容审核拦截——渠道活着且全链路工作 → 绿
-//	upstream      上游/系统侧问题(限流/配额/超时/渠道key失效) → 红
-//	upstream_fault 上游原样返回 5xx——上游自己的内部错误(internal error /
-//	           502 / 503)→ 蓝
+//	upstream   上游/系统侧问题(限流/配额/超时/渠道key失效/上游原样 5xx) → 红
 const (
-	ErrorKindClient        = "client"
-	ErrorKindModeration    = "moderation"
-	ErrorKindUpstream      = "upstream"
-	ErrorKindUpstreamFault = "upstream_fault"
+	ErrorKindClient     = "client"
+	ErrorKindModeration = "moderation"
+	ErrorKindUpstream   = "upstream"
 )
 
 // moderationPatterns 内容审核特征。上游把审核拦截当业务结果返回(请求被正常
@@ -94,13 +91,7 @@ func matchesAny(lowerMsg string, patterns []string) bool {
 	return false
 }
 
-// isUpstreamFaultStatus reports whether the upstream itself answered 5xx.
-func isUpstreamFaultStatus(statusCode int) bool {
-	return statusCode >= 500 && statusCode < 600
-}
-
-// ClassifyRelayError 把一次 relay 失败归类为 client / moderation / upstream /
-// upstream_fault。
+// ClassifyRelayError 把一次 relay 失败归类为 client / moderation / upstream。
 // 判定顺序:结构化 errorCode 精确匹配 → 文本特征兜底 → 状态码 → 默认 upstream
 // (拿不准的先标红,绝不把真实故障淡化成黄色)。nil 返回空串(调用方仅对失败记录)。
 func ClassifyRelayError(apiErr *types.NewAPIError) string {
@@ -132,10 +123,6 @@ func ClassifyRelayError(apiErr *types.NewAPIError) string {
 	}
 	if matchesAny(lowerMsg, clientPatterns) {
 		return ErrorKindClient
-	}
-	// 上游原样 5xx:上游自己的内部错误,与 429/401/403 的限流、凭证问题分开。
-	if isUpstreamFaultStatus(apiErr.StatusCode) {
-		return ErrorKindUpstreamFault
 	}
 	// 上游侧:明确的传输/响应错误码。BadResponseStatusCode 除外——它是
 	// "上游原样返回非 2xx"的统一包装,真实语义在状态码里,单独分支判定。
@@ -182,36 +169,52 @@ type ChannelTestRecord struct {
 	Success      bool   `json:"success"`
 	ResponseTime int    `json:"response_time"` // milliseconds
 	ErrorReason  string `json:"error_reason" gorm:"type:text"`
-	// ErrorKind 失败归类(ErrorKindClient/Moderation/Upstream/UpstreamFault),成功时为空。
+	// ErrorKind 失败归类(ErrorKindClient/Moderation/Upstream),成功时为空。
 	// NULL/空 = 旧数据(未分类),展示侧按 upstream 红色保守渲染。
 	ErrorKind string `json:"error_kind" gorm:"type:varchar(16);index"`
 	Source    string `json:"source"` // ChannelTestSourceTest | ChannelTestSourceUser
 	CreatedAt int64  `json:"created_at" gorm:"autoCreateTime;index"`
 }
 
-// TestTrendPoint is one probe in the recent history of a (channel, model) pair.
-type TestTrendPoint struct {
-	CreatedAt    int64 `json:"created_at"`
-	ResponseTime int   `json:"response_time"`
-	Success      bool  `json:"success"`
-	// ErrorKind 失败归类,透传给前端心跳条分色;成功/旧数据为空。
-	ErrorKind string `json:"error_kind,omitempty"`
+// TrendBucket 是心跳条上的一格：一段固定时长内该 (渠道, 模型) 的全部探测结果。
+// 桶按时间等宽排列，**没有记录的桶也会返回**(全零)，前端据此把没人用的时段画成
+// 灰块——"这段时间没人用"本身就是健康页要说的信息。成功率为技术口径(见
+// technicalSuccessRate)，失败按 client/moderation/upstream 计数，前端 tooltip 用。
+type TrendBucket struct {
+	Start              int64 `json:"start"` // 桶起点(unix 秒，按桶宽对齐)
+	TestCount          int   `json:"test_count"`
+	SuccessCount       int   `json:"success_count"`
+	ClientErrorCount   int   `json:"client_error_count"`
+	UpstreamErrorCount int   `json:"upstream_error_count"`
+	ModerationCount    int   `json:"moderation_count"`
+	// AvgResponseTime 桶内平均耗时(ms)；非管理员视角下被抹成 0。
+	AvgResponseTime int `json:"avg_response_time"`
+}
+
+// bucketAcc 聚合过程中的一个桶累加器。
+type bucketAcc struct {
+	testCount          int
+	successCount       int
+	clientErrorCount   int
+	upstreamErrorCount int
+	moderationCount    int
+	latencySum         int64
 }
 
 // ModelHealthRow aggregates one (channel_id, model_name) pair over a window.
 type ModelHealthRow struct {
-	ChannelId        int              `json:"channel_id"`
-	ChannelName      string           `json:"channel_name"`
-	ModelName        string           `json:"model_name"`
-	TestCount        int              `json:"test_count"`
-	SuccessCount     int              `json:"success_count"`
-	SuccessRate      float64          `json:"success_rate"` // 0-100, one decimal
-	AvgResponseTime  int              `json:"avg_response_time"`
-	LastResponseTime int              `json:"last_response_time"`
-	LastTestTime     int64            `json:"last_test_time"`
-	LastError        string           `json:"last_error"`
-	LastErrorKind    string           `json:"last_error_kind"` // 最近一次展示错误的归类,配合圆点分色
-	Trend            []TestTrendPoint `json:"trend"`
+	ChannelId        int           `json:"channel_id"`
+	ChannelName      string        `json:"channel_name"`
+	ModelName        string        `json:"model_name"`
+	TestCount        int           `json:"test_count"`
+	SuccessCount     int           `json:"success_count"`
+	SuccessRate      float64       `json:"success_rate"` // 0-100, one decimal
+	AvgResponseTime  int           `json:"avg_response_time"`
+	LastResponseTime int           `json:"last_response_time"`
+	LastTestTime     int64         `json:"last_test_time"`
+	LastError        string        `json:"last_error"`
+	LastErrorKind    string        `json:"last_error_kind"` // 最近一次展示错误的归类,配合圆点分色
+	Trend            []TrendBucket `json:"trend"`
 	// UserTrafficCount is how many of the TestCount records came from real user
 	// traffic (ChannelTestSourceUser) rather than synthetic tests.
 	UserTrafficCount int `json:"user_traffic_count"`
@@ -245,16 +248,12 @@ func technicalSuccessRate(successCount, moderationCount, testCount, clientErrorC
 	return math.Round(float64(successCount+moderationCount)/float64(denom)*1000) / 10
 }
 
-// channelTestTrendLimit bounds how many recent probes are kept per pair for the
-// trend strip. Kept generous so the frontend can render as many fixed-size
-// blocks as fit the container width on wide screens.
-const channelTestTrendLimit = 200
-
 // AggregateChannelTestRecords groups probe records by (channel_id, model_name)
 // and computes per-pair success rate, latency stats, the most recent failure
-// reason and a rolling trend. Records may arrive in any order; the function
+// reason and a bucketed time trend (one bucket per bucketSeconds, empty buckets
+// included so idle stretches show up as gaps). Records may arrive in any order; the function
 // sorts chronologically internally. The result order is first-seen.
-func AggregateChannelTestRecords(records []ChannelTestRecord) []ModelHealthRow {
+func AggregateChannelTestRecords(records []ChannelTestRecord, windowStart, windowEnd, bucketSeconds int64) []ModelHealthRow {
 	sorted := make([]ChannelTestRecord, len(records))
 	copy(sorted, records)
 	sort.SliceStable(sorted, func(i, j int) bool {
@@ -267,7 +266,7 @@ func AggregateChannelTestRecords(records []ChannelTestRecord) []ModelHealthRow {
 	type acc struct {
 		row        ModelHealthRow
 		latencySum int64
-		trend      []TestTrendPoint
+		buckets    map[int]*bucketAcc
 		// lastAnyErr / lastNonClientErr 分别记录"最近一次任意失败"与"最近一次
 		// 非 client 失败"(含 kind 为空的旧数据,视作上游侧)。LastError 优先展示
 		// 非 client 错误——用户传错参数不该把真正的渠道故障从详情里顶掉。
@@ -297,7 +296,7 @@ func AggregateChannelTestRecords(records []ChannelTestRecord) []ModelHealthRow {
 				a.row.ClientErrorCount++
 			case ErrorKindModeration:
 				a.row.ModerationCount++
-			default: // upstream/upstream_fault 及空(旧数据未分类,保守计上游)
+			default: // upstream 及空(旧数据未分类,保守计上游)
 				a.row.UpstreamErrorCount++
 			}
 		}
@@ -327,11 +326,30 @@ func AggregateChannelTestRecords(records []ChannelTestRecord) []ModelHealthRow {
 			}
 			item.Count++
 		}
-		if len(a.trend) < channelTestTrendLimit {
-			a.trend = append(a.trend, TestTrendPoint{CreatedAt: r.CreatedAt, ResponseTime: r.ResponseTime, Success: r.Success, ErrorKind: r.ErrorKind})
-		} else {
-			copy(a.trend, a.trend[1:])
-			a.trend[len(a.trend)-1] = TestTrendPoint{CreatedAt: r.CreatedAt, ResponseTime: r.ResponseTime, Success: r.Success, ErrorKind: r.ErrorKind}
+		if bucketSeconds > 0 && r.CreatedAt >= windowStart {
+			idx := int((r.CreatedAt - windowStart) / bucketSeconds)
+			b, ok := a.buckets[idx]
+			if !ok {
+				b = &bucketAcc{}
+				if a.buckets == nil {
+					a.buckets = make(map[int]*bucketAcc)
+				}
+				a.buckets[idx] = b
+			}
+			b.testCount++
+			if r.Success {
+				b.successCount++
+			} else {
+				switch r.ErrorKind {
+				case ErrorKindClient:
+					b.clientErrorCount++
+				case ErrorKindModeration:
+					b.moderationCount++
+				default:
+					b.upstreamErrorCount++
+				}
+			}
+			b.latencySum += int64(r.ResponseTime)
 		}
 	}
 
@@ -350,10 +368,40 @@ func AggregateChannelTestRecords(records []ChannelTestRecord) []ModelHealthRow {
 			a.row.LastErrorKind = a.lastAnyKind
 		}
 		a.row.TopErrors = topFailureBreakdown(a.errCounts, 3)
-		a.row.Trend = a.trend
+		a.row.Trend = buildTrendBuckets(a.buckets, windowStart, windowEnd, bucketSeconds)
 		rows = append(rows, a.row)
 	}
 	return rows
+}
+
+// buildTrendBuckets 把桶累加器展开成完整桶列表(含空桶)，桶数由窗口长度决定；
+// 尾部没有人用的桶同样返回，前端才会把"最近一段时间没人用"画出来。
+func buildTrendBuckets(acc map[int]*bucketAcc, windowStart, windowEnd, bucketSeconds int64) []TrendBucket {
+	if bucketSeconds <= 0 || windowEnd <= windowStart {
+		return nil
+	}
+	// +1：包含 windowEnd 那一刻所在的桶，否则「刚刚」的记录会掉出列表
+	count := int((windowEnd-windowStart)/bucketSeconds) + 1
+	if count <= 0 {
+		return nil
+	}
+	buckets := make([]TrendBucket, count)
+	for i := range buckets {
+		buckets[i].Start = windowStart + int64(i)*bucketSeconds
+		b, ok := acc[i]
+		if !ok {
+			continue
+		}
+		buckets[i].TestCount = b.testCount
+		buckets[i].SuccessCount = b.successCount
+		buckets[i].ClientErrorCount = b.clientErrorCount
+		buckets[i].UpstreamErrorCount = b.upstreamErrorCount
+		buckets[i].ModerationCount = b.moderationCount
+		if b.testCount > 0 {
+			buckets[i].AvgResponseTime = int(math.Round(float64(b.latencySum) / float64(b.testCount)))
+		}
+	}
+	return buckets
 }
 
 // topFailureBreakdown 取出现次数最多的失败原因（同文案合并），最多 limit 条。
@@ -414,10 +462,10 @@ func MaskChannelIdentityForViewer(rows []ModelHealthRow) []ModelHealthRow {
 		row.LastErrorKind = ""
 		row.TopErrors = nil
 		if len(row.Trend) > 0 {
-			trend := make([]TestTrendPoint, len(row.Trend))
+			trend := make([]TrendBucket, len(row.Trend))
 			copy(trend, row.Trend)
 			for i := range trend {
-				trend[i].ResponseTime = 0
+				trend[i].AvgResponseTime = 0
 			}
 			row.Trend = trend
 		}

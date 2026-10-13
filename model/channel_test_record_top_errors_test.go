@@ -15,7 +15,7 @@ func TestAggregateChannelTestRecordsKeepsTopFailureReasons(t *testing.T) {
 		{Id: 6, ChannelId: 7, ModelName: "deepseek-v4-flash", Success: true, CreatedAt: 60},
 	}
 
-	rows := AggregateChannelTestRecords(records)
+	rows := AggregateChannelTestRecords(records, 0, 60, 60)
 	if len(rows) != 1 {
 		t.Fatalf("期望 1 行，实际 %d", len(rows))
 	}

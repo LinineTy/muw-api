@@ -18,17 +18,14 @@ import { successRateVariant } from '../lib/success-rate-tier'
 import type { ModelHealthRow } from '../types'
 import { HealthBlocks } from './health-blocks'
 
-// lastErrorDotClass colors the per-channel last-error dot by failure kind,
-// mirroring the heartbeat block colors (amber=client, green=moderation,
-// blue=upstream 5xx, red=upstream/legacy).
+// lastErrorDotClass colors the per-channel last-error dot by failure kind:
+// 请求侧错误黄（不怪渠道）、审核绿（渠道正常）、其余上游问题红。
 function lastErrorDotClass(kind?: string): string {
   switch (kind) {
     case 'client':
       return 'bg-warning'
     case 'moderation':
       return 'bg-success'
-    case 'upstream_fault':
-      return 'bg-info'
     default:
       return 'bg-destructive'
   }
@@ -91,7 +88,7 @@ export function ChannelHealthTile({
         </span>
       </div>
 
-      <HealthBlocks trend={row.trend} hideLatency={!isAdmin} />
+      <HealthBlocks buckets={row.trend} hideLatency={!isAdmin} />
 
       <div className='text-muted-foreground flex flex-wrap items-center gap-1.5 text-[10.5px]'>
         {isAdmin ? (
