@@ -9,13 +9,16 @@ import {
 } from '@/components/ui/tooltip'
 import { toIntlLocale } from '@/i18n/languages'
 import { formatNumber } from '@/lib/format'
+import { cn } from '@/lib/utils'
 
 import type { TrendBucket } from '../types'
 
-// BLOCK_SIZE is the default-theme estimate; the actual rendered width (theme's
-// --spacing scales it up on large theme scales) is measured from the DOM.
+// 视觉尺寸：3px 色块 + 2px 空隙。命中区（外层 span）取两者之和 —— 色块之间原先那
+// 2px 空隙不响应悬停，鼠标必须精确落在 3px 色块上才弹层；把空隙算进热区后整条连续
+// 可悬停，视觉完全不变（色块仍居中，左右各留 1px）。
 const BLOCK_SIZE = 3 // px
 const BLOCK_GAP = 2 // px
+const HIT_SIZE = BLOCK_SIZE + BLOCK_GAP // px
 
 // bucketSuccessRate 桶的成功率（技术口径：请求侧错误不进分母、审核拦截计成功）。
 // 分母为 0（整段只有请求侧错误）返回 null——没有有效样本，谈不上渠道有病。
@@ -64,7 +67,7 @@ export function HealthBlocks({
   const locale = toIntlLocale(i18n.resolvedLanguage || i18n.language)
   const containerRef = useRef<HTMLDivElement>(null)
   const [containerWidth, setContainerWidth] = useState(0)
-  const [blockSize, setBlockSize] = useState(BLOCK_SIZE)
+  const [hitSize, setHitSize] = useState(HIT_SIZE)
 
   // Observe the container ONCE. buckets 是每次父组件渲染都会新建的数组，用引用做
   // 依赖会反复重挂观测器，还可能漏掉两次之间的宽度变化。
@@ -81,10 +84,7 @@ export function HealthBlocks({
   const hasBuckets = Boolean(buckets && buckets.length > 0)
   const count = hasBuckets
     ? Math.min(
-        Math.max(
-          1,
-          Math.floor((containerWidth + BLOCK_GAP) / (blockSize + BLOCK_GAP))
-        ),
+        Math.max(1, Math.floor(containerWidth / hitSize)),
         buckets.length
       )
     : 0
@@ -93,9 +93,8 @@ export function HealthBlocks({
   const bucketSeconds =
     hasBuckets && buckets.length > 1 ? buckets[1].start - buckets[0].start : 0
 
-  // Measure the real rendered block width once blocks are visible. The block
-  // class is theme-scaled (`size-2.5` = calc(var(--spacing) * 2.5)), so on a
-  // large theme scale the blocks render wider than the 10px estimate.
+  // Measure the real rendered hit area once blocks are visible (theme scale affects
+  // the height-driven width of the wrapper), so the fit calc never overflows.
   const hasBlocks = visible.length > 0
   useLayoutEffect(() => {
     if (!hasBlocks) return
@@ -103,13 +102,13 @@ export function HealthBlocks({
       containerRef.current?.querySelector<HTMLElement>('[data-health-block]')
     if (!first) return
     const width = first.getBoundingClientRect().width
-    if (width > 0) setBlockSize(width)
+    if (width > 0) setHitSize(width)
   }, [hasBlocks])
 
   return (
     <div
       ref={containerRef}
-      className='flex min-w-0 flex-1 items-center gap-[2px] overflow-hidden'
+      className='flex min-w-0 flex-1 items-center overflow-hidden'
     >
       {visible.length === 0 ? (
         <span className='text-muted-foreground text-xs'>—</span>
@@ -124,11 +123,17 @@ export function HealthBlocks({
                 render={
                   <span
                     data-health-block
-                    className={`h-2.5 w-[3px] shrink-0 cursor-default rounded-[1px] ${
-                      empty ? 'bg-muted-foreground/25' : ''
-                    }`}
-                    style={{ background: bucketBackground(bucket) }}
-                  />
+                    className='flex h-3 w-[5px] shrink-0 cursor-default items-center justify-center'
+                  >
+                    <span
+                      data-health-cell
+                      className={cn(
+                        'h-2.5 w-[3px] rounded-[1px]',
+                        empty && 'bg-muted-foreground/25'
+                      )}
+                      style={{ background: bucketBackground(bucket) }}
+                    />
+                  </span>
                 }
               />
               <TooltipContent side='top' className='max-w-xs'>

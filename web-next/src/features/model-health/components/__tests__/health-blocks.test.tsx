@@ -19,8 +19,14 @@ function bucket(over: Partial<TrendBucket> = {}): TrendBucket {
   }
 }
 
-function blocks(): HTMLElement[] {
+// 命中区（外层，含色块两侧各 1px 的热区）
+function hits(): HTMLElement[] {
   return [...document.querySelectorAll<HTMLElement>('[data-health-block]')]
+}
+
+// 可见色块（内层，真正上色的那 3px）
+function cells(): HTMLElement[] {
+  return [...document.querySelectorAll<HTMLElement>('[data-health-cell]')]
 }
 
 // 弹层由 Base UI 渲染，未就绪时带 aria-hidden ⇒ 用 data-slot 直接取文本
@@ -44,7 +50,7 @@ describe('HealthBlocks 时间分桶条带', () => {
       />
     )
     // 没有内联背景 ⇒ 交给 className 的灰
-    expect(blocks()[0].style.background).toBe('')
+    expect(cells()[0].style.background).toBe('')
   })
 
   it('全成功的桶走到绿端', () => {
@@ -53,7 +59,7 @@ describe('HealthBlocks 时间分桶条带', () => {
         buckets={[bucket({ success_count: 4, upstream_error_count: 0 })]}
       />
     )
-    expect(blocks()[0].style.background).toContain('var(--success) 100%')
+    expect(cells()[0].style.background).toContain('var(--success) 100%')
   })
 
   it('全失败的桶走到红端', () => {
@@ -62,7 +68,7 @@ describe('HealthBlocks 时间分桶条带', () => {
         buckets={[bucket({ success_count: 0, upstream_error_count: 4 })]}
       />
     )
-    expect(blocks()[0].style.background).toContain('var(--destructive) 100%')
+    expect(cells()[0].style.background).toContain('var(--destructive) 100%')
   })
 
   it('只有请求侧错误的桶给中性黄（不进渠道成功率的分母）', () => {
@@ -78,13 +84,22 @@ describe('HealthBlocks 时间分桶条带', () => {
         ]}
       />
     )
-    expect(blocks()[0].style.background).toBe('var(--warning)')
+    expect(cells()[0].style.background).toBe('var(--warning)')
+  })
+
+  it('命中区比色块宽（空隙也归热区）', () => {
+    render(<HealthBlocks buckets={[bucket()]} />)
+    const [hit] = hits()
+    expect(hit).toBeTruthy()
+    // 色块画在命中区中间，外层带着两侧热区
+    expect(hit.className).toContain('w-[5px]')
+    expect(cells()).toHaveLength(1)
   })
 
   it('悬停给出该桶的时间段、次数与成功率', async () => {
     render(<HealthBlocks buckets={[bucket()]} />)
 
-    await userEvent.hover(blocks()[0])
+    await userEvent.hover(hits()[0])
     const text = await tooltipText()
     expect(text).toContain('75.0%')
     expect(text).toContain('120ms')
@@ -100,7 +115,7 @@ describe('HealthBlocks 时间分桶条带', () => {
         ]}
       />
     )
-    await userEvent.hover(blocks()[0])
+    await userEvent.hover(hits()[0])
     const text = await tooltipText()
     expect(text).toMatch(/No data|无数据/)
   })
