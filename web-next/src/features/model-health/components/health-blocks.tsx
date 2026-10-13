@@ -107,7 +107,7 @@ export function HealthBlocks({
   return (
     <div
       ref={containerRef}
-      className='bg-muted-foreground/12 flex h-2.5 min-w-0 flex-1 items-center overflow-hidden rounded-[2px]'
+      className='bg-muted-foreground/12 flex h-2 min-w-0 flex-1 items-center overflow-hidden rounded-[2px]'
     >
       {visible.length === 0 ? (
         <span className='text-muted-foreground text-xs'>—</span>

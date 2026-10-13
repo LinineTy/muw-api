@@ -16,7 +16,6 @@ import { cn } from '@/lib/utils'
 
 import { successRateVariant } from '../lib/success-rate-tier'
 import type { ModelHealthRow } from '../types'
-import { HealthBlocks } from './health-blocks'
 
 // lastErrorDotClass colors the per-channel last-error dot by failure kind:
 // 请求侧错误黄（不怪渠道）、审核绿（渠道正常）、其余上游问题红。
@@ -34,10 +33,11 @@ function lastErrorDotClass(kind?: string): string {
 /**
  * 单个渠道的瓷砖。
  *
- * 管理员：渠道名 + #id、成功率大字、瓷砖条带、延迟 · 最后探测时间的相对时间 ·
+ * 管理员：渠道名 + #id、成功率大字、延迟 · 最后探测时间的相对时间 ·
  *         最近错误圆点、「明细」按钮（弹窗看原始探测记录）
- * 普通用户：只有「渠道 #id」+ 成功率 + 测试次数 + 条带 · 相对时间
+ * 普通用户：只有「渠道 #id」+ 成功率 + 测试次数 · 相对时间
  *         —— 渠道名、延迟、错误原因、明细入口都不渲染（后端也不下发）
+ * 心跳条只留在模型卡头部（渠道一层不做条带，避免每张瓷砖都在重复同一段时间轴）
  */
 export function ChannelHealthTile({
   row,
@@ -88,16 +88,15 @@ export function ChannelHealthTile({
         </span>
       </div>
 
-      <HealthBlocks buckets={row.trend} hideLatency={!isAdmin} />
 
-      <div className='text-muted-foreground flex flex-wrap items-center gap-1.5 text-[10.5px]'>
+      <div className='text-muted-foreground flex items-center gap-1.5 text-[10.5px]'>
         {isAdmin ? (
           <>
             <span className='tabular-nums'>{row.avg_response_time}ms</span>
             <span className='text-border'>·</span>
           </>
         ) : null}
-        <span className='whitespace-nowrap'>
+        <span className='min-w-0 truncate'>
           {row.last_test_time
             ? formatRelativeTime(
                 row.last_test_time,
@@ -138,7 +137,7 @@ export function ChannelHealthTile({
           <Button
             variant='ghost'
             size='sm'
-            className='ml-auto h-5 gap-0.5 px-1.5 text-[10.5px]'
+            className='ml-auto h-5 shrink-0 gap-0.5 px-1.5 text-[10.5px]'
             onClick={() => onOpenDetail(row)}
           >
             {t('Detail')}
