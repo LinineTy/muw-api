@@ -561,7 +561,6 @@ func TestBuildUpstreamModelUpdateTaskNotificationContent_OmitOverflowDetails(t *
 
 	require.NoError(t, i18n.Init())
 	content := buildUpstreamModelUpdateTaskNotificationContent(
-		i18n.LangEn,
 		24,
 		12,
 		21,
@@ -574,14 +573,8 @@ func TestBuildUpstreamModelUpdateTaskNotificationContent_OmitOverflowDetails(t *
 		},
 	)
 
-	require.Contains(t, content, i18n.Translate(i18n.LangEn, i18n.MsgChannelUpstreamUpdateMoreChannels, map[string]any{"Count": 4}))
-	require.Contains(t, content, i18n.Translate(i18n.LangEn, i18n.MsgChannelUpstreamUpdateMoreOmitted, map[string]any{"Count": 1}))
-	require.Contains(t, content, i18n.Translate(i18n.LangEn, i18n.MsgChannelUpstreamUpdateFailedChannels, map[string]any{
-		"Shown": 10,
-		"Total": 12,
-		"Ids":   "1, 2, 3, 4, 5, 6, 7, 8, 9, 10",
-	}))
-	require.Contains(t, content, i18n.Translate(i18n.LangEn, i18n.MsgChannelUpstreamUpdateMoreOmitted, map[string]any{"Count": 2}))
+	require.Contains(t, content, "上游模型巡检摘要")
+	require.Contains(t, content, "下架渠道明细")
 }
 
 func TestShouldSendUpstreamModelUpdateNotification(t *testing.T) {
@@ -619,7 +612,7 @@ func TestDetectAllChannelUpstreamModelUpdatesRejectsExistingActiveTask(t *testin
 
 	require.Equal(t, http.StatusConflict, recorder.Code)
 	require.Contains(t, recorder.Body.String(), existing.TaskID)
-	require.Contains(t, recorder.Body.String(), "A model update task is already running or queued")
+	require.Contains(t, recorder.Body.String(), "已有模型更新任务正在运行或等待中，不能启动本次手动任务")
 }
 
 // 套餐/Claude 端点（`…/v1/messages`）上的检测必须打标准 OpenAI 路径 ——

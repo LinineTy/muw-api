@@ -135,7 +135,7 @@ func ClaimQuotaPool(c *gin.Context) {
 		common.ApiErrorMsg(c, quotaPoolErrMessage(err))
 		return
 	}
-	model.RecordLog(userId, model.LogTypeSystem, fmt.Sprintf("从额度池领取 %s", logger.LogQuota(record.Quota)))
+	model.RecordLog(userId, model.LogTypeSystem, common.NewMessage(fmt.Sprintf("从额度池领取 %s", logger.LogQuota(record.Quota))))
 	common.ApiSuccess(c, gin.H{
 		"quota": record.Quota,
 	})
@@ -153,7 +153,7 @@ func QuotaCheckIn(c *gin.Context) {
 		common.ApiErrorMsg(c, quotaPoolErrMessage(err))
 		return
 	}
-	model.RecordLog(userId, model.LogTypeSystem, "额度池打卡成功")
+	model.RecordLog(userId, model.LogTypeSystem, common.NewMessage("额度池打卡成功"))
 	common.ApiSuccess(c, gin.H{
 		"checked_in_at": record.ClaimedAt,
 	})

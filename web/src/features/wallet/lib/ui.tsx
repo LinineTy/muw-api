@@ -19,7 +19,7 @@ For commercial licensing, please contact support@quantumnous.com
 import { CreditCard } from 'lucide-react'
 import type { ReactNode } from 'react'
 
-import { IconAlipay, IconWeChat, IconStripe } from '@/assets/brand-icons'
+import { IconAlipay, IconWeChat } from '@/assets/brand-icons'
 import { ReactIconByName } from '@/components/react-icon-by-name'
 
 import { PAYMENT_TYPES, PAYMENT_ICON_COLORS } from '../constants'

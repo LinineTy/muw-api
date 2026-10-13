@@ -839,17 +839,16 @@ scanLoop:
 			))
 			return summary
 		}
-		service.NotifyUpstreamModelUpdateWatchers(
-			"上游模型巡检通知",
-			buildUpstreamModelUpdateTaskNotificationContent(
+		service.NotifyUpstreamModelUpdateWatchers(func(lang string) (string, string) {
+			return "上游模型巡检通知", buildUpstreamModelUpdateTaskNotificationContent(
 				checkedChannels,
 				removedChannelCount,
 				detectedRemoveModels,
 				failedChannelIDs,
 				channelSummaries,
 				removeModelSamples,
-			),
-		)
+			)
+		})
 	}
 	return summary
 }

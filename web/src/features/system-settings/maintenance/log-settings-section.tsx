@@ -90,7 +90,12 @@ const logSettingsSchema = z.object({
 type LogSettingsFormValues = z.infer<typeof logSettingsSchema>
 
 type LogSettingsSectionProps = {
-  defaultEnabled: boolean
+  defaultEnabled?: boolean
+  defaultValues?: {
+    LogConsumeEnabled: boolean
+    'log_setting.user_export_enabled': boolean
+    'log_setting.max_range_days': number
+  }
 }
 
 type ServerLogInfo = {
@@ -146,13 +151,15 @@ function isActiveLogCleanupTask(task: LogCleanupTask | null) {
 
 export function LogSettingsSection({
   defaultEnabled,
+  defaultValues,
 }: LogSettingsSectionProps) {
+  const enabledDefault = defaultEnabled ?? defaultValues?.LogConsumeEnabled ?? false
   const { t } = useTranslation()
   const updateOption = useUpdateOption()
   const form = useForm<LogSettingsFormValues>({
     resolver: zodResolver(logSettingsSchema),
     defaultValues: {
-      LogConsumeEnabled: defaultEnabled,
+      LogConsumeEnabled: enabledDefault,
     },
   })
 
@@ -180,8 +187,8 @@ export function LogSettingsSection({
   }, [])
 
   useEffect(() => {
-    form.reset({ LogConsumeEnabled: defaultEnabled })
-  }, [defaultEnabled, form])
+    form.reset({ LogConsumeEnabled: enabledDefault })
+  }, [enabledDefault, form])
 
   useEffect(() => {
     fetchServerLogInfo()
@@ -263,7 +270,7 @@ export function LogSettingsSection({
   }, [logCleanupActive, logCleanupTaskId, t])
 
   const onSubmit = async (values: LogSettingsFormValues) => {
-    if (values.LogConsumeEnabled === defaultEnabled) return
+    if (values.LogConsumeEnabled === enabledDefault) return
     await updateOption.mutateAsync({
       key: 'LogConsumeEnabled',
       value: values.LogConsumeEnabled,

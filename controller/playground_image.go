@@ -406,7 +406,7 @@ func ClearUserTransientPlaygroundImages(c *gin.Context) {
 	}
 	// 用户可见日志：清空临时图影响容量，需留痕。
 	if deleted > 0 {
-		model.RecordLog(userId, model.LogTypeSystem, fmt.Sprintf("清空了 %d 张临时图片", deleted))
+		model.RecordLog(userId, model.LogTypeSystem, common.NewMessage(fmt.Sprintf("清空了 %d 张临时图片", deleted)))
 	}
 	common.ApiSuccess(c, gin.H{"deleted": deleted})
 }

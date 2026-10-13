@@ -612,7 +612,7 @@ func runInviteTrapGraceExpiry(ctx context.Context) (map[string]int, error) {
 			if err := model.ResolveInviteTrapGrace(record.UserId, model.InviteTrapGraceReasonExpired); err != nil {
 				common.SysLog(fmt.Sprintf("[InviteTrap] resolve grace for user %d failed: %s", record.UserId, err.Error()))
 			}
-			model.RecordLog(record.UserId, model.LogTypeSystem, "钓鱼码宽限期已过，账号已停用")
+			model.RecordLog(record.UserId, model.LogTypeSystem, common.NewMessage("钓鱼码宽限期已过，账号已停用"))
 			model.RecordOperationAuditLog(record.UserId, common.RoleCommonUser, "钓鱼码宽限期已过，账号已停用",
 				record.Ip, "invite.trap_expired", map[string]any{
 					"code_id":     record.RedemptionId,
