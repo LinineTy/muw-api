@@ -7,7 +7,7 @@ import { StatusBadge } from '@/components/status-badge'
 import { Skeleton } from '@/components/ui/skeleton'
 import { formatRelativeTime } from '@/features/channels/lib/channel-utils'
 import { toIntlLocale } from '@/i18n/languages'
-import { formatNumber } from '@/lib/format'
+import { formatNumber, formatTimestampToDate } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
 import { getChannelTestRecords } from '../api'
@@ -68,13 +68,11 @@ export function ChannelBlock({ row, isAdmin }: { row: ModelHealthRow; isAdmin: b
         {data.records.map((record) => (
           <div
             key={record.id}
-            className='grid grid-cols-[70px_58px_56px_1fr] items-center gap-2 border-t border-border/40 py-1 font-mono text-[10.5px] first:border-t-0'
+            className='grid grid-cols-[124px_58px_56px_1fr] items-center gap-2 border-t border-border/40 py-1 font-mono text-[10.5px] first:border-t-0'
           >
+            {/* 探测记录会跨多天混排，只给时分秒分不清是哪天 ⇒ 走全局日期写法 */}
             <span className='text-muted-foreground tabular-nums'>
-              {new Date(record.created_at * 1000).toLocaleTimeString(
-                toIntlLocale(i18n.resolvedLanguage || i18n.language),
-                { hour: '2-digit', minute: '2-digit', second: '2-digit' }
-              )}
+              {formatTimestampToDate(record.created_at)}
             </span>
             <StatusBadge
               label={record.success ? t('Success') : t('Failed')}
