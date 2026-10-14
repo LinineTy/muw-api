@@ -1144,8 +1144,8 @@ function ChannelTestDialogContent({
                   <colgroup>
                     <col className='w-10 min-w-10' />
                     <col className='w-auto' />
-                    <col className='w-28' />
-                    <col className='w-80' />
+                    <col className='w-16 sm:w-28' />
+                    <col className='w-auto sm:w-80' />
                     <col className='w-px' />
                   </colgroup>
                 }
