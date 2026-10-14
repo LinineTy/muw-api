@@ -2211,6 +2211,33 @@ export function ChannelMutateDrawer({
     />
   )
 
+  // 渠道级协议开关：与渠道类型无关，任何渠道都能开（上游说 Responses 就开）
+  const responsesForChatFields = (
+    <FormField
+      control={form.control}
+      name='chat_via_responses'
+      render={({ field }) => (
+        <FormItem className='flex items-center justify-between px-4 py-3'>
+          <div className='space-y-0.5'>
+            <FormLabel>{t('Use the upstream Responses API')}</FormLabel>
+            <FormDescription>
+              {t(
+                'Convert chat completions to the Responses API before forwarding them upstream'
+              )}
+            </FormDescription>
+          </div>
+          <FormControl>
+            <Switch
+              disabled={sensitiveLocked}
+              checked={field.value}
+              onCheckedChange={field.onChange}
+            />
+          </FormControl>
+        </FormItem>
+      )}
+    />
+  )
+
   const ollamaOpenAIChatFields = currentType === CHANNEL_TYPE_OLLAMA && (
     <FormField
       control={form.control}
@@ -5115,6 +5142,7 @@ export function ChannelMutateDrawer({
                 {formatFields}
                 {channelRetryFields}
                 {ollamaOpenAIChatFields}
+                {responsesForChatFields}
                 {thinkingFields}
                 {currentType !== CHANNEL_TYPE_ADVANCED_CUSTOM &&
                   passthroughFields}

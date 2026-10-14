@@ -308,6 +308,8 @@ export const channelFormSchema = z
     ollama_openai_chat: z.boolean().optional(), // Ollama: OpenAI-compatible /v1/chat/completions instead of native /api/chat
     disable_task_polling_sleep: z.boolean().optional(),
     sensenova_remove_watermark: z.boolean().optional(), // SenseNova: 强制去水印
+    // 渠道级协议开关：上游按 Responses 协议说话，chat 请求转成 Responses 再发
+    chat_via_responses: z.boolean().optional(),
     // Upstream model update settings (stored in settings JSON)
     upstream_model_update_check_enabled: z.boolean().optional(),
     upstream_model_update_auto_sync_enabled: z.boolean().optional(),
@@ -523,6 +525,7 @@ export const CHANNEL_FORM_DEFAULT_VALUES: ChannelFormValues = {
   ollama_openai_chat: false,
   disable_task_polling_sleep: false,
   sensenova_remove_watermark: false,
+  chat_via_responses: false,
   upstream_model_update_check_enabled: true,
   upstream_model_update_auto_sync_enabled: false,
   upstream_model_update_ignored_models: '',
@@ -624,6 +627,7 @@ export function transformChannelToFormDefaults(
   let ollamaOpenAIChat = false
   let disableTaskPollingSleep = false
   let sensenovaRemoveWatermark = false
+  let chatViaResponses = false
   let upstreamModelUpdateCheckEnabled = false
   let upstreamModelUpdateAutoSyncEnabled = false
   let upstreamModelUpdateIgnoredModels = ''
@@ -646,6 +650,7 @@ export function transformChannelToFormDefaults(
       ollamaOpenAIChat = parsed.ollama_openai_chat === true
       disableTaskPollingSleep = parsed.disable_task_polling_sleep === true
       sensenovaRemoveWatermark = parsed.sensenova_remove_watermark === true
+      chatViaResponses = parsed.chat_via_responses === true
       upstreamModelUpdateCheckEnabled =
         parsed.upstream_model_update_check_enabled === true
       upstreamModelUpdateAutoSyncEnabled =
@@ -714,6 +719,7 @@ export function transformChannelToFormDefaults(
     ollama_openai_chat: ollamaOpenAIChat,
     disable_task_polling_sleep: disableTaskPollingSleep,
     sensenova_remove_watermark: sensenovaRemoveWatermark,
+    chat_via_responses: chatViaResponses,
     allow_safety_identifier: allowSafetyIdentifier,
     upstream_model_update_check_enabled: upstreamModelUpdateCheckEnabled,
     upstream_model_update_auto_sync_enabled: upstreamModelUpdateAutoSyncEnabled,
@@ -884,6 +890,13 @@ function buildSettingsJSON(formData: ChannelFormValues): string {
       formData.sensenova_remove_watermark === true
   } else if ('sensenova_remove_watermark' in settingsObj) {
     delete settingsObj.sensenova_remove_watermark
+  }
+
+  // 渠道级协议开关：开着才写进 settings，关掉就把键删掉（别给账户合并且留 false）
+  if (formData.chat_via_responses === true) {
+    settingsObj.chat_via_responses = true
+  } else if ('chat_via_responses' in settingsObj) {
+    delete settingsObj.chat_via_responses
   }
 
   // Upstream model update settings (for model-fetchable channel types)

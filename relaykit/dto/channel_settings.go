@@ -137,6 +137,11 @@ type ChannelOtherSettings struct {
 	// /v1/chat/completions endpoint. When unset, chat completions keep using
 	// the native /api/chat protocol.
 	OllamaOpenAIChat bool `json:"ollama_openai_chat,omitempty"`
+	// ChatViaResponses sends chat completions requests to the upstream
+	// Responses API: the request is converted to a Responses request and the
+	// upstream is expected to answer on /v1/responses. When unset, the channel
+	// follows its own protocol (and the host-wide reroute policy, if any).
+	ChatViaResponses bool `json:"chat_via_responses,omitempty"`
 	// ToolLossPolicy is a channel-level opt-in for request-phase conversion
 	// rejection. Empty follows the default allow policy. Accepted values:
 	// "", "allow", "safe", "strict".

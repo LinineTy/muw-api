@@ -58,6 +58,7 @@ const CONFIGURATION_BLOCKS = {
     section: 'request',
     fields: [
       'force_format',
+      'chat_via_responses',
       'thinking_to_content',
       'pass_through_body_enabled',
       'responses_websocket_enabled',

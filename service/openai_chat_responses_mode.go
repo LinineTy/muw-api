@@ -44,6 +44,16 @@ func ShouldChatCompletionsUseResponsesPolicy(policy model_setting.ChatCompletion
 	return matchAnyModelPattern(policy.ModelPatterns, model)
 }
 
+// ShouldChatCompletionsUseResponses reports whether a request on this channel is sent to the
+// upstream Responses API. The per-channel switch wins over the host-wide policy: it is the
+// explicit statement that this upstream speaks the Responses protocol.
+func ShouldChatCompletionsUseResponses(channelSwitch bool, channelID int, channelType int, model string) bool {
+	if channelSwitch {
+		return true
+	}
+	return ShouldChatCompletionsUseResponsesGlobal(channelID, channelType, model)
+}
+
 func ShouldChatCompletionsUseResponsesGlobal(channelID int, channelType int, model string) bool {
 	return ShouldChatCompletionsUseResponsesPolicy(
 		model_setting.GetGlobalSettings().ChatCompletionsToResponsesPolicy,

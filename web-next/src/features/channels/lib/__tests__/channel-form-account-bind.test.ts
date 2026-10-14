@@ -164,3 +164,34 @@ describe('类型 58 的 base_url 校验：地址可以来自绑定账户', () =>
     expect(issues).toContain('base_url')
   })
 })
+
+describe('渠道级协议开关 chat_via_responses', () => {
+  function otherSettingsOf(values: ChannelFormValues): Record<string, unknown> {
+    const payload = transformFormDataToUpdatePayload(values, 1)
+    return JSON.parse(String(payload.settings || '{}'))
+  }
+
+  test('开着时写进 settings（渠道级、与渠道类型无关）', () => {
+    const settings = otherSettingsOf(
+      formWith({ type: 61, chat_via_responses: true })
+    )
+    expect(settings.chat_via_responses).toBe(true)
+  })
+
+  test('关着时不写这个键（避免给账户合并留一个 false）', () => {
+    const settings = otherSettingsOf(
+      formWith({ type: 61, chat_via_responses: false })
+    )
+    expect('chat_via_responses' in settings).toBe(false)
+  })
+
+  test('从渠道设置回读到表单', () => {
+    const values = transformChannelToFormDefaults(
+      channelWith({
+        type: 61,
+        settings: JSON.stringify({ chat_via_responses: true }),
+      })
+    )
+    expect(values.chat_via_responses).toBe(true)
+  })
+})

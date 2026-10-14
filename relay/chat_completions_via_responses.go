@@ -122,9 +122,18 @@ func relayResponsesRequest(c *gin.Context, info *relaycommon.RelayInfo, adaptor 
 	info.RelayMode = relayconstant.RelayModeResponses
 	info.RequestURLPath = "/v1/responses"
 
-	convertedRequest, err := adaptor.ConvertOpenAIResponsesRequest(c, info, *responsesReq)
-	if err != nil {
-		return nil, newConvertRequestFailedError(c, info, err)
+	// 渠道级开关（chat_via_responses）开着时，请求体直接用 hub 转好的那份：上游已经按
+	// Responses 协议说话，不需要再过渠道 adaptor —— 有些渠道类型的 adaptor 根本没实现
+	// Responses 转换（如 SenseNova），走 adaptor 会直接报 not implemented。
+	var convertedRequest any
+	if info.ChannelOtherSettings.ChatViaResponses {
+		convertedRequest = responsesReq
+	} else {
+		converted, err := adaptor.ConvertOpenAIResponsesRequest(c, info, *responsesReq)
+		if err != nil {
+			return nil, newConvertRequestFailedError(c, info, err)
+		}
+		convertedRequest = converted
 	}
 	relaycommon.AppendRequestConversionFromRequest(info, convertedRequest)
 

@@ -78,7 +78,7 @@ func TextHelper(c *gin.Context, info *relaycommon.RelayInfo) (newAPIError *types
 	if info.RelayMode == relayconstant.RelayModeChatCompletions &&
 		!passThroughGlobal &&
 		!info.ChannelSetting.PassThroughBodyEnabled &&
-		service.ShouldChatCompletionsUseResponsesGlobal(info.ChannelId, info.ChannelType, info.OriginModelName) {
+		service.ShouldChatCompletionsUseResponses(info.ChannelOtherSettings.ChatViaResponses, info.ChannelId, info.ChannelType, info.OriginModelName) {
 		applySystemPromptIfNeeded(c, info, request)
 		// chat/completions 被改道走 Responses 时不会执行 adaptor 的 ConvertOpenAIRequest，
 		// 这里补一次 OpenCode Zen 免费套餐的 system 指纹注入（否则上游会以 403 拒绝）。
