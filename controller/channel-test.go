@@ -956,6 +956,20 @@ func TestChannel(c *gin.Context) {
 		}
 		recordChannelTest(model.ChannelTestSourceTest, channel, resolveChannelTestModel(channel, testModel), result.newAPIError == nil && result.localErr == nil, int(milliseconds), errMsg, classifyProbeError(result.newAPIError, result.localErr))
 	}
+	// 手动测试也遵守账户的手动停用规则：测试虽只是探测，但命中规则说明该账户
+	// 已不可用；只走真实流量才触发停用的话，手工测出来的 429 会被漏掉。
+	if result.newAPIError != nil && channel.AccountId > 0 {
+		if account, aerr := model.GetAccountById(channel.AccountId, true); aerr == nil && account != nil {
+			if rule := service.AccountDisableRuleFromAccount(account); rule != nil &&
+				service.ShouldDisableByRule(rule.StatusCodes, rule.Keywords, result.newAPIError) {
+				if members, merr := model.GetChannelsBoundToAccount(account.Id); merr == nil &&
+					service.DisableAccountWithChannels(context.Background(), account, members, model.ChannelStatusReasonManualRuleMatched) {
+					model.InitChannelCache()
+				}
+			}
+		}
+	}
+
 	if result.localErr != nil {
 		resp := gin.H{
 			"success": false,
