@@ -195,7 +195,7 @@ export const CHANNEL_TYPE_CONFIGS: Record<number, ChannelTypeConfig> = {
     name: CHANNEL_TYPES[62],
     icon: 'OpenCode',
     hints: {
-      baseUrl: 'Default: https://opencode.ai/zen (do not append /v1)',
+      baseUrl: 'Default: https://opencode.ai/inference (do not append /v1)',
       key: 'Optional. Leave empty for free plan (anonymous), or enter your OpenCode Zen API key for the paid plan',
       models: 'Comma-separated model names, or fetch from upstream /v1/models',
     },

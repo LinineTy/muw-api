@@ -141,7 +141,7 @@ func TestOpenCodeZenChannelRegistration(t *testing.T) {
 	assert.Equal(t, constant.APITypeOpenCodeZen, apiType)
 	assert.Equal(t, "OpenCode Zen", constant.GetChannelTypeName(constant.ChannelTypeOpenCodeZen))
 	require.Greater(t, len(constant.ChannelBaseURLs), constant.ChannelTypeOpenCodeZen)
-	assert.Equal(t, "https://opencode.ai/zen", constant.ChannelBaseURLs[constant.ChannelTypeOpenCodeZen])
+	assert.Equal(t, "https://opencode.ai/inference", constant.ChannelBaseURLs[constant.ChannelTypeOpenCodeZen])
 }
 
 func TestValidateChannelAllowsEmptyKeyForOpenCodeZen(t *testing.T) {

@@ -21,7 +21,7 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-// Adaptor 适配 OpenCode Zen (https://opencode.ai/zen)。
+// Adaptor 适配 OpenCode Zen (https://opencode.ai/inference)。
 //
 // 密钥规则：
 //   - 渠道未填密钥（免费套餐）：请求头统一使用 Bearer public 匿名访问；

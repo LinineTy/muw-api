@@ -137,7 +137,7 @@ var ChannelBaseURLs = []string{
 	"",                                          //59
 	"",                                          //60
 	"https://token.sensenova.cn",                //61
-	"https://opencode.ai/zen",                   //62
+	"https://opencode.ai/inference",                   //62
 	"",                                          //63 (Task Plugin)
 	"",                                          //64 (vLLM)
 	"",                                          //65 (SGLang)
