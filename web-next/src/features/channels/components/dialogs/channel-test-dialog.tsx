@@ -286,7 +286,7 @@ const TEST_COLUMN_WIDTHS: Record<string, string> = {
   model: 'w-auto',
   status: 'w-16 sm:w-28',
   result: 'w-auto sm:w-80',
-  actions: 'w-14',
+  actions: 'w-20',
 }
 
 function getTestTableColumnClass(columnId: string) {
@@ -296,11 +296,11 @@ function getTestTableColumnClass(columnId: string) {
     case 'model':
       return 'w-auto min-w-32 whitespace-nowrap sm:min-w-48'
     case 'status':
-      return 'w-16 max-w-16 whitespace-nowrap sm:w-28 sm:max-w-28'
+      return 'w-16 whitespace-nowrap sm:w-28'
     case 'result':
-      return 'w-auto min-w-0 max-w-none whitespace-normal sm:w-80 sm:min-w-80 sm:max-w-80'
+      return 'w-auto min-w-0 whitespace-normal sm:w-80 sm:min-w-80'
     case 'actions':
-      return 'bg-popover w-14 min-w-14 max-w-14 whitespace-nowrap'
+      return 'bg-popover w-20 min-w-20 whitespace-nowrap'
     default:
       return undefined
   }
