@@ -775,6 +775,14 @@ export function DetailsDialog(props: DetailsDialogProps) {
                     mono
                   />
                 )}
+                {other?.upstream_request_path &&
+                  other.upstream_request_path !== other.request_path && (
+                    <DetailRow
+                      label={t('Upstream path')}
+                      value={other.upstream_request_path}
+                      mono
+                    />
+                  )}
                 <div className='flex min-w-0 items-center gap-1.5 text-xs'>
                   <Route
                     className='text-muted-foreground size-3'

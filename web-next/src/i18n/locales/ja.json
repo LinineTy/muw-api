@@ -1217,6 +1217,7 @@
     "Chat client name is required": "チャットクライアント名は必須です",
     "Chat configuration JSON": "チャット設定JSON",
     "Chat preset not found": "チャットプリセットが見つかりません",
+    "Chat requests are sent to the upstream Responses API": "このチャネルの chat リクエストは上流の Responses API へ送信されます",
     "Chat session management": "チャットセッション管理",
     "ChatCompletions -> Responses Compatibility": "ChatCompletions → レスポンス互換",
     "ChatGPT Subscription (Codex)": "ChatGPT Subscription (Codex)",

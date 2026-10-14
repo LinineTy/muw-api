@@ -1217,6 +1217,7 @@
     "Chat client name is required": "Le nom du client de chat est requis",
     "Chat configuration JSON": "Configuration du chat JSON",
     "Chat preset not found": "Préréglage de chat introuvable",
+    "Chat requests are sent to the upstream Responses API": "Les requêtes chat de ce canal sont envoyées à l'API Responses en amont",
     "Chat session management": "Gestion des sessions de chat",
     "ChatCompletions -> Responses Compatibility": "Compatibilité ChatCompletions -> Réponses",
     "ChatGPT Subscription (Codex)": "ChatGPT Subscription (Codex)",

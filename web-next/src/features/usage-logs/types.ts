@@ -173,6 +173,8 @@ export interface LogOtherData {
   user_agent?: string
   request_path?: string
   request_conversion?: string[]
+  // 最终发往上游的路径（仅在被改道/改写时才有值，如 chat → Responses）
+  upstream_request_path?: string
   ws?: boolean
   audio?: boolean
   audio_input?: number

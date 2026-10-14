@@ -1217,6 +1217,7 @@
     "Chat client name is required": "Tên ứng dụng chat là bắt buộc",
     "Chat configuration JSON": "Cấu hình trò chuyện JSON",
     "Chat preset not found": "Thiết lập sẵn trò chuyện không tìm thấy",
+    "Chat requests are sent to the upstream Responses API": "Yêu cầu chat của kênh này được gửi tới API Responses ở thượng nguồn",
     "Chat session management": "Quản lý phiên trò chuyện",
     "ChatCompletions -> Responses Compatibility": "Tương thích ChatCompletions -> Phản hồi",
     "ChatGPT Subscription (Codex)": "ChatGPT Subscription (Codex)",

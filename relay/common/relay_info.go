@@ -194,6 +194,10 @@ type RelayInfo struct {
 	// 最终请求到上游的格式。可由 adaptor 显式设置；
 	// 若为空，调用 GetFinalRequestRelayFormat 会回退到 RequestConversionChain 的最后一项或 RelayFormat。
 	FinalRequestRelayFormat types.RelayFormat
+	// 最终请求到上游的路径。请求被改道（如 chat→Responses）时由改道处显式设置，
+	// 日志据此显示"转换后的路径"；空表示与入站路径一致。
+	// ⚠️ 不能用 RequestURLPath：改道函数返回时会把 RequestURLPath 还原成入站值。
+	FinalRequestURLPath string
 
 	StreamStatus *StreamStatus
 	// VendorToolUsage reads the upstream's own billed tool counts from a raw
@@ -271,6 +275,7 @@ func (info *RelayInfo) RequestedImageCount() int {
 func (info *RelayInfo) InitChannelMeta(c *gin.Context) {
 	info.ResponseModel = nil
 	info.FinalRequestRelayFormat = ""
+	info.FinalRequestURLPath = ""
 	info.RequestConversionChain = nil
 	info.InitRequestConversionChain()
 	// Per-attempt only. Do not clear StreamStatus, conversion diagnostics,

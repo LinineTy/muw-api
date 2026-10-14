@@ -121,6 +121,7 @@ func relayResponsesRequest(c *gin.Context, info *relaycommon.RelayInfo, adaptor 
 
 	info.RelayMode = relayconstant.RelayModeResponses
 	info.RequestURLPath = "/v1/responses"
+	info.FinalRequestURLPath = "/v1/responses"
 
 	// 渠道级开关（chat_via_responses）只服务于 chat 兼容入口：开着时请求体直接用 hub
 	// 转好的那份 —— 上游已经按 Responses 协议说话，不需要再过渠道 adaptor（有些渠道类型

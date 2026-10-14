@@ -1217,6 +1217,7 @@
     "Chat client name is required": "聊天用戶端名稱為必填項",
     "Chat configuration JSON": "聊天設定 JSON",
     "Chat preset not found": "未找到聊天預設",
+    "Chat requests are sent to the upstream Responses API": "此渠道的 Chat 請求會送往上游 Responses 介面",
     "Chat session management": "聊天對話管理",
     "ChatCompletions -> Responses Compatibility": "ChatCompletions → 回應兼容",
     "ChatGPT Subscription (Codex)": "ChatGPT Subscription (Codex)",

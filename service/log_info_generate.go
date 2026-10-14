@@ -127,6 +127,7 @@ func GenerateTextOtherInfo(ctx *gin.Context, relayInfo *relaycommon.RelayInfo, m
 	AppendResponseModelLogInfo(relayInfo, other)
 	appendRequestPath(ctx, relayInfo, other)
 	appendRequestConversionChain(relayInfo, other)
+	appendUpstreamRequestPath(relayInfo, other)
 	appendFinalRequestFormat(relayInfo, other)
 	appendBillingInfo(relayInfo, other)
 	appendParamOverrideInfo(relayInfo, other)
@@ -261,6 +262,19 @@ func appendRequestConversionChain(relayInfo *relaycommon.RelayInfo, other *model
 		return
 	}
 	other.SetPublic("request_conversion", chain)
+}
+
+// appendUpstreamRequestPath records the path the request was actually sent to when it differs
+// from the incoming path (reroute to /v1/responses, for instance). Frontend renders it next to
+// the path row so the converted path is visible.
+func appendUpstreamRequestPath(relayInfo *relaycommon.RelayInfo, other *model.LogOther) {
+	if relayInfo == nil || other == nil {
+		return
+	}
+	if strings.TrimSpace(relayInfo.FinalRequestURLPath) == "" {
+		return
+	}
+	other.SetPublic("upstream_request_path", relayInfo.FinalRequestURLPath)
 }
 
 func appendFinalRequestFormat(relayInfo *relaycommon.RelayInfo, other *model.LogOther) {

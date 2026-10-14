@@ -24,9 +24,9 @@ import {
   ChevronDown,
   ChevronRight,
   EyeOff,
-  Gauge,
   Landmark,
   ListOrdered,
+  Route,
   Ruler,
   Shuffle,
   SlidersHorizontal,
@@ -65,9 +65,6 @@ import { truncateText, cn } from '@/lib/utils'
 import { getCodexUsage, updateChannelBalance } from '../api'
 import {
   CHANNEL_STATUS_CONFIG,
-  CODING_PLAN_PROVIDER_DISABLED,
-  CODING_PLAN_PROVIDER_OPTIONS,
-  detectCodingPlanProvider,
   CHANNEL_TYPE_TASK_PLUGIN,
   CHANNEL_TYPE_VLLM,
   CHANNEL_TYPE_SGLANG,
@@ -91,6 +88,7 @@ import {
   isTagAggregateRow,
   type TagRow,
 } from '../lib'
+import { parseChannelOtherSettings } from '../lib/channel-utils'
 import { parseUpstreamUpdateMeta } from '../lib/upstream-update-utils'
 import type { Channel } from '../types'
 import { ChannelRowActionsLayoutContext } from './channel-row-actions-context'
@@ -157,6 +155,32 @@ function UpstreamUpdateTags({ channel }: { channel: Channel }) {
  * The model-line-through in the Models column is easy to miss once folded;
  * this makes the disabled state visible from the name cell.
  */
+/**
+ * Responses-routed badge: the channel sends chat completions through the upstream
+ * Responses API. Same compact icon style as the pass-through / param-override icons.
+ */
+function ResponsesRoutedBadge({ channel }: { channel: Channel }) {
+  const { t } = useTranslation()
+  const settings = parseChannelOtherSettings(channel.settings)
+
+  if (settings.chat_via_responses !== true) {
+    return null
+  }
+
+  return (
+    <TooltipProvider delay={100}>
+      <Tooltip>
+        <TooltipTrigger
+          render={<Route className='text-info h-3.5 w-3.5 flex-shrink-0' />}
+        />
+        <TooltipContent side='top'>
+          {t('Chat requests are sent to the upstream Responses API')}
+        </TooltipContent>
+      </Tooltip>
+    </TooltipProvider>
+  )
+}
+
 function DisabledModelsBadge({ channel }: { channel: Channel }) {
   const { t } = useTranslation()
   const disabled = (channel.model_settings ?? []).filter((s) => !s.enabled)
@@ -219,44 +243,6 @@ function ContextWindowOverrideBadge({ channel }: { channel: Channel }) {
   )
 }
 
-/**
- * Coding-plan quota badge: a compact amber indicator next to the channel name
- * when the channel has coding-plan quota monitoring enabled. Provider name is
- * shown in the tooltip, keeping the card row clean (same style as the
- * pass-through / param-override icons).
- */
-function CodingPlanLinkedBadge({ channel }: { channel: Channel }) {
-  const { t } = useTranslation()
-
-  // 显式关闭监控(手动/自定义渠道):即使 base_url 是套餐端点也不再显示琥珀标签。
-  if (channel.coding_plan_provider === CODING_PLAN_PROVIDER_DISABLED) {
-    return null
-  }
-
-  const provider =
-    channel.coding_plan_provider || detectCodingPlanProvider(channel.base_url)
-  const option = provider
-    ? CODING_PLAN_PROVIDER_OPTIONS.find((item) => item.value === provider)
-    : undefined
-  if (!option) {
-    return null
-  }
-
-  return (
-    <TooltipProvider delay={100}>
-      <Tooltip>
-        <TooltipTrigger
-          render={<Gauge className='text-warning h-3.5 w-3.5 flex-shrink-0' />}
-        />
-        <TooltipContent side='top'>
-          {t('Coding-plan quota monitoring is enabled ({{provider}}).', {
-            provider: t(option.label),
-          })}
-        </TooltipContent>
-      </Tooltip>
-    </TooltipProvider>
-  )
-}
 
 /**
  * Priority cell component with inline editing
@@ -845,7 +831,7 @@ export function useChannelsColumns(
                       </Tooltip>
                     </TooltipProvider>
                   )}
-                  <CodingPlanLinkedBadge channel={channel} />
+                  <ResponsesRoutedBadge channel={channel} />
                   <DisabledModelsBadge channel={channel} />
                   <ContextWindowOverrideBadge channel={channel} />
                   <UpstreamUpdateTags channel={channel} />
