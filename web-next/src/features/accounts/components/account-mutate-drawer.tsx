@@ -237,7 +237,7 @@ export function AccountMutateDrawer({
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent className='flex w-full flex-col gap-4 sm:max-w-lg'>
+      <SheetContent className='flex w-[calc(100%-1.5rem)] flex-col gap-4 sm:max-w-lg'>
         <SheetHeader>
           <SheetTitle>{isEdit ? t('Edit Account') : t('Add Account')}</SheetTitle>
           <SheetDescription>
