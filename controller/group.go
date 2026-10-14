@@ -28,14 +28,13 @@ func GetUserGroups(c *gin.Context) {
 	userGroup := ""
 	userId := c.GetInt("id")
 	userGroup, _ = model.GetUserGroup(userId, false)
+	// 可用的组 = 该用户组拿到的那份分配（与鉴权同一口径）。描述取管理端在分组定价里
+	// 写的「描述」（GroupDescriptions），本表没有才回退组名 —— 不要拿组名当描述。
 	userUsableGroups := service.GetUserUsableGroups(userGroup)
-	for groupName, _ := range ratio_setting.GetGroupRatioCopy() {
-		// UserUsableGroups contains the groups that the user can use
-		if desc, ok := userUsableGroups[groupName]; ok {
-			usableGroups[groupName] = map[string]any{
-				"ratio": service.GetUserGroupRatio(userGroup, groupName),
-				"desc":  desc,
-			}
+	for groupName := range userUsableGroups {
+		usableGroups[groupName] = map[string]any{
+			"ratio": service.GetUserGroupRatio(userGroup, groupName),
+			"desc":  setting.GetGroupDescription(groupName),
 		}
 	}
 	if _, ok := userUsableGroups["auto"]; ok {

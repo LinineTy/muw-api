@@ -227,7 +227,6 @@ export const GroupRatioForm = memo(function GroupRatioForm({
                 )}
               />
             }
-            groupSpecialUsableGroup={values.GroupSpecialUsableGroup ?? ''}
             onChange={(field, value) =>
               handleFieldChange(field as keyof GroupFormValues, value)
             }

@@ -55,7 +55,6 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card'
-import { Checkbox } from '@/components/ui/checkbox'
 import {
   Collapsible,
   CollapsibleContent,
@@ -101,7 +100,6 @@ type GroupRatioVisualEditorProps = {
   groupGroupRatio: string
   autoGroups: string
   maxTokenAutoGroupsField: ReactNode
-  groupSpecialUsableGroup: string
   onChange: (field: string, value: string) => void
 }
 
@@ -110,7 +108,6 @@ type GroupPricingRow = {
   name: string
   ratio: string
   topupRatio: string
-  selectable: boolean
   description: string
 }
 
@@ -178,15 +175,18 @@ function buildGroupPricingRows(
     name,
     ratio: String(normalizeRatio(ratioMap[name])),
     topupRatio: Object.hasOwn(topupMap, name) ? String(topupMap[name]) : '',
-    selectable: Object.hasOwn(usableMap, name),
-    // 描述与「用户可选」解耦；历史数据还在 UserUsableGroups 里，回退读取
+    // 描述只认 GroupDescriptions；老数据还留在「用户可选」那张表里，回退读一次
     description: String(descMap[name] ?? usableMap[name] ?? ''),
   }))
 }
 
-function serializeGroupPricingRows(rows: GroupPricingRow[]) {
+// 写回时只动倍率 / 描述 / 充值倍率三个 option（「用户可选」不再写，可用性归「组可用」）。
+// 模型组那几行的描述**空串也写**，这样"把描述清空"能真正落库；用户组行不写描述。
+function serializeGroupPricingRows(
+  rows: GroupPricingRow[],
+  isModelGroup: (name: string) => boolean
+) {
   const groupRatio: Record<string, number> = {}
-  const userUsableGroups: Record<string, string> = {}
   const groupDescriptions: Record<string, string> = {}
   const topupGroupRatio: Record<string, number> = {}
 
@@ -194,10 +194,7 @@ function serializeGroupPricingRows(rows: GroupPricingRow[]) {
     const name = row.name.trim()
     if (!name) continue
     groupRatio[name] = normalizeRatio(row.ratio)
-    if (row.selectable) {
-      userUsableGroups[name] = row.description
-    }
-    if (row.description.trim() !== '') {
+    if (isModelGroup(name) || row.description.trim() !== '') {
       groupDescriptions[name] = row.description
     }
     const topup = row.topupRatio.trim()
@@ -208,29 +205,28 @@ function serializeGroupPricingRows(rows: GroupPricingRow[]) {
 
   return {
     GroupRatio: JSON.stringify(groupRatio, null, 2),
-    UserUsableGroups: JSON.stringify(userUsableGroups, null, 2),
     GroupDescriptions: JSON.stringify(groupDescriptions, null, 2),
     TopupGroupRatio: JSON.stringify(topupGroupRatio, null, 2),
   }
 }
 
-function groupPricingSignature(rows: GroupPricingRow[]): string {
-  const serialized = serializeGroupPricingRows(rows)
+function groupPricingSignature(
+  rows: GroupPricingRow[],
+  isModelGroup: (name: string) => boolean
+): string {
+  const serialized = serializeGroupPricingRows(rows, isModelGroup)
   return JSON.stringify({
     groupRatio: parseRatioMap(serialized.GroupRatio),
-    userUsableGroups: parseUsableMap(serialized.UserUsableGroups),
     topupGroupRatio: parseRatioMap(serialized.TopupGroupRatio),
   })
 }
 
 function sourceGroupPricingSignature(
   groupRatio: string,
-  userUsableGroups: string,
   topupGroupRatio: string
 ): string {
   return JSON.stringify({
     groupRatio: parseRatioMap(groupRatio),
-    userUsableGroups: parseUsableMap(userUsableGroups),
     topupGroupRatio: parseRatioMap(topupGroupRatio),
   })
 }
@@ -286,7 +282,6 @@ export const GroupRatioVisualEditor = memo(function GroupRatioVisualEditor({
   groupGroupRatio,
   autoGroups,
   maxTokenAutoGroupsField,
-  groupSpecialUsableGroup,
   onChange,
 }: GroupRatioVisualEditorProps) {
   const { t, i18n } = useTranslation()
@@ -504,11 +499,10 @@ export const GroupRatioVisualEditor = memo(function GroupRatioVisualEditor({
         }}
         registry={registry}
         topupGroupRatio={topupGroupRatio}
-        userUsableGroups={userUsableGroups}
         groupDescriptions={groupDescriptions}
         groupGroupRatio={groupGroupRatio}
         autoGroups={autoGroupsList}
-        groupSpecialUsableGroup={groupSpecialUsableGroup}
+        modelGroupNames={modelGroupNames}
       />
     </Tabs>
   )
@@ -533,6 +527,34 @@ function GroupPricingTable({
 }: GroupPricingTableProps) {
   const { t } = useTranslation()
   const [search, setSearch] = useState('')
+  // 分家后这一页有两类行：模型组（主，= 服务层级/价格列）与用户组（辅，仅回退与自身当组用）。
+  // 名单既用来把行拆成两张表，也用来决定"描述"要不要写回（模型组行空串也写 = 能清空）。
+  const [modelGroupNames, setModelGroupNames] = useState<string[]>([])
+  useEffect(() => {
+    let cancelled = false
+    void (async () => {
+      try {
+        const { listModelGroups } = await import('@/features/model-groups/api')
+        const res = await listModelGroups()
+        if (!cancelled) {
+          setModelGroupNames((res.data ?? []).map((group) => group.name))
+        }
+      } catch {
+        // 拉不到模型组名单就退化成一张表（全部归到用户组那张）
+      }
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [])
+  const modelGroupNameSet = useMemo(
+    () => new Set(modelGroupNames),
+    [modelGroupNames]
+  )
+  const isModelGroupName = useCallback(
+    (name: string) => modelGroupNameSet.has(name),
+    [modelGroupNameSet]
+  )
   const [rows, setRows] = useState<GroupPricingRow[]>(() =>
     buildGroupPricingRows(
       groupRatio,
@@ -545,11 +567,13 @@ function GroupPricingTable({
   useEffect(() => {
     const incomingSignature = sourceGroupPricingSignature(
       groupRatio,
-      userUsableGroups,
       topupGroupRatio
     )
     setRows((currentRows) => {
-      if (groupPricingSignature(currentRows) === incomingSignature) {
+      if (
+        groupPricingSignature(currentRows, isModelGroupName) ===
+        incomingSignature
+      ) {
         return currentRows
       }
       return buildGroupPricingRows(
@@ -559,18 +583,23 @@ function GroupPricingTable({
         groupDescriptions
       )
     })
-  }, [groupRatio, userUsableGroups, topupGroupRatio])
+  }, [
+    groupRatio,
+    userUsableGroups,
+    topupGroupRatio,
+    groupDescriptions,
+    isModelGroupName,
+  ])
 
   const emitRows = useCallback(
     (nextRows: GroupPricingRow[]) => {
       setRows(nextRows)
-      const serialized = serializeGroupPricingRows(nextRows)
+      const serialized = serializeGroupPricingRows(nextRows, isModelGroupName)
       onChange('GroupRatio', serialized.GroupRatio)
-      onChange('UserUsableGroups', serialized.UserUsableGroups)
       onChange('GroupDescriptions', serialized.GroupDescriptions)
       onChange('TopupGroupRatio', serialized.TopupGroupRatio)
     },
-    [onChange]
+    [onChange, isModelGroupName]
   )
 
   const updateRow = useCallback(
@@ -602,7 +631,6 @@ function GroupPricingTable({
         name,
         ratio: '1',
         topupRatio: '',
-        selectable: true,
         description: '',
       })),
     ])
@@ -623,7 +651,6 @@ function GroupPricingTable({
         name,
         ratio: '1',
         topupRatio: '',
-        selectable: true,
         description: '',
       },
       ...rows,
@@ -655,31 +682,6 @@ function GroupPricingTable({
       !query ||
       row.name.toLowerCase().includes(query) ||
       row.description.toLowerCase().includes(query)
-  )
-  // 分家后这一页有两类行：模型组（主，= 服务层级/价格列）与用户组（辅，仅回退与自身当组用）。
-  // 这里把模型组名单取回来，按名单把行拆成两张表渲染，避免两类行混在一个列表里。
-  const [modelGroupNames, setModelGroupNames] = useState<string[]>([])
-  useEffect(() => {
-    let cancelled = false
-    void (async () => {
-      try {
-        const { listModelGroups } = await import('@/features/model-groups/api')
-        const res = await listModelGroups()
-        if (!cancelled) {
-          setModelGroupNames((res.data ?? []).map((group) => group.name))
-        }
-      } catch {
-        // 拉不到模型组名单就退化成一张表（全部归到用户组那张）
-      }
-    })()
-    return () => {
-      cancelled = true
-    }
-  }, [])
-
-  const modelGroupNameSet = useMemo(
-    () => new Set(modelGroupNames),
-    [modelGroupNames]
   )
   const modelGroupRows = useMemo(
     () => visibleRows.filter((row) => modelGroupNameSet.has(row.name)),
@@ -792,6 +794,7 @@ function GroupPricingTable({
                       />
                     ),
                   },
+
                   {
                     id: 'ratio',
                     header: t('Ratio'),
@@ -809,55 +812,23 @@ function GroupPricingTable({
                       />
                     ),
                   },
-                  {
-                    id: 'topup-ratio',
-                    header: t('Top-up ratio'),
-                    className: 'w-28',
-                    cell: (row) => (
-                      <Input
-                        type='number'
-                        min={0}
-                        step={0.0001}
-                        value={row.topupRatio}
-                        aria-label={t('Top-up ratio')}
-                        placeholder={t('Not set')}
-                        onChange={(event) =>
-                          updateRow(row._id, 'topupRatio', event.target.value)
-                        }
-                      />
-                    ),
-                  },
-                  {
-                    id: 'selectable',
-                    header: t('User selectable'),
-                    className: 'w-28 text-center',
-                    cell: (row) => (
-                      <div className='flex justify-center'>
-                        <Checkbox
-                          checked={row.selectable}
-                          onCheckedChange={(checked) =>
-                            updateRow(row._id, 'selectable', checked === true)
-                          }
-                          aria-label={t('User selectable')}
-                        />
-                      </div>
-                    ),
-                  },
+
                   {
                     id: 'description',
                     header: t('Description'),
                     className: 'min-w-56',
                     cell: (row) => (
-                        <Input
-                          defaultValue={row.description}
-                          aria-label={t('Group description')}
-                          placeholder={t('Group description')}
-                          onBlur={(event) =>
-                            updateRow(row._id, 'description', event.target.value)
-                          }
-                        />
-                      ),
+                      <Input
+                        defaultValue={row.description}
+                        aria-label={t('Group description')}
+                        placeholder={t('Group description')}
+                        onBlur={(event) =>
+                          updateRow(row._id, 'description', event.target.value)
+                        }
+                      />
+                    ),
                   },
+
                   {
                     id: 'actions',
                     header: t('Actions'),
@@ -918,6 +889,7 @@ function GroupPricingTable({
                       />
                     ),
                   },
+
                   {
                     id: 'ratio',
                     header: t('Ratio'),
@@ -935,6 +907,7 @@ function GroupPricingTable({
                       />
                     ),
                   },
+
                   {
                     id: 'topup-ratio',
                     header: t('Top-up ratio'),
@@ -953,37 +926,7 @@ function GroupPricingTable({
                       />
                     ),
                   },
-                  {
-                    id: 'selectable',
-                    header: t('User selectable'),
-                    className: 'w-28 text-center',
-                    cell: (row) => (
-                      <div className='flex justify-center'>
-                        <Checkbox
-                          checked={row.selectable}
-                          onCheckedChange={(checked) =>
-                            updateRow(row._id, 'selectable', checked === true)
-                          }
-                          aria-label={t('User selectable')}
-                        />
-                      </div>
-                    ),
-                  },
-                  {
-                    id: 'description',
-                    header: t('Description'),
-                    className: 'min-w-56',
-                    cell: (row) => (
-                        <Input
-                          defaultValue={row.description}
-                          aria-label={t('Group description')}
-                          placeholder={t('Group description')}
-                          onBlur={(event) =>
-                            updateRow(row._id, 'description', event.target.value)
-                          }
-                        />
-                      ),
-                  },
+
                   {
                     id: 'actions',
                     header: t('Actions'),
@@ -1291,6 +1234,7 @@ function GroupOverrideRules({
                                   </span>
                                 ),
                               },
+
                               {
                                 id: 'ratio',
                                 header: t('Ratio'),
@@ -1313,6 +1257,7 @@ function GroupOverrideRules({
                                   )
                                 },
                               },
+
                               {
                                 id: 'actions',
                                 header: t('Actions'),
@@ -1524,30 +1469,11 @@ type GroupDetailSheetProps = {
   onOpenChange: (open: boolean) => void
   registry: RegistryEntry[]
   topupGroupRatio: string
-  userUsableGroups: string
   groupDescriptions: string
   groupGroupRatio: string
   autoGroups: string[]
-  groupSpecialUsableGroup: string
-}
-
-type VisibilityRule = {
-  userGroup: string
-  visible: boolean
-  description: string
-}
-
-function parseSpecialGroupKey(rawKey: string): {
-  visible: boolean
-  groupName: string
-} {
-  if (rawKey.startsWith('-:')) {
-    return { visible: false, groupName: rawKey.slice(2) }
-  }
-  if (rawKey.startsWith('+:')) {
-    return { visible: true, groupName: rawKey.slice(2) }
-  }
-  return { visible: true, groupName: rawKey }
+  /** 模型组名单：用来决定这条是"服务层级"（模型组）还是用户组 —— 充值倍率只对用户组有意义。 */
+  modelGroupNames: string[]
 }
 
 function GroupDetailSheet(props: GroupDetailSheetProps) {
@@ -1559,12 +1485,9 @@ function GroupDetailSheet(props: GroupDetailSheetProps) {
 
     const entry = props.registry.find((item) => item.name === name)
     const topupMap = parseRatioMap(props.topupGroupRatio)
-    const usableMap = parseUsableMap(props.userUsableGroups)
+    const descMap = parseUsableMap(props.groupDescriptions)
     const overrideMap = parseNestedRatioMap(props.groupGroupRatio)
-    const specialMap = safeJsonParse<Record<string, Record<string, string>>>(
-      props.groupSpecialUsableGroup,
-      { fallback: {}, silent: true }
-    )
+    const isModelGroup = props.modelGroupNames.includes(name)
 
     // Overrides that apply when other user groups bill as this group
     const incomingOverrides: { userGroup: string; ratio: number }[] = []
@@ -1579,41 +1502,25 @@ function GroupDetailSheet(props: GroupDetailSheetProps) {
       ([targetGroup, ratio]) => ({ targetGroup, ratio })
     )
 
-    // Visibility rules targeting this group
-    const visibilityRules: VisibilityRule[] = []
-    for (const [userGroup, inner] of Object.entries(specialMap)) {
-      if (typeof inner !== 'object' || inner === null) continue
-      for (const [rawKey, desc] of Object.entries(inner)) {
-        const parsed = parseSpecialGroupKey(rawKey)
-        if (parsed.groupName !== name) continue
-        visibilityRules.push({
-          userGroup,
-          visible: parsed.visible,
-          description: typeof desc === 'string' ? desc : '',
-        })
-      }
-    }
-
     const autoIndex = props.autoGroups.indexOf(name)
 
     return {
       ratio: entry?.ratio,
       topupRatio: Object.hasOwn(topupMap, name) ? String(topupMap[name]) : null,
-      selectable: Object.hasOwn(usableMap, name),
-      description: String(usableMap[name] ?? ''),
+      isModelGroup,
+      description: String(descMap[name] ?? ''),
       incomingOverrides,
       outgoingOverrides,
-      visibilityRules,
       autoIndex,
     }
   }, [
     name,
     props.registry,
     props.topupGroupRatio,
-    props.userUsableGroups,
+    props.groupDescriptions,
     props.groupGroupRatio,
     props.autoGroups,
-    props.groupSpecialUsableGroup,
+    props.modelGroupNames,
   ])
 
   return (
@@ -1641,21 +1548,17 @@ function GroupDetailSheet(props: GroupDetailSheetProps) {
                   <dt className='text-muted-foreground'>{t('Ratio')}</dt>
                   <dd className='font-medium'>{detail.ratio ?? '-'}</dd>
                 </div>
-                <div className='flex justify-between'>
-                  <dt className='text-muted-foreground'>{t('Top-up ratio')}</dt>
-                  <dd className='font-medium'>
-                    {detail.topupRatio ?? t('Not set')}
-                  </dd>
-                </div>
-                <div className='flex justify-between'>
-                  <dt className='text-muted-foreground'>
-                    {t('User selectable')}
-                  </dt>
-                  <dd className='font-medium'>
-                    {detail.selectable ? t('Yes') : t('No')}
-                  </dd>
-                </div>
-                {detail.selectable && detail.description && (
+                {!detail.isModelGroup && (
+                  <div className='flex justify-between'>
+                    <dt className='text-muted-foreground'>
+                      {t('Top-up ratio')}
+                    </dt>
+                    <dd className='font-medium'>
+                      {detail.topupRatio ?? t('Not set')}
+                    </dd>
+                  </div>
+                )}
+                {detail.description && (
                   <div className='flex justify-between gap-4'>
                     <dt className='text-muted-foreground'>
                       {t('Description')}
@@ -1722,40 +1625,6 @@ function GroupDetailSheet(props: GroupDetailSheetProps) {
                         })}
                       </span>
                       <span className='font-medium'>{item.ratio}</span>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </section>
-
-            <section className='space-y-2'>
-              <h3 className='text-sm font-semibold'>
-                {t('Special visibility rules')}
-              </h3>
-              {detail.visibilityRules.length === 0 ? (
-                <p className='text-muted-foreground text-sm'>{t('None')}</p>
-              ) : (
-                <ul className='space-y-1 text-sm'>
-                  {detail.visibilityRules.map((rule) => (
-                    <li
-                      key={`${rule.userGroup}-${rule.visible}`}
-                      className='flex items-center justify-between rounded-md border px-3 py-1.5'
-                    >
-                      <span>
-                        {rule.visible
-                          ? t('Extra visible to {{group}}', {
-                              group: rule.userGroup,
-                            })
-                          : t('Hidden from {{group}}', {
-                              group: rule.userGroup,
-                            })}
-                      </span>
-                      <StatusBadge
-                        variant={rule.visible ? 'info' : 'danger'}
-                        copyable={false}
-                      >
-                        {rule.visible ? t('Visible') : t('Hidden')}
-                      </StatusBadge>
                     </li>
                   ))}
                 </ul>

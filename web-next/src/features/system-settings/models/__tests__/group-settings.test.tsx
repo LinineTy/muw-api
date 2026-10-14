@@ -289,16 +289,16 @@ describe('group settings workspace', () => {
     const user = userEvent.setup()
     render(<Fixture />)
     await user.clear(
-      screen.getAllByRole('textbox', { name: 'Group description' })[1]
+      screen.getAllByRole('spinbutton', { name: 'Top-up ratio' })[1]
     )
     await user.type(
-      screen.getAllByRole('textbox', { name: 'Group description' })[1],
-      'Updated description'
+      screen.getAllByRole('spinbutton', { name: 'Top-up ratio' })[1],
+      '1.4'
     )
     await user.click(screen.getByRole('button', { name: 'Switch to JSON' }))
     await user.click(screen.getByRole('button', { name: 'Switch to Visual' }))
     expect(
-      screen.getAllByRole('textbox', { name: 'Group description' })[1]
-    ).toHaveValue('Updated description')
+      screen.getAllByRole('spinbutton', { name: 'Top-up ratio' })[1]
+    ).toHaveValue(1.4)
   })
 })

@@ -6406,7 +6406,7 @@
     "Select version": "選擇版本",
     "Select {{name}}": "選擇 {{name}}",
     "Selectable groups": "可選分組",
-    "Selected": "已應用",
+    "Selected": "已選中",
     "Selected conflicts were overwritten successfully.": "選中的衝突已成功覆蓋。",
     "Selected landing page theme (ID: {{theme_id}})": "切換落地頁主題(ID: {{theme_id}})",
     "Selected names are": "選取的名稱是",
