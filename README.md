@@ -1,366 +1,163 @@
 <div align="center">
 
-![new-api](/web/public/logo.png)
+<img src="./web-next/public/logo.png" width="112" alt="muw-api" />
 
-# New API
+# muw-api
 
-**An AI gateway for models, applications, and agents**
+**面向自建场景的 AI 网关** · 基于 new-api 的二次开发分支
 
-<p align="center">
-  <a href="./README.zh_CN.md">简体中文</a> |
-  <a href="./README.zh_TW.md">繁體中文</a> |
-  <strong>English</strong> |
-  <a href="./README.fr.md">Français</a> |
-  <a href="./README.ja.md">日本語</a>
-</p>
-
-<p align="center">
-  <a href="https://raw.githubusercontent.com/Calcium-Ion/new-api/main/LICENSE">
-    <img src="https://img.shields.io/github/license/Calcium-Ion/new-api?color=brightgreen" alt="license">
-  </a><!--
-  --><a href="https://github.com/Calcium-Ion/new-api/releases/latest">
-    <img src="https://img.shields.io/github/v/release/Calcium-Ion/new-api?color=brightgreen&include_prereleases" alt="release">
-  </a><!--
-  --><a href="https://hub.docker.com/r/CalciumIon/new-api">
-    <img src="https://img.shields.io/badge/docker-dockerHub-blue" alt="docker">
-  </a>
-  <a href="https://atomgit.com/QuantumNous/new-api" target="_blank">
-    <img alt="AtomGit G-Star" src="https://atomgit.com/QuantumNous/new-api/star/badge.svg"/>
-  </a>
-</p>
-
-<p align="center">
-  <a href="https://trendshift.io/repositories/20180" target="_blank">
-    <img src="https://trendshift.io/api/badge/repositories/20180" alt="QuantumNous%2Fnew-api | Trendshift" style="width: 250px; height: 55px;" width="250" height="55"/>
-  </a>
-  <br>
-  <a href="https://hellogithub.com/repository/QuantumNous/new-api" target="_blank">
-    <img src="https://api.hellogithub.com/v1/widgets/recommend.svg?rid=539ac4217e69431684ad4a0bab768811&claim_uid=tbFPfKIDHpc4TzR" alt="Featured｜HelloGitHub" style="width: 250px; height: 54px;" width="250" height="54" />
-  </a><!--
-  -->
-  <a href="https://atomgit.com/QuantumNous/new-api" target="_blank">
-    <img alt="AtomGit G-Star" src="https://atomgit.com/QuantumNous/new-api/star/new_badge.svg" width="250" height="55" />
-  </a>
-</p>
-
-<p align="center">
-  <a href="#screenshots">Screenshots</a> •
-  <a href="#capabilities">Capabilities</a> •
-  <a href="#quick-start">Quick start</a> •
-  <a href="#deployment">Deployment</a> •
-  <a href="#development">Development</a> •
-  <a href="#documentation">Documentation</a>
+<p>
+  <img src="https://img.shields.io/badge/license-AGPL--3.0-blue.svg" alt="license">
+  <img src="https://img.shields.io/badge/based%20on-new--api-4b5563.svg" alt="based on new-api">
+  <img src="https://img.shields.io/badge/version-vYY.MM.DD.muw.N-0ea5e9.svg" alt="version">
 </p>
 
 </div>
 
 ---
 
-## 📝 Project Description
+`muw-api` 保留上游 [new-api](https://github.com/QuantumNous/new-api) 的全部基础能力 —— 统一网关、多渠道与模型管理、用户与计费、管理后台、各类上游协议的兼容层 —— 并在此基础上做了成体系的差异化演进：订阅与额度模型重做、表达式计费、风控与信誉分、模型健康监控、限流体系、界面主题与桌面壳、版本与更新机制等。
 
-New API is a self-hosted AI gateway for applications, agents, and teams. Connect upstream model services, expose a consistent API to your clients, and manage routing, access, usage, and costs in one place.
+> 品牌、版权与归属归 new-api / QuantumNous 及 One API 所有。本分支在功能与界面上独立演进，不是上游的镜像。
 
-Use it to share authorized model access across a team, switch providers without configuring every client again, or operate a private multi-model service with a web console. Upstreams include OpenAI, Anthropic, Google Gemini, Azure OpenAI, AWS Bedrock, Vertex AI, DeepSeek, Qwen, and other compatible services.
-
-> [!IMPORTANT]
-> - This project is intended solely for lawful and authorized AI API gateway, organization-level authentication, multi-model management, usage analytics, cost accounting, and private deployment scenarios.
-> - Users must lawfully obtain upstream API keys, accounts, model services, and interface permissions, and must comply with upstream terms of service and applicable laws and regulations.
-> - Users should ensure their use complies with upstream terms of service and applicable laws and regulations.
-> - When providing generative AI services to the public, users should comply with applicable regulatory requirements and fulfill all filing, licensing, content safety, real-name verification, log retention, tax, and upstream authorization obligations required by their jurisdiction.
-
-<!-- -->
-
-> [!WARNING]
-> When operating this project as a public generative AI service or API resale service, users should first complete all required filing, licensing, content safety, real-name verification, log retention, tax, payment, and upstream authorization obligations.
+1. [能力总览](#能力总览)
+2. [详细特性](#详细特性)
+3. [相对上游的精简](#相对上游的精简)
+4. [与上游的有意分歧](#与上游的有意分歧)
+5. [构建与部署](#构建与部署)
+6. [版本与更新](#版本与更新)
+7. [许可与致谢](#许可与致谢)
 
 ---
 
-<a id="screenshots"></a>
-
-## Screenshots
-
-Accounts, channels, plugin installation states, usage, prices, and costs shown below are simulated data. The marketplace displays the official plugin catalog. Click an image to view it at full size.
-
-| Usage dashboard | Plugin marketplace |
-| --- | --- |
-| [![Usage dashboard with simulated requests, costs, and performance metrics](assets/screenshots/dashboard.en.jpg)](assets/screenshots/dashboard.en.jpg) | [![Official plugin marketplace with simulated installation status](assets/screenshots/plugin-marketplace.en.jpg)](assets/screenshots/plugin-marketplace.en.jpg) |
-| **Model square** | **Usage logs** |
-| [![Model square with simulated model pricing and availability](assets/screenshots/models.en.jpg)](assets/screenshots/models.en.jpg) | [![Usage logs with simulated tokens, costs, and response times](assets/screenshots/usage-logs.en.jpg)](assets/screenshots/usage-logs.en.jpg) |
+## 能力总览
 
----
-
-## 🤝 Trusted Partners
+| 方向 | 本分支的形态 |
+|---|---|
+| **订阅与额度** | 四套独立额度计数器（总额度 / 周期重置 / 自然周 / 自然月）+ 套餐档位与互斥组 + 消费优先级 + 用户组升降级 + 自动续费 |
+| **计费** | 表达式定价：一条表达式定义阶梯、缓存 / 图片 / 音频差异、时段折扣；系数即真实 `$/1M tokens` 价；配套可视化条件乘数编辑器 |
+| **风控** | 信誉分（内容违规扣分、冻结阈值、保证书恢复）、标记词 AI 分析、敏感词默认只记录不拦截 |
+| **认证与用户** | Passkey 免密、两步验证、自定义 OAuth（GitHub / Discord / OIDC / LinuxDO）、激活制注册、多维兑换码 |
+| **模型与转发** | 视觉兜底、上下文窗口超限拦截、渠道内模型级禁用、供应商倍率同步、模型页与渠道页卡片视图 |
+| **限流** | 三组 IP 维度限流可热改；订阅写操作与额度池按用户维度限流；模型请求按用户 / 分组配额 |
+| **界面** | 琉璃（Liquid Glass）主题、全局背景图、多窗口桌面壳、自建组件库 |
+| **运维** | schema 版本化迁移（跳过无意义的 AutoMigrate）、SQLite WAL 加固、SQLite / MySQL / PostgreSQL 三库支持、前后端回归测试覆盖 |
 
-<p align="center">
-  <em>No particular order</em>
-</p>
+## 详细特性
 
-<p align="center">
-  <a href="https://www.cherry-ai.com/" target="_blank">
-    <img src="./docs/images/cherry-studio.png" alt="Cherry Studio" height="80" />
-  </a><!--
-  --><a href="https://github.com/iOfficeAI/AionUi/" target="_blank">
-    <img src="./docs/images/aionui.png" alt="Aion UI" height="80" />
-  </a><!--
-  --><a href="https://bda.pku.edu.cn/" target="_blank">
-    <img src="./docs/images/pku.png" alt="Peking University" height="80" />
-  </a><!--
-  --><a href="https://www.aliyun.com/" target="_blank">
-    <img src="./docs/images/aliyun.png" alt="Alibaba Cloud" height="80" />
-  </a><!--
-  --><a href="https://io.net/" target="_blank">
-    <img src="./docs/images/io-net.png" alt="IO.NET" height="80" />
-  </a>
-</p>
+### 订阅系统
 
----
+- **四套独立额度计数器**：总额度、周期重置额度、自然周限额、自然月限额，各自独立累计、各自按窗口推进，互不干扰
+- **套餐档位与互斥组**：新增 `Priority` 档位，同互斥组套餐不能共存；余额显式升降配，方向按档位自动判定
+- **消费优先级（Use First）**、**用户组升降级**（升级 / 到期降级）、**自动续费与到期提醒**
+- 全局同时持有套餐数量上限；自动续费、消费优先级、互斥组、组升降级均为独立开关
+- 订阅额度用户组白名单（留空 = 全部放行）；余额与在线支付双支付通道
 
-## 🙏 Special Thanks
+### 额度池
 
-<p align="center">
-  <a href="https://www.jetbrains.com/?from=new-api" target="_blank">
-    <img src="https://resources.jetbrains.com/storage/products/company/brand/logos/jb_beam.png" alt="JetBrains Logo" width="120" />
-  </a>
-</p>
+- 单一额度池 + 签到打卡，分周期统计
+- 按规则领取额度，剩余不足时提前禁用领取入口
 
-<p align="center">
-  <strong>Thanks to <a href="https://www.jetbrains.com/?from=new-api">JetBrains</a> for providing free open-source development license for this project</strong>
-</p>
+### 模型健康监控
 
----
+- Uptime Kuma 风格色块面板：普通用户查看模型健康，管理员查看渠道明细
+- 记录真实用户流量（带来源标注），支持自动测试全部模型
+- 心跳条按时间段分格、按成功率连续着色；无探测的时段留空，"没人用"与"在失败"可区分
+- 失败按上游 / 请求侧 / 审核分类计数，便于快速定位
 
-<a id="capabilities"></a>
+### 限流体系
 
-## Capabilities
+- **三组 IP 维度限流**（敏感操作 / 全局 API / 全局 Web）的开关、次数与时间窗口全部可在设置页调整，**修改后热生效，无需重启**
+- 订阅写操作、额度池签到与领取按**用户维度**限流，避免共享 per-IP 桶导致已登录用户被连坐
+- 模型请求限流（按用户 / 分组配额）
 
-| Area | What you can do |
-| --- | --- |
-| Model access | Use OpenAI Chat Completions, Responses, Anthropic Messages, and Gemini APIs; stream responses and use tools, reasoning, and multimodal inputs where supported |
-| Routing | Configure model mappings, channel priorities and weights, retries, channel affinity, and multiple upstream keys |
-| Usage and costs | Manage quotas, subscriptions, usage logs, cache accounting, and expression-based pricing for different usage tiers |
-| Access control | Manage users, groups, fine-grained permissions, and API key restrictions; use OAuth/OIDC, passkeys, two-factor authentication, and login session management |
-| Asynchronous tasks | Extend image, video, and other task APIs with JavaScript plugins, including task status and output retrieval |
-| Web console | Configure channels and models, inspect usage and audit logs, and try models in the playground; available in English, Simplified Chinese, Traditional Chinese, French, Japanese, Russian, and Vietnamese |
+### 计费与定价
 
-### Protocols and endpoints
+- **表达式定价**：单个表达式字符串定义完整计费规则 —— 阶梯 / 档位、缓存 / 图片 / 音频差异化、时段折扣、请求感知倍率；系数即真实 `$/1M tokens` 价格，无需倍率换算；表达式带版本号（`v1:`）便于演进
+- **可视化表达式编辑器**：条件乘数与规则组可视化编辑，weekday 下拉、规则组实时摘要、恒成立 / 越界 / 冲突告警；计费表达式支持自然语言（DNF）展示与无损模式切换
+- 使用日志预览显示命中的计费层级；表达式模型卡显示缓存读取价格
 
-| Interface | Common endpoints |
-| --- | --- |
-| OpenAI Chat / Responses | `POST /v1/chat/completions`, `POST /v1/responses` |
-| Anthropic Messages | `POST /v1/messages` |
-| Gemini | `POST /v1beta/models/{model}:generateContent`, `POST /v1beta/models/{model}:streamGenerateContent` |
-| Realtime / Responses WebSocket | `GET /v1/realtime`, `GET /v1/responses` (WebSocket upgrade) |
-| Images / audio | `/v1/images/generations`, `/v1/images/edits`, `/v1/audio/speech`, `/v1/audio/transcriptions`, `/v1/audio/translations` |
-| Embeddings / rerank | `POST /v1/embeddings`, `POST /v1/rerank` |
-| Task plugins | `POST /v1/tasks/{pluginKey}`, `GET /v1/tasks/{taskId}`, plus routes declared by each plugin |
+### 风控体系
 
-[RelayKit](./relaykit/README.md) provides request, response, and streaming conversion between the four text protocols. Available features depend on the channel, upstream model, and conversion path; protocol-specific tools and fields may not map exactly. WebSocket support also requires a compatible upstream and channel configuration.
+- **信誉分**：上游内容安全违规与本地敏感词命中扣分，低于冻结阈值时冻结 `/v1` 调用（账号不禁用）；被动恢复 + 保证书主动恢复；管理端手动调整，全部落审计明细
+- **标记词 AI 分析**：内置分析提示词，自动从错误日志提取疑似违规标记词建议，人工审核后入库；支持用本站模型分析（内部令牌豁免）、定量阈值触发与全量重查
+- **全站重置**：一键把全部用户分数归一到当前满分并清空明细，每个用户保留一条重置记录，后台系统任务带进度
+- **敏感词默认只记录不拦截**：命中请求照常转发，仅记录与扣分（可切回拦截）；词库支持导入解析与去重，宽泛词标黄提示
 
-This README describes the current source tree. Check the release notes for the version you deploy.
+### 认证与用户
 
-**Risk Control & Content Safety:**
-- 🛡️ **Credit score system**: deducts points on upstream content-safety violations and sensitive-word hits; freeze `/v1` calls when a user's score drops below the threshold; passive daily recovery and pledge-based active recovery
-- ♻️ **Full credit reset**: one-click reset every user to the full score, clear all credit score logs (deduction / recovery / pledge history) and pledge cooldowns — the whole system starts over; audit trail kept per reset
-- ✂️ **Sensitive-word wordlist**: hits are **recorded by default instead of blocking** (switchable in settings); the wordlist supports import parsing (paste text / .txt / .csv) and a prune tool to remove unreasonable keywords; broad single words (e.g. `system`) are flagged during import
+- Passkey 免密登录、两步验证（2FA）、通用安全验证
+- 自定义 OAuth 提供商（GitHub / Discord / OIDC / LinuxDO 统一路由 + 发现配置），登录自动同步头像、支持自定义头像
+- LinuxDO 信任等级自动分组与黑名单；**信任等级定时刷新**（登录时加密持久化刷新令牌，后台按间隔静默同步，令牌失效时弹授权窗补授权且不掉登录）
+- **激活制注册**：开启后密码注册 / OAuth / 微信首次建号均为"待激活"临时账号，登录后仅能访问激活页，填邀请码激活后解锁全部功能
+- **兑换码**：支持"用途"（兑换额度 / 注册邀请）与"可用次数"（一码多用 / 一码一用）两个维度，同一用户对同一码只能兑换一次，失败原因细分
+- 用户偏好策略支持管理员强开 / 禁止用户修改
 
-<a id="quick-start"></a>
+### 模型与转发
 
-## Quick start
+- **视觉兜底**：非视觉模型自动把图片转成文字描述后转发
+- 供应商（Vendors）管理与倍率同步，支持自定义上游与 sub2api 价格转换
+- 模型页 / 渠道页卡片视图
+- **渠道内模型级禁用**：同一模型在不同渠道可单独禁用，禁用模型不进入选路
+- **上下文窗口配置与超限拦截**：可配模型最大上下文窗口，输入估算 + 输出预算超限直接 400 拒绝（零计费）；支持按渠道覆盖（渠道覆盖 > 模型默认 > 不限制）
 
-### Try locally with Docker
+### 云空间
 
-This starts a single instance with SQLite and binds it to localhost:
+- 用户级云空间容量（初始容量 + 购买扩容），临时与永久图片统一计入
+- 购买支持余额与在线支付双通道，含累计购买上限、下单预留 pending 容量、卡单的管理员补单 / 驳回闭环
+- **订单中心**：充值、订阅与云空间订单统一页面，管理员可查看全平台订单并人工处置
 
-```bash
-mkdir -p data
-docker run --name new-api -d --restart unless-stopped \
-  -p 127.0.0.1:3000:3000 \
-  -e TZ=Asia/Shanghai \
-  -v "$(pwd)/data:/data" \
-  calciumion/new-api:latest
-```
+### 游乐场
 
-Open [http://localhost:3000](http://localhost:3000) and complete the setup wizard to create the administrator account. The `data` directory persists the SQLite database across container replacements.
+- 对话**多设备同步**（进入 / 聚焦拉取 + 防抖推送），时间戳统一毫秒，避免同秒编辑互相覆盖；已删会话跨设备传播不复活
+- 用户级私有图片存储（鉴权读取 + TTL 清理）、绘图生成、对话导出
+- chat / 绘图模式切换保留草稿与生成历史
 
-### Make your first request
+### 主题与界面
 
-1. Add a channel with your upstream API key, available models, and group assignment; run a channel test.
-2. Configure model pricing and ensure the user has quota or a valid subscription.
-3. Create an API key in the console with access to the same group and models.
-4. Set your client's base URL to `http://localhost:3000/v1` for OpenAI-compatible clients and use the **New API-issued key**.
+- **琉璃（Liquid Glass）主题预设**：半透明玻璃面板、毛玻璃吸顶、斜向高光与顶缘描边，内置柔和 aurora 渐变兜底背景
+- **全局背景图配置**：可配置背景图 URL、遮罩强度与整体亮度，明暗模式独立遮罩色；未配图回落内置渐变
+- 多窗口桌面壳：应用抽屉、窗口标题栏与导航策略、容器级响应式（弹窗与抽屉仍按视口判断）
 
-Set `NEW_API_KEY` in your shell to that key. List the models accessible to it:
+### 运维与基建
 
-```bash
-curl --fail-with-body http://localhost:3000/v1/models \
-  -H "Authorization: Bearer ${NEW_API_KEY}"
-```
+- **schema 版本化迁移**：已是最新的数据库跳过 AutoMigrate，启动更快更稳
+- **SQLite 加固**：启用 WAL 与 `_txlock=immediate`，修复并发场景下的 `database is locked`
+- 支持 SQLite / MySQL / PostgreSQL 三种数据库
+- 前端测试基建（Vitest）+ 后端回归测试，覆盖关键计费、风控与并发契约
 
-Then call Responses, replacing `your-enabled-model` with an enabled model that supports this interface:
+## 相对上游的精简
 
-```bash
-curl --fail-with-body http://localhost:3000/v1/responses \
-  -H "Authorization: Bearer ${NEW_API_KEY}" \
-  -H "Content-Type: application/json" \
-  -d '{"model":"your-enabled-model","input":"Hello!"}'
-```
+- 移除 Stripe / Creem / Waffo 等第三方支付渠道与 io.net 模型部署，仅保留自用支付链路（余额 / 在线支付）
 
-<a id="deployment"></a>
+## 与上游的有意分歧
 
-## Deployment
+- 本分支**有意删除**的上游文件与**保留自己实现**的文件（上游在同文件有改动），逐条记录在 [`docs/upstream-sync-v3-decisions.md`](./docs/upstream-sync-v3-decisions.md)。同步上游时先对照该文件，不要因为"上游有 / 上游改了"就自动采纳
+- 渠道类型编号与上游不一致（62 / 63 = OpenCode Zen / Task Plugin，vLLM / SGLang 顺延 64 / 65），对照表见同一文件
 
-### Docker Compose
+## 构建与部署
 
-The repository's [Compose configuration](./docker-compose.yml) starts **New API + PostgreSQL + Redis** by default. It also contains examples for MySQL and a separate ClickHouse log database.
+构建与部署方式与上游一致，参见上游仓库与文档：
 
-```bash
-git clone https://github.com/QuantumNous/new-api.git
-cd new-api
-```
+1. 上游仓库：<https://github.com/QuantumNous/new-api>
+2. 上游文档：<https://docs.newapi.ai/>
 
-Before starting, edit `docker-compose.yml`: replace the database and Redis example passwords in both the services and connection strings, and set a persistent random `SESSION_SECRET` (generate one with `openssl rand -hex 32`). For an HTTPS console, configure `SESSION_COOKIE_SECURE=true` and `SESSION_COOKIE_TRUSTED_URL` with its exact public HTTPS origin.
+### 本分支新增环境变量
 
-```bash
-docker compose up -d
-docker compose logs -f new-api
-```
+| 环境变量 | 说明 | 默认 |
+|---|---|---|
+| `RECORD_PRE_CONSUME_ERROR_LOG` | 预扣费失败（余额 / 订阅 / 配额不足）错误日志开关。开启后在使用日志落一条错误记录，便于审计"谁在持续额度不足"。与上游 `ERROR_LOG_ENABLED` 相互独立：预扣费失败发生在选渠道之前，不经过通用错误日志路径 | `false` |
 
-### Storage and configuration
+> **部署注意（LinuxDO 等级刷新）**：LinuxDO 的 OAuth 令牌以 AES-GCM 加密落库，密钥取自 `CRYPTO_SECRET`，未设置时回退 `SESSION_SECRET`。两者均未设置时每次启动密钥随机，容器重建后已存令牌无法解密 —— 此时刷新会跳过该用户，用户重新登录一次即自动写入新令牌恢复。建议固定设置 `CRYPTO_SECRET`。
 
-| Component | Options |
-| --- | --- |
-| Main database | SQLite, MySQL ≥ 5.7.8, or PostgreSQL ≥ 9.6 |
-| Separate log database | Configure with `LOG_SQL_DSN`; also supports ClickHouse |
-| Cache | Optional Redis plus in-memory caching; use shared Redis when application nodes need shared rate limits |
-| Container platforms | Linux amd64 / arm64 |
+## 版本与更新
 
-| Variable | Purpose |
-| --- | --- |
-| `SQL_DSN` | Main database connection; unset uses SQLite |
-| `LOG_SQL_DSN` | Optional separate log database connection |
-| `REDIS_CONN_STRING` | Redis connection string |
-| `SESSION_SECRET` | Persistent authentication secret; all nodes must use the same value |
-| `CRYPTO_SECRET` | Defaults to `SESSION_SECRET`; nodes sharing Redis must use the same effective value |
-| `SESSION_COOKIE_SECURE` | Set to `true` for an HTTPS console; enables Secure refresh cookies and strict refresh/logout origin checks |
-| `SESSION_COOKIE_TRUSTED_URL` | Required in Secure mode: comma-separated exact HTTPS origins, without paths or wildcards; leave unset for local HTTP |
-| `TRUSTED_PROXIES` | Trusted reverse-proxy IPs/CIDRs, or `none`; explicitly configure for your network |
+- 版本号采用**日期制** `vYY.MM.DD.muw.N`（发版日期 + 当天序号），发版记录维护在 [`CHANGELOG.md`](./CHANGELOG.md)
+- 更新检测分两个通道：**稳定版**（默认，所有部署可见）与**开发版**（需在系统设置中打开开关），两个通道各自跟进各自的 release
+- 版本号新旧比较兼容上游 semver 体系，从上游版本升级过来也能正确提示
 
-See the [environment example](./.env.example), [environment reference](https://docs.newapi.ai/en/docs/installation/config-maintenance/environment-variables), and [authentication and session guide](./docs/authentication.md) for full configuration. Configure container variables in Compose's `environment` or `env_file`; copying `.env.example` alone does not inject variables into the container.
+## 许可与致谢
 
-For production, put the console behind HTTPS and configure your reverse proxy for streaming and WebSocket upgrades. Persist and back up the database and mounted data. Multi-node deployments must share the main database and authentication secrets; separate Redis instances or in-memory rate limiters count limits independently per node. The session guide describes propagation behavior for each topology.
-
-Pin an image version from [Releases](https://github.com/QuantumNous/new-api/releases), review its upgrade notes, and back up before upgrading. The `latest` tag follows published builds and can change; migrations and compatibility must be assessed for your existing installation.
-
-<a id="development"></a>
-
-## Development and extensions
-
-The backend uses Go and Gin. The web console uses React 19, TypeScript, Rsbuild, TanStack, and Tailwind CSS 4. Use Bun for frontend dependencies and scripts; see [go.mod](./go.mod) for the Go language baseline and [Dockerfile](./Dockerfile) for the container build toolchain.
-
-Build the frontend before starting the backend, which embeds `web/dist`:
-
-```bash
-# Repository root
-cd web
-bun install --frozen-lockfile
-bun run build
-cd ..
-go run .
-```
-
-In a second terminal, start the frontend development server:
-
-```bash
-cd web
-bun run dev -- --port 5173
-```
-
-Open [http://localhost:5173](http://localhost:5173); the development server proxies API requests to the backend on port 3000. For a containerized development backend, see [docker-compose.dev.yml](./docker-compose.dev.yml) and the `make dev` target in [makefile](./makefile).
-
-| Location | Responsibility |
-| --- | --- |
-| `router/`, `middleware/`, `controller/` | HTTP routes, access checks, and API handlers |
-| `relay/` | Upstream adapters and request routing |
-| `service/`, `model/` | Business logic and persistence |
-| [relaykit/](./relaykit/README.md) | Independently buildable Go module for protocol DTOs and conversions |
-| [plugins/tasks/](./plugins/tasks/) | JavaScript task plugins; see [Task Plugin API v1](./docs/plugin-api/v1.md) for authoring and host boundaries |
-| `web/` | Web console; see [frontend conventions](./web/AGENTS.md) |
-| [electron/](./electron/README.md) | Desktop wrapper and packaging |
-
-Read [AGENTS.md](./AGENTS.md) before contributing. Run checks appropriate to your change, including `make test` for the Go modules and `bun run typecheck`, `bun run lint`, `bun run test`, and `bun run build` in `web/` for frontend changes. Changes to RelayKit must also pass `GOWORK=off go build ./...` from `relaykit/`.
-
-<a id="documentation"></a>
-
-## Documentation and community
-
-| Resource | Link |
-| --- | --- |
-| Official documentation | [Guides](https://docs.newapi.ai/en/docs) · [Installation](https://docs.newapi.ai/en/docs/installation) · [API reference](https://docs.newapi.ai/en/docs/api) |
-| Project exploration | [DeepWiki](https://deepwiki.com/QuantumNous/new-api) |
-| Questions and discussion | [FAQ](https://docs.newapi.ai/en/docs/support/faq) · [Community](https://docs.newapi.ai/en/docs/support/community-interaction) |
-| Bugs and feature requests | [GitHub Issues](https://github.com/QuantumNous/new-api/issues) |
-| Security reports | Follow the [security policy](./.github/SECURITY.md) for private reporting |
-
-For bug reports, include the version, deployment method, reproduction steps, and redacted logs. Documentation, translations, provider integrations, and focused regression tests are all welcome contributions.
-
----
-
-## 🔗 Related Projects
-
-### Upstream Projects
-
-| Project | Description |
-|------|------|
-| [One API](https://github.com/songquanpeng/one-api) | Original project base |
-| [Midjourney-Proxy](https://github.com/novicezk/midjourney-proxy) | Midjourney interface support |
-
-### Supporting Tools
-
-| Project | Description |
-|------|------|
-| [new-api-key-tool](https://github.com/Calcium-Ion/new-api-key-tool) | Key quota query tool |
-| [new-api-horizon](https://github.com/Calcium-Ion/new-api-horizon) | New API high-performance optimized version |
-
----
-
-## 📜 License
-
-This project is licensed under the [GNU Affero General Public License v3.0 (AGPLv3)](./LICENSE).
-
-Additional terms under AGPLv3 Section 7 apply. Modified versions must preserve
-the author attribution notice `Frontend design and development by New API
-contributors.` in the appropriate legal notices and in any prominent about,
-legal, footer, or attribution location presented by the user interface.
-
-Modified versions that present a user interface must also preserve a visible
-link to the original project: <https://github.com/QuantumNous/new-api>.
-
-This is an open-source project developed based on [One API](https://github.com/songquanpeng/one-api) (MIT License).
-
-If your organization's policies do not permit the use of AGPLv3-licensed software, or if you wish to avoid the open-source obligations of AGPLv3, please contact us at: [support@quantumnous.com](mailto:support@quantumnous.com)
-
-See [NOTICE](./NOTICE) and [third-party licenses](./THIRD-PARTY-LICENSES.md) for attribution and dependency notices.
-
----
-
-## 🌟 Star History
-
-<div align="center">
-
-[![Star History Chart](https://api.star-history.com/svg?repos=Calcium-Ion/new-api&type=Date)](https://star-history.com/#Calcium-Ion/new-api&Date)
-
-</div>
-
----
-
-<div align="center">
-
-### 💖 Thank you for using New API
-
-If this project is helpful to you, welcome to give us a ⭐️ Star！
-
-**[Official Documentation](https://docs.newapi.ai/en/docs)** • **[Issue Feedback](https://github.com/Calcium-Ion/new-api/issues)** • **[Latest Release](https://github.com/Calcium-Ion/new-api/releases)**
-
-<sub>Built with ❤️ by QuantumNous</sub>
-
-</div>
+- 本项目以 **AGPL-3.0** 许可发布，详见 [`LICENSE`](./LICENSE)；二次开发与再分发同样受该许可约束
+- 上游项目：[new-api](https://github.com/QuantumNous/new-api)（QuantumNous）→ [One API](https://github.com/songquanpeng/one-api)（songquanpeng）
+- 商标、品牌与版权归各自所有者
