@@ -6441,6 +6441,7 @@
     "Server Log Management": "Gestion des journaux serveur",
     "Server Token": "Jeton de serveur",
     "Server logging is not enabled (log directory not configured)": "La journalisation serveur n'est pas activée (répertoire non configuré)",
+    "Service Information": "Informations de service",
     "Service Status": "État du service",
     "Service account JSON file(s)": "Fichier(s) JSON de compte de service",
     "Serving channels": "Serving channels",

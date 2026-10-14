@@ -3,11 +3,9 @@
 
 import {
   Boxes,
-  Activity,
   AppWindow,
   BarChart3,
   Box,
-  CircleHelp,
   ClipboardList,
   CreditCard,
   FileImage,
@@ -141,13 +139,9 @@ const ModelGroups = appPage(() =>
   import('@/features/model-groups').then((m) => ({ default: m.ModelGroups }))
 )
 
-// 概览页删除后独立出来的三块内容（纯组件，不经过路由）
-const ApiInfo = lazy(() =>
-  import('./apps/api-info').then((m) => ({ default: m.ApiInfo }))
-)
-const Faq = lazy(() => import('./apps/faq').then((m) => ({ default: m.Faq })))
-const Uptime = lazy(() =>
-  import('./apps/uptime').then((m) => ({ default: m.Uptime }))
+// 概览页删除后独立出来的三块内容（纯组件，不经过路由），合成一个应用、内部用页签切换
+const ServiceInfo = lazy(() =>
+  import('./apps/service-info').then((m) => ({ default: m.ServiceInfo }))
 )
 
 /**
@@ -276,28 +270,12 @@ export const APP_MANIFEST: AppEntry[] = [
   },
 
   {
-    id: 'api-info',
-    title: 'API Information',
+    id: 'service-info',
+    title: 'Service Information',
     icon: Info,
     category: 'console',
     scope: 'user',
-    component: ApiInfo,
-  },
-  {
-    id: 'faq',
-    title: 'FAQ',
-    icon: CircleHelp,
-    category: 'console',
-    scope: 'user',
-    component: Faq,
-  },
-  {
-    id: 'uptime',
-    title: 'Service Status',
-    icon: Activity,
-    category: 'console',
-    scope: 'user',
-    component: Uptime,
+    component: ServiceInfo,
   },
 
   // —— 管理视图 ——

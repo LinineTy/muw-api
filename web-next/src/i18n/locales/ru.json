@@ -6441,6 +6441,7 @@
     "Server Log Management": "Управление журналами сервера",
     "Server Token": "Токен сервера",
     "Server logging is not enabled (log directory not configured)": "Журналирование сервера не включено (каталог журналов не настроен)",
+    "Service Information": "Информация о сервисе",
     "Service Status": "Состояние сервиса",
     "Service account JSON file(s)": "JSON-файл сервисного аккаунта",
     "Serving channels": "Serving channels",

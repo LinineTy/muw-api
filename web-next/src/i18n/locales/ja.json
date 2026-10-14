@@ -6441,6 +6441,7 @@
     "Server Log Management": "サーバーログ管理",
     "Server Token": "サーバートークン",
     "Server logging is not enabled (log directory not configured)": "サーバーログが有効になっていません（ログディレクトリが未設定）",
+    "Service Information": "サービス情報",
     "Service Status": "サービス状態",
     "Service account JSON file(s)": "サービスアカウントJSONファイル",
     "Serving channels": "Serving channels",
