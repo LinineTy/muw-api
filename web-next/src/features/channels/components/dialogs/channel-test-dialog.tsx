@@ -280,19 +280,26 @@ function getFailureStatusDisplay({
   }
 }
 
+// <col> 的宽度提示：按列 id 给，col 由可见列生成，列数不会与表头错位。
+const TEST_COLUMN_WIDTHS: Record<string, string> = {
+  select: 'w-10 min-w-10',
+  model: 'w-auto',
+  status: 'w-16 sm:w-28',
+  result: 'w-auto sm:w-80',
+  actions: 'w-14',
+}
+
 function getTestTableColumnClass(columnId: string) {
   switch (columnId) {
     case 'select':
       return 'w-10 min-w-10'
     case 'model':
-      // 唯一可伸展的列：表格多出来的宽度都给它。
       return 'w-auto min-w-32 whitespace-nowrap sm:min-w-48'
     case 'status':
       return 'w-16 max-w-16 whitespace-nowrap sm:w-28 sm:max-w-28'
     case 'result':
       return 'w-auto min-w-0 max-w-none whitespace-normal sm:w-80 sm:min-w-80 sm:max-w-80'
     case 'actions':
-      // 锁死宽度：留成 w-px 会被 auto 布局当成可伸展列，把剩余空间全吃掉。
       return 'bg-popover w-14 min-w-14 max-w-14 whitespace-nowrap'
     default:
       return undefined
@@ -1144,11 +1151,12 @@ function ChannelTestDialogContent({
                 ]}
                 colgroup={
                   <colgroup>
-                    <col className='w-10 min-w-10' />
-                    <col className='w-auto' />
-                    <col className='w-16 sm:w-28' />
-                    <col className='w-auto sm:w-80' />
-                    <col className='w-14' />
+                    {table.getVisibleLeafColumns().map((column) => (
+                      <col
+                        key={column.id}
+                        className={TEST_COLUMN_WIDTHS[column.id] ?? 'w-auto'}
+                      />
+                    ))}
                   </colgroup>
                 }
                 getColumnClassName={(columnId) =>
