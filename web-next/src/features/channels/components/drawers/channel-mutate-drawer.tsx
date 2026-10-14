@@ -3907,6 +3907,65 @@ export function ChannelMutateDrawer({
     </div>
   )
 
+  // 类型 58「高级自定义」的路由配置是渠道级配置（不是凭证），绑账户时也要能看见/改：
+  // 凭证块（类型特定输入 + 身份验证区）在凭证来自账户时整体不渲染，所以这里单独抽出来复用。
+  const advancedCustomField = (
+    <FormField
+      control={form.control}
+      name='advanced_custom'
+      render={({ field }) => (
+        <FormItem className='space-y-3 border-y py-4'>
+          <div className='flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between'>
+            <div className='space-y-2'>
+              <FormLabel>{t('Advanced Custom Routes')}</FormLabel>
+              <div className='flex flex-wrap gap-2'>
+                <Badge variant='secondary'>
+                  {t('Routes')}: {advancedCustomStats.routeCount}
+                </Badge>
+                {advancedCustomRouteTypeLabels.map((label) => (
+                  <Badge
+                    key={label}
+                    variant='outline'
+                    className='max-w-[12rem]'
+                    title={label}
+                  >
+                    <span className='truncate'>{label}</span>
+                  </Badge>
+                ))}
+                {hiddenAdvancedCustomRouteTypeCount > 0 && (
+                  <Badge
+                    variant='outline'
+                    title={advancedCustomRouteTypeTitle}
+                  >
+                    +{hiddenAdvancedCustomRouteTypeCount}
+                  </Badge>
+                )}
+                {!advancedCustomStats.valid && (
+                  <Badge variant='destructive'>
+                    {t('Incomplete')}
+                  </Badge>
+                )}
+              </div>
+            </div>
+            <Button
+              type='button'
+              variant='outline'
+              size='sm'
+              onClick={() => setAdvancedCustomEditorOpen(true)}
+            >
+              <Route className='mr-2 h-4 w-4' />
+              {t('Configure routes')}
+            </Button>
+          </div>
+          <FormControl>
+            <input type='hidden' {...field} />
+          </FormControl>
+          <FormMessage />
+        </FormItem>
+      )}
+    />
+  )
+
   const connectionSection = (
     <div className='scroll-mt-4'>
       <ChannelApiAccessSection>
@@ -3929,6 +3988,13 @@ export function ChannelMutateDrawer({
               {t('Manage in Accounts')}
             </Link>
           </div>
+        )}
+
+        {/* 凭证来自账户时，凭证块不渲染 —— 但高级自定义路由是渠道级配置，单独补一份 */}
+        {addressFromAccount && currentType === CHANNEL_TYPE_ADVANCED_CUSTOM && (
+          <fieldset disabled={sensitiveLocked} className='disabled:opacity-60'>
+            {advancedCustomField}
+          </fieldset>
         )}
 
         {/* General base_url for other types */}
@@ -4607,62 +4673,7 @@ export function ChannelMutateDrawer({
                 />
               )}
 
-              {currentType === CHANNEL_TYPE_ADVANCED_CUSTOM && (
-                <FormField
-                  control={form.control}
-                  name='advanced_custom'
-                  render={({ field }) => (
-                    <FormItem className='space-y-3 border-y py-4'>
-                      <div className='flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between'>
-                        <div className='space-y-2'>
-                          <FormLabel>{t('Advanced Custom Routes')}</FormLabel>
-                          <div className='flex flex-wrap gap-2'>
-                            <Badge variant='secondary'>
-                              {t('Routes')}: {advancedCustomStats.routeCount}
-                            </Badge>
-                            {advancedCustomRouteTypeLabels.map((label) => (
-                              <Badge
-                                key={label}
-                                variant='outline'
-                                className='max-w-[12rem]'
-                                title={label}
-                              >
-                                <span className='truncate'>{label}</span>
-                              </Badge>
-                            ))}
-                            {hiddenAdvancedCustomRouteTypeCount > 0 && (
-                              <Badge
-                                variant='outline'
-                                title={advancedCustomRouteTypeTitle}
-                              >
-                                +{hiddenAdvancedCustomRouteTypeCount}
-                              </Badge>
-                            )}
-                            {!advancedCustomStats.valid && (
-                              <Badge variant='destructive'>
-                                {t('Incomplete')}
-                              </Badge>
-                            )}
-                          </div>
-                        </div>
-                        <Button
-                          type='button'
-                          variant='outline'
-                          size='sm'
-                          onClick={() => setAdvancedCustomEditorOpen(true)}
-                        >
-                          <Route className='mr-2 h-4 w-4' />
-                          {t('Configure routes')}
-                        </Button>
-                      </div>
-                      <FormControl>
-                        <input type='hidden' {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              )}
+              {currentType === CHANNEL_TYPE_ADVANCED_CUSTOM && advancedCustomField}
 
               {/* 凭证真相源在账户时，密钥输入区/Add Mode 整体收敛（对齐 main 的三元互斥） */}
               {!addressFromAccount && (

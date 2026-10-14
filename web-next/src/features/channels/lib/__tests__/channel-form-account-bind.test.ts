@@ -19,7 +19,9 @@ For commercial licensing, please contact support@quantumnous.com
 import { describe, expect, test } from 'vitest'
 
 import { channelSchema, type Channel } from '../../types'
+import { CHANNEL_TYPE_ADVANCED_CUSTOM } from '../advanced-custom'
 import {
+  channelFormSchema,
   CHANNEL_FORM_DEFAULT_VALUES,
   transformChannelToFormDefaults,
   transformFormDataToCreatePayload,
@@ -117,5 +119,48 @@ describe('transformFormDataToUpdatePayload — 编辑换绑/解绑 account_id', 
       1
     )
     expect(payload.account_id).toBe(0)
+  })
+})
+
+describe('类型 58 的 base_url 校验：地址可以来自绑定账户', () => {
+  const routes = JSON.stringify({
+    advanced_routes: [
+      {
+        incoming_path: '/v1/chat/completions',
+        upstream_path: '/v1/responses',
+        converter: 'none',
+      },
+    ],
+  })
+
+  function issuesOf(values: ChannelFormValues): string[] {
+    const result = channelFormSchema.safeParse(values)
+    return result.success
+      ? []
+      : result.error.issues.map((issue) => issue.path.join('.'))
+  }
+
+  test('绑了账户时不再要求渠道自身填 base_url（输入框在绑账户时根本不渲染）', () => {
+    const issues = issuesOf(
+      formWith({
+        type: CHANNEL_TYPE_ADVANCED_CUSTOM,
+        base_url: '',
+        advanced_custom: routes,
+        account_bindings: [{ account_id: 7, enabled: true }],
+      })
+    )
+    expect(issues).not.toContain('base_url')
+  })
+
+  test('没绑账户时仍然要求 base_url（相对上游路径需要它拼地址）', () => {
+    const issues = issuesOf(
+      formWith({
+        type: CHANNEL_TYPE_ADVANCED_CUSTOM,
+        base_url: '',
+        advanced_custom: routes,
+        account_bindings: [],
+      })
+    )
+    expect(issues).toContain('base_url')
   })
 })

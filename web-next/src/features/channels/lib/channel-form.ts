@@ -361,7 +361,11 @@ export const channelFormSchema = z
       }
       if (
         advancedCustomConfigUsesRelativeUpstreamPath(advancedCustomConfig) &&
-        !data.base_url?.trim()
+        !data.base_url?.trim() &&
+        // 地址可以来自绑定的账户（渠道自身 base_url 为空是正常的）：此时上游地址在账户上，
+        // 渠道表单里那个输入框根本不渲染，再按渠道 base_url 判必填会变成查不出原因的保存失败。
+        !data.account_id &&
+        (data.account_bindings?.length ?? 0) === 0
       ) {
         addRequiredIssue(
           ctx,
