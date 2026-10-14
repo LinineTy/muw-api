@@ -4082,7 +4082,7 @@
     "MiniMax · International": "MiniMax · International",
     "Minimize window": "Thu nhỏ cửa sổ",
     "Minimum Claim Amount": "Minimum Claim Amount",
-    "Minimum LinuxDO trust level required": "Yêu cầu mức độ tin cậy {{LinuxDO}} tối thiểu",
+    "Minimum LinuxDO trust level required": "Yêu cầu mức độ tin cậy LinuxDO tối thiểu",
     "Minimum Trust Level": "Mức độ tin cậy tối thiểu",
     "Minimum check-in quota": "Hạn ngạch điểm danh tối thiểu",
     "Minimum delay between analysis requests when scanning a large backlog, to avoid upstream rate limiting (429). 0 = no delay. Rate-limited responses are auto-retried with backoff regardless.": "Minimum delay between analysis requests when scanning a large backlog, to avoid upstream rate limiting (429). 0 = no delay. Rate-limited responses are auto-retried with backoff regardless.",

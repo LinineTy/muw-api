@@ -283,10 +283,10 @@ function getFailureStatusDisplay({
 // <col> 的宽度提示：按列 id 给，col 由可见列生成，列数不会与表头错位。
 const TEST_COLUMN_WIDTHS: Record<string, string> = {
   select: 'w-10 min-w-10',
-  model: 'w-auto',
+  model: 'relative w-auto',
   status: 'w-16 sm:w-28',
   result: 'w-auto sm:w-80',
-  actions: 'w-20',
+  actions: 'w-14 sm:w-20',
 }
 
 function getTestTableColumnClass(columnId: string) {
@@ -294,13 +294,13 @@ function getTestTableColumnClass(columnId: string) {
     case 'select':
       return 'w-10 min-w-10'
     case 'model':
-      return 'w-auto min-w-32 whitespace-nowrap sm:min-w-48'
+      return 'relative w-auto min-w-24 whitespace-nowrap sm:min-w-48'
     case 'status':
       return 'w-16 whitespace-nowrap sm:w-28'
     case 'result':
       return 'w-auto min-w-0 whitespace-normal sm:w-80 sm:min-w-80'
     case 'actions':
-      return 'bg-popover w-20 min-w-20 whitespace-nowrap'
+      return 'bg-popover w-14 min-w-14 whitespace-nowrap sm:w-20 sm:min-w-20'
     default:
       return undefined
   }
@@ -882,17 +882,19 @@ function ChannelTestDialogContent({
           const isDefault = defaultTestModel === model
 
           return (
-            <div className='flex w-max items-center gap-2 whitespace-nowrap'>
-              <span className='font-medium whitespace-nowrap' title={model}>
+            <div className='absolute inset-0 flex items-center gap-2 overflow-hidden px-2'>
+              <span className='min-w-0 truncate font-medium' title={model}>
                 {model}
               </span>
               {isDefault && (
-                <StatusBadge
-                  label={t('Default')}
-                  variant='info'
-                  size='sm'
-                  copyable={false}
-                />
+                <span className='shrink-0'>
+                  <StatusBadge
+                    label={t('Default')}
+                    variant='info'
+                    size='sm'
+                    copyable={false}
+                  />
+                </span>
               )}
             </div>
           )
@@ -928,7 +930,7 @@ function ChannelTestDialogContent({
       },
       {
         id: 'actions',
-        header: t('Actions'),
+        header: () => <span className='max-sm:sr-only'>{t('Actions')}</span>,
         cell: ({ row }) => {
           const model = row.original.model
           const isTestingModel = testingModels.has(model)
@@ -1141,7 +1143,7 @@ function ChannelTestDialogContent({
                   'aria-label': t('Channel models'),
                 }}
                 tableContainerClassName='max-h-90 overflow-auto **:data-[slot=table-container]:overflow-visible'
-                tableClassName='w-max min-w-full table-auto'
+                tableClassName='w-full table-auto'
                 pinnedColumns={[
                   {
                     columnId: 'actions',
