@@ -143,9 +143,6 @@ export const channelSchema = z.object({
   retry_add_status_codes: z.string().optional(),
   retry_remove_status_codes: z.string().optional(),
   retry_times: z.number().nullable().optional(),
-  // 手动停用规则：状态码 + 错误信息，两项都命中才停用
-  disable_status_codes: z.string().optional(),
-  disable_keywords: z.string().optional(),
 })
 
 export type Channel = z.infer<typeof channelSchema>

@@ -91,3 +91,5 @@ OIDC_TODO.md
 web-next/dist
 web-next/node_modules
 ACCOUNT_DISABLE_TODO.md
+# git apply 的冲突残留
+*.rej
