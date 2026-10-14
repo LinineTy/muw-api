@@ -183,7 +183,7 @@ export function OAuthConsentPage({ request }: { request: string }) {
   )
 
   return (
-    <AuthLayout contentWidthClassName={expanded ? '@md/content:w-[720px]' : undefined}>
+    <AuthLayout contentWidthClassName={expanded ? '@md/content:max-w-[720px]' : undefined}>
       <div className='flex flex-col gap-5'>
         <div className='flex flex-col items-center gap-3 text-center'>
           {preview.client_icon_url ? (

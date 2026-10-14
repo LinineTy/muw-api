@@ -40,7 +40,7 @@ export function AuthLayout({
   const year = new Date().getFullYear()
 
   return (
-    <div data-slot='auth-layout' className='relative grid h-svh max-w-none'>
+    <div data-slot='auth-layout' className='relative grid min-h-svh max-w-none'>
       <Link
         to='/'
         className='absolute top-4 left-4 z-10 flex items-center gap-2 transition-opacity hover:opacity-80 sm:top-8 sm:left-8'
@@ -84,7 +84,9 @@ export function AuthLayout({
           </a>
         ) : null}
       </div>
-      <div className='container flex items-center pt-16 sm:pt-0'>
+      {/* 内容列：@container/content 让页面里的 @md/content: 之类断点在没有控制台外壳时
+          也有祖先容器可查；底部留出让页脚的位置（内容比视口高时整页滚动，页脚不再压住内容）。 */}
+      <div className='@container/content container flex items-center pt-16 pb-14 sm:pt-0 sm:pb-16'>
         {/* 设计稿里卡宽 400px（容器 464 = 400 + 两侧 32 padding） */}
         <div
           className={cn(
