@@ -94,13 +94,19 @@ export function HealthBlocks({
 
   // Measure the real rendered hit area once blocks are visible (theme scale affects
   // the height-driven width of the wrapper), so the fit calc never overflows.
+  //
+  // ⚠️ 必须用**布局**宽度（offsetWidth）。getBoundingClientRect() 会把祖先的 transform
+  // 一起算进来：弹窗入场是 zoom-in-95（scale 0.95），动画期间量到的是缩放后的 ≈4.78px
+  // 而不是 5px ⇒ 格子数多算（636px 容器算出 133 格而不是 127 格）⇒ 内容横向溢出，
+  // overflow-hidden 把**右侧最新那几格**裁掉（24 小时窗口下正好裁掉一小时，看着就像
+  // 「弹窗里的条子比外面慢一小时」）。布局值与容器 clientWidth 同口径，且不受动画影响。
   const hasBlocks = visible.length > 0
   useLayoutEffect(() => {
     if (!hasBlocks) return
     const first =
       containerRef.current?.querySelector<HTMLElement>('[data-health-block]')
     if (!first) return
-    const width = first.getBoundingClientRect().width
+    const width = first.offsetWidth
     if (width > 0) setHitSize(width)
   }, [hasBlocks])
 
