@@ -29,6 +29,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"time"
 
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/model"
@@ -45,9 +46,10 @@ var avatarExtByFormat = map[string]string{
 }
 
 // UploadAvatar accepts a multipart image (field "file"), validates it, stores it
-// under <UploadDir>/avatar/<userId>.<ext> and records the URL on the user row.
-// Re-uploading overwrites the previous file; the avatar is marked as custom so
-// a later OAuth login no longer overwrites it.
+// under <UploadDir>/avatar/ and records the URL on the user row. Every upload
+// gets a fresh filename so a re-upload is visible immediately instead of being
+// masked by the browser cache; the avatar is marked as custom so a later OAuth
+// login no longer overwrites it.
 func UploadAvatar(c *gin.Context) {
 	userID := c.GetInt("id")
 	if userID <= 0 {
@@ -101,17 +103,20 @@ func UploadAvatar(c *gin.Context) {
 		return
 	}
 
-	// Remove any previous avatar of this user with a different extension so the
-	// deterministic <userId>.<ext> filename never leaves orphaned files behind.
-	filename := fmt.Sprintf("%d.%s", userID, ext)
+	// A stable path would keep serving the cached image, so each upload gets a
+	// unique name; older files of this user are cleaned up afterwards.
+	filename := fmt.Sprintf("%d_%d.%s", userID, time.Now().UnixNano(), ext)
 	if entries, err := os.ReadDir(avatarDir); err == nil {
-		prefix := fmt.Sprintf("%d.", userID)
+		// Covers both the legacy <userId>.<ext> naming and earlier uploads.
+		legacyPrefix := fmt.Sprintf("%d.", userID)
+		prefix := fmt.Sprintf("%d_", userID)
 		for _, entry := range entries {
-			if entry.IsDir() {
+			if entry.IsDir() || entry.Name() == filename {
 				continue
 			}
-			if strings.HasPrefix(entry.Name(), prefix) && entry.Name() != filename {
-				_ = os.Remove(filepath.Join(avatarDir, entry.Name()))
+			name := entry.Name()
+			if strings.HasPrefix(name, prefix) || strings.HasPrefix(name, legacyPrefix) {
+				_ = os.Remove(filepath.Join(avatarDir, name))
 			}
 		}
 	}
