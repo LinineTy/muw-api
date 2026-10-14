@@ -285,13 +285,15 @@ function getTestTableColumnClass(columnId: string) {
     case 'select':
       return 'w-10 min-w-10'
     case 'model':
-      return 'w-auto min-w-48 whitespace-nowrap'
+      // 唯一可伸展的列：表格多出来的宽度都给它。
+      return 'w-auto min-w-32 whitespace-nowrap sm:min-w-48'
     case 'status':
-      return 'w-28 min-w-28 whitespace-nowrap'
+      return 'w-16 max-w-16 whitespace-nowrap sm:w-28 sm:max-w-28'
     case 'result':
-      return 'w-80 min-w-80 max-w-80 whitespace-normal'
+      return 'w-auto min-w-0 max-w-none whitespace-normal sm:w-80 sm:min-w-80 sm:max-w-80'
     case 'actions':
-      return 'bg-popover w-px whitespace-nowrap'
+      // 锁死宽度：留成 w-px 会被 auto 布局当成可伸展列，把剩余空间全吃掉。
+      return 'bg-popover w-14 min-w-14 max-w-14 whitespace-nowrap'
     default:
       return undefined
   }
@@ -1146,7 +1148,7 @@ function ChannelTestDialogContent({
                     <col className='w-auto' />
                     <col className='w-16 sm:w-28' />
                     <col className='w-auto sm:w-80' />
-                    <col className='w-px' />
+                    <col className='w-14' />
                   </colgroup>
                 }
                 getColumnClassName={(columnId) =>
