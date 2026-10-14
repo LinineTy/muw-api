@@ -403,6 +403,12 @@ func migrateDB() error {
 	if err := ensureUpstreamSyncSchema(DB); err != nil {
 		return err
 	}
+	// tokens.allow_user_quota_query 列（令牌可读所属账号的配额）：已有表上的新列，
+	// 已最新版本库走"跳过 AutoMigrate"路径，必须在这里幂等补齐，否则创建/更新令牌会报
+	// Unknown column 'allow_user_quota_query' in 'field list'。
+	if err := ensureTokenAllowUserQuotaQueryColumn(DB); err != nil {
+		return err
+	}
 	// accounts 表 + channels.account_id 列 + 存量 backfill:幂等,每次启动执行。
 	if err := ensureAccountsTable(DB); err != nil {
 		return err
@@ -1339,6 +1345,17 @@ func ensureUpstreamSyncSchema(db *gorm.DB) error {
 		}
 	}
 	return nil
+}
+
+// ensureTokenAllowUserQuotaQueryColumn 幂等补 tokens.allow_user_quota_query 列。
+func ensureTokenAllowUserQuotaQueryColumn(db *gorm.DB) error {
+	if !db.Migrator().HasTable(&Token{}) {
+		return nil
+	}
+	if db.Migrator().HasColumn(&Token{}, "allow_user_quota_query") {
+		return nil
+	}
+	return db.Migrator().AddColumn(&Token{}, "AllowUserQuotaQuery")
 }
 
 // ensureChannelModelSettingsTable 幂等建 channel_model_settings 表（渠道内模型级禁用 +

@@ -211,6 +211,9 @@ var migrations = []Migration{
 	// rate_limits（模型组与用户组解耦 + 四层限速）：纯建表，存量库由 ensureModelGroupTables /
 	// BackfillModelGroupsFromLegacy 幂等补齐。
 	{Name: "261010-model-groups", Up: func(db *gorm.DB) error { return nil }},
+	// tokens.allow_user_quota_query 列（令牌可读所属账号的配额）：已有表上的新列，存量库
+	// 走"跳过 AutoMigrate"路径，由 ensureTokenAllowUserQuotaQueryColumn 幂等补齐。
+	{Name: "261014-token-allow-user-quota-query", Up: func(db *gorm.DB) error { return nil }},
 }
 
 // ensureSchemaMigrationsTable 用纯 SQL 建 schema_migrations（主键 name，自带日期前缀），
