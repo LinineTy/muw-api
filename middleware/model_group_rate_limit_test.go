@@ -68,6 +68,29 @@ func hit(r *gin.Engine) int {
 	return w.Code
 }
 
+// gatewayCall 造一个只跑"选完渠道那一组"限速的最小引擎，返回 (渠道, 模型) → 状态码。
+// groupName 是本次请求实际使用的分组串（模型组那几档按它匹配）。
+func gatewayCall(userId int, groupName string) func(channelId int, modelName string) int {
+	return func(channelId int, modelName string) int {
+		r := gin.New()
+		r.Use(func(c *gin.Context) {
+			c.Set("id", userId)
+			common.SetContextKey(c, constant.ContextKeyUsingGroup, groupName)
+			c.Next()
+		})
+		r.POST("/v1/chat/completions", func(c *gin.Context) {
+			if apiErr := CheckGatewayRateLimit(c, channelId, modelName); apiErr != nil {
+				c.JSON(apiErr.StatusCode, gin.H{"error": apiErr.Error()})
+				return
+			}
+			c.Status(http.StatusOK)
+		})
+		w := httptest.NewRecorder()
+		r.ServeHTTP(w, httptest.NewRequest("POST", "/v1/chat/completions", nil))
+		return w.Code
+	}
+}
+
 // 用户档：QPS=1 ⇒ 同一秒第 2 条被掐，且只影响该用户。
 func TestUserScopeQps(t *testing.T) {
 	db := setupRateLimitTest(t)
@@ -165,23 +188,58 @@ func TestChannelModelBucketIsSharedAcrossUsers(t *testing.T) {
 		{Scope: model.RateLimitScopeChannelModel, ChannelId: 3, ModelName: "m1", Qps: 1, Enabled: true},
 	})
 
-	call := func(channelId int) int {
-		r := gin.New()
-		r.POST("/v1/chat/completions", func(c *gin.Context) {
-			if apiErr := CheckGatewayRateLimit(c, channelId, "m1"); apiErr != nil {
-				c.JSON(apiErr.StatusCode, gin.H{"error": apiErr.Error()})
-				return
-			}
-			c.Status(http.StatusOK)
-		})
-		w := httptest.NewRecorder()
-		r.ServeHTTP(w, httptest.NewRequest("POST", "/v1/chat/completions", nil))
-		return w.Code
-	}
-	require.Equal(t, http.StatusOK, call(3))
-	require.Equal(t, http.StatusTooManyRequests, call(3))
+	call := gatewayCall(0, "default")
+	require.Equal(t, http.StatusOK, call(3, "m1"))
+	require.Equal(t, http.StatusTooManyRequests, call(3, "m1"))
 	// 别的渠道不受影响
-	require.Equal(t, http.StatusOK, call(4))
+	require.Equal(t, http.StatusOK, call(4, "m1"))
+}
+
+// 渠道桶：整条渠道一个全站共享桶 —— 同一渠道上换个模型照样掐，别的渠道有自己的桶。
+func TestChannelBucketIsSharedAcrossModels(t *testing.T) {
+	db := setupRateLimitTest(t)
+	seedLimits(t, db, []model.RateLimit{
+		{Scope: model.RateLimitScopeChannel, ChannelId: 3, Qps: 1, Enabled: true},
+	})
+
+	call := gatewayCall(7, "low")
+	require.Equal(t, http.StatusOK, call(3, "m1"))
+	require.Equal(t, http.StatusTooManyRequests, call(3, "m2"), "同一渠道换个模型共用这个桶")
+	require.Equal(t, http.StatusOK, call(4, "m1"), "别的渠道不受影响")
+}
+
+// 渠道 × 模型组：只在该渠道 + 该模型组命中；别的渠道或别的分组都不算。
+func TestChannelModelGroupScope(t *testing.T) {
+	db := setupRateLimitTest(t)
+	group := seedGroup(t, db, "low")
+	seedLimits(t, db, []model.RateLimit{
+		{Scope: model.RateLimitScopeChannelModelGroup, ChannelId: 3, ModelGroupId: group.Id, Qps: 1, Enabled: true},
+	})
+
+	call := gatewayCall(7, "low")
+	require.Equal(t, http.StatusOK, call(3, "m1"))
+	require.Equal(t, http.StatusTooManyRequests, call(3, "m2"))
+	require.Equal(t, http.StatusOK, call(4, "m1"), "别的渠道不命中")
+	require.Equal(t, http.StatusOK, gatewayCall(7, "high")(3, "m1"), "别的模型组不命中")
+}
+
+// 用户 × 渠道（不分模型）与 用户 × 模型（不分渠道）：两条独立的档，各掐各的。
+func TestUserChannelAndUserModelScopes(t *testing.T) {
+	db := setupRateLimitTest(t)
+	seedLimits(t, db, []model.RateLimit{
+		{Scope: model.RateLimitScopeUserChannel, UserId: 7, ChannelId: 3, Qps: 1, Enabled: true},
+		{Scope: model.RateLimitScopeUserModel, UserId: 7, ModelName: "m9", Qps: 1, Enabled: true},
+	})
+
+	call := gatewayCall(7, "low")
+	require.Equal(t, http.StatusOK, call(3, "m1"))
+	require.Equal(t, http.StatusTooManyRequests, call(3, "m2"), "用户 × 渠道不分模型")
+	require.Equal(t, http.StatusOK, call(4, "m1"), "别的渠道不算他头上")
+
+	// 用户 × 模型：同一模型换个渠道（不限渠道）照样掐
+	require.Equal(t, http.StatusOK, gatewayCall(8, "low")(9, "m9"))
+	require.Equal(t, http.StatusOK, call(9, "m9"))
+	require.Equal(t, http.StatusTooManyRequests, call(9, "m9"), "用户 × 模型不分渠道")
 }
 
 // 成功档：失败不占额度（含流式失败：HTTP 200 但 StreamStatus 标了 failed）。内存与 Redis 两条路都要过。

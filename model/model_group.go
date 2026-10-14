@@ -66,13 +66,20 @@ func (ChannelModelAssignment) TableName() string { return "channel_model_assignm
 
 // 限速维度。同一请求命中的每条限速各自判定（各自计数、各自窗口），任一超限即 429。
 const (
-	RateLimitScopeModelGroup     = "model_group"      // 每个用户在该模型组的默认额度
-	RateLimitScopeChannelModel   = "channel_model"    // 渠道 × 模型：全站共享一个桶（保护上游）
-	RateLimitScopeUser           = "user"             // 用户自身的额度；user_id=0 表示对所有用户
-	RateLimitScopeUserGroup      = "user_group"       // 用户组额度（按 token/用户组名匹配）
-	RateLimitScopeModel          = "model"            // 模型全站桶：该模型所有渠道合计（保护上游）
-	RateLimitScopeUserChannel    = "user_channel"     // 用户 ×(渠道 × 模型)：在该用户默认之上再加一层更严的
-	RateLimitScopeUserModelGroup = "user_model_group" // 某用户在某模型组的特殊额度
+	// 全站共享桶：同一对象的全部请求共用一个桶（不看用户），用于保护上游。
+	RateLimitScopeModel             = "model"               // 模型全站桶：该模型所有渠道合计
+	RateLimitScopeChannel           = "channel"             // 渠道全站桶：该渠道所有模型合计
+	RateLimitScopeChannelModel      = "channel_model"       // 渠道 × 模型
+	RateLimitScopeChannelModelGroup = "channel_model_group" // 渠道 × 模型组
+
+	// 用户侧：每个用户各自一个桶（改口径要动这里的两份 Rules 函数）。
+	RateLimitScopeUser             = "user"               // 用户自身的额度；user_id=0 表示对所有用户
+	RateLimitScopeUserGroup        = "user_group"         // 用户组额度（按 token/用户组名匹配）
+	RateLimitScopeModelGroup       = "model_group"        // 每个用户在该模型组的默认额度
+	RateLimitScopeUserModelGroup   = "user_model_group"   // 某用户在某模型组的特殊额度
+	RateLimitScopeUserModel        = "user_model"         // 某用户在某模型上的额度（不分渠道）
+	RateLimitScopeUserChannel      = "user_channel"       // 某用户在某渠道上的额度（不分模型）
+	RateLimitScopeUserChannelModel = "user_channel_model" // 某用户在某渠道某模型上的额度（最严一层）
 )
 
 // RateLimit：限速表。scope 决定哪些限定字段有意义；数值为 0 表示该指标不限。

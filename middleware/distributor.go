@@ -587,7 +587,8 @@ func SetupContextForSelectedChannel(c *gin.Context, channel *model.Channel, mode
 			}
 		}
 	}
-	// 选完渠道、发上游之前判限速（模型桶 / 渠道 × 模型桶 / 用户 × 渠道桶），超限回 429：
+	// 选完渠道、发上游之前判限速（模型 / 渠道 / 渠道 × 模型 / 渠道 × 模型组等全站桶，
+	// 以及用户 × 模型 / 用户 × 渠道 / 用户 × 渠道 × 模型），超限回 429：
 	// 错误交回调用方 —— 谁写响应谁负责，别在这里既写响应又让调用方以为拿到了渠道。
 	if apiErr := CheckGatewayRateLimit(c, channel.Id, modelName); apiErr != nil {
 		return apiErr

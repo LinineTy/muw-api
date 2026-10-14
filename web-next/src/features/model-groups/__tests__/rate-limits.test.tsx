@@ -117,4 +117,47 @@ describe('RateLimits', () => {
       )
     ).toBeVisible()
   })
+
+  it('渠道层：目标只列渠道（不带模型）', () => {
+    renderBlock([
+      { ...limit, id: 10, scope: 'channel', model_name: '', channel_id: 3 },
+    ])
+
+    expect(screen.getByText('Channel (shared bucket)')).toBeVisible()
+    expect(screen.getByText('#3 openai-a')).toBeVisible()
+  })
+
+  it('用户 × 渠道 × 模型：目标把用户 / 渠道 / 模型都列出来', () => {
+    renderBlock([
+      {
+        ...limit,
+        id: 11,
+        scope: 'user_channel_model',
+        user_id: 7,
+        user_name: 'alice',
+      },
+    ])
+
+    expect(screen.getByText('User × channel × model')).toBeVisible()
+    expect(screen.getByText('#7 alice · #3 openai-a · gpt-4o')).toBeVisible()
+  })
+
+  it('层次下拉里列全了新增的维度', async () => {
+    const user = userEvent.setup()
+    renderBlock()
+
+    await user.click(screen.getByRole('button', { name: 'New' }))
+    const dialog = screen.getByRole('dialog')
+    // 弹窗里第一个下拉是"层次"
+    await user.click(within(dialog).getAllByRole('combobox')[0])
+
+    for (const label of [
+      'Channel (shared bucket)',
+      'Channel × model group (shared bucket)',
+      'User × model',
+      'User × channel',
+    ]) {
+      expect(await screen.findByRole('option', { name: label })).toBeVisible()
+    }
+  })
 })

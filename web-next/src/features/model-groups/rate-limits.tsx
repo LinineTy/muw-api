@@ -29,7 +29,8 @@ import { Switch } from '@/components/ui/switch'
 import * as api from './api'
 import type { ModelGroup } from './types'
 
-/** 限制的层次：前两个是**全站共享**的桶（保护上游），其余按用户各自算。 */
+/** 限制的层次：前四个是**全站共享**的桶（保护上游），其余按用户各自算。
+ *  维度铺开一层，宁可现在多列几种，也别等要用的时候临时加。 */
 const LEVELS = [
   {
     value: 'model',
@@ -37,9 +38,19 @@ const LEVELS = [
     hint: 'All channels of this model share one bucket, to protect upstreams',
   },
   {
+    value: 'channel',
+    label: 'Channel (shared bucket)',
+    hint: 'Every model on that channel shares one bucket, to protect the upstream',
+  },
+  {
     value: 'channel_model',
     label: 'Channel × model (shared bucket)',
     hint: 'That channel serving that model shares one bucket, to protect upstreams',
+  },
+  {
+    value: 'channel_model_group',
+    label: 'Channel × model group (shared bucket)',
+    hint: 'That channel serving that model group shares one bucket',
   },
   {
     value: 'model_group',
@@ -62,7 +73,17 @@ const LEVELS = [
     hint: 'That user inside that model group',
   },
   {
+    value: 'user_model',
+    label: 'User × model',
+    hint: 'That user on that model, regardless of channel',
+  },
+  {
     value: 'user_channel',
+    label: 'User × channel',
+    hint: 'That user on that channel, regardless of model',
+  },
+  {
+    value: 'user_channel_model',
     label: 'User × channel × model',
     hint: 'Adds a stricter limit for that user on that channel for that model',
   },
@@ -102,14 +123,29 @@ const EMPTY: Draft = {
 }
 
 const needsModel = (scope: string) =>
-  scope === 'model' || scope === 'channel_model' || scope === 'user_channel'
+  scope === 'model' ||
+  scope === 'channel_model' ||
+  scope === 'user_model' ||
+  scope === 'user_channel_model'
 const needsChannel = (scope: string) =>
-  scope === 'channel_model' || scope === 'user_channel'
+  scope === 'channel' ||
+  scope === 'channel_model' ||
+  scope === 'channel_model_group' ||
+  scope === 'user_channel' ||
+  scope === 'user_channel_model'
 const needsGroup = (scope: string) =>
-  scope === 'model_group' || scope === 'user_model_group'
+  scope === 'model_group' ||
+  scope === 'user_model_group' ||
+  scope === 'channel_model_group'
 const needsUserGroup = (scope: string) => scope === 'user_group'
 const needsUser = (scope: string) =>
-  scope === 'user' || scope === 'user_model_group' || scope === 'user_channel'
+  scope === 'user' ||
+  scope === 'user_model_group' ||
+  scope === 'user_model' ||
+  scope === 'user_channel' ||
+  scope === 'user_channel_model'
+/** 必须点名某个用户（user 维度除外：那里 user_id=0 表示"全部用户"）。 */
+const needsExactUser = (scope: string) => needsUser(scope) && scope !== 'user'
 
 export function RateLimits({
   groups,
@@ -187,32 +223,35 @@ export function RateLimits({
   const groupName = (id: number) =>
     groups.find((group) => group.id === id)?.name ?? `#${id}`
 
+  // 每条档"限的是谁"：按维度把有意义的字段拼出来（后端保存时会把无关字段清零）
   const target = (row: api.RateLimit) => {
-    const parts: string[] = []
+    const user = `#${row.user_id}${row.user_name ? ` ${row.user_name}` : ''}`
+    const channel =
+      `#${row.channel_id} ${row.channel_name ?? channels.find((c) => c.id === row.channel_id)?.name ?? ''}`.trim()
+    const group = groupName(row.model_group_id)
     switch (row.scope) {
       case 'model':
+        return row.model_name
+      case 'channel':
+        return channel
       case 'channel_model':
-      case 'user_channel':
-        if (row.user_id > 0)
-          parts.push(
-            `#${row.user_id}${row.user_name ? ` ${row.user_name}` : ''}`
-          )
-        if (row.channel_id > 0)
-          parts.push(
-            `#${row.channel_id} ${row.channel_name ?? channels.find((c) => c.id === row.channel_id)?.name ?? ''}`.trim()
-          )
-        parts.push(row.model_name)
-        return parts.join(' · ')
+        return [channel, row.model_name].join(' · ')
+      case 'channel_model_group':
+        return [channel, group].join(' · ')
       case 'model_group':
-        return groupName(row.model_group_id)
+        return group
       case 'user_group':
         return row.group_name
       case 'user_model_group':
-        return `#${row.user_id}${row.user_name ? ` ${row.user_name}` : ''} · ${groupName(row.model_group_id)}`
+        return [user, group].join(' · ')
+      case 'user_model':
+        return [user, row.model_name].join(' · ')
+      case 'user_channel':
+        return [user, channel].join(' · ')
+      case 'user_channel_model':
+        return [user, channel, row.model_name].join(' · ')
       default:
-        return row.user_id > 0
-          ? `#${row.user_id}${row.user_name ? ` ${row.user_name}` : ''}`
-          : t('All users')
+        return row.user_id > 0 ? user : t('All users')
     }
   }
 
@@ -559,11 +598,13 @@ export function RateLimits({
                         ))}
                       </ul>
                     )}
-                    {draft.scope === 'user' && (
-                      <p className='text-muted-foreground text-xs'>
-                        {t('0 means all users')}
-                      </p>
-                    )}
+                    <p className='text-muted-foreground text-xs'>
+                      {t(
+                        needsExactUser(draft.scope)
+                          ? 'This level applies to that user only'
+                          : '0 means all users'
+                      )}
+                    </p>
                   </div>
                 )}
               </div>

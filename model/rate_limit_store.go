@@ -16,12 +16,16 @@ import (
 // 限速的读取与缓存。
 // 口径：一次请求命中的**每一条限速各自判定**（各自计数、各自窗口），任一超限即 429 ——
 // 这等价于"同一指标取最严"，同时允许不同长度的窗口并存。
-// 计数：渠道 × 模型 = 全站共享一个桶（保护上游）；用户侧各档按用户各自计数。
+// 计数分两类：**全站共享桶**（模型 / 渠道 / 渠道 × 模型 / 渠道 × 模型组，保护上游）与
+// **用户侧**（用户 / 用户组 / 模型组 / 用户 × …，每个用户各自一个桶）。
+// 判定时机决定哪些维度能用：用户与分组在选路前已知（UserRateLimitRules），
+// 渠道要选完渠道、模型要解析完请求才知道（GatewayRateLimitRules）。
 //
 // 维度与老的对应关系：
 //   user（user_id=0）  ← 原"模型请求速率限制"（对所有人生效的默认额度）
 //   user_group         ← 原"分组限速"（按 token / 用户组名）
-//   model_group / user_model_group / channel_model = 本层新加的维度
+//   其余维度 = 本层新加的；`user_channel` 原先指"用户 ×(渠道 × 模型)"，已改名
+//   `user_channel_model`（迁移 261015 搬过存量行），腾出的名字给"用户 × 渠道"。
 
 var (
 	rateLimitCacheLock sync.RWMutex
@@ -114,30 +118,55 @@ func UserRateLimitRules(userId int, userGroup string) []RateLimitRule {
 	return out
 }
 
-// GatewayRateLimitRules 选完渠道后要判的档：模型全站桶 / 渠道 × 模型桶 / 用户 ×(渠道 × 模型)。
-// 前两个是**全站共享**的桶（保护上游），第三个按用户各自算（在该用户默认之上再加一层更严的）。
-func GatewayRateLimitRules(userId, channelId int, modelName string) []RateLimitRule {
-	if modelName == "" {
-		return nil
-	}
+// GatewayRateLimitRules 选完渠道后要判的档：模型 / 渠道 / 渠道 × 模型 / 渠道 × 模型组
+// （全站共享桶，保护上游）与 用户 × 模型 / 用户 × 渠道 / 用户 × 渠道 × 模型（按用户各自算，
+// 在该用户默认之上再加一层更严的）。
+// modelName / groupName 为空表示这次请求没有这一维，依赖它的档自然不命中。
+func GatewayRateLimitRules(userId, channelId int, modelName, groupName string) []RateLimitRule {
 	rateLimitCacheLock.RLock()
 	defer rateLimitCacheLock.RUnlock()
-	out := make([]RateLimitRule, 0, 3)
+	out := make([]RateLimitRule, 0, 6)
 	for _, r := range rateLimitRows {
 		switch r.Scope {
 		case RateLimitScopeModel:
-			if r.ModelName != modelName {
+			if modelName == "" || r.ModelName != modelName {
 				continue
 			}
 			out = append(out, ruleOf(r, "MGRLM2", modelName, "模型 "+modelName))
+		case RateLimitScopeChannel:
+			if channelId <= 0 || r.ChannelId != channelId {
+				continue
+			}
+			out = append(out, ruleOf(r, "MGRLCH", strconv.Itoa(channelId),
+				fmt.Sprintf("渠道 #%d", channelId)))
 		case RateLimitScopeChannelModel:
-			if r.ChannelId != channelId || r.ModelName != modelName {
+			if channelId <= 0 || modelName == "" || r.ChannelId != channelId || r.ModelName != modelName {
 				continue
 			}
 			out = append(out, ruleOf(r, "MGRLC", strconv.Itoa(channelId)+"\x00"+modelName,
 				fmt.Sprintf("渠道 #%d 的 %s", channelId, modelName)))
+		case RateLimitScopeChannelModelGroup:
+			name, ok := modelGroupNameById[r.ModelGroupId]
+			if channelId <= 0 || !ok || groupName == "" || r.ChannelId != channelId || name != groupName {
+				continue
+			}
+			out = append(out, ruleOf(r, "MGRLCMG", strconv.Itoa(channelId)+"\x00"+name,
+				fmt.Sprintf("渠道 #%d 的模型组 %s", channelId, name)))
+		case RateLimitScopeUserModel:
+			if userId <= 0 || modelName == "" || r.UserId != userId || r.ModelName != modelName {
+				continue
+			}
+			out = append(out, ruleOf(r, "MGRLUM2", strconv.Itoa(userId)+"\x00"+modelName,
+				fmt.Sprintf("用户 #%d 的 %s", userId, modelName)))
 		case RateLimitScopeUserChannel:
-			if userId <= 0 || r.UserId != userId || r.ChannelId != channelId || r.ModelName != modelName {
+			if userId <= 0 || channelId <= 0 || r.UserId != userId || r.ChannelId != channelId {
+				continue
+			}
+			out = append(out, ruleOf(r, "MGRLUC2", strconv.Itoa(userId)+"\x00"+strconv.Itoa(channelId),
+				fmt.Sprintf("用户 #%d 在渠道 #%d", userId, channelId)))
+		case RateLimitScopeUserChannelModel:
+			if userId <= 0 || channelId <= 0 || modelName == "" ||
+				r.UserId != userId || r.ChannelId != channelId || r.ModelName != modelName {
 				continue
 			}
 			out = append(out, ruleOf(r, "MGRLUC", strconv.Itoa(userId)+"\x00"+strconv.Itoa(channelId)+"\x00"+modelName,
@@ -224,33 +253,84 @@ func rateLimitIdsOf(set map[int]bool) []int {
 	return ids
 }
 
+// rateLimitScopeSpec 一个维度用哪些限定字段：false 的字段保存时清零（免得列表里显示出
+// 一串与这条限速无关的目标）；optionalUser 只给 user 维度用 —— 那里 user_id=0 表示"全部用户"。
+type rateLimitScopeSpec struct {
+	user         bool
+	optionalUser bool
+	channel      bool
+	model        bool
+	modelGroup   bool
+	groupName    bool
+}
+
+var rateLimitScopeSpecs = map[string]rateLimitScopeSpec{
+	RateLimitScopeModel:             {model: true},
+	RateLimitScopeChannel:           {channel: true},
+	RateLimitScopeChannelModel:      {channel: true, model: true},
+	RateLimitScopeChannelModelGroup: {channel: true, modelGroup: true},
+	RateLimitScopeUser:              {user: true, optionalUser: true},
+	RateLimitScopeUserGroup:         {groupName: true},
+	RateLimitScopeModelGroup:        {modelGroup: true},
+	RateLimitScopeUserModelGroup:    {user: true, modelGroup: true},
+	RateLimitScopeUserModel:         {user: true, model: true},
+	RateLimitScopeUserChannel:       {user: true, channel: true},
+	RateLimitScopeUserChannelModel:  {user: true, channel: true, model: true},
+}
+
+// normalizeRateLimitScope 按维度清掉无关字段、校验必填字段。
+func normalizeRateLimitScope(in *RateLimit, spec rateLimitScopeSpec) error {
+	missing := make([]string, 0, 3)
+	if spec.user {
+		if !spec.optionalUser && in.UserId <= 0 {
+			missing = append(missing, "用户")
+		}
+	} else {
+		in.UserId = 0
+	}
+	if spec.channel {
+		if in.ChannelId <= 0 {
+			missing = append(missing, "渠道")
+		}
+	} else {
+		in.ChannelId = 0
+	}
+	if spec.model {
+		if in.ModelName == "" {
+			missing = append(missing, "模型")
+		}
+	} else {
+		in.ModelName = ""
+	}
+	if spec.modelGroup {
+		if in.ModelGroupId <= 0 {
+			missing = append(missing, "模型组")
+		}
+	} else {
+		in.ModelGroupId = 0
+	}
+	if spec.groupName {
+		if in.GroupName == "" {
+			missing = append(missing, "用户组")
+		}
+	} else {
+		in.GroupName = ""
+	}
+	if len(missing) > 0 {
+		return fmt.Errorf("限速必须指定%s", strings.Join(missing, "、"))
+	}
+	return nil
+}
+
 func SaveRateLimit(in RateLimit) (RateLimit, error) {
-	switch in.Scope {
-	case RateLimitScopeModelGroup, RateLimitScopeChannelModel, RateLimitScopeUser,
-		RateLimitScopeUserGroup, RateLimitScopeUserModelGroup, RateLimitScopeModel,
-		RateLimitScopeUserChannel:
-	default:
+	spec, ok := rateLimitScopeSpecs[in.Scope]
+	if !ok {
 		return in, fmt.Errorf("未知的限速维度: %q", in.Scope)
 	}
 	in.ModelName = strings.TrimSpace(in.ModelName)
 	in.GroupName = strings.TrimSpace(in.GroupName)
-	if in.Scope != RateLimitScopeUserGroup {
-		in.GroupName = ""
-	}
-	if in.Scope == RateLimitScopeUserGroup && in.GroupName == "" {
-		return in, fmt.Errorf("用户组限速必须指定组名")
-	}
-	if in.Scope == RateLimitScopeChannelModel && (in.ChannelId <= 0 || in.ModelName == "") {
-		return in, fmt.Errorf("渠道限速必须指定渠道与模型")
-	}
-	if in.Scope == RateLimitScopeUserModelGroup && in.UserId <= 0 {
-		return in, fmt.Errorf("用户 × 模型组限速必须指定用户")
-	}
-	if in.Scope == RateLimitScopeModel && in.ModelName == "" {
-		return in, fmt.Errorf("模型限速必须指定模型")
-	}
-	if in.Scope == RateLimitScopeUserChannel && (in.UserId <= 0 || in.ChannelId <= 0 || in.ModelName == "") {
-		return in, fmt.Errorf("用户 × 渠道限速必须指定用户、渠道与模型")
+	if err := normalizeRateLimitScope(&in, spec); err != nil {
+		return in, err
 	}
 	if in.UserId < 0 || in.ChannelId < 0 || in.ModelGroupId < 0 ||
 		in.Rpm < 0 || in.Qps < 0 || in.WindowSeconds < 0 || in.WindowTotal < 0 || in.WindowSuccess < 0 {
@@ -289,20 +369,28 @@ func SaveRateLimit(in RateLimit) (RateLimit, error) {
 // rateLimitDedupeKey 一条限速"限的是谁"的键（只取该维度有意义的字段）。
 func rateLimitDedupeKey(r RateLimit) (string, error) {
 	switch r.Scope {
-	case RateLimitScopeModelGroup:
-		return fmt.Sprintf("model_group|%d", r.ModelGroupId), nil
+	case RateLimitScopeModel:
+		return fmt.Sprintf("model|%s", r.ModelName), nil
+	case RateLimitScopeChannel:
+		return fmt.Sprintf("channel|%d", r.ChannelId), nil
 	case RateLimitScopeChannelModel:
 		return fmt.Sprintf("channel_model|%d|%s", r.ChannelId, r.ModelName), nil
+	case RateLimitScopeChannelModelGroup:
+		return fmt.Sprintf("channel_model_group|%d|%d", r.ChannelId, r.ModelGroupId), nil
 	case RateLimitScopeUser:
 		return fmt.Sprintf("user|%d", r.UserId), nil
 	case RateLimitScopeUserGroup:
 		return fmt.Sprintf("user_group|%s", r.GroupName), nil
+	case RateLimitScopeModelGroup:
+		return fmt.Sprintf("model_group|%d", r.ModelGroupId), nil
 	case RateLimitScopeUserModelGroup:
 		return fmt.Sprintf("user_model_group|%d|%d", r.UserId, r.ModelGroupId), nil
-	case RateLimitScopeModel:
-		return fmt.Sprintf("model|%s", r.ModelName), nil
+	case RateLimitScopeUserModel:
+		return fmt.Sprintf("user_model|%d|%s", r.UserId, r.ModelName), nil
 	case RateLimitScopeUserChannel:
-		return fmt.Sprintf("user_channel|%d|%d|%s", r.UserId, r.ChannelId, r.ModelName), nil
+		return fmt.Sprintf("user_channel|%d|%d", r.UserId, r.ChannelId), nil
+	case RateLimitScopeUserChannelModel:
+		return fmt.Sprintf("user_channel_model|%d|%d|%s", r.UserId, r.ChannelId, r.ModelName), nil
 	}
 	return "", fmt.Errorf("未知的限速维度: %q", r.Scope)
 }

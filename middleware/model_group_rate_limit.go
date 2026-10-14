@@ -90,12 +90,13 @@ func ModelGroupRateLimit() gin.HandlerFunc {
 	}
 }
 
-// CheckGatewayRateLimit 选完渠道、发上游之前判的桶：模型全站桶 / 渠道 × 模型桶 /
-// 用户 ×(渠道 × 模型)。超限返回一个 429 错误、**不写响应** —— 由调用方按普通错误处理：
+// CheckGatewayRateLimit 选完渠道、发上游之前判的桶：模型 / 渠道 / 渠道 × 模型 / 渠道 × 模型组
+// （全站共享，保护上游）与 用户 × 模型 / 用户 × 渠道 / 用户 × 渠道 × 模型（按用户各自算）。
+// 超限返回一个 429 错误、**不写响应** —— 由调用方按普通错误处理：
 // 写响应的地方只该有一处，否则调用方以为拿到了渠道、会继续把请求打到上游。
 // nil = 放行。这一组不做成功计数（判定发生在请求结束之前，没有收尾钩子）。
 func CheckGatewayRateLimit(c *gin.Context, channelId int, modelName string) *types.NewAPIError {
-	for _, rule := range model.GatewayRateLimitRules(c.GetInt("id"), channelId, modelName) {
+	for _, rule := range model.GatewayRateLimitRules(c.GetInt("id"), channelId, modelName, currentUsingGroup(c)) {
 		if !rule.HasAny() {
 			continue
 		}
