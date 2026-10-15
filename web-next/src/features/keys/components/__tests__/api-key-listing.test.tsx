@@ -342,6 +342,9 @@ async function renderKeysPage(status = 1, overrides: Partial<ApiKey> = {}) {
     history: createMemoryHistory({ initialEntries: ['/keys/'] }),
   })
   await router.load()
+  // 下面这些用例断言的是**表格**结构（列头/单元格）⇒ 显式要表格视图
+  //（密钥页现在默认卡片视图，卡片不渲染列头）。
+  localStorage.setItem('api-keys:view-mode', 'table')
   render(
     <I18nextProvider i18n={i18n}>
       <QueryClientProvider client={client}>
