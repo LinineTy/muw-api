@@ -235,8 +235,8 @@ func Relay(c *gin.Context, relayFormat types.RelayFormat) {
 	// 测活检测：同一句极短话术在滑动窗口内跨多个模型（拿站当模型可用性测试器）。
 	// 复用上面已算好的 CombineText，不重复拼文本；判定只在内存里做，命中后异步落表。
 	// 默认只打标（是否自动处置由设置项 probe_guard_setting.action 决定）。
-	if meta != nil && meta.CombineText != "" {
-		service.ProbeGuardInspect(c, relayInfo, meta.CombineText)
+	if service.ProbeGuardWanted(c, relayInfo) {
+		service.ProbeGuardInspect(c, relayInfo, probeGuardText(c, request, meta))
 	}
 
 	tokens, err := service.EstimateRequestToken(c, meta, relayInfo)
@@ -442,6 +442,28 @@ var upgrader = websocket.Upgrader{
 	CheckOrigin: func(r *http.Request) bool {
 		return true // 允许跨域
 	},
+}
+
+// probeGuardSmallRequestBodyBytes 给"补拼测活文本"留的请求体上限。
+// 测活检测只判极短话术（归一化后 ≤ probe_guard_setting.max_prompt_chars，默认 32 字），
+// 请求体超过这个量级的，文本必然超上限、判不出东西 —— 不值得为它再拼一次 CombineText。
+const probeGuardSmallRequestBodyBytes = 2048
+
+// probeGuardText 取本次请求交给测活检测的对话文本。
+// 优先复用已算好的 CombineText；fast 路径（CountToken / 提示词敏感词 / 上下文窗校验都关）
+// 下它是空的，此处按"请求体很小"补拼一次 —— 否则关掉 CountToken 后测活检测会静默不跑。
+func probeGuardText(c *gin.Context, request dto.Request, meta *types.TokenCountMeta) string {
+	if meta != nil && meta.CombineText != "" {
+		return meta.CombineText
+	}
+	if request == nil || !common.RequestBodySizeWithin(c, probeGuardSmallRequestBodyBytes) {
+		return ""
+	}
+	full := request.GetTokenCountMeta()
+	if full == nil {
+		return ""
+	}
+	return full.CombineText
 }
 
 func fastTokenCountMetaForPricing(request dto.Request) *types.TokenCountMeta {

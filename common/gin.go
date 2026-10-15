@@ -46,6 +46,26 @@ func IsRequestBodyTooLargeError(err error) bool {
 	return errors.As(err, &mbe)
 }
 
+// RequestBodySizeWithin 判断已缓存的请求体是否不超过 limit 字节。
+// 只做 seek、不读内容（BodyStorage 无论内存还是落盘都支持），拿不到体积时返回 false。
+func RequestBodySizeWithin(c *gin.Context, limit int64) bool {
+	if c == nil || limit <= 0 {
+		return false
+	}
+	seeker, err := GetRequestBody(c)
+	if err != nil || seeker == nil {
+		return false
+	}
+	size, err := seeker.Seek(0, io.SeekEnd)
+	if err != nil {
+		return false
+	}
+	if _, err := seeker.Seek(0, io.SeekStart); err != nil {
+		return false
+	}
+	return size <= limit
+}
+
 func GetRequestBody(c *gin.Context) (io.Seeker, error) {
 	// 首先检查是否有 BodyStorage 缓存
 	if storage, exists := c.Get(KeyBodyStorage); exists && storage != nil {

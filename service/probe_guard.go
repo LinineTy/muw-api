@@ -78,18 +78,28 @@ func probeGuardModeAllowed(relayInfo *relaycommon.RelayInfo) bool {
 
 // ProbeGuardInspect 请求进入时调用（在计费之前）。命中前不做任何副作用。
 // requestText 由调用方传入"本次请求的对话文本"（复用已算好的 TokenCountMeta.CombineText）。
+// ProbeGuardWanted 这次请求要不要参与测活判定（开关 / 模式 / 内部子请求这些前置条件）。
+// 与 ProbeGuardInspect 开头同一份判断 —— 调用方需要"先知道要不要准备文本"时用它。
+func ProbeGuardWanted(c *gin.Context, relayInfo *relaycommon.RelayInfo) bool {
+	setting := operation_setting.GetProbeGuardSetting()
+	if setting == nil || !setting.Enabled {
+		return false
+	}
+	if c == nil || relayInfo == nil || relayInfo.UserId <= 0 || relayInfo.IsChannelTest {
+		return false
+	}
+	if common.GetContextKeyBool(c, constant.ContextKeyInternalSubRequest) {
+		return false // 套娃的内部子请求（风控自己调模型）不算
+	}
+	return probeGuardModeAllowed(relayInfo)
+}
+
 func ProbeGuardInspect(c *gin.Context, relayInfo *relaycommon.RelayInfo, requestText string) {
 	setting := operation_setting.GetProbeGuardSetting()
 	if setting == nil || !setting.Enabled {
 		return
 	}
-	if c == nil || relayInfo == nil || relayInfo.UserId <= 0 || relayInfo.IsChannelTest {
-		return
-	}
-	if common.GetContextKeyBool(c, constant.ContextKeyInternalSubRequest) {
-		return // 套娃的内部子请求（风控自己调模型）不算
-	}
-	if requestText == "" || !probeGuardModeAllowed(relayInfo) {
+	if !ProbeGuardWanted(c, relayInfo) {
 		return
 	}
 	normalized := NormalizeProbeText(requestText)
