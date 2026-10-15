@@ -358,7 +358,7 @@ export function ApiKeysTable({ batchMode }: { batchMode: boolean }) {
       enableCardView
       viewModeStorageKey={API_KEYS_VIEW_MODE_STORAGE_KEY}
       renderCard={(row, { isSelected }) => (
-        <ApiKeyCard row={row} isSelected={isSelected} />
+        <ApiKeyCard row={row} now={now} isSelected={isSelected} />
       )}
       cardGridClassName='grid grid-cols-1 gap-3 @md/content:gap-4 @xl/content:grid-cols-2 @5xl/content:grid-cols-3'
       applyHeaderSize
