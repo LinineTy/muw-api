@@ -101,6 +101,7 @@ export type RateLimit = {
   window_seconds: number
   window_total: number
   window_success: number
+  concurrency: number
   enabled: boolean
 }
 

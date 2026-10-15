@@ -46,6 +46,7 @@ type Draft = {
   window_seconds: number
   window_total: number
   window_success: number
+  concurrency: number
   enabled: boolean
 }
 
@@ -62,6 +63,7 @@ const EMPTY: Draft = {
   window_seconds: 0,
   window_total: 0,
   window_success: 0,
+  concurrency: 0,
   enabled: true,
 }
 
@@ -160,7 +162,13 @@ export function RateLimits({
 
   const numberField = (
     label: string,
-    key: 'rpm' | 'qps' | 'window_seconds' | 'window_total' | 'window_success'
+    key:
+      | 'rpm'
+      | 'qps'
+      | 'window_seconds'
+      | 'window_total'
+      | 'window_success'
+      | 'concurrency'
   ) => (
     <div className='space-y-1.5'>
       <Label>{label}</Label>
@@ -400,12 +408,18 @@ export function RateLimits({
                 )}
               </div>
 
-              <div className='grid gap-4 sm:grid-cols-2'>
+              <div className='grid gap-4 sm:grid-cols-3'>
                 {numberField('RPM', 'rpm')}
                 {numberField('QPS', 'qps')}
+                {numberField(t('Concurrency limit'), 'concurrency')}
               </div>
               <p className='text-muted-foreground text-xs'>
                 {t('0 means no limit')}
+              </p>
+              <p className='text-muted-foreground text-xs'>
+                {t(
+                  'Requests in flight at the same time. Over the limit they are rejected immediately.'
+                )}
               </p>
 
               <div className='space-y-3 rounded-md border p-3'>

@@ -22,17 +22,26 @@ import (
 // 计数口径：渠道 × 模型 = 全站共享一个桶（保护上游）；用户侧各档按用户各自计数。
 // 窗口：QPS = 1 秒固定窗、RPM = 60 秒固定窗、"窗口档"按记录里配的秒数；
 // 窗口档里的"成功上限"只有成功请求才计数（在飞占位、收尾释放）。
+// "并发上限"（Concurrency）限的是**同时在飞**的请求数：超限直接 429、不排队；它与成功上限
+// 共用同一个在飞位 —— 一次请求只占一格。没挂本中间件收尾的路由靠占位 TTL 兜底。
 
 var memoryLimiterOnce sync.Once
 
-// "成功计数"的两个 Lua：判定时占一格，收尾时释放并按结果决定是否计入成功数。
+// "在飞占位 / 成功计数"的两个 Lua：判定时占一格，收尾时释放并按结果决定是否计入成功数。
+// ARGV: 1=成功上限（0=不设）、2=并发上限（0=不设）、3=ttl；返回 0=成功上限满、2=并发满、1=占到位。
 const redisSuccessReserveScript = `
 local limit = tonumber(ARGV[1])
-local ttl = tonumber(ARGV[2])
-local done = tonumber(redis.call('GET', KEYS[1]) or '0')
+local cap = tonumber(ARGV[2])
+local ttl = tonumber(ARGV[3])
 local inflight = tonumber(redis.call('GET', KEYS[2]) or '0')
-if done + inflight >= limit then
-  return 0
+if cap > 0 and inflight >= cap then
+  return 2
+end
+if limit > 0 then
+  local done = tonumber(redis.call('GET', KEYS[1]) or '0')
+  if done + inflight >= limit then
+    return 0
+  end
 end
 redis.call('INCR', KEYS[2])
 redis.call('EXPIRE', KEYS[2], ttl)
@@ -155,20 +164,23 @@ func applyRateRule(c *gin.Context, rule model.RateLimitRule, withSuccess bool) (
 	if rule.Rpm > 0 && !takeFixedWindow(c, rule.Key+":rpm", rule.Rpm, 60) {
 		return nil, rateLimitError(fmt.Sprintf("已达每分钟请求上限（%d 次/分钟）：%s", rule.Rpm, rule.Target))
 	}
-	if rule.WindowSeconds <= 0 {
-		return nil, nil
-	}
-	if rule.WindowTotal > 0 && !takeFixedWindow(c, rule.Key+":win", rule.WindowTotal, rule.WindowSeconds) {
+	if rule.WindowSeconds > 0 && rule.WindowTotal > 0 &&
+		!takeFixedWindow(c, rule.Key+":win", rule.WindowTotal, rule.WindowSeconds) {
 		return nil, rateLimitError(fmt.Sprintf("已达每 %d 秒请求上限（%d 次）：%s", rule.WindowSeconds, rule.WindowTotal, rule.Target))
 	}
-	if withSuccess && rule.WindowSuccess > 0 {
-		reservation, allowed := reserveSuccessWindow(rule)
-		if !allowed {
-			return nil, rateLimitError(fmt.Sprintf("已达每 %d 秒成功请求上限（%d 次）：%s", rule.WindowSeconds, rule.WindowSuccess, rule.Target))
-		}
-		return reservation, nil
+	// 在飞档：并发上限对所有请求生效；成功上限只有成功请求才计数（两者共用同一个在飞位）。
+	countSuccess := withSuccess && rule.WindowSuccess > 0
+	if rule.Concurrency <= 0 && !countSuccess {
+		return nil, nil
 	}
-	return nil, nil
+	reservation, outcome := reserveInflight(rule, countSuccess)
+	switch outcome {
+	case inflightSuccessFull:
+		return nil, rateLimitError(fmt.Sprintf("已达每 %d 秒成功请求上限（%d 次）：%s", rule.WindowSeconds, rule.WindowSuccess, rule.Target))
+	case inflightConcurrencyFull:
+		return nil, rateLimitError(fmt.Sprintf("已达并发上限（%d 个同时在飞）：%s", rule.Concurrency, rule.Target))
+	}
+	return reservation, nil
 }
 
 // takeFixedWindow 固定窗计数：有 Redis 走 Lua（全站一致），否则退回进程内计数。
@@ -183,60 +195,156 @@ func takeFixedWindow(c *gin.Context, key string, limit int, windowSeconds int64)
 	return inMemoryRateLimiter.Request("MGRL:"+key, limit, windowSeconds)
 }
 
-// ruleReservation 成功计数档的占位：占一格等结果，收尾时释放；成功的才计入成功数。
+// ruleReservation 在飞档的占位：占一格等结果，收尾时释放；配了成功上限且成功时才计入成功数。
 type ruleReservation struct {
 	memory      *common.RateLimitReservation
 	successKey  string
 	inflightKey string
 	ttl         int64
+	// countSuccess 这条档是否要按结果计入成功数（只配并发上限时为 false）。
+	countSuccess bool
+	// memoryInflightKey 无 Redis 时的进程内在飞键（与 Redis 的 inflightKey 互斥）。
+	memoryInflightKey string
 }
 
 func (r *ruleReservation) Complete(success bool) {
 	if r == nil {
 		return
 	}
+	if r.memoryInflightKey != "" {
+		releaseInflight(r.memoryInflightKey)
+	}
 	if r.memory != nil {
 		r.memory.Complete(success)
 		return
 	}
+	if r.inflightKey == "" {
+		return
+	}
 	flag := "0"
-	if success {
+	if success && r.countSuccess {
 		flag = "1"
 	}
 	if _, err := common.RDB.Eval(context.Background(), redisSuccessCompleteScript,
 		[]string{r.successKey, r.inflightKey}, r.ttl, flag).Result(); err != nil {
-		common.SysLog("成功计数收尾失败: " + err.Error())
+		common.SysLog("在飞占位收尾失败: " + err.Error())
 	}
 }
 
-func reserveSuccessWindow(rule model.RateLimitRule) (*ruleReservation, bool) {
+// inflightOutcome 占在飞位的结果。
+type inflightOutcome int
+
+const (
+	inflightAllowed inflightOutcome = iota
+	inflightSuccessFull
+	inflightConcurrencyFull
+)
+
+// reserveInflight 占一个在飞位（并发上限与成功上限共用同一个键，一次请求只占一格）。
+// 有 Redis 走 Lua（全站一致）；否则退回进程内计数 —— 与固定窗的内存兜底同一限制：
+// 多实例各算各的。
+func reserveInflight(rule model.RateLimitRule, countSuccess bool) (*ruleReservation, inflightOutcome) {
 	window := rule.WindowSeconds
 	if window <= 0 {
 		window = 60
+	}
+	ttl := window * 2
+	if ttl < 60 {
+		ttl = 60
+	}
+	successLimit := 0
+	if countSuccess {
+		successLimit = rule.WindowSuccess
 	}
 	if common.RedisEnabled && common.RDB != nil {
 		bucket := time.Now().Unix() / window
 		successKey := fmt.Sprintf("%s:mg:%s:s:%d", redisRateLimitNamespace, rule.Key, bucket)
 		inflightKey := fmt.Sprintf("%s:mg:%s:i", redisRateLimitNamespace, rule.Key)
-		ttl := window * 2
-		if ttl < 60 {
-			ttl = 60
-		}
-		allowed, err := common.RDB.Eval(context.Background(), redisSuccessReserveScript,
-			[]string{successKey, inflightKey}, rule.WindowSuccess, ttl).Int64()
+		code, err := common.RDB.Eval(context.Background(), redisSuccessReserveScript,
+			[]string{successKey, inflightKey}, successLimit, rule.Concurrency, ttl).Int64()
 		if err == nil {
-			if allowed == 0 {
-				return nil, false
+			switch code {
+			case 0:
+				return nil, inflightSuccessFull
+			case 2:
+				return nil, inflightConcurrencyFull
 			}
-			return &ruleReservation{successKey: successKey, inflightKey: inflightKey, ttl: ttl}, true
+			return &ruleReservation{
+				successKey:   successKey,
+				inflightKey:  inflightKey,
+				ttl:          ttl,
+				countSuccess: countSuccess,
+			}, inflightAllowed
 		}
-		common.SysLog("成功计数占位失败，退回内存计数: " + err.Error())
+		common.SysLog("在飞占位失败，退回内存计数: " + err.Error())
 	}
-	reservation := inMemoryRateLimiter.Reserve("MGRLS:"+rule.Key, rule.WindowSuccess, window)
-	if reservation == nil {
-		return nil, false
+	memKey := "MGRLI:" + rule.Key
+	if !acquireInflight(memKey, rule.Concurrency) {
+		return nil, inflightConcurrencyFull
 	}
-	return &ruleReservation{memory: reservation}, true
+	if countSuccess {
+		reservation := inMemoryRateLimiter.Reserve("MGRLS:"+rule.Key, rule.WindowSuccess, window)
+		if reservation == nil {
+			releaseInflight(memKey)
+			return nil, inflightSuccessFull
+		}
+		return &ruleReservation{memory: reservation, countSuccess: true, memoryInflightKey: memKey}, inflightAllowed
+	}
+	return &ruleReservation{memoryInflightKey: memKey}, inflightAllowed
+}
+
+// 无 Redis 时的在飞计数：进程内按 key 计数，收尾释放；超过 inflightIdleTTL 没被碰过的键
+// 在下次占位时懒清理（没有收尾中间件的路由靠它兜底，避免位子被永久占住）。
+const inflightIdleTTL = 15 * time.Minute
+
+type inflightEntry struct {
+	count   int
+	touched time.Time
+}
+
+var (
+	inflightLock    sync.Mutex
+	inflightEntries = map[string]*inflightEntry{}
+)
+
+// acquireInflight 占一格；cap <= 0 表示这档没配并发上限（只借道去占成功位），不设限。
+func acquireInflight(key string, cap int) bool {
+	inflightLock.Lock()
+	defer inflightLock.Unlock()
+	now := time.Now()
+	for k, entry := range inflightEntries {
+		if now.Sub(entry.touched) > inflightIdleTTL {
+			delete(inflightEntries, k)
+		}
+	}
+	entry := inflightEntries[key]
+	if entry == nil {
+		entry = &inflightEntry{}
+		inflightEntries[key] = entry
+	}
+	if cap > 0 && entry.count >= cap {
+		entry.touched = now
+		return false
+	}
+	entry.count++
+	entry.touched = now
+	return true
+}
+
+func releaseInflight(key string) {
+	inflightLock.Lock()
+	defer inflightLock.Unlock()
+	entry := inflightEntries[key]
+	if entry == nil {
+		return
+	}
+	if entry.count > 0 {
+		entry.count--
+	}
+	entry.touched = time.Now()
+	if entry.count == 0 {
+		delete(inflightEntries, key)
+	}
 }
 
 func currentUsingGroup(c *gin.Context) string {

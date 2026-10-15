@@ -114,7 +114,7 @@ export type Translate = (key: string, options?: Record<string, unknown>) => stri
 /** 空档：配了但三个数值都是 0，等于什么都不限。 */
 export function isBlankLimit(row: RateLimit): boolean {
   const windowed = row.window_seconds > 0 && (row.window_total > 0 || row.window_success > 0)
-  return row.rpm === 0 && row.qps === 0 && !windowed
+  return row.rpm === 0 && row.qps === 0 && row.concurrency === 0 && !windowed
 }
 
 export type LimitState = 'active' | 'inactive' | 'blank'
@@ -172,12 +172,13 @@ export function targetOf(
   }
 }
 
-/** 限制值：主行 RPM · QPS；窗口档另起一行。 */
+/** 限制值：主行 RPM · QPS · 并发；窗口档另起一行。 */
 export function limitText(row: RateLimit, t: Translate): { main: string; window: string } {
   if (isBlankLimit(row)) return { main: '-', window: '' }
   const main = [
     row.rpm > 0 ? `${row.rpm} RPM` : '',
     row.qps > 0 ? `${row.qps} QPS` : '',
+    row.concurrency > 0 ? `${row.concurrency} ${t('concurrent')}` : '',
   ]
     .filter(Boolean)
     .join(' · ')
@@ -201,9 +202,15 @@ export function rangeText(rows: RateLimit[], t: Translate): string | null {
   if (live.length === 0) return null
   const rpm = live.map((row) => row.rpm).filter((value) => value > 0)
   const qps = live.map((row) => row.qps).filter((value) => value > 0)
+  const concurrency = live.map((row) => row.concurrency).filter((value) => value > 0)
   const parts: string[] = []
   if (rpm.length > 0) parts.push(`${Math.min(...rpm)} ~ ${Math.max(...rpm)} RPM`)
   if (qps.length > 0) parts.push(`${Math.min(...qps)} ~ ${Math.max(...qps)} QPS`)
+  if (concurrency.length > 0) {
+    parts.push(
+      `${Math.min(...concurrency)} ~ ${Math.max(...concurrency)} ${t('concurrent')}`
+    )
+  }
   return parts.length > 0 ? `${t('Rate limits')} ${parts.join(' · ')}` : null
 }
 

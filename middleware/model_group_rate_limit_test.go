@@ -2,6 +2,8 @@
 package middleware
 
 import (
+	"context"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"sync"
@@ -340,4 +342,130 @@ func TestCheckGatewayRateLimitReturnsErrorWithoutWriting(t *testing.T) {
 	require.Equal(t, types.ErrorCodeRateLimitExceeded, got[1].GetErrorCode())
 	require.True(t, types.IsSkipRetryError(got[1]), "同一档对所有渠道一致，不该重试")
 	require.Equal(t, 0, w.Body.Len(), "超限时这一层不该自己写响应")
+}
+
+// 并发档：同时在飞超过上限就掐（直接 429、不排队），收尾释放后又能进。
+func TestUserScopeConcurrencyCapsInflight(t *testing.T) {
+	db := setupRateLimitTest(t)
+	seedLimits(t, db, []model.RateLimit{
+		{Scope: model.RateLimitScopeUser, UserId: 7, Concurrency: 1, Enabled: true},
+	})
+
+	entered := make(chan struct{}, 1)
+	release := make(chan struct{})
+	engine := buildEngine(7, "default", func(c *gin.Context) {
+		entered <- struct{}{}
+		<-release
+		c.Status(http.StatusOK)
+	})
+
+	first := make(chan int, 1)
+	go func() { first <- hit(engine) }()
+	<-entered
+
+	require.Equal(t, http.StatusTooManyRequests, hit(engine), "第一条还在飞 ⇒ 第二条被并发上限掐")
+	require.Equal(t, http.StatusOK, hit(buildEngine(8, "default", okHandler)), "别的用户各算各的")
+
+	close(release)
+	require.Equal(t, http.StatusOK, <-first)
+	require.Equal(t, http.StatusOK, hit(buildEngine(7, "default", okHandler)), "收尾释放后能再进")
+}
+
+// 并发上限与成功上限共用同一个在飞位：一条档同时配两者时互不打乱。
+func TestConcurrencySharesInflightSlotWithSuccessWindow(t *testing.T) {
+	db := setupRateLimitTest(t)
+	seedLimits(t, db, []model.RateLimit{
+		{
+			Scope: model.RateLimitScopeUser, UserId: 7,
+			WindowSeconds: 60, WindowSuccess: 1, Concurrency: 2, Enabled: true,
+		},
+	})
+
+	require.Equal(t, http.StatusOK, hit(buildEngine(7, "default", okHandler)))
+	require.Equal(t, http.StatusTooManyRequests, hit(buildEngine(7, "default", okHandler)),
+		"成功上限满 ⇒ 第二条被掐（在飞位在收尾时已释放）")
+}
+
+// 只配并发上限的档也算"配了指标"（HasAny 认不得它的话整条会被跳过）。
+func TestConcurrencyOnlyRuleIsActive(t *testing.T) {
+	require.True(t, model.RateLimitRule{Concurrency: 1}.HasAny())
+	require.False(t, model.RateLimitRule{}.HasAny())
+	require.False(t, model.RateLimitRule{WindowSeconds: 60}.HasAny(), "只有窗口没有数值 = 空档")
+}
+
+// 内存在飞计数：cap<=0 表示这档没配并发上限（只借道占成功位），不设限。
+func TestAcquireInflightHonoursCap(t *testing.T) {
+	key := "MGRLI:test:acquire"
+	require.True(t, acquireInflight(key, 1))
+	require.False(t, acquireInflight(key, 1))
+	require.True(t, acquireInflight(key, 0), "cap=0 = 没配并发上限")
+	releaseInflight(key)
+	releaseInflight(key)
+	require.True(t, acquireInflight(key, 1), "全部释放后又能占")
+	releaseInflight(key)
+}
+
+// Redis 路径：并发档的占位/释放走 Lua（与内存路径行为一致）。
+func TestConcurrencyCapOnRedisPath(t *testing.T) {
+	db := setupRateLimitTest(t)
+	_, client := useRateLimitMiniRedis(t)
+	seedLimits(t, db, []model.RateLimit{
+		{Scope: model.RateLimitScopeUser, UserId: 7, Concurrency: 1, Enabled: true},
+	})
+
+	rules := model.UserRateLimitRules(7, "default")
+	require.Len(t, rules, 1)
+
+	first, outcome := reserveInflight(rules[0], false)
+	require.Equal(t, inflightAllowed, outcome)
+
+	inflightKey := fmt.Sprintf("%s:mg:%s:i", redisRateLimitNamespace, rules[0].Key)
+	value, err := client.Get(context.Background(), inflightKey).Int()
+	require.NoError(t, err)
+	require.Equal(t, 1, value, "占位要真的落在在飞键上（走的是 Lua，不是内存兜底）")
+
+	_, outcome = reserveInflight(rules[0], false)
+	require.Equal(t, inflightConcurrencyFull, outcome, "同时在飞 1 个 ⇒ 第二个直接掐")
+
+	first.Complete(true)
+	value, err = client.Get(context.Background(), inflightKey).Int()
+	require.NoError(t, err)
+	require.Equal(t, 0, value, "收尾要释放那一格")
+
+	_, outcome = reserveInflight(rules[0], false)
+	require.Equal(t, inflightAllowed, outcome, "释放后能再占")
+}
+
+// Redis 路径：成功上限满与并发满要分得开（Lua 的两个分支各走一次）。
+func TestInflightOutcomeSeparatesSuccessAndConcurrency(t *testing.T) {
+	db := setupRateLimitTest(t)
+	useRateLimitMiniRedis(t)
+	seedLimits(t, db, []model.RateLimit{
+		{
+			Scope: model.RateLimitScopeUser, UserId: 7,
+			WindowSeconds: 60, WindowSuccess: 1, Concurrency: 5, Enabled: true,
+		},
+	})
+
+	rules := model.UserRateLimitRules(7, "default")
+	require.Len(t, rules, 1)
+
+	first, outcome := reserveInflight(rules[0], true)
+	require.Equal(t, inflightAllowed, outcome)
+	first.Complete(true) // 计一次成功
+
+	_, outcome = reserveInflight(rules[0], true)
+	require.Equal(t, inflightSuccessFull, outcome, "成功上限满 ⇒ 报成功满（并发还有 5 格）")
+
+	// 并发侧独立：并发 1 的档即使成功上限没满，第二个在飞也是并发满
+	seedLimits(t, db, []model.RateLimit{
+		{Scope: model.RateLimitScopeModel, ModelName: "m-conc", Concurrency: 1, Enabled: true},
+	})
+	concurrent := model.GatewayRateLimitRules(7, 0, "m-conc", "default")
+	require.Len(t, concurrent, 1)
+	held, outcome := reserveInflight(concurrent[0], false)
+	require.Equal(t, inflightAllowed, outcome)
+	_, outcome = reserveInflight(concurrent[0], false)
+	require.Equal(t, inflightConcurrencyFull, outcome)
+	held.Complete(false)
 }

@@ -43,11 +43,12 @@ type RateLimitRule struct {
 	WindowSeconds int64
 	WindowTotal   int
 	WindowSuccess int
+	Concurrency   int
 }
 
 // HasAny 这条档是否真的配了指标（全 0 = 空档，跳过）。
 func (r RateLimitRule) HasAny() bool {
-	return r.Rpm > 0 || r.Qps > 0 ||
+	return r.Rpm > 0 || r.Qps > 0 || r.Concurrency > 0 ||
 		(r.WindowSeconds > 0 && (r.WindowTotal > 0 || r.WindowSuccess > 0))
 }
 
@@ -186,6 +187,7 @@ func ruleOf(r RateLimit, mark, key, target string) RateLimitRule {
 		WindowSeconds: int64(r.WindowSeconds),
 		WindowTotal:   r.WindowTotal,
 		WindowSuccess: r.WindowSuccess,
+		Concurrency:   r.Concurrency,
 	}
 }
 
@@ -333,7 +335,8 @@ func SaveRateLimit(in RateLimit) (RateLimit, error) {
 		return in, err
 	}
 	if in.UserId < 0 || in.ChannelId < 0 || in.ModelGroupId < 0 ||
-		in.Rpm < 0 || in.Qps < 0 || in.WindowSeconds < 0 || in.WindowTotal < 0 || in.WindowSuccess < 0 {
+		in.Rpm < 0 || in.Qps < 0 || in.WindowSeconds < 0 || in.WindowTotal < 0 || in.WindowSuccess < 0 ||
+		in.Concurrency < 0 {
 		return in, fmt.Errorf("限速取值不能为负数")
 	}
 	if in.Id <= 0 {
@@ -354,6 +357,7 @@ func SaveRateLimit(in RateLimit) (RateLimit, error) {
 		cur.ChannelId, cur.ModelName, cur.UserId = in.ChannelId, in.ModelName, in.UserId
 		cur.Rpm, cur.Qps = in.Rpm, in.Qps
 		cur.WindowSeconds, cur.WindowTotal, cur.WindowSuccess = in.WindowSeconds, in.WindowTotal, in.WindowSuccess
+		cur.Concurrency = in.Concurrency
 		cur.Enabled = in.Enabled
 		if err := DB.Save(&cur).Error; err != nil {
 			return cur, err

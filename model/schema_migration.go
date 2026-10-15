@@ -226,6 +226,9 @@ var migrations = []Migration{
 		return db.Exec("UPDATE rate_limits SET scope = ? WHERE scope = ?",
 			RateLimitScopeUserChannelModel, "user_channel").Error
 	}},
+	// rate_limits.concurrency 列（并发上限）：已有表上的新列，存量库走"跳过 AutoMigrate"路径，
+	// 由 ensureRateLimitColumns 幂等补齐。
+	{Name: "261016-rate-limit-concurrency", Up: func(db *gorm.DB) error { return nil }},
 }
 
 // ensureSchemaMigrationsTable 用纯 SQL 建 schema_migrations（主键 name，自带日期前缀），

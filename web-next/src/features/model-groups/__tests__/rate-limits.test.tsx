@@ -38,6 +38,7 @@ const limit: RateLimit = {
   window_seconds: 0,
   window_total: 0,
   window_success: 0,
+  concurrency: 0,
   enabled: true,
 }
 
@@ -182,6 +183,15 @@ describe('RateLimits', () => {
     const dialog = await openGroup(user, 'Named users')
     expect(rowAt(dialog).getByText('User × channel × model')).toBeVisible()
     expect(rowAt(dialog).getByText('#7 alice × #3 openai-a × gpt-4o')).toBeVisible()
+  })
+
+  it('并发上限也算配了指标：只配并发就不是空档，限制值显示 N concurrent', async () => {
+    const user = userEvent.setup()
+    renderBlock([{ ...limit, id: 13, rpm: 0, qps: 0, concurrency: 3 }])
+
+    const dialog = await openGroup(user, 'Shared')
+    expect(rowAt(dialog).getByText('3 concurrent')).toBeVisible()
+    expect(rowAt(dialog).getByText('Active')).toBeVisible()
   })
 
   it('空档（数值全 0）标成未配置', async () => {

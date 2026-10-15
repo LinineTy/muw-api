@@ -84,7 +84,8 @@ const (
 
 // RateLimit：限速表。scope 决定哪些限定字段有意义；数值为 0 表示该指标不限。
 // 计量口径：Rpm/Qps 是"总请求"的每分钟/每秒上限；窗口档（Window*）是任意长度的窗口，
-// 用 WindowTotal 限总请求、WindowSuccess 限成功请求（只有成功才计数）。
+// 用 WindowTotal 限总请求、WindowSuccess 限成功请求（只有成功才计数）；Concurrency 是
+// 同时在飞的请求数上限（超限直接 429，不排队不等）。
 // ⚠️ 不加唯一索引：唯一性在应用层判（SQL 的 NULL 在唯一索引里互不相等，跨方言不好使）。
 type RateLimit struct {
 	Id            int    `json:"id" gorm:"primaryKey;autoIncrement"`
@@ -99,6 +100,7 @@ type RateLimit struct {
 	WindowSeconds int    `json:"window_seconds"`
 	WindowTotal   int    `json:"window_total"`
 	WindowSuccess int    `json:"window_success"`
+	Concurrency   int    `json:"concurrency"`
 	Enabled       bool   `json:"enabled"`
 	UpdatedAt     int64  `json:"updated_at" gorm:"autoUpdateTime"`
 
@@ -144,7 +146,7 @@ func ensureModelGroupTables(db *gorm.DB) error {
 
 // ensureRateLimitColumns 补限速表新增的列（存量库会跳过 AutoMigrate）。
 func ensureRateLimitColumns(db *gorm.DB) error {
-	for _, name := range []string{"group_name", "window_seconds", "window_total", "window_success"} {
+	for _, name := range []string{"group_name", "window_seconds", "window_total", "window_success", "concurrency"} {
 		if db.Migrator().HasColumn(&RateLimit{}, name) {
 			continue
 		}
