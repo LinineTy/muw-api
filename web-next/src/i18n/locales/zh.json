@@ -5670,6 +5670,8 @@
     "Record quota usage": "记录额度使用量",
     "Record real user call outcomes (success, latency) into model health. Lets the health page reflect real usage, so you can reduce scheduled test frequency to save tokens.": "把真实用户调用结果(成功/延迟)写入模型健康。健康页可反映真实使用情况,这样你可以降低定时测试频率来节省 token。",
     "Record real user traffic": "记录真实用户流量",
+    "OpenCode Zen: pad all CLI tools": "OpenCode Zen：补全 CLI 全部工具",
+    "The free tier only accepts tool-bearing requests that contain read, so the gateway pads that one name. Turn this on to pad the full CLI tool set (11 names) instead — useful when requests start failing again, to tell whether upstream tightened the check or changed it.": "免费档只接受带 read 的请求，网关默认只补这一个工具名。打开后改为补齐 CLI 的全部 11 个工具 —— 请求又开始报错时用它分辨是上游加严还是换了判据。",
     "Records older than this are deleted by the scheduled cleanup task.": "超过该天数的记录由定时清理任务自动删除。",
     "Recover a few points per day for users with no violation in the last 24h.": "最近 24 小时无违规的用户每天可恢复少量积分。",
     "Recover auto-disabled channels only": "仅恢复自动禁用的渠道",

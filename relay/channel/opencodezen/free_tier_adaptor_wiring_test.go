@@ -11,7 +11,7 @@ import (
 )
 
 // 适配器接线：免费档请求经 Convert*Request 之后，真正会发出去的 JSON 必须**只**满足两套形态之一 ——
-// 带 tools ⇒ CLI 工具名齐全且不含标题提示词；不带 tools ⇒ 含标题提示词。混着塞上游会 403。
+// 带 tools ⇒ 补上 padToolNames 里的工具名且不含标题提示词；不带 tools ⇒ 含标题提示词。混着塞上游会 403。
 
 func freeTierInfo() *relaycommon.RelayInfo {
 	return &relaycommon.RelayInfo{
@@ -29,10 +29,10 @@ func bodyOf(t *testing.T, v any) string {
 	return string(b)
 }
 
-// assertCLIShape 断言"CLI 对话形态"：11 个工具名齐全，且不含标题提示词。
+// assertCLIShape 断言"CLI 对话形态"：补位工具名（默认只 read）已补上，且不含标题提示词。
 func assertCLIShape(t *testing.T, body string) {
 	t.Helper()
-	for _, name := range cliToolNames {
+	for _, name := range padToolNames() {
 		if !strings.Contains(body, `"`+name+`"`) {
 			t.Fatalf("出站体缺少 CLI 工具名 %s：%s", name, body[:min(len(body), 400)])
 		}

@@ -39,6 +39,8 @@ export type HealthSettings = {
   // 【muw 】探活覆盖全部模型 + 真实用户流量计入健康样本（上游新版沿用本项目 的监控开关）
   'monitor_setting.auto_test_all_models': boolean
   'monitor_setting.record_user_traffic': boolean
+  // 【muw 】OpenCode Zen 免费档：补位工具只补 read（默认）/ 补全 CLI 全部 11 个
+  'opencode_zen_setting.pad_all_tools': boolean
 }
 export type FilteringSettings = Pick<
   SecuritySettings,
@@ -68,6 +70,7 @@ export const defaultRequestPolicySettings: RequestPolicySettings = {
   // 【muw 】默认值（与后端 monitor_setting 默认一致）
   'monitor_setting.auto_test_all_models': false,
   'monitor_setting.record_user_traffic': false,
+  'opencode_zen_setting.pad_all_tools': false,
   'channel_affinity_setting.enabled': false,
   'channel_affinity_setting.session_mode': '',
   'channel_affinity_setting.switch_on_success': true,

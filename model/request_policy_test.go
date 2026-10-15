@@ -136,6 +136,7 @@ func TestChannelHealthFormOptionsAreAllowed(t *testing.T) {
 		"monitor_setting.channel_test_mode",
 		"monitor_setting.auto_test_all_models",
 		"monitor_setting.record_user_traffic",
+		"opencode_zen_setting.pad_all_tools",
 	}
 	snapshot, err := BuildRequestPolicy(map[string]string{})
 	require.NoError(t, err)
@@ -144,4 +145,23 @@ func TestChannelHealthFormOptionsAreAllowed(t *testing.T) {
 		assert.Contains(t, snapshot.Options, key, "请求策略快照里缺该键，页面读不到当前值: %s", key)
 	}
 	assert.False(t, IsRequestPolicyOption("monitor_setting.not_a_real_key"))
+}
+
+// 保存请求策略选项后，运行时的设置结构必须跟着变 —— 只看库里的值会漏掉
+// "键注册错了 / updateOptionMap 不认这个前缀" 这类问题（OpenCode Zen 的补位工具
+// 开关读的是 operation_setting.GetOpenCodeZenSetting()）。
+func TestUpdateOptionMapAppliesOpenCodeZenPadAllTools(t *testing.T) {
+	setting := operation_setting.GetOpenCodeZenSetting()
+	prev := setting.PadAllTools
+	t.Cleanup(func() { setting.PadAllTools = prev })
+	if common.OptionMap == nil {
+		common.OptionMap = map[string]string{}
+	}
+
+	require.NoError(t, updateOptionMap("opencode_zen_setting.pad_all_tools", "true"))
+	assert.True(t, operation_setting.GetOpenCodeZenSetting().PadAllTools,
+		"请求策略里打开开关后，运行时设置没变（补位工具不会切到 CLI 全部 11 个）")
+
+	require.NoError(t, updateOptionMap("opencode_zen_setting.pad_all_tools", "false"))
+	assert.False(t, operation_setting.GetOpenCodeZenSetting().PadAllTools)
 }

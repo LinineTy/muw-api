@@ -5670,6 +5670,8 @@
     "Record quota usage": "Ghi lại mức sử dụng hạn mức",
     "Record real user call outcomes (success, latency) into model health. Lets the health page reflect real usage, so you can reduce scheduled test frequency to save tokens.": "Record real user call outcomes (success, latency) into model health. Lets the health page reflect real usage, so you can reduce scheduled test frequency to save tokens.",
     "Record real user traffic": "Record real user traffic",
+    "OpenCode Zen: pad all CLI tools": "OpenCode Zen: pad all CLI tools",
+    "The free tier only accepts tool-bearing requests that contain read, so the gateway pads that one name. Turn this on to pad the full CLI tool set (11 names) instead — useful when requests start failing again, to tell whether upstream tightened the check or changed it.": "The free tier only accepts tool-bearing requests that contain read, so the gateway pads that one name. Turn this on to pad the full CLI tool set (11 names) instead — useful when requests start failing again, to tell whether upstream tightened the check or changed it.",
     "Records older than this are deleted by the scheduled cleanup task.": "Records older than this are deleted by the scheduled cleanup task.",
     "Recover a few points per day for users with no violation in the last 24h.": "Recover a few points per day for users with no violation in the last 24h.",
     "Recover auto-disabled channels only": "Chỉ khôi phục kênh bị tự động vô hiệu hóa",

@@ -104,6 +104,9 @@ const createChannelHealthSchema = (
         auto_test_all_models: z.boolean(),
         record_user_traffic: z.boolean(),
       }),
+      opencode_zen_setting: z.object({
+        pad_all_tools: z.boolean(),
+      }),
     })
     .superRefine((values, ctx) => {
       const disableParsed = parseHttpStatusCodeRules(
@@ -144,6 +147,7 @@ type NormalizedChannelHealthValues = {
   'monitor_setting.channel_test_mode': ChannelTestMode
   'monitor_setting.auto_test_all_models': boolean
   'monitor_setting.record_user_traffic': boolean
+  'opencode_zen_setting.pad_all_tools': boolean
 }
 
 function normalizeChannelTestMode(value?: string): ChannelTestMode {
@@ -176,6 +180,9 @@ const buildFormDefaults = (
     auto_test_all_models: defaults['monitor_setting.auto_test_all_models'],
     record_user_traffic: defaults['monitor_setting.record_user_traffic'],
   },
+  opencode_zen_setting: {
+    pad_all_tools: defaults['opencode_zen_setting.pad_all_tools'],
+  },
 })
 
 const normalizeDefaults = (
@@ -203,6 +210,8 @@ const normalizeDefaults = (
     defaults['monitor_setting.auto_test_all_models'],
   'monitor_setting.record_user_traffic':
     defaults['monitor_setting.record_user_traffic'],
+  'opencode_zen_setting.pad_all_tools':
+    defaults['opencode_zen_setting.pad_all_tools'],
 })
 
 const normalizeFormValues = (
@@ -228,6 +237,8 @@ const normalizeFormValues = (
     values.monitor_setting.auto_test_all_models,
   'monitor_setting.record_user_traffic':
     values.monitor_setting.record_user_traffic,
+  'opencode_zen_setting.pad_all_tools':
+    values.opencode_zen_setting.pad_all_tools,
 })
 
 export function ChannelHealthSection({
@@ -395,6 +406,31 @@ export function ChannelHealthSection({
                         <FormDescription>
                           {t(
                             'Record real user call outcomes (success, latency) into model health. Lets the health page reflect real usage, so you can reduce scheduled test frequency to save tokens.'
+                          )}
+                        </FormDescription>
+                      </SettingsSwitchContent>
+                      <FormControl>
+                        <Switch
+                          checked={field.value}
+                          onCheckedChange={field.onChange}
+                        />
+                      </FormControl>
+                    </SettingsSwitchItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name='opencode_zen_setting.pad_all_tools'
+                  render={({ field }) => (
+                    <SettingsSwitchItem>
+                      <SettingsSwitchContent>
+                        <FormLabel>
+                          {t('OpenCode Zen: pad all CLI tools')}
+                        </FormLabel>
+                        <FormDescription>
+                          {t(
+                            'The free tier only accepts tool-bearing requests that contain read, so the gateway pads that one name. Turn this on to pad the full CLI tool set (11 names) instead — useful when requests start failing again, to tell whether upstream tightened the check or changed it.'
                           )}
                         </FormDescription>
                       </SettingsSwitchContent>
