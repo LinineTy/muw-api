@@ -1,10 +1,21 @@
 // @muw-owned
 import { useQuery } from '@tanstack/react-query'
+import {
+  flexRender,
+  getCoreRowModel,
+  getFacetedRowModel,
+  getFacetedUniqueValues,
+  getFilteredRowModel,
+  useReactTable,
+  type ColumnDef,
+  type ColumnFiltersState,
+} from '@tanstack/react-table'
 import { ChevronRight, Pencil, Plus, Trash2 } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { ConfirmDialog } from '@/components/confirm-dialog'
+import { DataTableToolbar, MobileCardList } from '@/components/data-table'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Combobox } from '@/components/ui/combobox'
@@ -279,9 +290,12 @@ function GroupDialog({
 }: GroupDialogProps) {
   const { t } = useTranslation()
   const meta = groupMeta(group)
+  const isMobile = useMediaQuery('(max-width: 640px)')
   const [tab, setTab] = useState('all')
-  const [state, setState] = useState<LimitState | 'all'>(initialFilter)
-  const [keyword, setKeyword] = useState('')
+  // 外层计数点进来时把状态筛带上
+  const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>(
+    initialFilter === 'all' ? [] : [{ id: 'state', value: [initialFilter] }]
+  )
 
   const rows = useMemo(
     () => limits.filter((row) => groupOf(row.scope) === group),
@@ -303,17 +317,111 @@ function GroupDialog({
     [rows, tab]
   )
 
-  const visible = useMemo(() => {
-    const needle = keyword.trim().toLowerCase()
-    return tabRows.filter((row) => {
-      if (state !== 'all' && stateOf(row) !== state) return false
-      if (!needle) return true
-      return (
-        targetOf(row, t, groupName).toLowerCase().includes(needle) ||
-        t(scopeShort(row.scope)).toLowerCase().includes(needle)
-      )
-    })
-  }, [tabRows, state, keyword, t, groupName])
+  const columns = useMemo<ColumnDef<api.RateLimit, unknown>[]>(
+    () => [
+      {
+        id: 'target',
+        accessorFn: (row) => targetOf(row, t, groupName),
+        header: t('Limit target'),
+        meta: { label: t('Limit target'), mobileTitle: true },
+        cell: ({ row }) => {
+          const target = targetOf(row.original, t, groupName)
+          return (
+            <span className='block truncate' title={target}>
+              {target}
+            </span>
+          )
+        },
+      },
+      {
+        id: 'scope',
+        accessorFn: (row) => t(scopeShort(row.scope)),
+        header: t('Limit type'),
+        meta: { label: t('Limit type') },
+        cell: ({ row }) => (
+          <span className='text-muted-foreground text-[10px]'>
+            {t(scopeShort(row.original.scope))}
+          </span>
+        ),
+      },
+      {
+        id: 'values',
+        accessorFn: (row) => limitText(row, t).main,
+        header: t('Limit values'),
+        meta: { label: t('Limit values') },
+        cell: ({ row }) => {
+          const { main, window: windowText } = limitText(row.original, t)
+          return (
+            <>
+              <span className='block font-medium'>{main}</span>
+              {windowText && (
+                <span className='text-muted-foreground block text-[10px]'>
+                  {windowText}
+                </span>
+              )}
+            </>
+          )
+        },
+      },
+      {
+        id: 'state',
+        accessorFn: (row) => stateOf(row),
+        header: t('Status'),
+        meta: { label: t('Status'), mobileBadge: true },
+        filterFn: (row, columnId, value: string[]) =>
+          value.includes(String(row.getValue(columnId))),
+        cell: ({ row }) => {
+          const state = stateOf(row.original)
+          return (
+            <span
+              className={`text-[11px]${state === 'blank' ? ' text-destructive' : ''}`}
+            >
+              {t(stateLabelKey(state))}
+              {state === 'blank' && ' ⚠'}
+            </span>
+          )
+        },
+      },
+      {
+        id: 'actions',
+        header: t('Actions'),
+        meta: { label: t('Actions') },
+        cell: ({ row }) => (
+          <div className='flex justify-end gap-0.5'>
+            <Button
+              variant='ghost'
+              size='icon-sm'
+              aria-label={t('Edit')}
+              onClick={() => onEdit(row.original)}
+            >
+              <Pencil className='size-4' />
+            </Button>
+            <Button
+              variant='ghost'
+              size='icon-sm'
+              aria-label={t('Delete')}
+              onClick={() => onRequestDelete(row.original)}
+            >
+              <Trash2 className='size-4' />
+            </Button>
+          </div>
+        ),
+      },
+    ],
+    [t, groupName, onEdit, onRequestDelete]
+  )
+
+  const table = useReactTable({
+    data: tabRows,
+    columns,
+    state: { columnFilters },
+    onColumnFiltersChange: setColumnFilters,
+    getCoreRowModel: getCoreRowModel(),
+    getFilteredRowModel: getFilteredRowModel(),
+    getFacetedRowModel: getFacetedRowModel(),
+    getFacetedUniqueValues: getFacetedUniqueValues(),
+    getRowId: (row) => String(row.id),
+  })
 
   const blank = rows.filter(isBlankLimit).length
   const inactive = rows.filter((row) => !row.enabled).length
@@ -323,6 +431,55 @@ function GroupDialog({
   ]
     .filter(Boolean)
     .join(' · ')
+
+  const visibleRows = table.getRowModel().rows
+  const cellClass: Record<string, string> = {
+    target: 'min-w-0 flex-1',
+    scope: 'w-24 shrink-0',
+    values: 'w-36 shrink-0',
+    state: 'w-24 shrink-0',
+    actions: 'flex w-14 shrink-0 justify-end gap-0.5',
+  }
+
+  let listNode: React.ReactNode = null
+  if (visibleRows.length === 0) {
+    listNode = (
+      <Empty className='min-h-24'>
+        <EmptyHeader>
+          <EmptyTitle>{t('No limits match the filter.')}</EmptyTitle>
+        </EmptyHeader>
+      </Empty>
+    )
+  } else if (isMobile) {
+    listNode = (
+      <MobileCardList table={table} getRowKey={(row) => String(row.original.id)} />
+    )
+  } else {
+    listNode = (
+      <div className='overflow-hidden rounded-lg border'>
+        <div className='bg-muted/40 text-muted-foreground flex items-center gap-2.5 border-b px-2.5 py-1.5 text-[11px]'>
+          {table.getVisibleLeafColumns().map((column) => (
+            <span key={column.id} className={cellClass[column.id] ?? 'shrink-0'}>
+              {typeof column.columnDef.header === 'string' ? column.columnDef.header : null}
+            </span>
+          ))}
+        </div>
+        {visibleRows.map((row) => (
+          <div
+            key={row.id}
+            data-slot='limit-row'
+            className='flex items-center gap-2.5 border-b px-2.5 py-1.5 text-xs last:border-b-0'
+          >
+            {row.getVisibleCells().map((cell) => (
+              <span key={cell.id} className={`${cellClass[cell.column.id] ?? ''} text-xs`}>
+                {flexRender(cell.column.columnDef.cell, cell.getContext())}
+              </span>
+            ))}
+          </div>
+        ))}
+      </div>
+    )
+  }
 
   return (
     <Dialog open onOpenChange={(next) => !next && onClose()}>
@@ -356,10 +513,7 @@ function GroupDialog({
             <Tabs value={tab} onValueChange={(value) => setTab(String(value))}>
               <TabsList className='flex h-auto w-full flex-wrap justify-start gap-1'>
                 {tabs.map((scope) => {
-                  const scoped =
-                    scope === 'all'
-                      ? rows
-                      : rows.filter((row) => row.scope === scope)
+                  const scoped = scope === 'all' ? rows : rows.filter((row) => row.scope === scope)
                   const dirty = scoped.some((row) => stateOf(row) !== 'active')
                   return (
                     <TabsTrigger key={scope} value={scope}>
@@ -374,79 +528,33 @@ function GroupDialog({
               </TabsList>
             </Tabs>
 
-            <div className='flex flex-wrap items-center gap-2'>
-              <Input
-                className='sm:max-w-56'
-                value={keyword}
-                placeholder={t('Search target')}
-                onChange={(event) => setKeyword(event.target.value)}
-              />
-              {(
-                [
-                  ['all', 'All'],
-                  ['active', 'Active'],
-                  ['inactive', 'Inactive'],
-                  ['blank', 'Not configured'],
-                ] as const
-              ).map(([value, label]) => (
-                <button
-                  key={value}
-                  type='button'
-                  onClick={() => setState(value)}
-                  className={
-                    state === value
-                      ? 'bg-muted rounded-full border px-2 py-0.5 text-xs font-medium'
-                      : 'hover:bg-muted/60 rounded-full border border-transparent px-2 py-0.5 text-xs'
-                  }
-                >
-                  {t(label)}
-                </button>
-              ))}
-              <span className='text-muted-foreground ml-auto text-xs'>
+            <DataTableToolbar
+              table={table}
+              searchKey='target'
+              searchPlaceholder={t('Search target')}
+              hideViewOptions
+              filters={[
+                {
+                  columnId: 'state',
+                  title: t('Status'),
+                  options: [
+                    { label: t('Active'), value: 'active' },
+                    { label: t('Inactive'), value: 'inactive' },
+                    { label: t('Not configured'), value: 'blank' },
+                  ],
+                },
+              ]}
+            />
+
+            {listNode}
+
+            {visibleRows.length > 0 && (
+              <p className='text-muted-foreground text-xs'>
                 {t('Matched {{hit}} / {{total}}', {
-                  hit: visible.length,
+                  hit: visibleRows.length,
                   total: tabRows.length,
                 })}
-              </span>
-              <button
-                type='button'
-                className='hover:bg-muted/60 rounded-full border border-transparent px-2 py-0.5 text-xs'
-                onClick={() => {
-                  setKeyword('')
-                  setState('all')
-                }}
-              >
-                {t('Clear filter')}
-              </button>
-            </div>
-
-            {visible.length === 0 ? (
-              <Empty className='min-h-24'>
-                <EmptyHeader>
-                  <EmptyTitle>{t('No limits match the filter.')}</EmptyTitle>
-                </EmptyHeader>
-              </Empty>
-            ) : (
-              <div className='overflow-hidden rounded-lg border'>
-                <div className='bg-muted/40 text-muted-foreground hidden items-center gap-2.5 border-b px-2.5 py-1.5 text-[11px] sm:flex'>
-                  <span className='min-w-0 flex-1'>{t('Limit target')}</span>
-                  <span className='w-24 shrink-0'>{t('Limit type')}</span>
-                  <span className='w-36 shrink-0'>{t('Limit values')}</span>
-                  <span className='w-24 shrink-0'>{t('Status')}</span>
-                  <span className='w-14 shrink-0 text-right'>{t('Actions')}</span>
-                </div>
-                {visible.map((row) => (
-                  <LimitRow
-                    key={row.id}
-                    row={row}
-                    groupName={groupName}
-                    onEdit={() => onEdit(row)}
-                    onDelete={() => onRequestDelete(row)}
-                  
-  t={t}
-/>
-                ))}
-              </div>
+              </p>
             )}
           </div>
         )}
@@ -460,91 +568,6 @@ function GroupDialog({
         </DialogFooter>
       </DialogContent>
     </Dialog>
-  )
-}
-
-function LimitRow({
-  row,
-  t,
-  groupName,
-  onEdit,
-  onDelete,
-}: {
-  row: api.RateLimit
-  t: Translate
-  groupName: (id: number) => string
-  onEdit: () => void
-  onDelete: () => void
-}) {
-  const isMobile = useMediaQuery('(max-width: 640px)')
-  const target = targetOf(row, t, groupName)
-  const { main, window: windowText } = limitText(row, t)
-  const state = stateOf(row)
-  const stateNode = (
-    <span className={state === 'blank' ? 'text-destructive' : undefined}>
-      {t(stateLabelKey(state))}
-      {state === 'blank' && ' ⚠'}
-    </span>
-  )
-  const actions = (
-    <>
-      <Button variant='ghost' size='icon-sm' aria-label={t('Edit')} onClick={onEdit}>
-        <Pencil className='size-4' />
-      </Button>
-      <Button variant='ghost' size='icon-sm' aria-label={t('Delete')} onClick={onDelete}>
-        <Trash2 className='size-4' />
-      </Button>
-    </>
-  )
-
-  if (isMobile) {
-    return (
-      <div data-slot='limit-row' className='border-b px-2.5 py-2 last:border-b-0'>
-        <div className='flex items-start justify-between gap-2'>
-          <span className='min-w-0 text-sm font-medium'>{target}</span>
-          <span className='shrink-0 text-[11px]'>{stateNode}</span>
-        </div>
-        <div className='mt-1.5 grid grid-cols-2 gap-x-3 gap-y-1.5'>
-          <div className='min-w-0'>
-            <div className='text-muted-foreground text-[10px]'>{t('Limit type')}</div>
-            <div className='text-xs'>{t(scopeShort(row.scope))}</div>
-          </div>
-          <div className='min-w-0'>
-            <div className='text-muted-foreground text-[10px]'>{t('Limit values')}</div>
-            <div className='text-xs'>{main}</div>
-          </div>
-          {windowText && (
-            <div className='col-span-2 min-w-0'>
-              <div className='text-muted-foreground text-[10px]'>{t('Window limit')}</div>
-              <div className='text-xs'>{windowText}</div>
-            </div>
-          )}
-        </div>
-        <div className='mt-1 flex justify-end gap-0.5'>{actions}</div>
-      </div>
-    )
-  }
-
-  return (
-    <div
-      data-slot='limit-row'
-      className='flex items-center gap-2.5 border-b px-2.5 py-1.5 text-xs last:border-b-0'
-    >
-        <span className='min-w-0 flex-1 truncate' title={target}>
-          {target}
-        </span>
-        <span className='text-muted-foreground w-24 shrink-0 text-[10px]'>
-          {t(scopeShort(row.scope))}
-        </span>
-        <span className='w-36 shrink-0'>
-          <span className='block font-medium'>{main}</span>
-          {windowText && (
-            <span className='text-muted-foreground block text-[10px]'>{windowText}</span>
-          )}
-        </span>
-        <span className='w-24 shrink-0 text-[11px]'>{stateNode}</span>
-      <span className='flex w-14 shrink-0 justify-end gap-0.5'>{actions}</span>
-    </div>
   )
 }
 
