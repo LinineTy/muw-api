@@ -360,7 +360,7 @@ export function ApiKeysTable({ batchMode }: { batchMode: boolean }) {
       renderCard={(row, { isSelected }) => (
         <ApiKeyCard row={row} isSelected={isSelected} />
       )}
-      cardGridClassName='grid grid-cols-1 gap-3 @md/content:gap-4 @xl/content:grid-cols-3'
+      cardGridClassName='grid grid-cols-1 gap-3 @md/content:gap-4 @xl/content:grid-cols-2 @5xl/content:grid-cols-3'
       applyHeaderSize
       toolbarProps={{
         searchPlaceholder: t('Filter by name...'),
