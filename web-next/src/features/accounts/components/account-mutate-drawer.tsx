@@ -62,6 +62,41 @@ import { AccountMultiKeyManager } from './account-multi-key-manager'
 const DEFAULT_DISABLE_THRESHOLD = 95
 const DEFAULT_ENABLE_THRESHOLD = 80
 
+/** 账户 setting 是一段自由 JSON：这里只动 proxy，其余键原样带回，避免把别的配置抹掉。 */
+function readAccountProxy(setting?: string | null): string {
+  if (!setting) return ''
+  try {
+    const parsed = JSON.parse(setting) as Record<string, unknown>
+    return typeof parsed?.proxy === 'string' ? parsed.proxy : ''
+  } catch {
+    return ''
+  }
+}
+
+function writeAccountProxy(
+  setting: string | null | undefined,
+  proxy: string
+): string {
+  let parsed: Record<string, unknown> = {}
+  if (setting) {
+    try {
+      const value: unknown = JSON.parse(setting)
+      if (value && typeof value === 'object' && !Array.isArray(value)) {
+        parsed = value as Record<string, unknown>
+      }
+    } catch {
+      parsed = {}
+    }
+  }
+  const trimmed = proxy.trim()
+  if (trimmed === '') {
+    delete parsed.proxy
+  } else {
+    parsed.proxy = trimmed
+  }
+  return Object.keys(parsed).length === 0 ? '' : JSON.stringify(parsed)
+}
+
 export function AccountMutateDrawer({
   open,
   onOpenChange,
@@ -83,6 +118,8 @@ export function AccountMutateDrawer({
   const [keyTouched, setKeyTouched] = useState(false)
   const [baseURL, setBaseURL] = useState('')
   const [remark, setRemark] = useState('')
+  const [accountSetting, setAccountSetting] = useState('')
+  const [proxy, setProxy] = useState('')
   const [isMultiKey, setIsMultiKey] = useState(false)
   const [multiKeyMode, setMultiKeyMode] = useState('polling')
   const [status, setStatus] = useState(1)
@@ -115,6 +152,8 @@ export function AccountMutateDrawer({
         setType(account.type)
         setBaseURL(account.base_url ?? '')
         setRemark(account.remark ?? '')
+        setAccountSetting(account.setting ?? '')
+        setProxy(readAccountProxy(account.setting))
         setIsMultiKey(Boolean(account.channel_info?.is_multi_key))
         setMultiKeyMode(account.channel_info?.multi_key_mode ?? 'polling')
         setStatus(account.status)
@@ -169,6 +208,7 @@ export function AccountMutateDrawer({
           name,
           base_url: baseURL,
           remark,
+          setting: writeAccountProxy(accountSetting, proxy),
           status,
           multi_key_mode: isMultiKey ? multiKeyMode : undefined,
           coding_plan_provider: provider,
@@ -194,6 +234,7 @@ export function AccountMutateDrawer({
           key,
           base_url: baseURL,
           remark,
+          setting: writeAccountProxy(null, proxy),
           is_multi_key: isMultiKey,
           multi_key_mode: multiKeyMode,
           coding_plan_provider: provider,
@@ -363,6 +404,19 @@ export function AccountMutateDrawer({
                   {t(baseUrlTip)}
                 </p>
               )}
+            </div>
+            <div className='space-y-1.5'>
+              <Label>{t('Proxy')}</Label>
+              <Input
+                value={proxy}
+                onChange={(e) => setProxy(e.target.value)}
+                placeholder='http://127.0.0.1:7890'
+              />
+              <p className='text-muted-foreground text-xs leading-relaxed'>
+                {t(
+                  'Used for this account’s requests; channels bound to this account follow it.'
+                )}
+              </p>
             </div>
             <div className='space-y-1.5'>
               <Label>{t('Remark')}</Label>

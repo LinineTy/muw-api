@@ -8387,7 +8387,7 @@
     "footer.columns.related.links.oneApi": "One API",
     "footer.columns.related.title": "相关项目",
     "footer.defaultCopyright": "版权所有。",
-    "footer.new\u0061pi.projectAttributionSuffix": "版权所有，由项目贡献者设计与开发。",
+    "footer.newapi.projectAttributionSuffix": "版权所有，由项目贡献者设计与开发。",
     "gpt-3.5-turbo": "gpt-3.5-turbo",
     "gpt-3.5-turbo-0125": "gpt-3.5-turbo-0125",
     "gpt-4": "gpt-4",
@@ -8685,6 +8685,9 @@
     "© 2025 Your Company. All rights reserved.": "© 2025 您的公司。保留所有权利。",
     "、": "、",
     "，": "，",
-    "，and ": "，并"
+    "，and ": "，并",
+    "Proxy": "代理",
+    "Used for this account’s requests; channels bound to this account follow it.": "本账户发出的请求走这个代理；绑定了它的渠道也按这里走",
+    "This channel is bound to an account; the account’s proxy is used instead.": "该渠道已绑定账户，代理按账户上的设置走（这里的填写不生效）"
   }
 }

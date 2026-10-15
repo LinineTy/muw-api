@@ -1948,9 +1948,13 @@ export function ChannelMutateDrawer({
             <Input placeholder={t('socks5://user:pass@host:port')} {...field} />
           </FormControl>
           <FormDescription>
-            {t(
-              'Network proxy for this channel (supports HTTP, HTTPS, SOCKS5, and SOCKS5H)'
-            )}
+            {hasBoundAccount
+              ? t(
+                  'This channel is bound to an account; the account’s proxy is used instead.'
+                )
+              : t(
+                  'Network proxy for this channel (supports HTTP, HTTPS, SOCKS5, and SOCKS5H)'
+                )}
           </FormDescription>
           <FormMessage />
         </FormItem>
