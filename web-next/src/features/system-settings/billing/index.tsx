@@ -54,7 +54,6 @@ const defaultBillingSettings: BillingSettings = {
   'tool_price_setting.prices': '{}',
   TopupGroupRatio: '',
   GroupRatio: '',
-  UserUsableGroups: '',
   GroupDescriptions: '',
   GroupGroupRatio: '',
   AutoGroups: '',

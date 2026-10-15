@@ -219,7 +219,6 @@ export const OPTION_KEY_LABELS: Record<string, string> = {
   // ---- 模型 · 分组倍率（models/ratio-settings-card.tsx）----
   GroupRatio: 'Group ratios',
   TopupGroupRatio: 'Top-up group ratios',
-  UserUsableGroups: 'Selectable groups',
   GroupGroupRatio: 'Inter-group overrides',
   AutoGroups: 'Auto assignment order',
   MaxTokenAutoGroups: 'Maximum custom groups per token',

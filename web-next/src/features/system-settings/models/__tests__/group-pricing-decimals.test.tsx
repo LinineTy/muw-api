@@ -27,7 +27,6 @@ function PricingFixture() {
   const [settings, setSettings] = useState<Record<string, string>>({
     GroupRatio: '{"default":1}',
     TopupGroupRatio: '{}',
-    UserUsableGroups: '{}',
     GroupDescriptions: '{}',
   })
   return (
@@ -38,7 +37,6 @@ function PricingFixture() {
         defaultUseAutoGroupField={null}
         groupRatio={settings.GroupRatio}
         topupGroupRatio={settings.TopupGroupRatio}
-        userUsableGroups={settings.UserUsableGroups}
         groupDescriptions={settings.GroupDescriptions}
         groupGroupRatio='{}'
         autoGroups='[]'

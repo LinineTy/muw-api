@@ -95,7 +95,6 @@ type GroupRatioVisualEditorProps = {
   defaultUseAutoGroupField: ReactNode
   groupRatio: string
   topupGroupRatio: string
-  userUsableGroups: string
   groupDescriptions: string
   groupGroupRatio: string
   autoGroups: string
@@ -155,17 +154,14 @@ function parseNestedRatioMap(
 
 function buildGroupPricingRows(
   groupRatio: string,
-  userUsableGroups: string,
   topupGroupRatio: string,
   groupDescriptions: string
 ): GroupPricingRow[] {
   const ratioMap = parseRatioMap(groupRatio)
-  const usableMap = parseUsableMap(userUsableGroups)
   const descMap = parseUsableMap(groupDescriptions)
   const topupMap = parseRatioMap(topupGroupRatio)
   const names = new Set([
     ...Object.keys(ratioMap),
-    ...Object.keys(usableMap),
     ...Object.keys(descMap),
     ...Object.keys(topupMap),
   ])
@@ -176,7 +172,7 @@ function buildGroupPricingRows(
     ratio: String(normalizeRatio(ratioMap[name])),
     topupRatio: Object.hasOwn(topupMap, name) ? String(topupMap[name]) : '',
     // 描述只认 GroupDescriptions；老数据还留在「用户可选」那张表里，回退读一次
-    description: String(descMap[name] ?? usableMap[name] ?? ''),
+    description: String(descMap[name] ?? ''),
   }))
 }
 
@@ -277,7 +273,6 @@ export const GroupRatioVisualEditor = memo(function GroupRatioVisualEditor({
   defaultUseAutoGroupField,
   groupRatio,
   topupGroupRatio,
-  userUsableGroups,
   groupDescriptions,
   groupGroupRatio,
   autoGroups,
@@ -290,18 +285,16 @@ export const GroupRatioVisualEditor = memo(function GroupRatioVisualEditor({
 
   const registry = useMemo<RegistryEntry[]>(() => {
     const ratioMap = parseRatioMap(groupRatio)
-    const usableMap = parseUsableMap(userUsableGroups)
     const topupMap = parseRatioMap(topupGroupRatio)
     const names = new Set([
       ...Object.keys(ratioMap),
-      ...Object.keys(usableMap),
       ...Object.keys(topupMap),
     ])
     return [...names].map((name) => ({
       name,
       ratio: normalizeRatio(ratioMap[name]),
     }))
-  }, [groupRatio, userUsableGroups, topupGroupRatio])
+  }, [groupRatio, topupGroupRatio])
 
   // 分家后"可用组 / 额外可见 / auto 候选"这一维都是模型组：把模型组并进可选名字里，
   // 免得还要手打组名（老字段保留，只作价格用途）。
@@ -409,7 +402,6 @@ export const GroupRatioVisualEditor = memo(function GroupRatioVisualEditor({
       <TabsContent value='pricing' keepMounted>
         <GroupPricingTable
           groupRatio={groupRatio}
-          userUsableGroups={userUsableGroups}
           groupDescriptions={groupDescriptions}
           topupGroupRatio={topupGroupRatio}
           onChange={onChange}
@@ -510,7 +502,6 @@ export const GroupRatioVisualEditor = memo(function GroupRatioVisualEditor({
 
 type GroupPricingTableProps = {
   groupRatio: string
-  userUsableGroups: string
   groupDescriptions: string
   topupGroupRatio: string
   onChange: (field: string, value: string) => void
@@ -519,7 +510,6 @@ type GroupPricingTableProps = {
 
 function GroupPricingTable({
   groupRatio,
-  userUsableGroups,
   groupDescriptions,
   topupGroupRatio,
   onChange,
@@ -558,7 +548,6 @@ function GroupPricingTable({
   const [rows, setRows] = useState<GroupPricingRow[]>(() =>
     buildGroupPricingRows(
       groupRatio,
-      userUsableGroups,
       topupGroupRatio,
       groupDescriptions
     )
@@ -578,14 +567,12 @@ function GroupPricingTable({
       }
       return buildGroupPricingRows(
         groupRatio,
-        userUsableGroups,
         topupGroupRatio,
         groupDescriptions
       )
     })
   }, [
     groupRatio,
-    userUsableGroups,
     topupGroupRatio,
     groupDescriptions,
     isModelGroupName,

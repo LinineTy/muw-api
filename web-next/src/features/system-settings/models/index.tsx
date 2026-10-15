@@ -58,7 +58,6 @@ const defaultModelSettings: ModelSettings = {
   'tool_price_setting.prices': '{}',
   TopupGroupRatio: '',
   GroupRatio: '',
-  UserUsableGroups: '',
   GroupDescriptions: '',
   GroupGroupRatio: '',
   AutoGroups: '',
