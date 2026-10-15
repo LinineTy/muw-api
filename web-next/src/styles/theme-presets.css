@@ -1067,6 +1067,19 @@ body[data-theme-preset='liquid-glass']::before {
   :is([data-shell-surface='dialog'], [data-shell-surface='drawer']) {
   backdrop-filter: blur(var(--glass-blur-overlay-panel));
 }
+/* 下拉类浮层（气泡 / 选择器 / 菜单 / 下拉多选）同档模糊：它们和弹窗一样直接坐在
+ * 壁纸上、背后没有内容层压底，只有 0.25 的半透明白底时字压不住背景（实测默认
+ * 厚度下选项与背后的文字糊在一起）。按 data-slot 点名，不动组件代码。 */
+[data-theme-preset='liquid-glass']
+  :is(
+    [data-slot='popover-content'],
+    [data-slot='select-content'],
+    [data-slot='dropdown-menu-content'],
+    [data-slot='dropdown-menu-sub-content'],
+    [data-slot='combobox-content']
+  ) {
+  backdrop-filter: blur(var(--glass-blur-overlay-panel));
+}
 /* 公开页画布与内部内容区统一:背景驯服后不需要 55% 白遮罩,降到和 sidebar-inset
  * 相同的 10% 白,玻璃更透、背景图更可见;整页轻霜的 blur(18px) 由 body::before
  * 的 filter 链提供(见上方注释),容器自身绝不能带 backdrop-filter——否则内部

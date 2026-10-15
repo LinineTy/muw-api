@@ -1446,7 +1446,7 @@
     "Comfortable": "Comfortable",
     "Coming Soon!": "Coming Soon!",
     "Comma separated, for example 429 or 500-599": "Comma separated, for example 429 or 500-599",
-    "Comma separated. Users outside these groups cannot sign in with this application.": "Comma separated. Users outside these groups cannot sign in with this application.",
+    "Users outside these groups cannot sign in with this application.": "Users outside these groups cannot sign in with this application.",
     "Comma-separated exact model names. Prefix with regex: to ignore by regular expression.": "Comma-separated exact model names. Prefix with regex: to ignore by regular expression.",
     "Comma-separated list of allowed ports (empty = all ports)": "Comma-separated list of allowed ports (empty = all ports)",
     "Comma-separated model names (leave empty to keep current)": "Comma-separated model names (leave empty to keep current)",

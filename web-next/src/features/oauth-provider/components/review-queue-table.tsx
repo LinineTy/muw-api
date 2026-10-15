@@ -11,10 +11,11 @@ import {
   DATA_TABLE_VIEW_MODES,
   useDataTable,
 } from '@/components/data-table'
-import { Input } from '@/components/ui/input'
+import { MultiSelect } from '@/components/multi-select'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
+import { getGroups } from '@/features/users/api'
 
 import {
   deleteApplication,
@@ -30,14 +31,6 @@ import {
 } from '../constants'
 import { scopeTextList } from '../scopes'
 import { useReviewQueueColumns } from './review-queue-columns'
-
-/** 逗号/顿号/空白分隔的分组名，直接喂给后端。 */
-function splitGroupList(raw: string): string[] {
-  return raw
-    .split(/[,，\s]+/)
-    .map((item) => item.trim())
-    .filter(Boolean)
-}
 
 export function ReviewQueueTable() {
   const { t } = useTranslation()
@@ -60,8 +53,16 @@ export function ReviewQueueTable() {
     null
   )
   const [note, setNote] = useState('')
-  // 「允许的分组」：留空 = 不限制；逗号/空格分隔。审核时可改，不改就沿用申请人填的。
-  const [allowedGroups, setAllowedGroups] = useState('')
+  // 「允许的分组」：留空 = 不限制。审核时可改，不改就沿用申请人填的。
+  const [allowedGroups, setAllowedGroups] = useState<string[]>([])
+  // 分组候选 = 全站用户分组（与「分组定价」里的用户组同一份清单）。
+  const { data: groupOptions = [] } = useQuery({
+    queryKey: ['user-groups'],
+    queryFn: async () => {
+      const res = await getGroups()
+      return res.success ? (res.data ?? []) : []
+    },
+  })
   // 「允许下发分组」：默认开（库里的默认值也是开，升级不改变既有应用的行为）。
   const [groupClaimEnabled, setGroupClaimEnabled] = useState(true)
 
@@ -98,14 +99,14 @@ export function ReviewQueueTable() {
       application: OAuthApplication
       action: 'approve' | 'reject'
       note: string
-      allowedGroups: string
+      allowedGroups: string[]
       groupClaimEnabled: boolean
     }) =>
       reviewApplication(input.application.id, {
         action: input.action,
         scopes: input.application.scopes,
         redirect_uris: input.application.redirect_uris,
-        allowed_groups: splitGroupList(input.allowedGroups),
+        allowed_groups: input.allowedGroups,
         group_claim_enabled: input.groupClaimEnabled,
         note: input.note,
       }),
@@ -156,7 +157,7 @@ export function ReviewQueueTable() {
     busy,
     onApprove: (application) => {
       setNote('')
-      setAllowedGroups((application.allowed_groups ?? []).join(', '))
+      setAllowedGroups(application.allowed_groups ?? [])
       setGroupClaimEnabled(application.group_claim_enabled ?? true)
       setReviewTarget({ application, action: 'approve' })
     },
@@ -284,15 +285,20 @@ export function ReviewQueueTable() {
                 <Label htmlFor='oauth-review-groups'>
                   {t('Allowed groups')}
                 </Label>
-                <Input
+                <MultiSelect
                   id='oauth-review-groups'
-                  value={allowedGroups}
+                  options={groupOptions.map((group) => ({
+                    label: group,
+                    value: group,
+                  }))}
+                  selected={allowedGroups}
+                  onChange={setAllowedGroups}
                   placeholder={t('Leave empty to allow every group')}
-                  onChange={(event) => setAllowedGroups(event.target.value)}
+                  allowCreate
                 />
                 <span className='text-muted-foreground text-xs'>
                   {t(
-                    'Comma separated. Users outside these groups cannot sign in with this application.'
+                    'Users outside these groups cannot sign in with this application.'
                   )}
                 </span>
                 </div>

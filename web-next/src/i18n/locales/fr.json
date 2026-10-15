@@ -1446,7 +1446,7 @@
     "Comfortable": "Confortable",
     "Coming Soon!": "Bientôt disponible !",
     "Comma separated, for example 429 or 500-599": "Séparés par des virgules, par exemple 429 ou 500-599",
-    "Comma separated. Users outside these groups cannot sign in with this application.": "Comma separated. Users outside these groups cannot sign in with this application.",
+    "Users outside these groups cannot sign in with this application.": "Users outside these groups cannot sign in with this application.",
     "Comma-separated exact model names. Prefix with regex: to ignore by regular expression.": "Noms exacts de modèles séparés par des virgules. Préfixez avec regex: pour ignorer par expression régulière.",
     "Comma-separated list of allowed ports (empty = all ports)": "Liste des ports autorisés séparés par des virgules (vide = tous les ports)",
     "Comma-separated model names (leave empty to keep current)": "Noms de modèles séparés par des virgules (laissez vide pour conserver l'actuel)",

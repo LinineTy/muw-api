@@ -124,6 +124,11 @@ function mockApi() {
         data: { success: true, data: { items: [APPLICATION], total: 1 } },
       })
     }
+    if (url === '/api/group/') {
+      return Promise.resolve({
+        data: { success: true, data: ['default', 'svip'], message: '' },
+      })
+    }
     throw new Error(`unexpected request: ${url}`)
   })
 }
@@ -239,6 +244,42 @@ test('the review dialog can turn the group claim off for one application', async
     expect(post).toHaveBeenCalledWith(
       '/api/oauth/admin/applications/7/review',
       expect.objectContaining({ action: 'approve', group_claim_enabled: false })
+    )
+  )
+})
+
+test('the review dialog picks allowed groups from a dropdown', async () => {
+  signIn(ROLE.ADMIN)
+  mockApi()
+  const post = vi
+    .spyOn(api, 'post')
+    .mockResolvedValue({ data: { success: true, data: { client_id: 'x' } } })
+  mount()
+  const user = userEvent.setup()
+
+  await user.click(
+    await screen.findByRole('tab', { name: 'Application review' })
+  )
+  await user.click(
+    await screen.findByRole('button', { name: 'Approve as applied' })
+  )
+  const dialog = await screen.findByRole('alertdialog')
+
+  // 「允许的分组」是下拉多选：点开就能从清单里挑，不再手打逗号
+  const groupInput = within(dialog).getByLabelText('Allowed groups')
+  await user.click(groupInput)
+  await user.click(await screen.findByRole('option', { name: 'svip' }))
+  expect(within(dialog).getByText('svip')).toBeInTheDocument()
+  // 关掉下拉再提交（弹层开着时提交按钮不在可访问树里 —— 真人也得先收起来）
+  await user.keyboard('{Escape}')
+
+  await user.click(
+    within(dialog).getByRole('button', { name: 'Approve as applied' })
+  )
+  await waitFor(() =>
+    expect(post).toHaveBeenCalledWith(
+      '/api/oauth/admin/applications/7/review',
+      expect.objectContaining({ action: 'approve', allowed_groups: ['svip'] })
     )
   )
 })

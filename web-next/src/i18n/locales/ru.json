@@ -1446,7 +1446,7 @@
     "Comfortable": "Просторная",
     "Coming Soon!": "Скоро!",
     "Comma separated, for example 429 or 500-599": "Через запятую, например 429 или 500-599",
-    "Comma separated. Users outside these groups cannot sign in with this application.": "Comma separated. Users outside these groups cannot sign in with this application.",
+    "Users outside these groups cannot sign in with this application.": "Users outside these groups cannot sign in with this application.",
     "Comma-separated exact model names. Prefix with regex: to ignore by regular expression.": "Точные имена моделей через запятую. Добавьте префикс regex:, чтобы игнорировать по регулярному выражению.",
     "Comma-separated list of allowed ports (empty = all ports)": "Список разрешенных портов, разделенных запятыми (пусто = все порты)",
     "Comma-separated model names (leave empty to keep current)": "Названия моделей, разделенные запятыми (оставьте пустым, чтобы сохранить текущие)",
