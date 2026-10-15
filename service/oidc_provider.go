@@ -204,7 +204,7 @@ func OIDCSubmitApplication(userId int, req OIDCApplicationRequest) (*model.OIDCC
 
 // OIDCApproveApplication 批准申请：可当场改 scope 与回调地址（回调地址改动等于换目标，
 // 必须由审核者确认）。confidential 应用返回一次性明文密钥，库里只留哈希。
-func OIDCApproveApplication(id, reviewerId int, scopes, redirectUris, allowedGroups []string) (*model.OIDCClient, error) {
+func OIDCApproveApplication(id, reviewerId int, scopes, redirectUris, allowedGroups []string, groupClaimEnabled bool) (*model.OIDCClient, error) {
 	client, err := model.GetOIDCClientById(id)
 	if err != nil {
 		return nil, err
@@ -223,16 +223,17 @@ func OIDCApproveApplication(id, reviewerId int, scopes, redirectUris, allowedGro
 		return nil, err
 	}
 	fields := map[string]any{
-		"name":           req.Name,
-		"description":    req.Description,
-		"redirect_uris":  strings.Join(req.RedirectUris, "\n"),
-		"scopes":         oidcJoinScopes(req.Scopes),
-		"allowed_groups": strings.Join(allowedGroups, ","),
-		"status":         model.OIDCClientStatusApproved,
-		"reviewed_by":    reviewerId,
-		"reviewed_at":    common.GetTimestamp(),
-		"review_note":    "",
-		"updated_at":     common.GetTimestamp(),
+		"name":                req.Name,
+		"description":         req.Description,
+		"redirect_uris":       strings.Join(req.RedirectUris, "\n"),
+		"scopes":              oidcJoinScopes(req.Scopes),
+		"allowed_groups":      strings.Join(allowedGroups, ","),
+		"group_claim_enabled": groupClaimEnabled,
+		"status":              model.OIDCClientStatusApproved,
+		"reviewed_by":         reviewerId,
+		"reviewed_at":         common.GetTimestamp(),
+		"review_note":         "",
+		"updated_at":          common.GetTimestamp(),
 	}
 	if client.ClientType == model.OIDCClientTypeConfidential {
 		hash, cipher, err := oidcGenerateClientSecret()
@@ -573,7 +574,7 @@ func oidcIssueTokenResult(client *model.OIDCClient, sessionId string, identity A
 		ExpiresIn:   int64(OIDCAccessTokenTTL.Seconds()),
 		Scopes:      scopes,
 	}
-	idToken, err := oidcBuildIDToken(issuer, client.ClientId, identity.UserID, nonce, scopes, user)
+	idToken, err := oidcBuildIDToken(issuer, client.ClientId, identity.UserID, nonce, scopes, user, client.GroupClaimEnabled)
 	if err != nil {
 		return nil, err
 	}
@@ -594,7 +595,7 @@ func oidcIssueTokenResult(client *model.OIDCClient, sessionId string, identity A
 	return result, nil
 }
 
-func oidcBuildIDToken(issuer, clientId string, userId int, nonce string, scopes []string, user *model.User) (string, error) {
+func oidcBuildIDToken(issuer, clientId string, userId int, nonce string, scopes []string, user *model.User, groupClaimEnabled bool) (string, error) {
 	claims := oidcIDTokenClaims{
 		Nonce:    nonce,
 		AuthTime: common.GetTimestamp(),
@@ -606,12 +607,13 @@ func oidcBuildIDToken(issuer, clientId string, userId int, nonce string, scopes 
 			IssuedAt:  jwt.NewNumericDate(time.Now()),
 		},
 	}
-	oidcFillProfileClaims(&claims, user, scopes)
+	oidcFillProfileClaims(&claims, user, scopes, groupClaimEnabled)
 	return oidcSignIDToken(claims)
 }
 
 // oidcFillProfileClaims 按 scope 填身份字段：少给是默认，多给必须用户申请且应用获准。
-func oidcFillProfileClaims(claims *oidcIDTokenClaims, user *model.User, scopes []string) {
+// groupClaimEnabled 是逐应用的第二道闸（管理员可关）：关掉时即便 scope 里有 group 也不下发。
+func oidcFillProfileClaims(claims *oidcIDTokenClaims, user *model.User, scopes []string, groupClaimEnabled bool) {
 	if slices.Contains(scopes, OIDCScopeProfile) {
 		claims.PreferredUsername = user.Username
 		claims.Name = user.DisplayName
@@ -625,7 +627,7 @@ func oidcFillProfileClaims(claims *oidcIDTokenClaims, user *model.User, scopes [
 		verified := user.Email != ""
 		claims.EmailVerified = &verified
 	}
-	if slices.Contains(scopes, OIDCScopeGroup) {
+	if groupClaimEnabled && slices.Contains(scopes, OIDCScopeGroup) {
 		claims.Group = user.Group
 	}
 }
@@ -791,7 +793,7 @@ func OIDCUserInfo(accessToken string) (map[string]any, string, error) {
 	}
 	out := map[string]any{"sub": strconv.Itoa(identity.UserID)}
 	idClaims := oidcIDTokenClaims{}
-	oidcFillProfileClaims(&idClaims, user, claims.Scopes)
+	oidcFillProfileClaims(&idClaims, user, claims.Scopes, client.GroupClaimEnabled)
 	if idClaims.PreferredUsername != "" {
 		out["preferred_username"] = idClaims.PreferredUsername
 	}

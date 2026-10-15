@@ -203,8 +203,42 @@ test('an administrator can approve a pending application from the review queue',
         scopes: ['openid', 'profile'],
         redirect_uris: ['https://app.example.com/callback'],
         allowed_groups: [],
+        group_claim_enabled: true,
         note: 'looks fine',
       }
+    )
+  )
+})
+
+test('the review dialog can turn the group claim off for one application', async () => {
+  signIn(ROLE.ADMIN)
+  mockApi()
+  const post = vi
+    .spyOn(api, 'post')
+    .mockResolvedValue({ data: { success: true, data: { client_id: 'x' } } })
+  mount()
+  const user = userEvent.setup()
+
+  await user.click(
+    await screen.findByRole('tab', { name: 'Application review' })
+  )
+  await user.click(
+    await screen.findByRole('button', { name: 'Approve as applied' })
+  )
+  const dialog = await screen.findByRole('alertdialog')
+  const groupClaim = within(dialog).getByRole('switch')
+  expect(groupClaim).toBeChecked()
+
+  await user.click(groupClaim)
+  expect(groupClaim).not.toBeChecked()
+  await user.click(
+    within(dialog).getByRole('button', { name: 'Approve as applied' })
+  )
+
+  await waitFor(() =>
+    expect(post).toHaveBeenCalledWith(
+      '/api/oauth/admin/applications/7/review',
+      expect.objectContaining({ action: 'approve', group_claim_enabled: false })
     )
   )
 })

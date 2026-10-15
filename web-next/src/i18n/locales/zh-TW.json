@@ -8685,6 +8685,11 @@
     "© 2025 Your Company. All rights reserved.": "© 2025 您的公司。保留所有權利。",
     "、": "、",
     "，": "，",
-    "，and ": "，並"
+    "，and ": "，並",
+    "Proxy": "Proxy",
+    "Used for this account’s requests; channels bound to this account follow it.": "Used for this account’s requests; channels bound to this account follow it.",
+    "This channel is bound to an account; the account’s proxy is used instead.": "This channel is bound to an account; the account’s proxy is used instead.",
+    "Send the group claim": "下發分組",
+    "When off, this application never receives the user’s group, even if it requested the group scope.": "關閉後，即使應用申請了分組權限，也不會拿到使用者的分組。"
   }
 }

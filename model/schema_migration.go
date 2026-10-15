@@ -216,6 +216,9 @@ var migrations = []Migration{
 	{Name: "261014-token-allow-user-quota-query", Up: func(db *gorm.DB) error { return nil }},
 	// rate_limits.scope：`user_channel` 原先指"用户 ×(渠道 × 模型)"，改名为 `user_channel_model`，
 	// 把 `user_channel` 这个名字让给新加的"用户 × 渠道"。存量行搬一次，幂等。
+	// oidc_clients.group_claim_enabled 列（逐应用决定是否下发 group claim）：已有表上的新列，
+	// 存量库走"跳过 AutoMigrate"路径，由 ensureOIDCClientGroupClaimColumn 幂等补齐。
+	{Name: "261015-oidc-client-group-claim", Up: func(db *gorm.DB) error { return nil }},
 	{Name: "261015-rate-limit-scope-rename", Up: func(db *gorm.DB) error {
 		if !db.Migrator().HasTable("rate_limits") {
 			return nil

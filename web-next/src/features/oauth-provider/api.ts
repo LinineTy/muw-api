@@ -32,6 +32,8 @@ export type OAuthApplication = {
   owner_username?: string
   apply_reason?: string
   allowed_groups?: string[]
+  /** 该应用是否允许拿到 group claim（管理员在审批时可关掉）。 */
+  group_claim_enabled?: boolean
 }
 
 export type OAuthConsent = {
@@ -240,6 +242,7 @@ export async function reviewApplication(
     scopes?: string[]
     redirect_uris?: string[]
     allowed_groups?: string[]
+    group_claim_enabled?: boolean
     note?: string
   }
 ): Promise<{ client_id: string }> {

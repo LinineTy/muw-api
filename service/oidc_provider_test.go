@@ -4,6 +4,7 @@ package service
 import (
 	"crypto/sha256"
 	"encoding/base64"
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -560,7 +561,7 @@ func TestOIDCApplicationQuota(t *testing.T) {
 	require.NoError(t, err)
 	for _, client := range clients {
 		_, err := OIDCApproveApplication(client.Id, user.Id, []string{OIDCScopeOpenID},
-			[]string{"https://app.example.com/cb"}, nil)
+			[]string{"https://app.example.com/cb"}, nil, true)
 		require.NoError(t, err)
 	}
 	// 之后每申请一个就批准，避开"待审数"那道闸，单独验证总量封顶
@@ -570,7 +571,7 @@ func TestOIDCApplicationQuota(t *testing.T) {
 		require.NoError(t, err)
 		require.NotEmpty(t, latest)
 		_, err = OIDCApproveApplication(latest[0].Id, user.Id, []string{OIDCScopeOpenID},
-			[]string{"https://app.example.com/cb"}, nil)
+			[]string{"https://app.example.com/cb"}, nil, true)
 		require.NoError(t, err)
 	}
 	assert.Error(t, apply(oidcMaxApplicationsPerUser+1), "应用总量必须封顶")
@@ -657,4 +658,68 @@ func TestOIDCDailyUsageRowsBucketsByLocalDay(t *testing.T) {
 	require.Len(t, utc, 1, "同一 UTC 日应合成一桶：%+v", utc)
 	assert.Equal(t, "2026-09-26", utc[0].Day)
 	assert.EqualValues(t, 3, utc[0].Calls)
+}
+
+// 逐应用开关 group_claim_enabled：关掉后即便申请并获批 group scope，也不下发 group ——
+// id_token（oidcIssueTokenResult）与 userinfo（OIDCUserInfo）两条路径都要认这个开关。
+func TestOIDCGroupClaimRespectsPerApplicationSwitch(t *testing.T) {
+	setupOIDCTest(t)
+	user := createOIDCTestUser(t, "groupswitch", "vip")
+	session := createOIDCTestSession(t, user.Id)
+	scopes := []string{OIDCScopeOpenID, OIDCScopeGroup}
+	identity := AuthIdentity{UserID: user.Id, SessionID: session.SID, UserAuthVersion: 1, SessionVersion: 1}
+
+	// ① id_token：开关是 oidcBuildIDToken 的入参，两个方向各验一次。
+	on, err := oidcBuildIDToken("https://issuer.example", "muw_group_switch", user.Id, "", scopes, user, true)
+	require.NoError(t, err)
+	require.Equal(t, "vip", oidcTestIDTokenGroup(t, on), "开关打开时应带 group")
+
+	off, err := oidcBuildIDToken("https://issuer.example", "muw_group_switch", user.Id, "", scopes, user, false)
+	require.NoError(t, err)
+	require.Equal(t, "", oidcTestIDTokenGroup(t, off), "开关关掉时不应带 group")
+
+	// ② userinfo：走真实入口，确认它认的是库里的开关，而不只是 scope 里有没有 group。
+	for _, tc := range []struct {
+		clientId string
+		enabled  bool
+		want     any
+	}{
+		{"muw_group_info_on", true, "vip"},
+		{"muw_group_info_off", false, nil},
+	} {
+		client := &model.OIDCClient{ClientId: tc.clientId, Name: "开关", ClientType: model.OIDCClientTypePublic,
+			Status: model.OIDCClientStatusApproved, OwnerUserId: user.Id,
+			RedirectUris: "https://app.example.com/cb", Scopes: "openid group"}
+		require.NoError(t, model.DB.Create(client).Error)
+		// 建库时 false 会被 gorm 的 default 标签吃掉（落库默认 true）⇒ 显式写一次，模拟审批路径。
+		require.NoError(t, model.DB.Model(&model.OIDCClient{}).Where("client_id = ?", tc.clientId).
+			Update("group_claim_enabled", tc.enabled).Error)
+		require.NoError(t, model.UpsertOIDCConsent(user.Id, tc.clientId, "openid group"))
+		client.GroupClaimEnabled = tc.enabled
+
+		result, err := oidcIssueTokenResult(client, session.SID, identity, scopes, "", user)
+		require.NoError(t, err)
+		wantGroup := ""
+		if s, ok := tc.want.(string); ok {
+			wantGroup = s
+		}
+		require.Equal(t, wantGroup, oidcTestIDTokenGroup(t, result.IdToken), "%s：id_token", tc.clientId)
+
+		info, clientId, err := OIDCUserInfo(result.AccessToken)
+		require.NoError(t, err)
+		require.Equal(t, tc.clientId, clientId)
+		assert.Equal(t, tc.want, info["group"], "%s：userinfo 的 group 应受逐应用开关控制", tc.clientId)
+	}
+}
+
+// oidcTestIDTokenGroup 取 id_token 载荷里的 group（同包 ⇒ 直接解 base64 段）。
+func oidcTestIDTokenGroup(t *testing.T, token string) string {
+	t.Helper()
+	parts := strings.Split(token, ".")
+	require.Len(t, parts, 3)
+	payload, err := base64.RawURLEncoding.DecodeString(parts[1])
+	require.NoError(t, err)
+	var claims oidcIDTokenClaims
+	require.NoError(t, json.Unmarshal(payload, &claims))
+	return claims.Group
 }

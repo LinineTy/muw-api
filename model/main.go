@@ -431,6 +431,9 @@ func migrateDB() error {
 	if err := ensureOIDCApplicationProfileColumns(DB); err != nil {
 		return err
 	}
+	if err := ensureOIDCClientGroupClaimColumn(DB); err != nil {
+		return err
+	}
 	if err := EnsureOIDCUsageStatTable(DB); err != nil {
 		return err
 	}
@@ -1426,6 +1429,18 @@ func ensureOIDCApplicationProfileColumns(db *gorm.DB) error {
 		}
 	}
 	return nil
+}
+
+// ensureOIDCClientGroupClaimColumn 幂等补 oidc_clients.group_claim_enabled 列。
+// 带默认值 true：存量行回填为"允许" ⇒ 升级后既有应用拿到的 claim 与升级前一致。
+func ensureOIDCClientGroupClaimColumn(db *gorm.DB) error {
+	if !db.Migrator().HasTable(&OIDCClient{}) {
+		return nil
+	}
+	if db.Migrator().HasColumn(&OIDCClient{}, "group_claim_enabled") {
+		return nil
+	}
+	return db.Migrator().AddColumn(&OIDCClient{}, "group_claim_enabled")
 }
 
 // ensureAccountsTable 幂等建 accounts 表（凭证与渠道解耦）。理由同

@@ -207,17 +207,18 @@ func OIDCListMyApplications(c *gin.Context) {
 	items := make([]gin.H, 0, len(clients))
 	for _, client := range clients {
 		items = append(items, gin.H{
-			"id":            client.Id,
-			"client_id":     client.ClientId,
-			"name":          client.Name,
-			"description":   client.Description,
-			"client_type":   client.ClientType,
-			"status":        client.Status,
-			"scopes":        client.ScopeList(),
-			"redirect_uris": client.RedirectUriList(),
-			"review_note":   client.ReviewNote,
-			"created_at":    client.CreatedAt,
-			"last_used_at":  client.LastUsedAt,
+			"id":                  client.Id,
+			"client_id":           client.ClientId,
+			"name":                client.Name,
+			"description":         client.Description,
+			"client_type":         client.ClientType,
+			"status":              client.Status,
+			"scopes":              client.ScopeList(),
+			"redirect_uris":       client.RedirectUriList(),
+			"group_claim_enabled": client.GroupClaimEnabled,
+			"review_note":         client.ReviewNote,
+			"created_at":          client.CreatedAt,
+			"last_used_at":        client.LastUsedAt,
 		})
 	}
 	common.ApiSuccess(c, gin.H{"items": items, "scope_catalog": oidcScopeSummaries})
@@ -310,21 +311,22 @@ func OIDCAdminListApplications(c *gin.Context) {
 			owner = ownerUser.Username
 		}
 		items = append(items, gin.H{
-			"id":             client.Id,
-			"client_id":      client.ClientId,
-			"name":           client.Name,
-			"description":    client.Description,
-			"client_type":    client.ClientType,
-			"status":         client.Status,
-			"scopes":         client.ScopeList(),
-			"redirect_uris":  client.RedirectUriList(),
-			"allowed_groups": client.AllowedGroupList(),
-			"owner_username": owner,
-			"apply_reason":   client.ApplyReason,
-			"review_note":    client.ReviewNote,
-			"created_at":     client.CreatedAt,
-			"reviewed_at":    client.ReviewedAt,
-			"last_used_at":   client.LastUsedAt,
+			"id":                  client.Id,
+			"client_id":           client.ClientId,
+			"name":                client.Name,
+			"description":         client.Description,
+			"client_type":         client.ClientType,
+			"status":              client.Status,
+			"scopes":              client.ScopeList(),
+			"redirect_uris":       client.RedirectUriList(),
+			"allowed_groups":      client.AllowedGroupList(),
+			"group_claim_enabled": client.GroupClaimEnabled,
+			"owner_username":      owner,
+			"apply_reason":        client.ApplyReason,
+			"review_note":         client.ReviewNote,
+			"created_at":          client.CreatedAt,
+			"reviewed_at":         client.ReviewedAt,
+			"last_used_at":        client.LastUsedAt,
 		})
 	}
 	common.ApiSuccess(c, gin.H{"items": items, "total": total, "page": page, "page_size": pageSize})
@@ -338,7 +340,9 @@ func OIDCAdminReviewApplication(c *gin.Context) {
 		Scopes        []string `json:"scopes"`
 		RedirectUris  []string `json:"redirect_uris"`
 		AllowedGroups []string `json:"allowed_groups"`
-		Note          string   `json:"note"`
+		// GroupClaimEnabled 省略或为 null 时按 true 处理（不改变现状）。
+		GroupClaimEnabled *bool  `json:"group_claim_enabled"`
+		Note              string `json:"note"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
 		common.ApiError(c, err)
@@ -353,7 +357,11 @@ func OIDCAdminReviewApplication(c *gin.Context) {
 	switch req.Action {
 	case "approve":
 		// 密钥不进这里：管理员只看元数据，密钥由申请人在自己页面查看/重置。
-		client, err := service.OIDCApproveApplication(id, reviewerId, req.Scopes, req.RedirectUris, req.AllowedGroups)
+		groupClaimEnabled := true
+		if req.GroupClaimEnabled != nil {
+			groupClaimEnabled = *req.GroupClaimEnabled
+		}
+		client, err := service.OIDCApproveApplication(id, reviewerId, req.Scopes, req.RedirectUris, req.AllowedGroups, groupClaimEnabled)
 		if err != nil {
 			common.ApiError(c, err)
 			return
