@@ -230,6 +230,7 @@ func initConstantEnv() {
 	// 仅需要审计"谁在持续额度不足"的部署才开启。
 	constant.RecordPreConsumeErrorLog = GetEnvOrDefaultBool("RECORD_PRE_CONSUME_ERROR_LOG", false)
 	constant.RecordNoChannelErrorLog = GetEnvOrDefaultBool("RECORD_NO_CHANNEL_ERROR_LOG", true)
+	constant.RecordContextWindowErrorLog = GetEnvOrDefaultBool("RECORD_CONTEXT_WINDOW_ERROR_LOG", true)
 	// 任务轮询时查询的最大数量
 	constant.TaskQueryLimit = GetEnvOrDefault("TASK_QUERY_LIMIT", 1000)
 	// 异步任务超时时间（分钟），超过此时间未完成的任务将被标记为失败并退款。0 表示禁用。

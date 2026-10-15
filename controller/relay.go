@@ -317,10 +317,17 @@ func Relay(c *gin.Context, relayFormat types.RelayFormat) {
 		}
 		// 渠道级上下文覆盖校验：超限记入 LastError 并继续尝试下一渠道（其他渠道可能
 		// 有更大的 context_window 覆盖）。不调 processChannelError——这是配置性拒绝，
-		// 不是渠道故障，不应禁用渠道或记录渠道错误日志。
+		// 不是渠道故障，不应禁用渠道或记录渠道错误日志。但要留痕：策略决策里补一条
+		// 事件、容器日志补一行，否则"渠道被反复选中又静默换走"在两边都看不见。
 		if apiErr := service.CheckChannelContextWindow(c, meta, relayInfo, channel); apiErr != nil {
 			relayInfo.LastError = apiErr
 			newAPIError = apiErr
+			service.RecordPolicyFailure(c, channel.Id, apiErr, service.PolicyDecision{
+				Action: "retry",
+				Reason: "channel_context_window",
+				Source: "channel",
+			})
+			logger.LogInfo(c, fmt.Sprintf("跳过渠道 #%d（上下文超限）：%s", channel.Id, apiErr.Error()))
 			continue
 		}
 		if billingErr := service.PrepareTieredBillingForSelectedGroup(c, relayInfo); billingErr != nil {
@@ -384,6 +391,11 @@ func Relay(c *gin.Context, relayFormat types.RelayFormat) {
 		}
 		recordUserTraffic(relayInfo, lastAttemptChannel, false, lastAttemptDurationMS,
 			errMsg, model.ClassifyRelayError(newAPIError))
+	}
+	// 上下文超限走的是配置性拒绝（不经过 processChannelError），使用日志里原本查不到。
+	// 每次尝试都倒在选路阶段时 lastAttemptChannel 为 nil，所以不并进上面那个分支。
+	if newAPIError != nil && newAPIError.GetErrorCode() == types.ErrorCodeContextWindowExceeded {
+		recordContextWindowErrorLog(c, relayInfo, newAPIError)
 	}
 
 	useChannel := c.GetStringSlice("use_channel")
@@ -469,13 +481,30 @@ func recordNoChannelErrorLog(c *gin.Context, apiErr *types.NewAPIError, relayInf
 		return
 	}
 	other := model.NewLogOther()
-	if c.Request != nil && c.Request.URL != nil {
-		other.SetPublic("request_path", c.Request.URL.Path)
-	}
+	// 走统一入口：带上 request_path 与整条请求策略（含"哪几次渠道被上下文拒掉"）。
+	service.AppendRelayLogAdminInfo(c, relayInfo, other)
 	other.SetPublic("error_type", apiErr.GetErrorType())
 	other.SetPublic("error_code", apiErr.GetErrorCode())
 	other.SetPublic("status_code", apiErr.StatusCode)
 	other.SetPublic("no_channel_selected", true)
+	model.RecordErrorLog(c, relayInfo.UserId, 0, relayInfo.OriginModelName,
+		c.GetString("token_name"), apiErr.MaskSensitiveErrorWithStatusCode(),
+		relayInfo.TokenId, 0, relayInfo.IsStream, c.GetString("group"), other)
+}
+
+// recordContextWindowErrorLog 上下文超限（配置性拒绝）时写一条 type=5 错误日志，受
+// RECORD_CONTEXT_WINDOW_ERROR_LOG 控制、默认开。这类失败不调 processChannelError，
+// 原先只在模型健康记录里留痕，使用日志里查不到"谁在持续发超长请求"。
+func recordContextWindowErrorLog(c *gin.Context, relayInfo *relaycommon.RelayInfo, apiErr *types.NewAPIError) {
+	if !constant.RecordContextWindowErrorLog || c == nil || apiErr == nil || relayInfo == nil {
+		return
+	}
+	other := model.NewLogOther()
+	// 走统一入口：带上 request_path 与整条请求策略（含"哪几次渠道被上下文拒掉"）。
+	service.AppendRelayLogAdminInfo(c, relayInfo, other)
+	other.SetPublic("error_code", apiErr.GetErrorCode())
+	other.SetPublic("status_code", apiErr.StatusCode)
+	other.SetPublic("context_window_exceeded", true)
 	model.RecordErrorLog(c, relayInfo.UserId, 0, relayInfo.OriginModelName,
 		c.GetString("token_name"), apiErr.MaskSensitiveErrorWithStatusCode(),
 		relayInfo.TokenId, 0, relayInfo.IsStream, c.GetString("group"), other)

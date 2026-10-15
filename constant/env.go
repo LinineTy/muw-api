@@ -23,6 +23,9 @@ var RecordPreConsumeErrorLog bool
 // 默认开：这类失败原先完全不出现在使用日志里，查账只能翻模型健康记录与客户端响应。
 // 一次请求至多一条（错误带 SkipRetry，当轮重试即终止）。
 var RecordNoChannelErrorLog bool
+// RecordContextWindowErrorLog 上下文超限(配置性拒绝)错误日志开关。
+// 默认开：这类失败不经过渠道错误路径，使用日志里原本查不到"谁在发超长请求"。
+var RecordContextWindowErrorLog bool
 var TaskQueryLimit int
 var TaskTimeoutMinutes int
 var TaskPollMaxFailures = 20
