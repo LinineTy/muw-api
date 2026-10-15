@@ -1,6 +1,5 @@
 // @muw-owned
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Pencil, Plus, Trash2 } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
@@ -27,67 +26,11 @@ import {
 import { Switch } from '@/components/ui/switch'
 
 import * as api from './api'
+import { RateLimitOverview } from './rate-limit-overview'
+import { SCOPES } from './rate-limit-meta'
 import type { ModelGroup } from './types'
 
-/** 限制的层次：前四个是**全站共享**的桶（保护上游），其余按用户各自算。
- *  维度铺开一层，宁可现在多列几种，也别等要用的时候临时加。 */
-const LEVELS = [
-  {
-    value: 'model',
-    label: 'Model (shared bucket)',
-    hint: 'All channels of this model share one bucket, to protect upstreams',
-  },
-  {
-    value: 'channel',
-    label: 'Channel (shared bucket)',
-    hint: 'Every model on that channel shares one bucket, to protect the upstream',
-  },
-  {
-    value: 'channel_model',
-    label: 'Channel × model (shared bucket)',
-    hint: 'That channel serving that model shares one bucket, to protect upstreams',
-  },
-  {
-    value: 'channel_model_group',
-    label: 'Channel × model group (shared bucket)',
-    hint: 'That channel serving that model group shares one bucket',
-  },
-  {
-    value: 'model_group',
-    label: 'Model group',
-    hint: 'Each user assigned to this model group gets their own bucket',
-  },
-  {
-    value: 'user_group',
-    label: 'User group',
-    hint: 'Each user in this user group gets their own bucket',
-  },
-  {
-    value: 'user',
-    label: 'User (total)',
-    hint: 'That user overall, regardless of channel',
-  },
-  {
-    value: 'user_model_group',
-    label: 'User × model group',
-    hint: 'That user inside that model group',
-  },
-  {
-    value: 'user_model',
-    label: 'User × model',
-    hint: 'That user on that model, regardless of channel',
-  },
-  {
-    value: 'user_channel',
-    label: 'User × channel',
-    hint: 'That user on that channel, regardless of model',
-  },
-  {
-    value: 'user_channel_model',
-    label: 'User × channel × model',
-    hint: 'Adds a stricter limit for that user on that channel for that model',
-  },
-]
+const LEVELS = SCOPES
 
 type Draft = {
   id?: number
@@ -161,21 +104,19 @@ export function RateLimits({
   const [draft, setDraft] = useState<Draft | null>(null)
   const [userKeyword, setUserKeyword] = useState('')
   const [advanced, setAdvanced] = useState(false)
-  const [levelFilter, setLevelFilter] = useState('all')
-  const [targetKeyword, setTargetKeyword] = useState('')
 
   const limitsQuery = useQuery({
     queryKey: ['model-groups', 'rate-limits'],
     queryFn: () => api.listRateLimits(),
   })
-  const limits = limitsQuery.data?.data ?? []
+  const limits = useMemo(() => limitsQuery.data?.data ?? [], [limitsQuery.data])
 
   const channelsQuery = useQuery({
     queryKey: ['model-groups', 'channel-options'],
     queryFn: () => api.listChannelOptions(),
     staleTime: 5 * 60 * 1000,
   })
-  const channels = channelsQuery.data ?? []
+  const channels = useMemo(() => channelsQuery.data ?? [], [channelsQuery.data])
 
   const usersQuery = useQuery({
     queryKey: ['model-groups', 'user-options', userKeyword],
@@ -210,73 +151,12 @@ export function RateLimits({
     onError: () => toast.error(t('Request failed')),
   })
 
-  const toggleMutation = useMutation({
-    mutationFn: (row: api.RateLimit) =>
-      api.saveRateLimit({ ...row, enabled: !row.enabled }),
-    onSuccess: () => refresh(),
-    onError: () => toast.error(t('Request failed')),
-  })
-
   const levelLabel = (scope: string) =>
     t(LEVELS.find((level) => level.value === scope)?.label ?? scope)
 
   const groupName = (id: number) =>
     groups.find((group) => group.id === id)?.name ?? `#${id}`
 
-  // 每条档"限的是谁"：按维度把有意义的字段拼出来（后端保存时会把无关字段清零）
-  const target = (row: api.RateLimit) => {
-    const user = `#${row.user_id}${row.user_name ? ` ${row.user_name}` : ''}`
-    const channel =
-      `#${row.channel_id} ${row.channel_name ?? channels.find((c) => c.id === row.channel_id)?.name ?? ''}`.trim()
-    const group = groupName(row.model_group_id)
-    switch (row.scope) {
-      case 'model':
-        return row.model_name
-      case 'channel':
-        return channel
-      case 'channel_model':
-        return [channel, row.model_name].join(' · ')
-      case 'channel_model_group':
-        return [channel, group].join(' · ')
-      case 'model_group':
-        return group
-      case 'user_group':
-        return row.group_name
-      case 'user_model_group':
-        return [user, group].join(' · ')
-      case 'user_model':
-        return [user, row.model_name].join(' · ')
-      case 'user_channel':
-        return [user, channel].join(' · ')
-      case 'user_channel_model':
-        return [user, channel, row.model_name].join(' · ')
-      default:
-        return row.user_id > 0 ? user : t('All users')
-    }
-  }
-
-  // 筛选：类型（scope）+ 目标文本，大小写不敏感（文本顺带匹配类型标签）
-  const filteredLimits = useMemo(() => {
-    const keyword = targetKeyword.trim().toLowerCase()
-    return limits.filter((row) => {
-      if (levelFilter !== 'all' && row.scope !== levelFilter) return false
-      if (!keyword) return true
-      return (
-        target(row).toLowerCase().includes(keyword) ||
-        levelLabel(row.scope).toLowerCase().includes(keyword)
-      )
-    })
-  }, [limits, levelFilter, targetKeyword])
-
-  // 紧凑写法：60s · 20次 · 成功10（详细字段在弹窗里）
-  const windowText = (row: api.RateLimit) => {
-    if (!row.window_seconds) return '—'
-    const parts: string[] = [`${row.window_seconds}s`]
-    if (row.window_total > 0) parts.push(`${row.window_total}${t('times')}`)
-    if (row.window_success > 0)
-      parts.push(`${t('successful')}${row.window_success}`)
-    return parts.length > 1 ? parts.join(' · ') : '—'
-  }
 
   const numberField = (
     label: string,
@@ -310,114 +190,25 @@ export function RateLimits({
   }, [models, channels, draft?.channel_id, draft?.model_name])
 
   return (
-    <div className='space-y-3 rounded-lg border p-4'>
-      <div className='flex items-center justify-between'>
-        <div className='text-sm font-medium'>{t('Request rate limits')}</div>
-        <Button
-          variant='ghost'
-          size='icon-sm'
-          aria-label={t('New')}
-          onClick={() =>
-            setDraft({
-              ...EMPTY,
-              model_group_id: groups[0]?.id ?? 0,
-              group_name: userGroups[0] ?? '',
-            })
-          }
-        >
-          <Plus className='size-4' />
-        </Button>
-      </div>
-      <p className='text-muted-foreground text-sm'>
-        {t('Limits add up: a request must pass every limit that matches it')}
-      </p>
-
-      <div className='flex flex-col gap-2 sm:flex-row sm:items-center'>
-        <Select
-          items={[
-            { value: 'all', label: t('All') },
-            ...LEVELS.map((level) => ({
-              value: level.value,
-              label: t(level.label),
-            })),
-          ]}
-          value={levelFilter}
-          onValueChange={(value) => setLevelFilter(String(value))}
-        >
-          <SelectTrigger>
-            <SelectValue>
-              {levelFilter === 'all' ? t('All') : levelLabel(levelFilter)}
-            </SelectValue>
-          </SelectTrigger>
-          <SelectContent alignItemWithTrigger={false}>
-            <SelectItem value='all'>
-              <span className='whitespace-nowrap'>{t('All')}</span>
-            </SelectItem>
-            {LEVELS.map((level) => (
-              <SelectItem key={level.value} value={level.value}>
-                <span className='whitespace-nowrap'>{t(level.label)}</span>
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        <Input
-          className='sm:flex-1'
-          value={targetKeyword}
-          placeholder={t('Search')}
-          onChange={(event) => setTargetKeyword(event.target.value)}
-        />
-      </div>
-
-      <div className='grid gap-2 lg:grid-cols-2'>
-        {filteredLimits.map((row) => (
-          <div
-            key={row.id}
-            className='flex items-start justify-between gap-3 rounded-lg border p-3'
-          >
-            <div className='min-w-0 space-y-1'>
-              <div className='flex flex-wrap items-center gap-2'>
-                <Badge variant='outline'>{levelLabel(row.scope)}</Badge>
-                <span className='truncate text-sm'>{target(row)}</span>
-              </div>
-              <div className='text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1 text-xs'>
-                {row.rpm > 0 && <span>RPM {row.rpm}</span>}
-                {row.qps > 0 && <span>QPS {row.qps}</span>}
-                <span>{windowText(row)}</span>
-              </div>
-            </div>
-            <div className='flex shrink-0 items-center gap-1'>
-              <Switch
-                checked={row.enabled}
-                disabled={toggleMutation.isPending}
-                onCheckedChange={() => toggleMutation.mutate(row)}
-              />
-              <Button
-                variant='ghost'
-                size='icon-sm'
-                aria-label={t('Edit')}
-                onClick={() =>
-                  setDraft({
-                    ...EMPTY,
-                    ...row,
-                    user_label: row.user_name ?? '',
-                  })
-                }
-              >
-                <Pencil className='size-4' />
-              </Button>
-              <Button
-                variant='ghost'
-                size='icon-sm'
-                aria-label={t('Delete')}
-                disabled={deleteMutation.isPending}
-                onClick={() => deleteMutation.mutate(row.id)}
-              >
-                <Trash2 className='size-4' />
-              </Button>
-            </div>
-          </div>
-        ))}
-      </div>
+    <>
+      <RateLimitOverview
+        limits={limits}
+        groups={groups}
+        userGroups={userGroups}
+        models={models}
+        channels={channels}
+        onNew={(scope) =>
+          setDraft({
+            ...EMPTY,
+            scope: scope ?? EMPTY.scope,
+            model_group_id: groups[0]?.id ?? 0,
+            group_name: userGroups[0] ?? '',
+          })
+        }
+        onEdit={(row) => setDraft({ ...EMPTY, ...row, user_label: row.user_name ?? '' })}
+        onDelete={(id) => deleteMutation.mutate(id)}
+        deleting={deleteMutation.isPending}
+      />
 
       <Dialog
         open={draft !== null}
@@ -667,6 +458,6 @@ export function RateLimits({
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </>
   )
 }

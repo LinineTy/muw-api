@@ -6,6 +6,8 @@ import { createInstance } from 'i18next'
 import { I18nextProvider, initReactI18next } from 'react-i18next'
 import { describe, expect, it } from 'vitest'
 
+import en from '@/i18n/locales/en.json'
+
 import type { RateLimit } from '../api'
 import { RateLimits } from '../rate-limits'
 import type { ApiResult, ModelGroup } from '../types'
@@ -13,7 +15,7 @@ import type { ApiResult, ModelGroup } from '../types'
 const i18n = createInstance()
 await i18n.use(initReactI18next).init({
   lng: 'en',
-  resources: { en: { translation: {} } },
+  resources: { en: { translation: en.translation } },
 })
 
 const groups = [
@@ -54,36 +56,88 @@ function renderBlock(rows: RateLimit[] = []) {
   return render(
     <QueryClientProvider client={queryClient}>
       <I18nextProvider i18n={i18n}>
-        <RateLimits
-          groups={groups}
-          userGroups={['default', 'vip']}
-          models={['gpt-4o']}
-        />
+        <RateLimits groups={groups} userGroups={['default', 'vip']} models={['gpt-4o']} />
       </I18nextProvider>
     </QueryClientProvider>
   )
 }
 
+async function openGroup(user: ReturnType<typeof userEvent.setup>, label: string) {
+  await user.click(screen.getByRole('button', { name: new RegExp(label) }))
+  return screen.getByRole('dialog')
+}
+
+function rowAt(dialog: HTMLElement, index = 0) {
+  const rows = dialog.querySelectorAll('[data-slot="limit-row"]')
+  return within(rows[index] as HTMLElement)
+}
+
+function lastDialog() {
+  const dialogs = screen.getAllByRole('dialog')
+  return dialogs[dialogs.length - 1]
+}
+
 describe('RateLimits', () => {
-  it('列表按层次卡片显示，RPM 与 QPS 各自一格', () => {
+  it('概览：外层按组给卡，带条数与限速区间', () => {
     renderBlock([limit])
 
-    expect(screen.getByText('Channel × model (shared bucket)')).toBeVisible()
-    expect(screen.getByText('#3 openai-a · gpt-4o')).toBeVisible()
-    expect(screen.getByText('RPM 60')).toBeVisible()
-    expect(screen.getByText('QPS 2')).toBeVisible()
+    expect(screen.getByRole('button', { name: /Shared/ })).toBeVisible()
+    expect(screen.getByRole('button', { name: /Per user/ })).toBeVisible()
+    expect(screen.getByRole('button', { name: /Named users/ })).toBeVisible()
+    expect(screen.getByText('1 limits')).toBeVisible()
+    expect(screen.getByText('Rate limits 60 ~ 60 RPM · 2 ~ 2 QPS')).toBeVisible()
   })
 
-  it('新建走弹窗，并给出这一层的说明', async () => {
+  it('组里没配的组用 - 占位', () => {
+    renderBlock([limit])
+
+    const perUser = screen.getByRole('button', { name: /Per user/ })
+    expect(within(perUser).getAllByText('-')).toHaveLength(2)
+  })
+
+  it('分组弹窗：列类型 / 对象 / 数值', async () => {
+    const user = userEvent.setup()
+    renderBlock([limit])
+
+    const dialog = await openGroup(user, 'Shared')
+
+    expect(rowAt(dialog).getByText('Channel × model')).toBeVisible()
+    expect(rowAt(dialog).getByText('#3 openai-a × gpt-4o')).toBeVisible()
+    expect(rowAt(dialog).getByText('60 RPM · 2 QPS')).toBeVisible()
+    expect(rowAt(dialog).getByText('Active')).toBeVisible()
+  })
+
+  it('空组给空态，新建从弹窗进（并给出这一层的说明）', async () => {
     const user = userEvent.setup()
     renderBlock()
 
-    await user.click(screen.getByRole('button', { name: 'New' }))
-
-    const dialog = screen.getByRole('dialog')
+    const dialog = await openGroup(user, 'Shared')
     expect(
-      within(dialog).getByText(
+      within(dialog).getByText('No limits configured in this group yet.')
+    ).toBeVisible()
+
+    await user.click(within(dialog).getByRole('button', { name: 'New limit' }))
+
+    const editor = lastDialog()
+    expect(
+      within(editor).getByText(
         'All channels of this model share one bucket, to protect upstreams'
+      )
+    ).toBeVisible()
+  })
+
+  it('已有的限速能点开改（回填原值）', async () => {
+    const user = userEvent.setup()
+    renderBlock([limit])
+
+    const dialog = await openGroup(user, 'Shared')
+    await user.click(within(dialog).getByRole('button', { name: 'Edit' }))
+
+    const editor = lastDialog()
+    expect(within(editor).getByDisplayValue('60')).toBeVisible()
+    expect(
+      within(editor).getByText(
+        'That channel serving that model shares one bucket, to protect upstreams'
       )
     ).toBeVisible()
   })
@@ -92,42 +146,29 @@ describe('RateLimits', () => {
     const user = userEvent.setup()
     renderBlock([limit])
 
-    await user.click(screen.getByRole('button', { name: 'Edit' }))
+    const dialog = await openGroup(user, 'Shared')
+    await user.click(within(dialog).getByRole('button', { name: 'Edit' }))
 
-    const dialog = screen.getByRole('dialog')
-    // 模型下拉排在渠道之前
-    const searchable = within(dialog).getAllByPlaceholderText('Search')
+    const editor = lastDialog()
+    const searchable = within(editor).getAllByPlaceholderText('Search')
     await user.click(searchable[0])
 
     expect(await screen.findByText('gpt-4o-mini')).toBeVisible()
   })
 
-  it('已有的限速能点开改（不是只有开关）', async () => {
+  it('渠道层：目标只列渠道（不带模型）', async () => {
     const user = userEvent.setup()
-    renderBlock([limit])
-
-    await user.click(screen.getByRole('button', { name: 'Edit' }))
-
-    const dialog = screen.getByRole('dialog')
-    // 回填了原来的值
-    expect(within(dialog).getByDisplayValue('60')).toBeVisible()
-    expect(
-      within(dialog).getByText(
-        'That channel serving that model shares one bucket, to protect upstreams'
-      )
-    ).toBeVisible()
-  })
-
-  it('渠道层：目标只列渠道（不带模型）', () => {
     renderBlock([
       { ...limit, id: 10, scope: 'channel', model_name: '', channel_id: 3 },
     ])
 
-    expect(screen.getByText('Channel (shared bucket)')).toBeVisible()
-    expect(screen.getByText('#3 openai-a')).toBeVisible()
+    const dialog = await openGroup(user, 'Shared')
+    expect(rowAt(dialog).getByText('Channel')).toBeVisible()
+    expect(rowAt(dialog).getByText('#3 openai-a')).toBeVisible()
   })
 
-  it('用户 × 渠道 × 模型：目标把用户 / 渠道 / 模型都列出来', () => {
+  it('用户 × 渠道 × 模型：目标把用户 / 渠道 / 模型都列出来', async () => {
+    const user = userEvent.setup()
     renderBlock([
       {
         ...limit,
@@ -138,18 +179,27 @@ describe('RateLimits', () => {
       },
     ])
 
-    expect(screen.getByText('User × channel × model')).toBeVisible()
-    expect(screen.getByText('#7 alice · #3 openai-a · gpt-4o')).toBeVisible()
+    const dialog = await openGroup(user, 'Named users')
+    expect(rowAt(dialog).getByText('User × channel × model')).toBeVisible()
+    expect(rowAt(dialog).getByText('#7 alice × #3 openai-a × gpt-4o')).toBeVisible()
   })
 
-  it('层次下拉里列全了新增的维度', async () => {
+  it('空档（数值全 0）标成未配置', async () => {
+    const user = userEvent.setup()
+    renderBlock([{ ...limit, id: 12, rpm: 0, qps: 0 }])
+
+    const dialog = await openGroup(user, 'Shared')
+    expect(rowAt(dialog).getByText('Not configured ⚠')).toBeVisible()
+  })
+
+  it('编辑弹窗的层次下拉里列全了维度', async () => {
     const user = userEvent.setup()
     renderBlock()
 
-    await user.click(screen.getByRole('button', { name: 'New' }))
-    const dialog = screen.getByRole('dialog')
-    // 弹窗里第一个下拉是"层次"
-    await user.click(within(dialog).getAllByRole('combobox')[0])
+    const dialog = await openGroup(user, 'Shared')
+    await user.click(within(dialog).getByRole('button', { name: 'New limit' }))
+    const editor = lastDialog()
+    await user.click(within(editor).getAllByRole('combobox')[0])
 
     for (const label of [
       'Channel (shared bucket)',
