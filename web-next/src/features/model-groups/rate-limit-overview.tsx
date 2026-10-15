@@ -528,23 +528,27 @@ function GroupDialog({
               </TabsList>
             </Tabs>
 
-            <DataTableToolbar
-              table={table}
-              searchKey='target'
-              searchPlaceholder={t('Search target')}
-              hideViewOptions
-              filters={[
-                {
-                  columnId: 'state',
-                  title: t('Status'),
-                  options: [
-                    { label: t('Active'), value: 'active' },
-                    { label: t('Inactive'), value: 'inactive' },
-                    { label: t('Not configured'), value: 'blank' },
-                  ],
-                },
-              ]}
-            />
+            {/* 弹窗是 portal 出去的，不带页面那层 @container/content，
+                默认搜索框的容器查询就会退化成 w-full（换行）；这里补一个容器 */}
+            <div className='@container/content'>
+              <DataTableToolbar
+                table={table}
+                searchKey='target'
+                searchPlaceholder={t('Search target')}
+                hideViewOptions
+                filters={[
+                  {
+                    columnId: 'state',
+                    title: t('Status'),
+                    options: [
+                      { label: t('Active'), value: 'active' },
+                      { label: t('Inactive'), value: 'inactive' },
+                      { label: t('Not configured'), value: 'blank' },
+                    ],
+                  },
+                ]}
+              />
+            </div>
 
             {listNode}
 
