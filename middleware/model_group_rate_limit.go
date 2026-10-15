@@ -61,11 +61,15 @@ func ModelGroupRateLimit() gin.HandlerFunc {
 
 		var pending []*ruleReservation
 		defer func() {
-			if len(pending) == 0 {
+			gatewayPending := takeGatewayRateLimitReservations(c)
+			if len(pending) == 0 && len(gatewayPending) == 0 {
 				return
 			}
 			succeeded := modelRequestSucceeded(c)
 			for _, reservation := range pending {
+				reservation.Complete(succeeded)
+			}
+			for _, reservation := range gatewayPending {
 				reservation.Complete(succeeded)
 			}
 		}()
@@ -94,17 +98,42 @@ func ModelGroupRateLimit() gin.HandlerFunc {
 // （全站共享，保护上游）与 用户 × 模型 / 用户 × 渠道 / 用户 × 渠道 × 模型（按用户各自算）。
 // 超限返回一个 429 错误、**不写响应** —— 由调用方按普通错误处理：
 // 写响应的地方只该有一处，否则调用方以为拿到了渠道、会继续把请求打到上游。
-// nil = 放行。这一组不做成功计数（判定发生在请求结束之前，没有收尾钩子）。
+// nil = 放行。成功计数同样生效：占位挂到请求上下文，由 ModelGroupRateLimit 收尾时按
+// 实际结果释放（没挂那个中间件的路由 —— playground / 图片 / 任务 / 视频等 —— 靠占位
+// 自身的 TTL 兜底，最坏卡一个窗口）。
 func CheckGatewayRateLimit(c *gin.Context, channelId int, modelName string) *types.NewAPIError {
 	for _, rule := range model.GatewayRateLimitRules(c.GetInt("id"), channelId, modelName, currentUsingGroup(c)) {
 		if !rule.HasAny() {
 			continue
 		}
-		if _, limitErr := applyRateRule(c, rule, false); limitErr != nil {
+		reservation, limitErr := applyRateRule(c, rule, true)
+		if limitErr != nil {
 			return limitErr
 		}
+		appendGatewayRateLimitReservation(c, reservation)
 	}
 	return nil
+}
+
+// gatewayRateLimitReservationsKey 存本次请求在 gateway 桶里占下的成功计数位。
+const gatewayRateLimitReservationsKey = "mg_gateway_rate_limit_reservations"
+
+func appendGatewayRateLimitReservation(c *gin.Context, reservation *ruleReservation) {
+	if c == nil || reservation == nil {
+		return
+	}
+	existing, _ := c.Get(gatewayRateLimitReservationsKey)
+	pending, _ := existing.([]*ruleReservation)
+	c.Set(gatewayRateLimitReservationsKey, append(pending, reservation))
+}
+
+func takeGatewayRateLimitReservations(c *gin.Context) []*ruleReservation {
+	if c == nil {
+		return nil
+	}
+	existing, _ := c.Get(gatewayRateLimitReservationsKey)
+	pending, _ := existing.([]*ruleReservation)
+	return pending
 }
 
 // rateLimitError 造一条 429：不重试（同一档对所有渠道一致）。
