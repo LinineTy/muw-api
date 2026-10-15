@@ -29,6 +29,8 @@ type ChannelSettings struct {
 	// HTTPProtocol controls outbound HTTP version negotiation for this channel.
 	// Accepted values: "", "auto" (default), "http1".
 	HTTPProtocol string `json:"http_protocol,omitempty"`
+	// IPFamily 出站拨号的协议族偏好（）。取值见 IPFamily* 常量；空 = 不干预。
+	IPFamily string `json:"ip_family,omitempty"`
 	// HTTP2ConnectionShards spreads HTTP/2 traffic across N independent transports
 	// (1-8). Zero/unset means 1. Ignored when HTTPProtocol is "http1".
 	HTTP2ConnectionShards int `json:"http2_connection_shards,omitempty"`
@@ -76,6 +78,12 @@ const (
 	HTTPProtocolAuto         = "auto"
 	HTTPProtocolHTTP1        = "http1"
 	MaxHTTP2ConnectionShards = 8
+
+	// IPFamily*：出站拨号的协议族偏好（）。四种组合，空 = 不干预（跟随系统解析）。
+	IPFamilyPreferV4 = "prefer_v4"
+	IPFamilyPreferV6 = "prefer_v6"
+	IPFamilyOnlyV4   = "only_v4"
+	IPFamilyOnlyV6   = "only_v6"
 )
 
 // ValidateHTTPTransport validates save-time HTTP transport channel settings.
@@ -94,6 +102,11 @@ func (s *ChannelSettings) ValidateHTTPTransport() error {
 	}
 	if protocol == HTTPProtocolHTTP1 && s.HTTP2ConnectionShards > 1 {
 		return fmt.Errorf("http2_connection_shards must be 1 when http_protocol is http1")
+	}
+	switch strings.ToLower(strings.TrimSpace(s.IPFamily)) {
+	case "", IPFamilyPreferV4, IPFamilyPreferV6, IPFamilyOnlyV4, IPFamilyOnlyV6:
+	default:
+		return fmt.Errorf("invalid ip_family: %s", s.IPFamily)
 	}
 	return nil
 }

@@ -163,6 +163,7 @@ export interface ChannelSettings {
   system_prompt_override?: boolean
   http_protocol?: 'auto' | 'http1' | string
   http2_connection_shards?: number
+  ip_family?: 'prefer_v4' | 'prefer_v6' | 'only_v4' | 'only_v6' | string
   tls_insecure_skip_verify?: boolean
 }
 

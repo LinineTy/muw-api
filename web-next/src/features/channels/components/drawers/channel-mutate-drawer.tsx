@@ -315,6 +315,7 @@ const SENSITIVE_FORM_FIELDS = [
   'proxy',
   'http_protocol',
   'http2_connection_shards',
+  'ip_family',
   'tls_insecure_skip_verify',
   'pass_through_body_enabled',
   'responses_websocket_enabled',
@@ -2424,6 +2425,57 @@ export function ChannelMutateDrawer({
           </FormItem>
         )
       }}
+    />
+  )
+
+  const ipFamilyFields = (
+    <FormField
+      control={form.control}
+      name='ip_family'
+      render={({ field }) => (
+        <FormItem>
+          <FormLabel>{t('IP Protocol Family')}</FormLabel>
+          <Select
+            disabled={sensitiveLocked}
+            items={[
+              { value: '', label: t('Default (follow DNS)') },
+              { value: 'prefer_v4', label: t('Prefer IPv4') },
+              { value: 'prefer_v6', label: t('Prefer IPv6') },
+              { value: 'only_v4', label: t('IPv4 only') },
+              { value: 'only_v6', label: t('IPv6 only') },
+            ]}
+            value={field.value || ''}
+            onValueChange={(value) => field.onChange(value)}
+          >
+            <FormControl>
+              <SelectTrigger disabled={sensitiveLocked}>
+                <SelectValue />
+              </SelectTrigger>
+            </FormControl>
+            <SelectContent alignItemWithTrigger={false}>
+              <SelectGroup>
+                {[
+                  { value: '', label: t('Default (follow DNS)') },
+                  { value: 'prefer_v4', label: t('Prefer IPv4') },
+                  { value: 'prefer_v6', label: t('Prefer IPv6') },
+                  { value: 'only_v4', label: t('IPv4 only') },
+                  { value: 'only_v6', label: t('IPv6 only') },
+                ].map((item) => (
+                  <SelectItem key={item.value || 'default'} value={item.value}>
+                    {item.label}
+                  </SelectItem>
+                ))}
+              </SelectGroup>
+            </SelectContent>
+          </Select>
+          <FormDescription>
+            {t(
+              'Address family used for outbound connections. Prefer falls back to the other family when the first one fails.'
+            )}
+          </FormDescription>
+          <FormMessage />
+        </FormItem>
+      )}
     />
   )
 
@@ -5180,6 +5232,7 @@ export function ChannelMutateDrawer({
                 {proxyFields}
                 {httpProtocolFields}
                 {httpShardsFields}
+                {ipFamilyFields}
                 {tlsInsecureSkipVerifyFields}
               </fieldset>
             </div>

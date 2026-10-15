@@ -282,6 +282,9 @@ export const channelFormSchema = z
       .refine(isOptionalProxyURL, ERROR_MESSAGES.INVALID_PROXY),
     http_protocol: z.enum(['auto', 'http1']).optional(),
     http2_connection_shards: z.number().int().optional(),
+    ip_family: z
+      .enum(['', 'prefer_v4', 'prefer_v6', 'only_v4', 'only_v6'])
+      .optional(),
     tls_insecure_skip_verify: z.boolean().optional(),
     retry_enabled: z.boolean().optional(),
     retry_add_status_codes: z.string().optional(),
@@ -497,6 +500,7 @@ export const CHANNEL_FORM_DEFAULT_VALUES: ChannelFormValues = {
   proxy: '',
   http_protocol: HTTP_PROTOCOL_AUTO,
   http2_connection_shards: 1,
+  ip_family: '',
   tls_insecure_skip_verify: false,
   retry_enabled: false,
   retry_add_status_codes: '',
@@ -552,6 +556,7 @@ export function transformChannelToFormDefaults(
     proxy: '',
     http_protocol: HTTP_PROTOCOL_AUTO as 'auto' | 'http1',
     http2_connection_shards: 1,
+    ip_family: '' as IpFamilyValue,
     tls_insecure_skip_verify: false,
     pass_through_body_enabled: false,
     responses_websocket_enabled: false,
@@ -578,6 +583,7 @@ export function transformChannelToFormDefaults(
         proxy: parsed.proxy || '',
         http_protocol: protocol,
         http2_connection_shards: protocol === HTTP_PROTOCOL_HTTP1 ? 1 : shards,
+        ip_family: normalizeIpFamily(parsed.ip_family),
         tls_insecure_skip_verify: parsed.tls_insecure_skip_verify === true,
         pass_through_body_enabled: parsed.pass_through_body_enabled || false,
         responses_websocket_enabled:
@@ -736,6 +742,21 @@ export function transformChannelToFormDefaults(
 /**
  * Build the setting JSON string from form extra settings
  */
+export type IpFamilyValue = '' | 'prefer_v4' | 'prefer_v6' | 'only_v4' | 'only_v6'
+
+/** 出站协议族偏好（）：只认这五个取值，其它一律当"不干预"。 */
+export function normalizeIpFamily(value: unknown): IpFamilyValue {
+  switch (value) {
+    case 'prefer_v4':
+    case 'prefer_v6':
+    case 'only_v4':
+    case 'only_v6':
+      return value
+    default:
+      return ''
+  }
+}
+
 export function buildSettingJSON(formData: ChannelFormValues): string {
   const settingObj: Record<string, unknown> = {
     task_plugin_key:
@@ -775,6 +796,11 @@ export function buildSettingJSON(formData: ChannelFormValues): string {
   }
   if (formData.tls_insecure_skip_verify === true) {
     settingObj.tls_insecure_skip_verify = true
+  }
+  // 空 = 不干预 ⇒ 不写进 setting（未配的渠道保持原样 JSON）
+  const ipFamily = normalizeIpFamily(formData.ip_family)
+  if (ipFamily !== '') {
+    settingObj.ip_family = ipFamily
   }
 
   return JSON.stringify(settingObj)

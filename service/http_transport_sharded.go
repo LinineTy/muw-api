@@ -116,6 +116,9 @@ func applyHTTPTransportPolicy(transport *http.Transport, policy HTTPTransportPol
 	if transport == nil {
 		return
 	}
+	if dialer := ipFamilyDialer(policy.IPFamily); dialer != nil {
+		transport.DialContext = dialer
+	}
 	if policy.Protocol == dto.HTTPProtocolHTTP1 {
 		applyHTTP1Force(transport)
 		return

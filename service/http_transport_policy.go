@@ -3,8 +3,10 @@ package service
 import (
 	"context"
 	"fmt"
+	"net"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/logger"
@@ -17,6 +19,41 @@ type HTTPTransportPolicy struct {
 	Protocol              string // dto.HTTPProtocolAuto or dto.HTTPProtocolHTTP1
 	Shards                int    // 1..dto.MaxHTTP2ConnectionShards
 	TLSInsecureSkipVerify bool
+	// IPFamily 出站拨号的协议族偏好（）：dto.IPFamily* 之一，空 = 不干预。
+	// 它属于"连接怎么建"，所以必须是 policy 的一部分 —— 客户端按 policy 缓存。
+	IPFamily string
+}
+
+// ipFamilyDialer 按协议族偏好造拨号函数：only_* 只用该族；prefer_* 先试该族、失败回落另一族。
+// family 为空或不认识时返回 nil（调用方保持原有拨号）。
+func ipFamilyDialer(family string) func(ctx context.Context, network, addr string) (net.Conn, error) {
+	base := &net.Dialer{Timeout: 30 * time.Second, KeepAlive: 30 * time.Second}
+	switch family {
+	case dto.IPFamilyOnlyV4:
+		return func(ctx context.Context, _, addr string) (net.Conn, error) {
+			return base.DialContext(ctx, "tcp4", addr)
+		}
+	case dto.IPFamilyOnlyV6:
+		return func(ctx context.Context, _, addr string) (net.Conn, error) {
+			return base.DialContext(ctx, "tcp6", addr)
+		}
+	case dto.IPFamilyPreferV4, dto.IPFamilyPreferV6:
+		first, second := "tcp4", "tcp6"
+		if family == dto.IPFamilyPreferV6 {
+			first, second = "tcp6", "tcp4"
+		}
+		return func(ctx context.Context, _, addr string) (net.Conn, error) {
+			conn, err := base.DialContext(ctx, first, addr)
+			if err == nil {
+				return conn, nil
+			}
+			if ctx.Err() != nil {
+				return nil, err
+			}
+			return base.DialContext(ctx, second, addr)
+		}
+	}
+	return nil
 }
 
 var httpTransportPolicyWarnings sync.Map
@@ -43,6 +80,15 @@ func NormalizeHTTPTransportPolicy(settings dto.ChannelSettings) HTTPTransportPol
 	default:
 		warnHTTPTransportPolicyOnce("http_protocol", settings.HTTPProtocol)
 		policy.Protocol = dto.HTTPProtocolAuto
+	}
+
+	family := strings.ToLower(strings.TrimSpace(settings.IPFamily))
+	switch family {
+	case "", dto.IPFamilyPreferV4, dto.IPFamilyPreferV6, dto.IPFamilyOnlyV4, dto.IPFamilyOnlyV6:
+		policy.IPFamily = family
+	default:
+		warnHTTPTransportPolicyOnce("ip_family", settings.IPFamily)
+		policy.IPFamily = ""
 	}
 
 	shards := settings.HTTP2ConnectionShards
