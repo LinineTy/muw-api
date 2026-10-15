@@ -42,7 +42,6 @@ const defaults = {
   AutoGroups: '["default","vip"]',
   MaxTokenAutoGroups: 5,
   DefaultUseAutoGroup: false,
-  GroupSpecialUsableGroup: '{}',
 }
 
 const schema = z.object({
@@ -53,7 +52,6 @@ const schema = z.object({
   AutoGroups: z.string(),
   MaxTokenAutoGroups: positiveIntegerSchema('Enter a positive integer'),
   DefaultUseAutoGroup: z.boolean(),
-  GroupSpecialUsableGroup: z.string(),
 })
 
 function Fixture(props: {
@@ -113,7 +111,6 @@ describe('group settings workspace', () => {
     render(
       <Fixture
         initial={{
-          GroupSpecialUsableGroup: '{"vip":{"+:default":"Standard"}}',
         }}
       />
     )

@@ -74,7 +74,6 @@ type GroupFormValues = {
   AutoGroups: string
   MaxTokenAutoGroups: number
   DefaultUseAutoGroup: boolean
-  GroupSpecialUsableGroup: string
 }
 
 type GroupRatioFormProps = {
@@ -361,30 +360,6 @@ export const GroupRatioForm = memo(function GroupRatioForm({
               )}
             />
 
-            <FormField
-              control={form.control}
-              name='GroupSpecialUsableGroup'
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>{t('Special usable group rules')}</FormLabel>
-                  <FormControl>
-                    <JsonCodeEditor
-                      value={field.value}
-                      onChange={field.onChange}
-                      name={field.name}
-                      onBlur={field.onBlur}
-                      textareaRef={field.ref}
-                    />
-                  </FormControl>
-                  <FormDescription>
-                    {t(
-                      'Nested JSON defining per-group rules for adding (+:), removing (-:), or appending usable groups.'
-                    )}
-                  </FormDescription>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
 
             <FormField
               control={form.control}
@@ -727,30 +702,6 @@ vip          0.5     ${t('No')}                ${t('Assigned by administrator on
               </AccordionContent>
             </AccordionItem>
 
-            <AccordionItem value='usable'>
-              <AccordionTrigger>
-                {t('Special usable group rules')}
-              </AccordionTrigger>
-              <AccordionContent className='space-y-3'>
-                <p className='text-muted-foreground text-sm leading-6'>
-                  {t(
-                    'Special usable group rules make extra token groups visible to, or hide default ones from, users of a specific user group.'
-                  )}
-                </p>
-                <GuideCodeBlock>{`{
-  "vip": {
-    "+:premium": "${t('Premium plan, half price')}",
-    "-:default": "remove",
-    "special": "${t('Special group')}"
-  }
-}`}</GuideCodeBlock>
-                <p className='text-muted-foreground text-sm leading-6'>
-                  {t(
-                    'In the visual editor these appear as Extra visible and Hidden. In JSON, +: (or no prefix) adds a group and -: removes one.'
-                  )}
-                </p>
-              </AccordionContent>
-            </AccordionItem>
           </Accordion>
         </div>
       </SheetContent>

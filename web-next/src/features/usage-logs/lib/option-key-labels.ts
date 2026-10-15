@@ -223,8 +223,6 @@ export const OPTION_KEY_LABELS: Record<string, string> = {
   AutoGroups: 'Auto assignment order',
   MaxTokenAutoGroups: 'Maximum custom groups per token',
   DefaultUseAutoGroup: 'Default to auto groups',
-  'group_ratio_setting.group_special_usable_group':
-    'Special usable group rules',
 
   // ---- 模型 · 工具价格（models/tool-price-settings.tsx）----
   'tool_price_setting.prices': 'Tool prices',
