@@ -157,3 +157,64 @@ func TestRecordPreConsumeErrorLogSwitch(t *testing.T) {
 	require.Equal(t, 1, rec.UserId)
 	require.Contains(t, rec.Content, "预扣费额度失败")
 }
+
+// TestRecordNoChannelErrorLogSwitch 验证"选不到渠道"的错误日志受
+// RECORD_NO_CHANNEL_ERROR_LOG 开关控制：关则不落库，开则在使用日志里落一条 type=5
+// 记录并标记 no_channel_selected —— 这类失败原先只出现在模型健康记录与客户端响应里。
+func TestRecordNoChannelErrorLogSwitch(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+
+	prevDB := model.DB
+	prevLogDB := model.LOG_DB
+	db, err := gorm.Open(sqlite.Open(":memory:"), &gorm.Config{})
+	require.NoError(t, err)
+	sqlDB, err := db.DB()
+	require.NoError(t, err)
+	sqlDB.SetMaxOpenConns(1)
+	require.NoError(t, db.AutoMigrate(&model.Log{}, &model.User{}))
+	model.DB = db
+	model.LOG_DB = db
+	t.Cleanup(func() {
+		model.DB = prevDB
+		model.LOG_DB = prevLogDB
+	})
+
+	prevRedis := common.RedisEnabled
+	common.RedisEnabled = false
+	t.Cleanup(func() { common.RedisEnabled = prevRedis })
+
+	prevSwitch := constant.RecordNoChannelErrorLog
+	t.Cleanup(func() { constant.RecordNoChannelErrorLog = prevSwitch })
+
+	c, _ := gin.CreateTestContext(httptest.NewRecorder())
+	c.Request = httptest.NewRequest(http.MethodPost, "/v1/chat/completions", strings.NewReader(`{}`))
+	c.Set("token_name", "test-token")
+	c.Set("group", "default")
+
+	relayInfo := &relaycommon.RelayInfo{
+		UserId:          1,
+		TokenId:         1,
+		OriginModelName: "GLM-5.3",
+		IsStream:        false,
+	}
+	apiErr := types.NewErrorWithStatusCode(
+		errors.New("rps exhausted（已无可用渠道）"),
+		types.ErrorCodeGetChannelFailed, http.StatusTooManyRequests)
+
+	constant.RecordNoChannelErrorLog = false
+	recordNoChannelErrorLog(c, apiErr, relayInfo)
+	var count int64
+	require.NoError(t, model.DB.Model(&model.Log{}).Count(&count).Error)
+	require.Equal(t, int64(0), count)
+
+	constant.RecordNoChannelErrorLog = true
+	recordNoChannelErrorLog(c, apiErr, relayInfo)
+	require.NoError(t, model.DB.Model(&model.Log{}).Count(&count).Error)
+	require.Equal(t, int64(1), count)
+	var rec model.Log
+	require.NoError(t, model.DB.First(&rec).Error)
+	require.Equal(t, model.LogTypeError, rec.Type)
+	require.Equal(t, "GLM-5.3", rec.ModelName)
+	require.Contains(t, rec.Content, "已无可用渠道")
+	require.Contains(t, rec.Other, "no_channel_selected")
+}
