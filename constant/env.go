@@ -19,6 +19,10 @@ var ErrorLogEnabled bool
 // RecordPreConsumeErrorLog 预扣费失败(余额/订阅/配额不足)错误日志开关。
 // 默认关：这类高频预期错误刷日志，仅需要审计"谁在持续额度不足"的部署才开启。
 var RecordPreConsumeErrorLog bool
+// RecordNoChannelErrorLog 选不到渠道(渠道全挂/全部熔断)的错误日志开关。
+// 默认开：这类失败原先完全不出现在使用日志里，查账只能翻模型健康记录与客户端响应。
+// 一次请求至多一条（错误带 SkipRetry，当轮重试即终止）。
+var RecordNoChannelErrorLog bool
 var TaskQueryLimit int
 var TaskTimeoutMinutes int
 var TaskPollMaxFailures = 20

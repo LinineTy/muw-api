@@ -461,11 +461,38 @@ func fastTokenCountMetaForPricing(request dto.Request) *types.TokenCountMeta {
 	return meta
 }
 
+// recordNoChannelErrorLog 选不到渠道时写一条 type=5 错误日志（受 RECORD_NO_CHANNEL_ERROR_LOG
+// 控制，默认开）。这类失败原先只存在于模型健康记录与客户端响应里，使用日志里查不到；
+// 一次请求至多一条 —— 返回的错误带 SkipRetry，当轮重试即终止。
+func recordNoChannelErrorLog(c *gin.Context, apiErr *types.NewAPIError, relayInfo *relaycommon.RelayInfo) {
+	if !constant.RecordNoChannelErrorLog || c == nil || apiErr == nil || relayInfo == nil {
+		return
+	}
+	other := model.NewLogOther()
+	if c.Request != nil && c.Request.URL != nil {
+		other.SetPublic("request_path", c.Request.URL.Path)
+	}
+	other.SetPublic("error_type", apiErr.GetErrorType())
+	other.SetPublic("error_code", apiErr.GetErrorCode())
+	other.SetPublic("status_code", apiErr.StatusCode)
+	other.SetPublic("no_channel_selected", true)
+	model.RecordErrorLog(c, relayInfo.UserId, 0, relayInfo.OriginModelName,
+		c.GetString("token_name"), apiErr.MaskSensitiveErrorWithStatusCode(),
+		relayInfo.TokenId, 0, relayInfo.IsStream, c.GetString("group"), other)
+}
+
 // noChannelSelectedError 选不到渠道时的终局错误。手上有真实的上游错误
 // （info.LastError）时让它当主句：模型健康页与客户端读的都是这条消息，只报
 // "可用渠道不存在"会把上游的限流/报错盖住，让整个模型看起来全挂。错误码与
 // 状态码沿用真错（上游 429 就回 429），"选不到渠道"降为后缀说明并保留跳过重试。
-func noChannelSelectedError(apiErr *types.NewAPIError, info *relaycommon.RelayInfo) *types.NewAPIError {
+func noChannelSelectedError(c *gin.Context, apiErr *types.NewAPIError, info *relaycommon.RelayInfo) *types.NewAPIError {
+	relayErr := buildNoChannelSelectedError(apiErr, info)
+	recordNoChannelErrorLog(c, relayErr, info)
+	return relayErr
+}
+
+// buildNoChannelSelectedError 只组错误本身；日志副作用在 noChannelSelectedError 里。
+func buildNoChannelSelectedError(apiErr *types.NewAPIError, info *relaycommon.RelayInfo) *types.NewAPIError {
 	if apiErr == nil || info == nil || info.LastError == nil {
 		return apiErr
 	}
@@ -502,10 +529,10 @@ func getChannel(c *gin.Context, info *relaycommon.RelayInfo, retryParam *service
 	}
 	channel, selectGroup, err := service.CacheGetRandomSatisfiedChannel(retryParam)
 	if err != nil {
-		return nil, noChannelSelectedError(types.NewError(fmt.Errorf("获取分组 %s 下模型 %s 的可用渠道失败（retry）: %s", selectGroup, info.OriginModelName, err.Error()), types.ErrorCodeGetChannelFailed, types.ErrOptionWithSkipRetry()), info)
+		return nil, noChannelSelectedError(c, types.NewError(fmt.Errorf("获取分组 %s 下模型 %s 的可用渠道失败（retry）: %s", selectGroup, info.OriginModelName, err.Error()), types.ErrorCodeGetChannelFailed, types.ErrOptionWithSkipRetry()), info)
 	}
 	if channel == nil {
-		return nil, noChannelSelectedError(types.NewError(fmt.Errorf("分组 %s 下模型 %s 的可用渠道不存在（retry）", selectGroup, info.OriginModelName), types.ErrorCodeGetChannelFailed, types.ErrOptionWithSkipRetry()), info)
+		return nil, noChannelSelectedError(c, types.NewError(fmt.Errorf("分组 %s 下模型 %s 的可用渠道不存在（retry）", selectGroup, info.OriginModelName), types.ErrorCodeGetChannelFailed, types.ErrOptionWithSkipRetry()), info)
 	}
 
 	info.PriceData.GroupRatioInfo = helper.HandleGroupRatio(c, info)
