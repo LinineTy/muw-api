@@ -1,5 +1,6 @@
 // @muw-owned
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import type { ColumnDef } from "@tanstack/react-table";
 import {
   FlaskConical,
   Pencil,
@@ -8,12 +9,12 @@ import {
   Trash2,
   Zap,
 } from "lucide-react";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
 import { ConfirmDialog } from "@/components/confirm-dialog";
-import { StaticDataTable } from "@/components/data-table";
+import { DataTablePage, useDataTable } from "@/components/data-table";
 import { Dialog } from "@/components/dialog";
 import { SectionPageLayout } from "@/components/layout";
 import { Badge } from "@/components/ui/badge";
@@ -45,9 +46,11 @@ import {
   testProxy,
   updateProxy,
 } from "./api";
+import { ProxyCard } from "./components/proxy-card";
 import type { ProxyListItem, ProxyPayload } from "./types";
 
 const SCHEMES = ["http", "https", "socks5", "socks5h"];
+const PROXIES_VIEW_MODE_STORAGE_KEY = "proxies:view-mode";
 
 const EMPTY_FORM: ProxyPayload = {
   name: "",
@@ -60,7 +63,7 @@ const EMPTY_FORM: ProxyPayload = {
   enabled: true,
 };
 
-/** 代理：出口实体化管理。
+/** 代理：出口实体化管理（列表默认卡片视图，与账户页一致）。
  *
  *  一条出口一行，账户通过 setting.proxy_id 引用；探测按代理做（一轮一个出口只探一次），
  *  不可达时停用该出口下的全部账户 —— 停用动作仍是账户级，不会连带停渠道。 */
@@ -172,9 +175,123 @@ export function Proxies() {
   const probeLabel = (item: ProxyListItem) => {
     if (!item.last_probe_at) return t("Never probed");
     const when = formatTimestampToDate(item.last_probe_at);
-    if (item.last_probe_ok) return `${t("Reachable")} · ${when}`;
-    return `${t("Unreachable")} · ${when}`;
+    return item.last_probe_ok
+      ? `${t("Reachable")} · ${when}`
+      : `${t("Unreachable")} · ${when}`;
   };
+
+  const columns = useMemo<ColumnDef<ProxyListItem>[]>(
+    () => [
+      {
+        id: "name",
+        header: t("Name"),
+        cell: ({ row }) => (
+          <span className="inline-flex items-center gap-2">
+            <span className="truncate">
+              {row.original.name || row.original.host_port}
+            </span>
+            {!row.original.enabled && (
+              <Badge variant="outline">{t("Disabled")}</Badge>
+            )}
+          </span>
+        ),
+      },
+      {
+        id: "url",
+        header: t("Address"),
+        cell: ({ row }) => row.original.url,
+      },
+      {
+        id: "auth",
+        header: t("Auth"),
+        cell: ({ row }) => (row.original.has_auth ? t("Yes") : t("No")),
+      },
+      {
+        id: "refs",
+        header: t("Used by"),
+        cell: ({ row }) => row.original.referenced_count,
+      },
+      {
+        id: "probe",
+        header: t("Last probe"),
+        cell: ({ row }) => (
+          <TooltipProvider delay={200}>
+            <Tooltip>
+              <TooltipTrigger>
+                <span
+                  className={
+                    row.original.last_probe_at && !row.original.last_probe_ok
+                      ? "text-destructive"
+                      : undefined
+                  }
+                >
+                  {probeLabel(row.original)}
+                </span>
+              </TooltipTrigger>
+              <TooltipContent>
+                {row.original.last_error || t("No recent error")}
+              </TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
+        ),
+      },
+      {
+        id: "actions",
+        header: "",
+        cell: ({ row }) => (
+          <div className="flex items-center gap-1">
+            <TooltipProvider delay={200}>
+              <Tooltip>
+                <TooltipTrigger>
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    onClick={() => testMutation.mutate(row.original.id)}
+                    disabled={testMutation.isPending}
+                  >
+                    <Zap className="size-4" />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>{t("Probe now")}</TooltipContent>
+              </Tooltip>
+            </TooltipProvider>
+            <TooltipProvider delay={200}>
+              <Tooltip>
+                <TooltipTrigger>
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    onClick={() => startEdit(row.original)}
+                  >
+                    <Pencil className="size-4" />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>{t("Edit")}</TooltipContent>
+              </Tooltip>
+            </TooltipProvider>
+            <TooltipProvider delay={200}>
+              <Tooltip>
+                <TooltipTrigger>
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    onClick={() => setPendingDelete(row.original)}
+                  >
+                    <Trash2 className="size-4" />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>{t("Delete")}</TooltipContent>
+              </Tooltip>
+            </TooltipProvider>
+          </div>
+        ),
+      },
+    ],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [t, testMutation.isPending],
+  );
+
+  const { table } = useDataTable({ data: proxies, columns });
 
   return (
     <SectionPageLayout>
@@ -212,141 +329,22 @@ export function Proxies() {
       </SectionPageLayout.Actions>
 
       <SectionPageLayout.Content>
-        <StaticDataTable
-          className="rounded-md border"
-          tableClassName="min-w-[900px]"
-          data={proxies}
-          getRowKey={(item) => item.id}
-          empty={proxies.length === 0}
-          emptyContent={t("No proxies yet")}
-          columns={[
-            {
-              id: "name",
-              header: t("Name"),
-              className: "w-40",
-              cell: (item) => (
-                <span className="inline-flex items-center gap-2">
-                  <span className="truncate">
-                    {item.name || item.host_port}
-                  </span>
-                  {!item.enabled && (
-                    <Badge variant="outline">{t("Disabled")}</Badge>
-                  )}
-                </span>
-              ),
-            },
-            {
-              id: "url",
-              header: t("Address"),
-              className: "w-64",
-              cellClassName: "font-mono text-xs",
-              cell: (item) => item.url,
-            },
-            {
-              id: "auth",
-              header: t("Auth"),
-              className: "w-20",
-              cell: (item) => (item.has_auth ? t("Yes") : t("No")),
-            },
-            {
-              id: "refs",
-              header: t("Used by"),
-              className: "w-20",
-              cell: (item) => item.referenced_count,
-            },
-            {
-              id: "probe",
-              header: t("Last probe"),
-              className: "w-48",
-              cellClassName: "text-xs whitespace-nowrap",
-              cell: (item) => (
-                <TooltipProvider delay={200}>
-                  <Tooltip>
-                    <TooltipTrigger>
-                      <span
-                        className={
-                          item.last_probe_at && !item.last_probe_ok
-                            ? "text-destructive"
-                            : undefined
-                        }
-                      >
-                        {probeLabel(item)}
-                      </span>
-                    </TooltipTrigger>
-                    <TooltipContent>
-                      {item.last_error || t("No recent error")}
-                    </TooltipContent>
-                  </Tooltip>
-                </TooltipProvider>
-              ),
-            },
-            {
-              id: "actions",
-              header: "",
-              className: "w-28",
-              cell: (item) => (
-                <div className="flex items-center gap-1">
-                  <TooltipProvider delay={200}>
-                    <Tooltip>
-                      <TooltipTrigger>
-                        <Button
-                          variant="ghost"
-                          size="icon-sm"
-                          onClick={() => testMutation.mutate(item.id)}
-                          disabled={testMutation.isPending}
-                        >
-                          <Zap className="size-4" />
-                        </Button>
-                      </TooltipTrigger>
-                      <TooltipContent>{t("Probe now")}</TooltipContent>
-                    </Tooltip>
-                  </TooltipProvider>
-                  <TooltipProvider delay={200}>
-                    <Tooltip>
-                      <TooltipTrigger>
-                        <Button
-                          variant="ghost"
-                          size="icon-sm"
-                          onClick={() => startEdit(item)}
-                        >
-                          <Pencil className="size-4" />
-                        </Button>
-                      </TooltipTrigger>
-                      <TooltipContent>{t("Edit")}</TooltipContent>
-                    </Tooltip>
-                  </TooltipProvider>
-                  <TooltipProvider delay={200}>
-                    <Tooltip>
-                      <TooltipTrigger>
-                        <Button
-                          variant="ghost"
-                          size="icon-sm"
-                          onClick={() => setPendingDelete(item)}
-                        >
-                          <Trash2 className="size-4" />
-                        </Button>
-                      </TooltipTrigger>
-                      <TooltipContent>{t("Delete")}</TooltipContent>
-                    </Tooltip>
-                  </TooltipProvider>
-                </div>
-              ),
-            },
-          ]}
-        />
-
-        <ConfirmDialog
-          open={pendingDelete !== null}
-          onOpenChange={(open) => {
-            if (!open) setPendingDelete(null);
-          }}
-          title={t("Delete proxy")}
-          desc={pendingDelete ? pendingDelete.url : ""}
-          confirmText={t("Delete")}
-          destructive
-          handleConfirm={() => {
-            if (pendingDelete) deleteMutation.mutate(pendingDelete.id);
-          }}
+        <DataTablePage
+          table={table}
+          columns={columns}
+          isLoading={listQuery.isLoading}
+          isFetching={listQuery.isFetching}
+          emptyTitle={t("No proxies yet")}
+          emptyDescription={t(
+            "An exit shared by accounts; probes run once per exit.",
+          )}
+          skeletonKeyPrefix="proxy-skeleton"
+          enableCardView
+          viewModeStorageKey={PROXIES_VIEW_MODE_STORAGE_KEY}
+          renderCard={(row, { isSelected }) => (
+            <ProxyCard row={row} isSelected={isSelected} />
+          )}
+          cardGridClassName="columns-1 gap-3 @md/content:columns-2 @md/content:gap-4 @xl/content:columns-3 [&>*]:mb-3 [&>*]:break-inside-avoid @md/content:[&>*]:mb-4"
         />
 
         <Dialog
@@ -469,6 +467,20 @@ export function Proxies() {
             </div>
           </div>
         </Dialog>
+
+        <ConfirmDialog
+          open={pendingDelete !== null}
+          onOpenChange={(open) => {
+            if (!open) setPendingDelete(null);
+          }}
+          title={t("Delete proxy")}
+          desc={pendingDelete ? pendingDelete.url : ""}
+          confirmText={t("Delete")}
+          destructive
+          handleConfirm={() => {
+            if (pendingDelete) deleteMutation.mutate(pendingDelete.id);
+          }}
+        />
       </SectionPageLayout.Content>
     </SectionPageLayout>
   );
