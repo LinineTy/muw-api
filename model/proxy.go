@@ -36,7 +36,9 @@ type Proxy struct {
 	Enabled  bool   `gorm:"not null" json:"enabled"`
 	Remark   string `gorm:"type:varchar(255);not null" json:"remark"`
 	// 探测结果按代理记：一轮一个出口只探一次，账户读这里而不是自己去探。
-	LastProbeAt int64  `gorm:"type:bigint;not null;default:0" json:"last_probe_at"`
+	LastProbeAt int64 `gorm:"type:bigint;not null;default:0" json:"last_probe_at"`
+	// LastProbeMs 上一次探测耗时（毫秒；0 = 还没探过）
+	LastProbeMs int64  `gorm:"type:bigint;not null;default:0" json:"last_probe_ms"`
 	LastProbeOk bool   `gorm:"not null" json:"last_probe_ok"`
 	LastError   string `gorm:"type:varchar(255);not null" json:"last_error"`
 	// FailStreak 连续失败次数（探测粒度在代理上，所以计数也在这，不在账户上）。
@@ -52,10 +54,16 @@ func (Proxy) TableName() string {
 // ensureProxyTable 幂等建表。存量库走「已最新版本则跳过 AutoMigrate」的路径，新表必须
 // 在这里显式建，否则读列表直接 no such table（与 invite_trap_graces 同一处置）。
 func ensureProxyTable(db *gorm.DB) error {
-	if db.Migrator().HasTable(&Proxy{}) {
-		return nil
+	if !db.Migrator().HasTable(&Proxy{}) {
+		return db.Migrator().CreateTable(&Proxy{})
 	}
-	return db.Migrator().CreateTable(&Proxy{})
+	// 老库的表已存在：新列在这里补（存量库跳过 AutoMigrate，缺列就是 1146/1364 那类事故）
+	if !db.Migrator().HasColumn(&Proxy{}, "last_probe_ms") {
+		if err := db.Migrator().AddColumn(&Proxy{}, "LastProbeMs"); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // NormalizeProxyScheme 归一化协议：空值按 http（与历史 setting.proxy 行为一致），
@@ -234,7 +242,7 @@ func DeleteProxy(id int) error {
 
 // ApplyProxyProbeResult 写回一次探测结果（代理级；一轮一个出口只探一次）并维护连续
 // 失败计数，返回"是否刚达到停用阈值"与"是否从失败态恢复"。
-func ApplyProxyProbeResult(proxy *Proxy, ok bool, errText string, threshold int) (tripped bool, recovered bool) {
+func ApplyProxyProbeResult(proxy *Proxy, ok bool, errText string, elapsedMs int64, threshold int) (tripped bool, recovered bool) {
 	if proxy == nil || proxy.Id <= 0 {
 		return false, false
 	}
@@ -243,6 +251,7 @@ func ApplyProxyProbeResult(proxy *Proxy, ok bool, errText string, threshold int)
 	}
 	proxy.LastProbeAt = common.GetTimestamp()
 	proxy.LastProbeOk = ok
+	proxy.LastProbeMs = elapsedMs
 	wasFailing := proxy.FailStreak >= threshold
 	if ok {
 		proxy.FailStreak = 0
@@ -258,6 +267,7 @@ func ApplyProxyProbeResult(proxy *Proxy, ok bool, errText string, threshold int)
 	proxy.UpdatedAt = common.GetTimestamp()
 	_ = DB.Model(&Proxy{}).Where("id = ?", proxy.Id).Updates(map[string]any{
 		"last_probe_at": proxy.LastProbeAt,
+		"last_probe_ms": proxy.LastProbeMs,
 		"last_probe_ok": proxy.LastProbeOk,
 		"last_error":    proxy.LastError,
 		"fail_streak":   proxy.FailStreak,

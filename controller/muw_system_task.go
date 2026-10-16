@@ -72,7 +72,7 @@ func runProxyHealthCheck(ctx context.Context) (map[string]int, error) {
 			stats["skipped"]++
 			continue
 		}
-		ok, detail, target, fallbackTarget := probeProxyForHealth(ctx, proxy)
+		ok, detail, target, elapsedMs, fallbackTarget := probeProxyForHealth(ctx, proxy)
 		stats["checked"]++
 		if fallbackTarget {
 			// 用通用靶子探活：这条出口没有可解析的上游，只能说明它还活着，不代表服务可用
@@ -80,9 +80,9 @@ func runProxyHealthCheck(ctx context.Context) (map[string]int, error) {
 		}
 		if !ok {
 			stats["failed"]++
-			common.SysLog(fmt.Sprintf("[ProxyHealth] proxy #%d %q probe failed: %s (target %s)", proxy.Id, proxy.Name, detail, target))
+			common.SysLog(fmt.Sprintf("[ProxyHealth] proxy #%d %q probe failed after %dms: %s (target %s)", proxy.Id, proxy.Name, elapsedMs, detail, target))
 		}
-		tripped, recovered := model.ApplyProxyProbeResult(proxy, ok, detail, proxyHealthFailThreshold)
+		tripped, recovered := model.ApplyProxyProbeResult(proxy, ok, detail, elapsedMs, proxyHealthFailThreshold)
 		if tripped {
 			disabled, derr := model.DisableAccountsForProxy(proxy, detail)
 			if derr != nil {
@@ -155,43 +155,46 @@ var probeFallbackTargets = []string{
 }
 
 // probeProxyForHealth 探一条出口：有真上游就打真上游；没有真上游时依次试通用兜底靶子。
-func probeProxyForHealth(ctx context.Context, proxy *model.Proxy) (ok bool, detail, target string, fallback bool) {
+func probeProxyForHealth(ctx context.Context, proxy *model.Proxy) (ok bool, detail, target string, elapsedMs int64, fallback bool) {
+	var ms int64
 	target, fallback = proxyProbeTarget(proxy)
 	if !fallback {
-		ok, detail = probeViaProxy(ctx, proxy.ProxyURL(), target)
-		return ok, detail, target, false
+		ok, detail, ms = probeViaProxy(ctx, proxy.ProxyURL(), target)
+		return ok, detail, target, ms, false
 	}
 	for _, candidate := range probeFallbackTargets {
 		target = candidate
-		ok, detail = probeViaProxy(ctx, proxy.ProxyURL(), candidate)
+		ok, detail, ms = probeViaProxy(ctx, proxy.ProxyURL(), candidate)
 		if ok {
-			return true, detail, candidate, true
+			return true, detail, candidate, ms, true
 		}
 	}
-	return false, detail, target, true
+	return false, detail, target, ms, true
 }
 
 // probeViaProxy 穿过代理请求目标地址。
 // 拿到任何 HTTP 响应（除 407/502/503/504）都算"这条链路通"——401/404 同样说明代理和上游都在。
-func probeViaProxy(ctx context.Context, proxyURL string, target string) (bool, string) {
+func probeViaProxy(ctx context.Context, proxyURL string, target string) (bool, string, int64) {
 	client, err := service.GetHttpClientWithProxy(proxyURL)
 	if err != nil {
-		return false, "bad proxy url: " + err.Error()
+		return false, "bad proxy url: " + err.Error(), 0
 	}
 	reqCtx, cancel := context.WithTimeout(ctx, proxyHealthTimeout)
 	defer cancel()
 	req, err := http.NewRequestWithContext(reqCtx, http.MethodGet, target, nil)
 	if err != nil {
-		return false, "bad target url: " + err.Error()
+		return false, "bad target url: " + err.Error(), 0
 	}
+	started := time.Now()
 	resp, err := client.Do(req)
+	elapsedMs := time.Since(started).Milliseconds()
 	if err != nil {
-		return false, "dial/transport error: " + err.Error()
+		return false, "dial/transport error: " + err.Error(), elapsedMs
 	}
 	defer func() { _ = resp.Body.Close() }()
 	switch resp.StatusCode {
 	case http.StatusProxyAuthRequired, http.StatusBadGateway, http.StatusServiceUnavailable, http.StatusGatewayTimeout:
-		return false, fmt.Sprintf("upstream status %d", resp.StatusCode)
+		return false, fmt.Sprintf("upstream status %d", resp.StatusCode), elapsedMs
 	}
-	return true, fmt.Sprintf("status %d", resp.StatusCode)
+	return true, fmt.Sprintf("status %d", resp.StatusCode), elapsedMs
 }

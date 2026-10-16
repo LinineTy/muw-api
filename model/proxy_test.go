@@ -5,6 +5,9 @@ import (
 	"fmt"
 	"testing"
 
+	"github.com/glebarez/sqlite"
+	"gorm.io/gorm"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -84,4 +87,33 @@ func TestBackfillProxiesFromAccountSettingsIsIdempotent(t *testing.T) {
 	assert.Zero(t, second.Created, "第二次不该再建代理")
 	assert.Zero(t, second.Linked, "第二次不该再回写（两个账户都已带 proxy_id，应跳过）")
 	assert.Greater(t, second.Skipped, first.Skipped)
+}
+
+// 存量库上的补列：老库的 proxies 表没有 last_probe_ms，ensureProxyTable 必须把它补上 ——
+// 存量库走「已最新版本则跳过 AutoMigrate」的路径，漏补列就是线上 no such column / 1364 那类事故
+// （2026-10-17 建出口 1364 就是同一类：只在真环境才暴露）。
+func TestEnsureProxyTableAddsLateColumns(t *testing.T) {
+	legacy, err := gorm.Open(sqlite.Open(":memory:"), &gorm.Config{})
+	require.NoError(t, err)
+	require.NoError(t, legacy.Exec(`CREATE TABLE proxies (
+		id integer PRIMARY KEY AUTOINCREMENT,
+		name varchar(64) NOT NULL DEFAULT '',
+		type varchar(16) NOT NULL DEFAULT 'http',
+		host varchar(255) NOT NULL DEFAULT '',
+		port integer NOT NULL DEFAULT 0,
+		username varchar(255) NOT NULL DEFAULT '',
+		password varchar(255) NOT NULL DEFAULT '',
+		enabled numeric NOT NULL DEFAULT true,
+		remark varchar(255) NOT NULL DEFAULT '',
+		last_probe_at bigint NOT NULL DEFAULT 0,
+		last_probe_ok numeric NOT NULL DEFAULT false,
+		last_error varchar(255) NOT NULL DEFAULT '',
+		fail_streak integer NOT NULL DEFAULT 0,
+		created_at bigint NOT NULL DEFAULT 0,
+		updated_at bigint NOT NULL DEFAULT 0
+	)`).Error)
+	require.False(t, legacy.Migrator().HasColumn(&Proxy{}, "last_probe_ms"), "前提：老结构没有这列")
+
+	require.NoError(t, ensureProxyTable(legacy))
+	require.True(t, legacy.Migrator().HasColumn(&Proxy{}, "last_probe_ms"), "老库要补上新列")
 }

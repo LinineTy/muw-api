@@ -128,7 +128,9 @@ export function Proxies() {
     mutationFn: (id: number) => testProxy(id),
     onSuccess: (res) => {
       if (res?.ok)
-        toast.success(`${t('Reachable')} · ${res.detail} · ${res.target}`)
+        toast.success(
+          `${t('Reachable')} · ${res.detail}${res.ms ? ` · ${res.ms}ms` : ''} · ${res.target}`
+        )
       else toast.error(`${t('Unreachable')} · ${res?.detail ?? ''}`)
       void refresh()
     },
@@ -243,8 +245,12 @@ export function Proxies() {
   const probeLabel = (item: ProxyListItem) => {
     if (!item.last_probe_at) return t('Never probed')
     const when = formatTimestampToDate(item.last_probe_at)
+    const latency =
+      item.last_probe_ok && item.last_probe_ms
+        ? ` · ${item.last_probe_ms}ms`
+        : ''
     return item.last_probe_ok
-      ? `${t('Reachable')} · ${when}`
+      ? `${t('Reachable')}${latency} · ${when}`
       : `${t('Unreachable')} · ${when}`
   }
 

@@ -262,9 +262,9 @@ func TestProxy(c *gin.Context) {
 		common.ApiErrorMsg(c, "代理地址不完整")
 		return
 	}
-	ok, detail, target, fallback := probeProxyForHealth(c.Request.Context(), proxy)
-	_, _ = model.ApplyProxyProbeResult(proxy, ok, detail, proxyHealthFailThreshold)
-	common.ApiSuccess(c, gin.H{"ok": ok, "detail": detail, "target": target, "fallback": fallback})
+	ok, detail, target, elapsedMs, fallback := probeProxyForHealth(c.Request.Context(), proxy)
+	_, _ = model.ApplyProxyProbeResult(proxy, ok, detail, elapsedMs, proxyHealthFailThreshold)
+	common.ApiSuccess(c, gin.H{"ok": ok, "detail": detail, "target": target, "ms": elapsedMs, "fallback": fallback})
 }
 
 // BackfillProxies 触发一次回填（把老 setting.proxy 字符串实体化成代理行）。dry_run 默认
