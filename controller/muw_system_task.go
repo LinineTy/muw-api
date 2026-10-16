@@ -34,6 +34,9 @@ func (proxyHealthHandler) Interval() time.Duration { return 5 * time.Minute }
 
 func (proxyHealthHandler) NewPayload() any { return nil }
 
+// HistoryRetention proxy_health 每 5 分钟一次，留最近 20 条足够回溯。
+func (proxyHealthHandler) HistoryRetention() int { return 20 }
+
 func (proxyHealthHandler) Run(ctx context.Context, task *model.SystemTask, runnerID string) {
 	// 框架的 runner 是串行的：本任务必须自己兜住 panic，绝不能把队列带崩。
 	defer func() {

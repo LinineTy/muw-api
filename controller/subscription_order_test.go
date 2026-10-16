@@ -124,7 +124,7 @@ func newSubscriptionOrdersTestEngine(userId, role int) *gin.Engine {
 func decodeSubscriptionOrdersEndpoint(t *testing.T, rec *httptest.ResponseRecorder) (items []model.SubscriptionOrder, total int) {
 	t.Helper()
 	var resp struct {
-		Success bool `json:"success"`
+		Success bool   `json:"success"`
 		Message string `json:"message"`
 		Data    struct {
 			Items []model.SubscriptionOrder `json:"items"`

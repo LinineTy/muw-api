@@ -58,7 +58,7 @@ func TestConvertSub2APIToRatioData(t *testing.T) {
 
 	completionRatio, ok := data["completion_ratio"].(map[string]any)
 	require.True(t, ok, "expected completion_ratio map")
-	assert.Equal(t, 4.0, completionRatio["gpt-4o"])   // 0.00001 / 0.0000025
+	assert.Equal(t, 4.0, completionRatio["gpt-4o"])            // 0.00001 / 0.0000025
 	assert.Equal(t, 5.0, completionRatio["claude-3-5-sonnet"]) // 0.000015 / 0.000003
 
 	cacheRatio, ok := data["cache_ratio"].(map[string]any)

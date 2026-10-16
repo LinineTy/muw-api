@@ -55,7 +55,6 @@ func ChannelCodingPlanQuota(c *gin.Context) {
 	common.ApiSuccess(c, quota)
 }
 
-
 // codingPlanTargetOfChannel 渠道视角的余量查询目标：优先用渠道绑定的账户（凭证真相源），
 // 账户未挂载时回退渠道 legacy 列（迁移过渡期）。
 func codingPlanTargetOfChannel(channel *model.Channel) (service.CodingPlanProvider, string, error) {

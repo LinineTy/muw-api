@@ -145,8 +145,8 @@ func GetStatus(c *gin.Context) {
 		// 视觉兜底开启时，用户在概览页会看到提示：发图给不支持视觉的模型
 		// 会被自动描述，可能产生额外扣费。
 		"visual_fallback_enabled": operation_setting.GetVisualFallbackSetting().Enabled,
-		"log_export_enabled":          operation_setting.GetLogSetting().UserExportEnabled,
-		"log_max_range_days":          operation_setting.GetLogSetting().MaxRangeDays,
+		"log_export_enabled":      operation_setting.GetLogSetting().UserExportEnabled,
+		"log_max_range_days":      operation_setting.GetLogSetting().MaxRangeDays,
 	}
 
 	// 概览页系统负载（仅 CPU/内存占用率百分比）

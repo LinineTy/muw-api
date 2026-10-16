@@ -160,11 +160,11 @@ func TestParseThemeZip(t *testing.T) {
 
 	t.Run("ignores macos/ds_store/other files", func(t *testing.T) {
 		manual, _, _, err := parseThemeZip(makeZip(map[string]string{
-			"home.html":            "<h1>home</h1>",
-			"__MACOSX/home.html":   "junk",
-			".DS_Store":            "junk",
-			"readme.md":            "docs",
-			"home.txt":             "txt",
+			"home.html":          "<h1>home</h1>",
+			"__MACOSX/home.html": "junk",
+			".DS_Store":          "junk",
+			"readme.md":          "docs",
+			"home.txt":           "txt",
 		}))
 		require.NoError(t, err)
 		assert.Equal(t, "<h1>home</h1>", manual.Home)
@@ -204,8 +204,8 @@ func TestParseThemeZip(t *testing.T) {
 
 	t.Run("zip slip rejected", func(t *testing.T) {
 		_, _, _, err := parseThemeZip(makeZip(map[string]string{
-			"home.html":     "<h1>home</h1>",
-			"../evil.html":  "evil",
+			"home.html":    "<h1>home</h1>",
+			"../evil.html": "evil",
 		}))
 		require.Error(t, err)
 	})

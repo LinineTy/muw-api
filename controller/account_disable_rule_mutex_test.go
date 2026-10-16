@@ -21,28 +21,28 @@ func TestValidateAccountDisableModesAreMutuallyExclusive(t *testing.T) {
 		wantErr bool
 	}{
 		{
-			name: "只开套餐",
+			name:    "只开套餐",
 			account: &model.Account{Name: "a", CodingPlanProvider: plan},
 		},
 		{
-			name: "只开手动规则",
+			name:    "只开手动规则",
 			account: &model.Account{Name: "a", DisableStatusCodes: "429", DisableKeywords: "insufficient"},
 		},
 		{
-			name: "两个都开 -> 拦下",
+			name:    "两个都开 -> 拦下",
 			account: &model.Account{Name: "a", CodingPlanProvider: plan, DisableStatusCodes: "429", DisableKeywords: "insufficient"},
 			wantErr: true,
 		},
 		{
-			name: "套餐显式关闭 + 规则 -> 放行",
+			name:    "套餐显式关闭 + 规则 -> 放行",
 			account: &model.Account{Name: "a", CodingPlanProvider: &none, DisableStatusCodes: "429", DisableKeywords: "insufficient"},
 		},
 		{
-			name: "规则只填一半 -> 不算开",
+			name:    "规则只填一半 -> 不算开",
 			account: &model.Account{Name: "a", CodingPlanProvider: plan, DisableStatusCodes: "429"},
 		},
 		{
-			name: "套餐为空串 + 规则 -> 放行",
+			name:    "套餐为空串 + 规则 -> 放行",
 			account: &model.Account{Name: "a", CodingPlanProvider: &empty, DisableStatusCodes: "429", DisableKeywords: "x"},
 		},
 	}

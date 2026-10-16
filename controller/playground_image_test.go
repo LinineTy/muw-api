@@ -421,8 +421,8 @@ func TestAdminPlaygroundImageStatsEmpty(t *testing.T) {
 func TestAdminCleanupPlaygroundImages(t *testing.T) {
 	setupPlaygroundImageTestDB(t)
 	now := common.GetTimestamp()
-	old := now - int64(4*24*3600)    // 4 天前 > 默认 3 天 TTL
-	recent := now - int64(3600)      // 1 小时前：TTL 内保留，但 all=true 时必删（避免秒边界抖动）
+	old := now - int64(4*24*3600) // 4 天前 > 默认 3 天 TTL
+	recent := now - int64(3600)   // 1 小时前：TTL 内保留，但 all=true 时必删（避免秒边界抖动）
 	// 过期临时行（落文件）。
 	require.NoError(t, model.DB.Create(&model.PlaygroundImage{
 		Id: 1, Name: "old", Ext: "png", Size: 1, UserId: 100, Permanent: false, CreatedTime: old,

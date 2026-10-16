@@ -192,6 +192,7 @@ export function Proxies() {
           <RefreshCw className="size-4" />
         </Button>
       </SectionPageLayout.Actions>
+      <SectionPageLayout.Content>
 
       <Card className="space-y-4 p-4">
         <div className="flex items-center justify-between">
@@ -416,6 +417,8 @@ export function Proxies() {
           },
         ]}
       />
+
+      </SectionPageLayout.Content>
 
       <ConfirmDialog
         open={pendingDelete !== null}

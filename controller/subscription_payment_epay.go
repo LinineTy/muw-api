@@ -24,7 +24,7 @@ type SubscriptionEpayPayRequest struct {
 
 // epayPurchase 一次 epay 下单所需的客户端与回调地址。订阅与固定分组共用：
 // 调用方必须在插入订单之前先 prepareEpayPurchase —— 配置缺失时不落脏订单
-//（否则会留下 pending 单，既挡住套餐删除又能在订单页被误补单）。
+// （否则会留下 pending 单，既挡住套餐删除又能在订单页被误补单）。
 type epayPurchase struct {
 	client    *epay.Client
 	returnUrl *url.URL

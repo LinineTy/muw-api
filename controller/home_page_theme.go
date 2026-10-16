@@ -41,8 +41,8 @@ const (
 	maxHomePageThemeCount      = 50
 	maxThemeZipBytes           = 2 * 1024 * 1024 // 上传 zip/文件总大小上限
 	maxThemeZipTotalLen        = 2 * 1024 * 1024 // 解压后内容总大小上限
-	maxThemePreviewBytes       = 200 * 1024       // zip 内预览图大小上限(base64 后存库)
-	maxThemeVersionLen         = 200              // zip 内 version.txt 大小上限
+	maxThemePreviewBytes       = 200 * 1024      // zip 内预览图大小上限(base64 后存库)
+	maxThemeVersionLen         = 200             // zip 内 version.txt 大小上限
 )
 
 // 并发导入/选择/删除/手动保存都是"读整库 → 计算 → 整库覆写",用包级互斥锁避免同进程并发丢更新。
@@ -90,10 +90,10 @@ type UpdateHomePageManualRequest struct {
 
 // zip 内部固定页名(本功能规范):zip 文件名 = 主题名。
 var themeZipPageFiles = map[string]string{
-	"home.html":     "home",
-	"about.html":    "about",
+	"home.html":      "home",
+	"about.html":     "about",
 	"agreement.html": "user_agreement",
-	"privacy.html":  "privacy_policy",
+	"privacy.html":   "privacy_policy",
 }
 
 // ============================================================================
@@ -190,10 +190,10 @@ func homePageThemeContentValues(themes []HomePageTheme, selected string, manual 
 		}
 	}
 	return map[string]string{
-		homePageContentOptionKey:       src.Home,
-		aboutOptionKey:                src.About,
-		legalUserAgreementOptionKey:   src.UserAgreement,
-		legalPrivacyPolicyOptionKey:   src.PrivacyPolicy,
+		homePageContentOptionKey:    src.Home,
+		aboutOptionKey:              src.About,
+		legalUserAgreementOptionKey: src.UserAgreement,
+		legalPrivacyPolicyOptionKey: src.PrivacyPolicy,
 	}
 }
 

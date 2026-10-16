@@ -37,6 +37,31 @@ type SystemTaskHandler interface {
 	Run(ctx context.Context, task *model.SystemTask, runnerID string)
 }
 
+// SystemTaskHistoryPolicy 让 handler 声明自己的历史保留条数（可选实现）：
+//
+//	HistoryRetention() > 0  只保留该类型最近 N 条
+//	HistoryRetention() == 0 执行完即清掉已结束的行（高频内务任务，不需要历史）
+//	未实现                   默认保留（框架另有全局清理）
+type SystemTaskHistoryPolicy interface {
+	HistoryRetention() int
+}
+
+// applySystemTaskHistoryPolicy 在一次执行结束后按策略修剪该类型的历史。运行中的行
+// 不受影响（PruneSystemTaskHistoryByType 只删已结束的），所以锁与进度都还在。
+func applySystemTaskHistoryPolicy(handler SystemTaskHandler, taskType string) {
+	policy, ok := handler.(SystemTaskHistoryPolicy)
+	if !ok {
+		return
+	}
+	keep := policy.HistoryRetention()
+	if keep < 0 {
+		keep = 0
+	}
+	if _, err := model.PruneSystemTaskHistoryByType(taskType, keep); err != nil {
+		logger.LogWarn(context.Background(), common.LogText("system task history prune failed: type=%s err=%v", taskType, err))
+	}
+}
+
 // ScheduledSystemTaskHandler is a SystemTaskHandler that the scheduler also
 // creates periodically when enabled and the configured interval has elapsed
 // since the last run.
@@ -253,6 +278,7 @@ func runSystemTaskClaimPass(runnerID string) {
 			runWithLeaseHeartbeat(dispatchTask, runnerID, func(ctx context.Context) {
 				dispatchHandler.Run(ctx, dispatchTask, runnerID)
 			})
+			applySystemTaskHistoryPolicy(dispatchHandler, dispatchTask.Type)
 		})
 	}
 }

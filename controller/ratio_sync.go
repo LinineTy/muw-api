@@ -1131,13 +1131,13 @@ type sub2APIPlazaEnvelope struct {
 	Data    struct {
 		Description string `json:"description"`
 		Groups      []struct {
-			ID               int64   `json:"id"`
-			Name             string  `json:"name"`
-			RateMultiplier   float64 `json:"rate_multiplier"`
-			IsExclusive      bool    `json:"is_exclusive"`
-			PeakRateEnabled  bool    `json:"peak_rate_enabled"`
+			ID                 int64   `json:"id"`
+			Name               string  `json:"name"`
+			RateMultiplier     float64 `json:"rate_multiplier"`
+			IsExclusive        bool    `json:"is_exclusive"`
+			PeakRateEnabled    bool    `json:"peak_rate_enabled"`
 			PeakRateMultiplier float64 `json:"peak_rate_multiplier"`
-			Models           []struct {
+			Models             []struct {
 				Name            string `json:"name"`
 				Platform        string `json:"platform"`
 				OfficialPricing *struct {

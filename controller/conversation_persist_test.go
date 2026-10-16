@@ -52,12 +52,12 @@ func TestPersistConversationRecordPreConsumeFailPersistsErrorStatus(t *testing.T
 	c.Request = httptest.NewRequest(http.MethodPost, "/v1/messages", strings.NewReader(`{}`))
 
 	relayInfo := &relaycommon.RelayInfo{
-		RelayFormat:     types.RelayFormatClaude,
-		RelayMode:       relayconstant.RelayModeUnknown,
-		UserId:          1408,
-		TokenId:         1,
+		RelayFormat: types.RelayFormatClaude,
+		RelayMode:   relayconstant.RelayModeUnknown,
+		UserId:      1408,
+		TokenId:     1,
 		// ChannelMeta 保持 nil：预扣费失败，未选渠道
-		RequestId: "repro-request-id",
+		RequestId:       "repro-request-id",
 		OriginModelName: "GLM-5.3",
 		IsStream:        false,
 		Request: &dto.ClaudeRequest{

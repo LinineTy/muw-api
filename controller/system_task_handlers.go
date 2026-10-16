@@ -26,7 +26,8 @@ func RegisterScheduledSystemTasks() {
 	service.RegisterSystemTaskHandler(asyncTaskPollHandler{})
 	service.RegisterSystemTaskHandler(linuxDoTrustRefreshHandler{})
 	service.RegisterSystemTaskHandler(creditScoreRecoverHandler{})
-	service.RegisterSystemTaskHandler(proxyHealthHandler{}) // ：代理存活检查
+	service.RegisterSystemTaskHandler(proxyHealthHandler{})  // ：代理存活检查
+	service.RegisterSystemTaskHandler(accountProbeHandler{}) // ：停用账户恢复探测
 	service.RegisterSystemTaskHandler(conversationCleanupHandler{})
 	// creditMarkerAnalysisHandler 非定时调度：由写错误日志路径 / 手动按钮 / 强制重跑
 	// 通过 service.EnqueueSystemTask 触发。
@@ -77,6 +78,9 @@ func (codingPlanAutoControlHandler) Interval() time.Duration {
 
 func (codingPlanAutoControlHandler) NewPayload() any { return nil }
 
+// HistoryRetention coding_plan_auto_control 每 30s 跑一次，同上；需要回溯时看它的日志。
+func (codingPlanAutoControlHandler) HistoryRetention() int { return 0 }
+
 func (codingPlanAutoControlHandler) Run(ctx context.Context, task *model.SystemTask, runnerID string) {
 	service.RunCodingPlanAutoControlOnce()
 	finishSystemTaskHandler(task, runnerID, model.SystemTaskStatusSucceeded, nil, nil)
@@ -95,6 +99,9 @@ func (subscriptionResetHandler) Interval() time.Duration {
 }
 
 func (subscriptionResetHandler) NewPayload() any { return nil }
+
+// HistoryRetention subscription_reset 每 10s 跑一次，写历史只会把历史页刷满；需要回溯时看它的日志。
+func (subscriptionResetHandler) HistoryRetention() int { return 0 }
 
 func (subscriptionResetHandler) Run(ctx context.Context, task *model.SystemTask, runnerID string) {
 	service.RunSubscriptionQuotaResetOnce()

@@ -3,7 +3,6 @@ package controller
 
 import (
 	"context"
-	"github.com/bytedance/gopkg/util/gopool"
 	"os"
 	"strconv"
 	"strings"
@@ -34,28 +33,37 @@ const (
 	accountRuleRecoverMaxIntervalMin = 7 * 24 * 60
 )
 
-// StartAccountRuleRecoverTask 启动探测恢复任务。
-//
-// ⚠️ 故意【不】接进系统任务框架（2026-10-17 踩过）：探测会真实请求上游，偶尔长时间不返回，
-// 而框架的 runner 是串行的 —— 一个卡住的探测会把整个系统任务队列堵死（连 invite_trap_grace
-// 这类反滥用清理都停摆）。这里自己起 goroutine，卡住只影响它自己。
-func StartAccountRuleRecoverTask() {
-	gopool.Go(func() {
-		time.Sleep(accountRuleRecoverTick)
-		for {
-			func() {
-				defer func() {
-					if r := recover(); r != nil {
-						logger.LogWarn(context.Background(), common.LogText("account rule recover: panic recovered: %v", r))
-					}
-				}()
-				ctx, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
-				defer cancel()
-				_, _ = runAccountRuleRecoverOnce(ctx)
-			}()
-			time.Sleep(accountRuleRecoverTick)
-		}
-	})
+// accountProbeHandler 停用账户的恢复探测，跑在系统任务框架里：调度器每分钟建一行，
+// 真正的间隔按账户 setting.probe_interval_min 判到点（见 runAccountRuleRecoverOnce）。
+// 每任务超时 + 失锁清理保证它卡住时不会永久占住这个类型 —— 这正是它当初被从框架里
+// 摘出去的原因，问题（无超时）修好后搬回来。
+type accountProbeHandler struct{}
+
+func (accountProbeHandler) Type() string { return model.SystemTaskTypeAccountProbe }
+
+func (accountProbeHandler) Enabled() bool { return common.IsMasterNode }
+
+func (accountProbeHandler) Interval() time.Duration { return time.Minute }
+
+func (accountProbeHandler) NewPayload() any { return nil }
+
+// HistoryRetention 每分钟一行历史只会把历史页刷满；要看探测结果用它的日志。
+func (accountProbeHandler) HistoryRetention() int { return 0 }
+
+func (accountProbeHandler) Run(ctx context.Context, task *model.SystemTask, runnerID string) {
+	stats, err := runAccountRuleRecoverOnce(ctx)
+	if err != nil {
+		common.SysLog(common.LogText("account rule recover task failed: %v", err))
+	}
+	var result any
+	if stats != nil {
+		result = stats
+	}
+	if err == nil {
+		finishSystemTaskHandler(task, runnerID, model.SystemTaskStatusSucceeded, result, nil)
+		return
+	}
+	finishSystemTaskHandler(task, runnerID, model.SystemTaskStatusFailed, result, err)
 }
 
 // runAccountRuleRecoverOnce 跑一轮恢复探测并返回统计。
