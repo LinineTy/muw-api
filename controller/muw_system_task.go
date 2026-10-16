@@ -63,7 +63,7 @@ func runProxyHealthCheck(ctx context.Context) (map[string]int, error) {
 	if err != nil {
 		return nil, err
 	}
-	stats := map[string]int{"checked": 0, "skipped": 0, "failed": 0, "disabled": 0, "recovered": 0}
+	stats := map[string]int{"checked": 0, "skipped": 0, "failed": 0, "disabled": 0, "recovered": 0, "fallback": 0}
 	for _, proxy := range proxies {
 		if ctx.Err() != nil {
 			break
@@ -72,17 +72,15 @@ func runProxyHealthCheck(ctx context.Context) (map[string]int, error) {
 			stats["skipped"]++
 			continue
 		}
-		target := proxyProbeTarget(proxy)
-		if target == "" {
-			// 没有可靠目标就不猜：跳过，统计里看得见。
-			stats["skipped"]++
-			continue
-		}
+		ok, detail, target, fallbackTarget := probeProxyForHealth(ctx, proxy)
 		stats["checked"]++
-		ok, detail := probeViaProxy(ctx, proxy.ProxyURL(), target)
+		if fallbackTarget {
+			// 用通用靶子探活：这条出口没有可解析的上游，只能说明它还活着，不代表服务可用
+			stats["fallback"]++
+		}
 		if !ok {
 			stats["failed"]++
-			common.SysLog(fmt.Sprintf("[ProxyHealth] proxy #%d %q probe failed: %s", proxy.Id, proxy.Name, detail))
+			common.SysLog(fmt.Sprintf("[ProxyHealth] proxy #%d %q probe failed: %s (target %s)", proxy.Id, proxy.Name, detail, target))
 		}
 		tripped, recovered := model.ApplyProxyProbeResult(proxy, ok, detail, proxyHealthFailThreshold)
 		if tripped {
@@ -105,8 +103,6 @@ func runProxyHealthCheck(ctx context.Context) (map[string]int, error) {
 	return stats, nil
 }
 
-// proxyProbeTarget 取这条代理的探测目标：用它名下第一个有 base_url 的账户（打真实上游比
-// 打固定靶子更有意义），一个都没有就返回空串表示本轮跳过。
 // 靶子要挑"这条出口真会去打的上游"。顺序与中继一致：账户自己的 base_url →
 // 该账户绑定的渠道（渠道自己的 base_url → 渠道类型默认上游，如 OpenCode Zen 的
 // https://opencode.ai/inference）。
@@ -114,18 +110,18 @@ func runProxyHealthCheck(ctx context.Context) (map[string]int, error) {
 // ⚠️ 不能只看账户的 base_url：Zen 这类账户本就不填 base_url（上游由渠道类型决定），
 // 只看账户会让这些出口永远没有靶子 —— 手动"探一下"直接报错、定时探测永远跳过
 // （2026-10-17 反馈"mihomo 节点全是探测失败"就是这个）。
-func proxyProbeTarget(proxy *model.Proxy) string {
+func proxyProbeTarget(proxy *model.Proxy) (target string, fallback bool) {
 	accounts, err := model.GetAccountsByProxy(proxy)
 	if err != nil {
-		return ""
+		accounts = nil
 	}
 	for _, account := range accounts {
 		if account == nil {
 			continue
 		}
 		if account.BaseURL != nil {
-			if target := strings.TrimSpace(*account.BaseURL); target != "" {
-				return target
+			if resolved := strings.TrimSpace(*account.BaseURL); resolved != "" {
+				return resolved, false
 			}
 		}
 		channels, err := model.GetChannelsBoundToAccount(account.Id)
@@ -136,12 +132,43 @@ func proxyProbeTarget(proxy *model.Proxy) string {
 			if channel == nil {
 				continue
 			}
-			if target := strings.TrimSpace(channel.GetBaseURL()); target != "" {
-				return target
+			if resolved := strings.TrimSpace(channel.GetBaseURL()); resolved != "" {
+				return resolved, false
 			}
 		}
 	}
-	return ""
+	if len(probeFallbackTargets) > 0 {
+		return probeFallbackTargets[0], true
+	}
+	return "", true
+}
+
+// probeFallbackTargets 出口自己解析不出上游时的通用兜底靶子——只回答"这条出口还活着吗"。
+//
+// ⚠️ 别用它替代真上游：2026-10-17 实测，出口 73 打 microsoft/apple/github/jsdelivr 全
+// 200，打它真正要服务的 zen（opencode.ai）却 000 ⇒ 只用通用靶子会把它误判成"好"。
+// 真上游探失败时也不会再拿兜底靶子去"救"（那正是"这条出口服务不了它的上游"的信号）。
+var probeFallbackTargets = []string{
+	"https://www.microsoft.com/",
+	"https://www.apple.com/",
+	"https://github.com/",
+}
+
+// probeProxyForHealth 探一条出口：有真上游就打真上游；没有真上游时依次试通用兜底靶子。
+func probeProxyForHealth(ctx context.Context, proxy *model.Proxy) (ok bool, detail, target string, fallback bool) {
+	target, fallback = proxyProbeTarget(proxy)
+	if !fallback {
+		ok, detail = probeViaProxy(ctx, proxy.ProxyURL(), target)
+		return ok, detail, target, false
+	}
+	for _, candidate := range probeFallbackTargets {
+		target = candidate
+		ok, detail = probeViaProxy(ctx, proxy.ProxyURL(), candidate)
+		if ok {
+			return true, detail, candidate, true
+		}
+	}
+	return false, detail, target, true
 }
 
 // probeViaProxy 穿过代理请求目标地址。

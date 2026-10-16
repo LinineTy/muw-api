@@ -262,14 +262,9 @@ func TestProxy(c *gin.Context) {
 		common.ApiErrorMsg(c, "代理地址不完整")
 		return
 	}
-	target := proxyProbeTarget(proxy)
-	if target == "" {
-		common.ApiErrorMsg(c, "没有可用于探测的上游地址（需要至少一个引用它的账户配了 base_url）")
-		return
-	}
-	ok, detail := probeViaProxy(c.Request.Context(), proxy.ProxyURL(), target)
+	ok, detail, target, fallback := probeProxyForHealth(c.Request.Context(), proxy)
 	_, _ = model.ApplyProxyProbeResult(proxy, ok, detail, proxyHealthFailThreshold)
-	common.ApiSuccess(c, gin.H{"ok": ok, "detail": detail, "target": target})
+	common.ApiSuccess(c, gin.H{"ok": ok, "detail": detail, "target": target, "fallback": fallback})
 }
 
 // BackfillProxies 触发一次回填（把老 setting.proxy 字符串实体化成代理行）。dry_run 默认
