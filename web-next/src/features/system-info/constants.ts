@@ -36,5 +36,4 @@ export const SYSTEM_TASK_TYPE_LABEL: Record<string, string> = {
   subscription_reset: 'Subscription maintenance',
   coding_plan_auto_control: 'Coding plan auto control',
   proxy_backfill: 'Proxy backfill',
-
 }

@@ -18,78 +18,78 @@ For commercial licensing, please contact support@quantumnous.com
 */
 
 // 账户类型与渠道类型共用同一套厂商编号（channels.type / accounts.type 同源）。
-import type { KeyStatus } from "@/features/channels/types";
+import type { KeyStatus } from '@/features/channels/types'
 
 export interface AccountChannelInfo {
-  is_multi_key?: boolean;
-  multi_key_mode?: string;
-  multi_key_size?: number;
-  multi_key_polling_index?: number;
+  is_multi_key?: boolean
+  multi_key_mode?: string
+  multi_key_size?: number
+  multi_key_polling_index?: number
 }
 
 export interface Account {
-  id: number;
-  name: string;
-  type: number;
-  status: number;
-  key_masked: string;
-  openai_organization?: string | null;
-  base_url?: string | null;
-  other?: string;
-  setting?: string | null;
-  settings?: string;
-  balance: number;
-  balance_updated_time: number;
-  other_info?: string;
-  remark?: string | null;
-  created_time: number;
-  channel_info: AccountChannelInfo;
-  coding_plan_provider?: string | null;
-  coding_plan_key_masked?: string;
-  coding_plan_quota_group?: string;
-  coding_plan_auto_control?: boolean | null;
-  coding_plan_disable_threshold?: number | null;
-  coding_plan_enable_threshold?: number | null;
+  id: number
+  name: string
+  type: number
+  status: number
+  key_masked: string
+  openai_organization?: string | null
+  base_url?: string | null
+  other?: string
+  setting?: string | null
+  settings?: string
+  balance: number
+  balance_updated_time: number
+  other_info?: string
+  remark?: string | null
+  created_time: number
+  channel_info: AccountChannelInfo
+  coding_plan_provider?: string | null
+  coding_plan_key_masked?: string
+  coding_plan_quota_group?: string
+  coding_plan_auto_control?: boolean | null
+  coding_plan_disable_threshold?: number | null
+  coding_plan_enable_threshold?: number | null
   // 手动停用规则：两项都配且同时命中才停用该账户（额度/凭证是账户属性）
-  disable_status_codes?: string | null;
-  disable_keywords?: string | null;
-  updated_at?: number;
-  auto_generated?: boolean;
+  disable_status_codes?: string | null
+  disable_keywords?: string | null
+  updated_at?: number
+  auto_generated?: boolean
 }
 
 export interface AccountListItem {
-  account: Account;
-  channel_count: number;
-  referenced: boolean;
+  account: Account
+  channel_count: number
+  referenced: boolean
   /** 引用该账户的渠道摘要（列表页直接展示"被哪些渠道引用"） */
-  channels?: AccountChannelRef[];
+  channels?: AccountChannelRef[]
 }
 
 /** 编码套餐余量（与渠道侧同构，见 dto/coding_plan.go） */
 export interface AccountCodingPlanTier {
-  name: string;
-  utilization: number;
-  resets_at?: string | null;
+  name: string
+  utilization: number
+  resets_at?: string | null
   /** 下面是窗口原始值（小数，单位随厂商：credits/次数），只有厂商返回时才有 */
-  limit?: number;
-  remaining?: number;
-  used?: number;
+  limit?: number
+  remaining?: number
+  used?: number
 }
 
 /** 窗口外的额外额度（如 Command Code 的额外购买/赠送 credits，不受窗口限制） */
 export interface AccountCodingPlanExtra {
-  purchased?: number;
-  free?: number;
+  purchased?: number
+  free?: number
 }
 
 export interface AccountCodingPlanQuota {
-  success: boolean;
-  error?: string;
-  level?: string;
-  tiers: AccountCodingPlanTier[];
+  success: boolean
+  error?: string
+  level?: string
+  tiers: AccountCodingPlanTier[]
   /** 额外额度；厂商没这个概念或额度为 0 时不返回 */
-  extra?: AccountCodingPlanExtra;
-  queried_at: number;
+  extra?: AccountCodingPlanExtra
+  queried_at: number
 }
 
 /**
@@ -98,128 +98,132 @@ export interface AccountCodingPlanQuota {
  * 不能直接取 `data.balance`。
  */
 export interface AccountBalanceResponse {
-  success: boolean;
-  message?: string;
-  data?: { balance: number };
+  success: boolean
+  message?: string
+  data?: { balance: number }
 }
 
 // 账户列表筛选下拉的计数（类型/状态分布 + 被引用数 + 监控数）
 export interface AccountFacets {
-  type: Record<string, number>;
-  status: Record<string, number>;
-  referenced: number;
-  monitoring: number;
+  type: Record<string, number>
+  status: Record<string, number>
+  referenced: number
+  monitoring: number
 }
 
 export interface GetAccountsResponse {
-  items: AccountListItem[];
-  total: number;
-  page: number;
-  page_size: number;
-  facets?: AccountFacets;
+  items: AccountListItem[]
+  total: number
+  page: number
+  page_size: number
+  facets?: AccountFacets
 }
 
 export interface GetAccountResponse {
-  success: boolean;
-  message?: string;
-  data: Account;
+  success: boolean
+  message?: string
+  data: Account
 }
 
 export interface AccountChannelRef {
-  id: number;
-  name: string;
-  status: number;
-  models: string;
+  id: number
+  name: string
+  status: number
+  models: string
 }
 
 export interface CreateAccountRequest {
-  name: string;
-  type: number;
-  key: string;
-  base_url?: string | null;
-  openai_organization?: string | null;
-  setting?: string | null;
-  other?: string;
-  coding_plan_provider?: string | null;
-  coding_plan_key?: string;
-  coding_plan_auto_control?: boolean | null;
-  coding_plan_disable_threshold?: number | null;
-  coding_plan_enable_threshold?: number | null;
+  name: string
+  type: number
+  key: string
+  base_url?: string | null
+  openai_organization?: string | null
+  setting?: string | null
+  other?: string
+  coding_plan_provider?: string | null
+  coding_plan_key?: string
+  coding_plan_auto_control?: boolean | null
+  coding_plan_disable_threshold?: number | null
+  coding_plan_enable_threshold?: number | null
   // 手动停用规则：两项都配且同时命中才停用该账户（额度/凭证是账户属性）
-  disable_status_codes?: string | null;
-  disable_keywords?: string | null;
-  remark?: string | null;
-  is_multi_key?: boolean;
-  multi_key_mode?: string;
+  disable_status_codes?: string | null
+  disable_keywords?: string | null
+  remark?: string | null
+  is_multi_key?: boolean
+  multi_key_mode?: string
 }
 
 export interface UpdateAccountRequest {
-  id: number;
-  name?: string;
-  type?: number;
-  key?: string;
-  base_url?: string | null;
-  openai_organization?: string | null;
-  setting?: string | null;
-  other?: string;
-  coding_plan_provider?: string | null;
-  coding_plan_key?: string;
-  coding_plan_auto_control?: boolean | null;
-  coding_plan_disable_threshold?: number | null;
-  coding_plan_enable_threshold?: number | null;
+  id: number
+  name?: string
+  type?: number
+  key?: string
+  base_url?: string | null
+  openai_organization?: string | null
+  setting?: string | null
+  other?: string
+  coding_plan_provider?: string | null
+  coding_plan_key?: string
+  coding_plan_auto_control?: boolean | null
+  coding_plan_disable_threshold?: number | null
+  coding_plan_enable_threshold?: number | null
   // 手动停用规则：两项都配且同时命中才停用该账户（额度/凭证是账户属性）
-  disable_status_codes?: string | null;
-  disable_keywords?: string | null;
-  remark?: string | null;
-  status?: number;
-  multi_key_mode?: string;
+  disable_status_codes?: string | null
+  disable_keywords?: string | null
+  remark?: string | null
+  status?: number
+  multi_key_mode?: string
 }
 
 export const ACCOUNT_STATUS = {
   ENABLED: 1,
   MANUALLY_DISABLED: 2,
   AUTO_DISABLED: 3,
-} as const;
+} as const
 
 // ============================================================================
 // 多密钥管理（账户抽屉）：复用渠道侧 multi_key/manage，account_id 直连账户
 // ============================================================================
 
 /** 密钥状态行与服务端同构，直接复用渠道侧类型（后端只有一份 KeyStatus） */
-export type AccountMultiKeyKey = KeyStatus;
+export type AccountMultiKeyKey = KeyStatus
 
 export type AccountMultiKeyAction =
-  "get_key_status" | "add_key" | "enable_key" | "disable_key" | "delete_key";
+  | 'get_key_status'
+  | 'add_key'
+  | 'enable_key'
+  | 'disable_key'
+  | 'delete_key'
 
 export interface AccountMultiKeyManageParams {
-  account_id: number;
-  action: AccountMultiKeyAction;
-  key_index?: number;
+  account_id: number
+  action: AccountMultiKeyAction
+  key_index?: number
   /** add_key：待追加的密钥（一行一把，服务端按换行拆开并去掉已存在的） */
-  keys?: string[];
-  page?: number;
-  page_size?: number;
-  status?: number;
+  keys?: string[]
+  page?: number
+  page_size?: number
+  status?: number
 }
 
 export interface AccountMultiKeyActionResponse {
-  success: boolean;
-  message?: string;
+  success: boolean
+  message?: string
   /** add_key 返回追加后的总把数（用于同步抽屉里的多密钥开关/计数） */
-  data?: { total?: number };
+  data?: { total?: number }
 }
 
 export interface AccountMultiKeyStatusData {
-  keys: AccountMultiKeyKey[];
-  total: number;
-  page: number;
-  page_size: number;
-  total_pages: number;
-  enabled_count: number;
-  manual_disabled_count: number;
-  auto_disabled_count: number;
+  keys: AccountMultiKeyKey[]
+  total: number
+  page: number
+  page_size: number
+  total_pages: number
+  enabled_count: number
+  manual_disabled_count: number
+  auto_disabled_count: number
 }
 
 export interface AccountMultiKeyStatusResponse extends AccountMultiKeyActionResponse {
-  data?: AccountMultiKeyStatusData & AccountMultiKeyActionResponse["data"];
+  data?: AccountMultiKeyStatusData & AccountMultiKeyActionResponse['data']
 }

@@ -16,13 +16,13 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Plus } from "lucide-react";
-import { useState } from "react";
-import { useTranslation } from "react-i18next";
-import { toast } from "sonner";
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { Plus } from 'lucide-react'
+import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { toast } from 'sonner'
 
-import { SectionPageLayout } from "@/components/layout";
+import { SectionPageLayout } from '@/components/layout'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -32,55 +32,55 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
-import { Button } from "@/components/ui/button";
+} from '@/components/ui/alert-dialog'
+import { Button } from '@/components/ui/button'
 
-import { deleteAccount } from "./api";
-import { AccountMutateDrawer } from "./components/account-mutate-drawer";
-import { AccountsTable } from "./components/accounts-table";
-import type { AccountListItem } from "./types";
+import { deleteAccount } from './api'
+import { AccountMutateDrawer } from './components/account-mutate-drawer'
+import { AccountsTable } from './components/accounts-table'
+import type { AccountListItem } from './types'
 
 export function Accounts() {
-  const { t } = useTranslation();
-  const queryClient = useQueryClient();
-  const [drawerOpen, setDrawerOpen] = useState(false);
-  const [editingId, setEditingId] = useState<number | null>(null);
+  const { t } = useTranslation()
+  const queryClient = useQueryClient()
+  const [drawerOpen, setDrawerOpen] = useState(false)
+  const [editingId, setEditingId] = useState<number | null>(null)
   const [pendingDelete, setPendingDelete] = useState<AccountListItem | null>(
-    null,
-  );
+    null
+  )
 
   const invalidate = () =>
-    queryClient.invalidateQueries({ queryKey: ["accounts"] });
+    queryClient.invalidateQueries({ queryKey: ['accounts'] })
 
   const deleteMutation = useMutation({
     mutationFn: (id: number) => deleteAccount(id),
     onSuccess: () => {
-      toast.success(t("Account deleted"));
-      setPendingDelete(null);
-      void invalidate();
+      toast.success(t('Account deleted'))
+      setPendingDelete(null)
+      void invalidate()
     },
     onError: (error) => {
-      toast.error(error instanceof Error ? error.message : t("Delete failed"));
+      toast.error(error instanceof Error ? error.message : t('Delete failed'))
     },
-  });
+  })
 
   const openCreate = () => {
-    setEditingId(null);
-    setDrawerOpen(true);
-  };
+    setEditingId(null)
+    setDrawerOpen(true)
+  }
   const openEdit = (id: number) => {
-    setEditingId(id);
-    setDrawerOpen(true);
-  };
+    setEditingId(id)
+    setDrawerOpen(true)
+  }
 
   return (
     <>
       <SectionPageLayout fixedContent>
-        <SectionPageLayout.Title>{t("Accounts")}</SectionPageLayout.Title>
+        <SectionPageLayout.Title>{t('Accounts')}</SectionPageLayout.Title>
         <SectionPageLayout.Actions>
-          <Button size="sm" onClick={openCreate}>
-            <Plus className="size-4" />
-            {t("Add Account")}
+          <Button size='sm' onClick={openCreate}>
+            <Plus className='size-4' />
+            {t('Add Account')}
           </Button>
         </SectionPageLayout.Actions>
         <SectionPageLayout.Content>
@@ -93,8 +93,8 @@ export function Accounts() {
         onOpenChange={(isOpen) => !isOpen && setDrawerOpen(false)}
         accountId={editingId}
         onSaved={() => {
-          setDrawerOpen(false);
-          void invalidate();
+          setDrawerOpen(false)
+          void invalidate()
         }}
       />
 
@@ -104,32 +104,32 @@ export function Accounts() {
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>{t("Are you sure?")}</AlertDialogTitle>
+            <AlertDialogTitle>{t('Are you sure?')}</AlertDialogTitle>
             <AlertDialogDescription>
-              {t("This will permanently delete account")}{" "}
-              <span className="font-semibold">
+              {t('This will permanently delete account')}{' '}
+              <span className='font-semibold'>
                 {pendingDelete?.account.name}
               </span>
-              {t(". This action cannot be undone.")}
+              {t('. This action cannot be undone.')}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel disabled={deleteMutation.isPending}>
-              {t("Cancel")}
+              {t('Cancel')}
             </AlertDialogCancel>
             <AlertDialogAction
               disabled={deleteMutation.isPending}
               onClick={(event) => {
-                event.preventDefault();
+                event.preventDefault()
                 if (pendingDelete)
-                  deleteMutation.mutate(pendingDelete.account.id);
+                  deleteMutation.mutate(pendingDelete.account.id)
               }}
             >
-              {t("Delete")}
+              {t('Delete')}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
     </>
-  );
+  )
 }

@@ -1,8 +1,8 @@
 // @muw-owned
-import { renderHook } from "@testing-library/react";
-import { describe, expect, test } from "vitest";
+import { renderHook } from '@testing-library/react'
+import { describe, expect, test } from 'vitest'
 
-import { useAccountsColumns } from "../accounts-columns";
+import { useAccountsColumns } from '../accounts-columns'
 
 /**
  * 账户列表列定义 · 「查看」（列显隐）契约回归
@@ -17,36 +17,36 @@ function useColumns() {
   return useAccountsColumns({
     onEdit: () => undefined,
     onDelete: () => undefined,
-  });
+  })
 }
 
-describe("accounts columns · 列显隐", () => {
-  test("筛选辅助列不可显隐（不属于「查看」列表）", () => {
-    const { result } = renderHook(useColumns);
-    const byId = new Map(result.current.map((column) => [column.id, column]));
-    expect(byId.get("referenced")?.enableHiding).toBe(false);
-    expect(byId.get("monitoring")?.enableHiding).toBe(false);
-  });
+describe('accounts columns · 列显隐', () => {
+  test('筛选辅助列不可显隐（不属于「查看」列表）', () => {
+    const { result } = renderHook(useColumns)
+    const byId = new Map(result.current.map((column) => [column.id, column]))
+    expect(byId.get('referenced')?.enableHiding).toBe(false)
+    expect(byId.get('monitoring')?.enableHiding).toBe(false)
+  })
 
-  test("凡可显隐（= 会出现在「查看」里）的列都必须有 meta.label", () => {
-    const { result } = renderHook(useColumns);
+  test('凡可显隐（= 会出现在「查看」里）的列都必须有 meta.label', () => {
+    const { result } = renderHook(useColumns)
     // 与 DataTableViewOptions 的过滤条件保持一致
     const toggleable = result.current.filter(
-      (column) => "accessorFn" in column && column.enableHiding !== false,
-    );
-    expect(toggleable.map((column) => column.id)).toEqual(["name", "type"]);
+      (column) => 'accessorFn' in column && column.enableHiding !== false
+    )
+    expect(toggleable.map((column) => column.id)).toEqual(['name', 'type'])
     for (const column of toggleable) {
-      expect(column.meta?.label).toBeTruthy();
+      expect(column.meta?.label).toBeTruthy()
     }
-  });
+  })
 
-  test("操作列：右侧固定 + 列名可见（与渠道/密钥/用户表同一约定）", () => {
-    const { result } = renderHook(useColumns);
-    const actions = result.current.find((column) => column.id === "actions");
-    expect(actions?.meta?.pinned).toBe("right");
+  test('操作列：右侧固定 + 列名可见（与渠道/密钥/用户表同一约定）', () => {
+    const { result } = renderHook(useColumns)
+    const actions = result.current.find((column) => column.id === 'actions')
+    expect(actions?.meta?.pinned).toBe('right')
     // 原来写成 <span className='sr-only'>，界面上就是"操作列没有列名"
-    const renderHeader = actions?.header as () => React.ReactNode;
-    expect(typeof renderHeader).toBe("function");
-    expect(renderHeader()).toBe("Actions");
-  });
-});
+    const renderHeader = actions?.header as () => React.ReactNode
+    expect(typeof renderHeader).toBe('function')
+    expect(renderHeader()).toBe('Actions')
+  })
+})

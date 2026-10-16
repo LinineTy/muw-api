@@ -16,14 +16,14 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { zodResolver } from "@hookform/resolvers/zod";
-import { ChevronDown, ChevronUp, Plus, Trash2 } from "lucide-react";
-import { useEffect, useMemo } from "react";
-import { useFieldArray, useForm } from "react-hook-form";
-import { useTranslation } from "react-i18next";
-import * as z from "zod";
+import { zodResolver } from '@hookform/resolvers/zod'
+import { ChevronDown, ChevronUp, Plus, Trash2 } from 'lucide-react'
+import { useEffect, useMemo } from 'react'
+import { useFieldArray, useForm } from 'react-hook-form'
+import { useTranslation } from 'react-i18next'
+import * as z from 'zod'
 
-import { Button } from "@/components/ui/button";
+import { Button } from '@/components/ui/button'
 import {
   Form,
   FormControl,
@@ -32,9 +32,9 @@ import {
   FormItem,
   FormLabel,
   FormMessage,
-} from "@/components/ui/form";
-import { Input } from "@/components/ui/input";
-import { Switch } from "@/components/ui/switch";
+} from '@/components/ui/form'
+import { Input } from '@/components/ui/input'
+import { Switch } from '@/components/ui/switch'
 
 import {
   SettingsControlChildren,
@@ -42,28 +42,28 @@ import {
   SettingsSwitchContent,
   SettingsControlGroup,
   SettingsSwitchItem,
-} from "../components/settings-form-layout";
-import { SettingsPageFormActions } from "../components/settings-page-context";
-import { SettingsSection } from "../components/settings-section";
-import { useUpdateOption } from "../hooks/use-update-option";
+} from '../components/settings-form-layout'
+import { SettingsPageFormActions } from '../components/settings-page-context'
+import { SettingsSection } from '../components/settings-section'
+import { useUpdateOption } from '../hooks/use-update-option'
 import {
   HEADER_NAV_DEFAULT,
   type HeaderNavModulesConfig,
   serializeHeaderNavModules,
-} from "./config";
+} from './config'
 
 const customLinkSchema = z.object({
-  title: z.string().trim().min(1, "Link title is required"),
+  title: z.string().trim().min(1, 'Link title is required'),
   href: z
     .string()
     .trim()
-    .min(1, "Link URL is required")
+    .min(1, 'Link URL is required')
     .refine(
       (value) => /^(?:[a-z][a-z\d+.-]*:|\/\/|\/)/i.test(value),
-      "Link URL must start with http(s)://, //, or /",
+      'Link URL must start with http(s)://, //, or /'
     ),
   enabled: z.boolean(),
-});
+})
 
 const headerNavSchema = z.object({
   home: z.boolean(),
@@ -75,14 +75,14 @@ const headerNavSchema = z.object({
   docs: z.boolean(),
   about: z.boolean(),
   customLinks: z.array(customLinkSchema),
-});
+})
 
-type HeaderNavFormValues = z.infer<typeof headerNavSchema>;
+type HeaderNavFormValues = z.infer<typeof headerNavSchema>
 
 type HeaderNavigationSectionProps = {
-  config: HeaderNavModulesConfig;
-  initialSerialized: string;
-};
+  config: HeaderNavModulesConfig
+  initialSerialized: string
+}
 
 const toFormValues = (config: HeaderNavModulesConfig): HeaderNavFormValues => ({
   home:
@@ -114,37 +114,37 @@ const toFormValues = (config: HeaderNavModulesConfig): HeaderNavFormValues => ({
       ? HEADER_NAV_DEFAULT.about
       : Boolean(config.about),
   customLinks: (config.customLinks ?? []).map((link) => ({ ...link })),
-});
+})
 
 function GroupLabel({ children }: { children: React.ReactNode }) {
   return (
-    <div className="text-muted-foreground text-[11px] font-semibold tracking-wider uppercase">
+    <div className='text-muted-foreground text-[11px] font-semibold tracking-wider uppercase'>
       {children}
     </div>
-  );
+  )
 }
 
 export function HeaderNavigationSection({
   config,
   initialSerialized,
 }: HeaderNavigationSectionProps) {
-  const { t } = useTranslation();
-  const updateOption = useUpdateOption();
-  const formDefaults = useMemo(() => toFormValues(config), [config]);
+  const { t } = useTranslation()
+  const updateOption = useUpdateOption()
+  const formDefaults = useMemo(() => toFormValues(config), [config])
 
   const form = useForm<HeaderNavFormValues>({
     resolver: zodResolver(headerNavSchema),
     defaultValues: formDefaults,
-  });
+  })
 
   useEffect(() => {
-    form.reset(formDefaults);
-  }, [formDefaults, form]);
+    form.reset(formDefaults)
+  }, [formDefaults, form])
 
   const { fields, append, remove, move } = useFieldArray({
     control: form.control,
-    name: "customLinks",
-  });
+    name: 'customLinks',
+  })
 
   const onSubmit = async (values: HeaderNavFormValues) => {
     const payload: HeaderNavModulesConfig = {
@@ -164,95 +164,95 @@ export function HeaderNavigationSection({
         requireAuth: values.rankingsRequireAuth,
       },
       customLinks: values.customLinks,
-    };
+    }
 
-    const serialized = serializeHeaderNavModules(payload);
+    const serialized = serializeHeaderNavModules(payload)
     if (serialized === initialSerialized) {
-      return;
+      return
     }
 
     await updateOption.mutateAsync({
-      key: "HeaderNavModules",
+      key: 'HeaderNavModules',
       value: serialized,
-    });
-  };
+    })
+  }
 
   const resetToDefault = () => {
-    form.reset(toFormValues(HEADER_NAV_DEFAULT));
-  };
+    form.reset(toFormValues(HEADER_NAV_DEFAULT))
+  }
 
   const simpleModules: Array<{
-    key: "home" | "console" | "docs" | "about";
-    title: string;
-    description: string;
+    key: 'home' | 'console' | 'docs' | 'about'
+    title: string
+    description: string
   }> = [
     {
-      key: "home",
-      title: t("Home"),
-      description: t("Landing page with system overview."),
+      key: 'home',
+      title: t('Home'),
+      description: t('Landing page with system overview.'),
     },
     {
-      key: "console",
-      title: t("Console"),
-      description: t("User dashboard and quota controls."),
+      key: 'console',
+      title: t('Console'),
+      description: t('User dashboard and quota controls.'),
     },
     {
-      key: "docs",
-      title: t("Docs"),
-      description: t("Documentation or external knowledge base."),
+      key: 'docs',
+      title: t('Docs'),
+      description: t('Documentation or external knowledge base.'),
     },
     {
-      key: "about",
-      title: t("About"),
-      description: t("Static page describing the platform."),
+      key: 'about',
+      title: t('About'),
+      description: t('Static page describing the platform.'),
     },
-  ];
+  ]
 
   const accessModules: Array<{
-    enabledKey: "pricingEnabled" | "rankingsEnabled";
-    requireAuthKey: "pricingRequireAuth" | "rankingsRequireAuth";
-    requireAuthDependsOn: "pricingEnabled" | "rankingsEnabled";
-    title: string;
-    description: string;
-    requireAuthTitle: string;
-    requireAuthDescription: string;
+    enabledKey: 'pricingEnabled' | 'rankingsEnabled'
+    requireAuthKey: 'pricingRequireAuth' | 'rankingsRequireAuth'
+    requireAuthDependsOn: 'pricingEnabled' | 'rankingsEnabled'
+    title: string
+    description: string
+    requireAuthTitle: string
+    requireAuthDescription: string
   }> = [
     {
-      enabledKey: "pricingEnabled",
-      requireAuthKey: "pricingRequireAuth",
-      requireAuthDependsOn: "pricingEnabled",
-      title: t("Model Square"),
-      description: t("Public model catalog and pricing page."),
-      requireAuthTitle: t("Require login to view models"),
+      enabledKey: 'pricingEnabled',
+      requireAuthKey: 'pricingRequireAuth',
+      requireAuthDependsOn: 'pricingEnabled',
+      title: t('Model Square'),
+      description: t('Public model catalog and pricing page.'),
+      requireAuthTitle: t('Require login to view models'),
       requireAuthDescription: t(
-        "Visitors must authenticate before accessing the pricing directory.",
+        'Visitors must authenticate before accessing the pricing directory.'
       ),
     },
     {
-      enabledKey: "rankingsEnabled",
-      requireAuthKey: "rankingsRequireAuth",
-      requireAuthDependsOn: "rankingsEnabled",
-      title: t("Rankings"),
-      description: t("Public rankings page based on live usage data."),
-      requireAuthTitle: t("Require login to view rankings"),
+      enabledKey: 'rankingsEnabled',
+      requireAuthKey: 'rankingsRequireAuth',
+      requireAuthDependsOn: 'rankingsEnabled',
+      title: t('Rankings'),
+      description: t('Public rankings page based on live usage data.'),
+      requireAuthTitle: t('Require login to view rankings'),
       requireAuthDescription: t(
-        "Visitors must authenticate before accessing the rankings page.",
+        'Visitors must authenticate before accessing the rankings page.'
       ),
     },
-  ];
+  ]
 
   return (
-    <SettingsSection title={t("Header navigation")}>
+    <SettingsSection title={t('Header navigation')}>
       <Form {...form}>
         <SettingsForm onSubmit={form.handleSubmit(onSubmit)}>
           <SettingsPageFormActions
             onSave={form.handleSubmit(onSubmit)}
             onReset={resetToDefault}
             isSaving={updateOption.isPending}
-            resetLabel="Reset to default"
-            saveLabel="Save navigation"
+            resetLabel='Reset to default'
+            saveLabel='Save navigation'
           />
-          <div className="grid gap-4 @lg/content:grid-cols-2">
+          <div className='grid gap-4 @lg/content:grid-cols-2'>
             {simpleModules.map((module) => (
               <FormField
                 key={module.key}
@@ -277,7 +277,7 @@ export function HeaderNavigationSection({
             ))}
           </div>
 
-          <div className="grid gap-4 @xl/content:grid-cols-2">
+          <div className='grid gap-4 @xl/content:grid-cols-2'>
             {accessModules.map((module) => (
               <SettingsControlGroup key={module.enabledKey}>
                 <FormField
@@ -305,7 +305,7 @@ export function HeaderNavigationSection({
                   name={module.requireAuthKey}
                   render={({ field }) => (
                     <SettingsControlChildren>
-                      <SettingsSwitchItem className="py-2">
+                      <SettingsSwitchItem className='py-2'>
                         <SettingsSwitchContent>
                           <FormLabel>{module.requireAuthTitle}</FormLabel>
                           <FormDescription>
@@ -330,25 +330,25 @@ export function HeaderNavigationSection({
 
           {/* 自定义链接 */}
           <SettingsControlGroup>
-            <GroupLabel>{t("Custom links")}</GroupLabel>
-            <p className="text-muted-foreground text-xs">
+            <GroupLabel>{t('Custom links')}</GroupLabel>
+            <p className='text-muted-foreground text-xs'>
               {t(
-                "Custom links shown in the top navigation bar. Absolute URLs open in a new tab; paths starting with / stay inside the app.",
+                'Custom links shown in the top navigation bar. Absolute URLs open in a new tab; paths starting with / stay inside the app.'
               )}
             </p>
-            <div className="space-y-3">
+            <div className='space-y-3'>
               {fields.map((field, index) => (
-                <div key={field.id} className="rounded-lg border p-3">
-                  <div className="grid gap-3 @md/content:grid-cols-2">
+                <div key={field.id} className='rounded-lg border p-3'>
+                  <div className='grid gap-3 @md/content:grid-cols-2'>
                     <FormField
                       control={form.control}
                       name={`customLinks.${index}.title`}
                       render={({ field: titleField }) => (
                         <FormItem>
-                          <FormLabel>{t("Link title")}</FormLabel>
+                          <FormLabel>{t('Link title')}</FormLabel>
                           <FormControl>
                             <Input
-                              placeholder={t("Label shown in the navigation")}
+                              placeholder={t('Label shown in the navigation')}
                               {...titleField}
                             />
                           </FormControl>
@@ -361,10 +361,10 @@ export function HeaderNavigationSection({
                       name={`customLinks.${index}.href`}
                       render={({ field: hrefField }) => (
                         <FormItem>
-                          <FormLabel>{t("Link URL")}</FormLabel>
+                          <FormLabel>{t('Link URL')}</FormLabel>
                           <FormControl>
                             <Input
-                              placeholder="https://example.com"
+                              placeholder='https://example.com'
                               {...hrefField}
                             />
                           </FormControl>
@@ -373,14 +373,14 @@ export function HeaderNavigationSection({
                       )}
                     />
                   </div>
-                  <div className="mt-3 flex items-center justify-between gap-3">
+                  <div className='mt-3 flex items-center justify-between gap-3'>
                     <FormField
                       control={form.control}
                       name={`customLinks.${index}.enabled`}
                       render={({ field: enabledField }) => (
-                        <SettingsSwitchItem className="py-0">
+                        <SettingsSwitchItem className='py-0'>
                           <SettingsSwitchContent>
-                            <FormLabel>{t("Show link")}</FormLabel>
+                            <FormLabel>{t('Show link')}</FormLabel>
                           </SettingsSwitchContent>
                           <FormControl>
                             <Switch
@@ -391,36 +391,36 @@ export function HeaderNavigationSection({
                         </SettingsSwitchItem>
                       )}
                     />
-                    <div className="flex items-center gap-1">
+                    <div className='flex items-center gap-1'>
                       <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        className="size-7"
+                        type='button'
+                        variant='ghost'
+                        size='icon'
+                        className='size-7'
                         disabled={index === 0}
                         onClick={() => move(index, index - 1)}
-                        aria-label={t("Move up")}
+                        aria-label={t('Move up')}
                       >
                         <ChevronUp />
                       </Button>
                       <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        className="size-7"
+                        type='button'
+                        variant='ghost'
+                        size='icon'
+                        className='size-7'
                         disabled={index === fields.length - 1}
                         onClick={() => move(index, index + 1)}
-                        aria-label={t("Move down")}
+                        aria-label={t('Move down')}
                       >
                         <ChevronDown />
                       </Button>
                       <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        className="size-7"
+                        type='button'
+                        variant='ghost'
+                        size='icon'
+                        className='size-7'
                         onClick={() => remove(index)}
-                        aria-label={t("Remove link")}
+                        aria-label={t('Remove link')}
                       >
                         <Trash2 />
                       </Button>
@@ -430,18 +430,18 @@ export function HeaderNavigationSection({
               ))}
             </div>
             <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              className="self-start"
-              onClick={() => append({ title: "", href: "", enabled: true })}
+              type='button'
+              variant='outline'
+              size='sm'
+              className='self-start'
+              onClick={() => append({ title: '', href: '', enabled: true })}
             >
-              <Plus data-icon="inline-start" />
-              {t("Add link")}
+              <Plus data-icon='inline-start' />
+              {t('Add link')}
             </Button>
           </SettingsControlGroup>
         </SettingsForm>
       </Form>
     </SettingsSection>
-  );
+  )
 }

@@ -256,7 +256,9 @@
   新增应用要在 `src/app/manifest.tsx` 里挂 `visibility.module`。
 - `APP_MANIFEST` 每条只能有一个 `visibility:` 键（写成两个后者覆盖前者，模块开关会静默失效）；
   应用图标记得加进文件顶部的 lucide 导入。
-- 自检：`bun x prettier --write <files>` + `bun run typecheck`（= `tsgo -b`）；改完前端要跑
+- 自检：**格式化用仓库自带的 oxfmt，不要用 prettier**（`bun x oxfmt -c .oxfmtrc.json --write <本次碰过的文件>`
+  或先 `bun run format:check` 看差集；prettier 的默认是双引号 + 分号，与本仓库 `.oxfmtrc.json`（单引号、无分号）相反，
+  跑它会把整份文件重排）+ `bun run typecheck`（= `tsgo -b`）；改完前端要跑
   `bun run build`，Go 侧 embed 的 `web-next/dist` 才会更新。
 
 ## 四、协作与提交
