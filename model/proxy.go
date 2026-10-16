@@ -33,8 +33,10 @@ type Proxy struct {
 	LastProbeAt int64  `gorm:"type:bigint;not null;default:0" json:"last_probe_at"`
 	LastProbeOk bool   `gorm:"not null;default:false" json:"last_probe_ok"`
 	LastError   string `gorm:"type:varchar(255);not null;default:" json:"last_error"`
-	CreatedAt   int64  `gorm:"type:bigint;not null;default:0" json:"created_at"`
-	UpdatedAt   int64  `gorm:"type:bigint;not null;default:0" json:"updated_at"`
+	// FailStreak 连续失败次数（探测粒度在代理上，所以计数也在这，不在账户上）。
+	FailStreak int   `gorm:"type:int;not null;default:0" json:"fail_streak"`
+	CreatedAt  int64 `gorm:"type:bigint;not null;default:0" json:"created_at"`
+	UpdatedAt  int64 `gorm:"type:bigint;not null;default:0" json:"updated_at"`
 }
 
 func (Proxy) TableName() string {
@@ -224,20 +226,70 @@ func DeleteProxy(id int) error {
 	return nil
 }
 
-// MarkProxyProbeResult 写回一次探测结果（代理级，一轮一次）。
-func MarkProxyProbeResult(id int, ok bool, errText string) error {
-	if id <= 0 {
-		return errors.New("id 为空！")
+// ApplyProxyProbeResult 写回一次探测结果（代理级；一轮一个出口只探一次）并维护连续
+// 失败计数，返回"是否刚达到停用阈值"与"是否从失败态恢复"。
+func ApplyProxyProbeResult(proxy *Proxy, ok bool, errText string, threshold int) (tripped bool, recovered bool) {
+	if proxy == nil || proxy.Id <= 0 {
+		return false, false
 	}
 	if len(errText) > 250 {
 		errText = errText[:250]
 	}
-	return DB.Model(&Proxy{}).Where("id = ?", id).Updates(map[string]any{
-		"last_probe_at": common.GetTimestamp(),
-		"last_probe_ok": ok,
-		"last_error":    errText,
-		"updated_at":    common.GetTimestamp(),
+	proxy.LastProbeAt = common.GetTimestamp()
+	proxy.LastProbeOk = ok
+	wasFailing := proxy.FailStreak >= threshold
+	if ok {
+		proxy.FailStreak = 0
+		proxy.LastError = ""
+		tripped = false
+		recovered = wasFailing
+	} else {
+		proxy.FailStreak++
+		proxy.LastError = errText
+		tripped = proxy.FailStreak >= threshold && !wasFailing
+		recovered = false
+	}
+	proxy.UpdatedAt = common.GetTimestamp()
+	_ = DB.Model(&Proxy{}).Where("id = ?", proxy.Id).Updates(map[string]any{
+		"last_probe_at": proxy.LastProbeAt,
+		"last_probe_ok": proxy.LastProbeOk,
+		"last_error":    proxy.LastError,
+		"fail_streak":   proxy.FailStreak,
+		"updated_at":    proxy.UpdatedAt,
 	}).Error
+	InvalidateProxyURLCache(proxy.Id)
+	return tripped, recovered
+}
+
+// GetAccountsByProxy 取"当前实际指向这条代理"的账户：proxy_id 引用它的，或老 setting.proxy
+// 字符串归一化后与它同址的（回填未跑到的库也认）。比较只看协议+主机+端口。
+func GetAccountsByProxy(proxy *Proxy) ([]*Account, error) {
+	if proxy == nil || proxy.Id <= 0 {
+		return nil, nil
+	}
+	key := ProxyKey(proxy.Type, proxy.Host, proxy.Port)
+	var accounts []*Account
+	if err := DB.Order("id asc").Find(&accounts).Error; err != nil {
+		return nil, err
+	}
+	out := make([]*Account, 0, len(accounts))
+	for _, account := range accounts {
+		if account == nil {
+			continue
+		}
+		if account.GetSetting().ProxyId == proxy.Id {
+			out = append(out, account)
+			continue
+		}
+		if raw := AccountProxyURL(account); raw != "" {
+			if parsed, err := ParseProxyURL(raw); err == nil {
+				if ProxyKey(parsed.Type, parsed.Host, parsed.Port) == key {
+					out = append(out, account)
+				}
+			}
+		}
+	}
+	return out, nil
 }
 
 // CountAccountsUsingProxy 统计引用该代理的账户数（删除前的保护）。setting 是 JSON 文本，

@@ -2,7 +2,6 @@
 package model
 
 import (
-	"encoding/json"
 	"fmt"
 
 	"github.com/QuantumNous/new-api/common"
@@ -28,18 +27,13 @@ func GetAccountsWithProxy() ([]*Account, error) {
 	return accounts, err
 }
 
-// AccountProxyURL 从账户 setting（自由 JSON）里取代理地址；没有就返回空串。
+// AccountProxyURL 返回账户当前实际在用的代理地址：proxy_id 优先（GetSetting 会解析成
+// 地址），回退老 setting.proxy 字符串；都没有则空串。
 func AccountProxyURL(account *Account) string {
-	if account == nil || account.Setting == nil || *account.Setting == "" {
+	if account == nil {
 		return ""
 	}
-	var parsed struct {
-		Proxy string `json:"proxy"`
-	}
-	if err := json.Unmarshal([]byte(*account.Setting), &parsed); err != nil {
-		return ""
-	}
-	return trimSpace(parsed.Proxy)
+	return trimSpace(account.GetSetting().Proxy)
 }
 
 func trimSpace(s string) string {
@@ -57,51 +51,63 @@ func trimSpace(s string) string {
 	return s
 }
 
-// AccountProxyFailStreak 连续失败次数（存在 other_info，无需迁移）。
-func AccountProxyFailStreak(account *Account) int {
-	info := account.GetOtherInfo()
-	if v, ok := info["proxy_fail_streak"]; ok {
-		switch n := v.(type) {
-		case float64:
-			return int(n)
-		case int:
-			return n
-		}
+// DisableAccountsForProxy 代理连续失败到阈值 ⇒ 停用该代理下的所有账户
+// （status=3 + 原因 proxy unreachable，与「停用规则」共用状态位、靠原因区分）。
+// 返回真正被停用的账户。
+func DisableAccountsForProxy(proxy *Proxy, detail string) ([]*Account, error) {
+	accounts, err := GetAccountsByProxy(proxy)
+	if err != nil {
+		return nil, err
 	}
-	return 0
+	now := common.GetTimestamp()
+	disabled := make([]*Account, 0, len(accounts))
+	for _, account := range accounts {
+		if account == nil || account.Status != muwAccountStatusEnabled {
+			continue
+		}
+		info := account.GetOtherInfo()
+		info["status_reason"] = ChannelStatusReasonProxyUnreachable
+		info["status_time"] = now
+		info["proxy_last_error"] = detail
+		info["proxy_checked_at"] = now
+		account.SetOtherInfo(info)
+		if err := DB.Model(&Account{}).Where("id = ?", account.Id).
+			Updates(map[string]any{"status": muwAccountStatusAutoDisabled, "other_info": account.OtherInfo}).Error; err != nil {
+			return disabled, err
+		}
+		account.Status = muwAccountStatusAutoDisabled
+		disabled = append(disabled, account)
+	}
+	return disabled, nil
 }
 
-// RecordAccountProxyResult 记录一次探测结果：
-// 成功 ⇒ 清空失败计数；若当前是「代理不可达」停用态就恢复启用。
-// 失败 ⇒ 累计计数；到阈值就停用该账户（只动状态与原因，不碰其它字段）。
-func RecordAccountProxyResult(account *Account, ok bool, detail string, threshold int) (disabled bool, recovered bool) {
-	info := account.GetOtherInfo()
-	if ok {
-		delete(info, "proxy_fail_streak")
-		info["proxy_checked_at"] = common.GetTimestamp()
-		if fmt.Sprint(info["status_reason"]) == ChannelStatusReasonProxyUnreachable {
-			account.Status = muwAccountStatusEnabled
-			info["status_reason"] = ChannelStatusReasonManualRuleRecovered
-			recovered = true
+// RecoverAccountsForProxy 代理恢复 ⇒ 把因「代理不可达」停用的账户拉回启用（其它原因的
+// 停用一概不碰）。返回真正恢复的账户。
+func RecoverAccountsForProxy(proxy *Proxy) ([]*Account, error) {
+	accounts, err := GetAccountsByProxy(proxy)
+	if err != nil {
+		return nil, err
+	}
+	now := common.GetTimestamp()
+	recovered := make([]*Account, 0, len(accounts))
+	for _, account := range accounts {
+		if account == nil || account.Status != muwAccountStatusAutoDisabled {
+			continue
 		}
+		info := account.GetOtherInfo()
+		if fmt.Sprint(info["status_reason"]) != ChannelStatusReasonProxyUnreachable {
+			continue
+		}
+		info["status_reason"] = ChannelStatusReasonManualRuleRecovered
+		info["proxy_checked_at"] = now
+		delete(info, "proxy_last_error")
 		account.SetOtherInfo(info)
-		_ = DB.Model(&Account{}).Where("id = ?", account.Id).
-			Updates(map[string]any{"status": account.Status, "other_info": account.OtherInfo}).Error
-		return false, recovered
+		if err := DB.Model(&Account{}).Where("id = ?", account.Id).
+			Updates(map[string]any{"status": muwAccountStatusEnabled, "other_info": account.OtherInfo}).Error; err != nil {
+			return recovered, err
+		}
+		account.Status = muwAccountStatusEnabled
+		recovered = append(recovered, account)
 	}
-
-	streak := AccountProxyFailStreak(account) + 1
-	info["proxy_fail_streak"] = streak
-	info["proxy_last_error"] = detail
-	info["proxy_checked_at"] = common.GetTimestamp()
-	if streak >= threshold && account.Status == muwAccountStatusEnabled {
-		account.Status = muwAccountStatusAutoDisabled
-		info["status_reason"] = ChannelStatusReasonProxyUnreachable
-		info["status_time"] = common.GetTimestamp()
-		disabled = true
-	}
-	account.SetOtherInfo(info)
-	_ = DB.Model(&Account{}).Where("id = ?", account.Id).
-		Updates(map[string]any{"status": account.Status, "other_info": account.OtherInfo}).Error
-	return disabled, false
+	return recovered, nil
 }

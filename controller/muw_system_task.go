@@ -19,10 +19,11 @@ const proxyHealthFailThreshold = 3
 // proxyHealthTimeout 单次探测超时。
 const proxyHealthTimeout = 12 * time.Second
 
-// proxyHealthHandler 代理存活检查（）：账户配了代理时，定期穿过该代理发一个轻量请求。
-// 连接类错误（连不上/超时/407/502/503/504）连续失败到阈值 ⇒ 停用该账户（status=3 +
-// 原因 proxy unreachable）；之后仍按同一节拍复查，通了自动恢复。
-// 粒度是账户：一个出口挂了不该让绑它的渠道直接不可用，其它出口还能顶上。
+// proxyHealthHandler 代理存活检查（）：一轮只探**每个代理**一次（代理已实体化，
+// 同一出口被 N 个账户共用时不再重复探），结果记在 proxies 上。连接类错误（连不上/超时/
+// 407/502/503/504）连续失败到阈值 ⇒ 停用该代理下的所有账户（status=3 + 原因
+// proxy unreachable）；通了自动把因这个原因停用的账户拉回。停用动作仍是账户级：
+// 一个出口挂了只让这几条出口退场，绑它的渠道不会被连带停用。
 type proxyHealthHandler struct{}
 
 func (proxyHealthHandler) Type() string { return model.SystemTaskTypeProxyHealth }
@@ -53,44 +54,70 @@ func (proxyHealthHandler) Run(ctx context.Context, task *model.SystemTask, runne
 	}
 }
 
-// runProxyHealthCheck 扫描配了代理的账户，逐个探测并落状态。
+// runProxyHealthCheck 扫描代理实体，逐个探测并落状态，再按结果协调名下账户。
 func runProxyHealthCheck(ctx context.Context) (map[string]int, error) {
-	accounts, err := model.GetAccountsWithProxy()
+	proxies, err := model.GetAllProxies()
 	if err != nil {
 		return nil, err
 	}
 	stats := map[string]int{"checked": 0, "skipped": 0, "failed": 0, "disabled": 0, "recovered": 0}
-	for _, account := range accounts {
+	for _, proxy := range proxies {
 		if ctx.Err() != nil {
 			break
 		}
-		proxyURL := model.AccountProxyURL(account)
-		if proxyURL == "" {
+		if !proxy.Enabled {
 			stats["skipped"]++
 			continue
 		}
-		// 没有 base_url 就没有"穿过代理该打哪"的可靠目标，跳过（不猜）。
-		if account.BaseURL == nil || strings.TrimSpace(*account.BaseURL) == "" {
+		target := proxyProbeTarget(proxy)
+		if target == "" {
+			// 没有可靠目标就不猜：跳过，统计里看得见。
 			stats["skipped"]++
 			continue
 		}
 		stats["checked"]++
-		ok, detail := probeViaProxy(ctx, proxyURL, strings.TrimSpace(*account.BaseURL))
+		ok, detail := probeViaProxy(ctx, proxy.ProxyURL(), target)
 		if !ok {
 			stats["failed"]++
-			common.SysLog(fmt.Sprintf("[ProxyHealth] account #%d %q probe failed: %s", account.Id, account.Name, detail))
+			common.SysLog(fmt.Sprintf("[ProxyHealth] proxy #%d %q probe failed: %s", proxy.Id, proxy.Name, detail))
 		}
-		disabled, recovered := model.RecordAccountProxyResult(account, ok, detail, proxyHealthFailThreshold)
-		if disabled {
-			stats["disabled"]++
-			common.SysLog(fmt.Sprintf("[ProxyHealth] account #%d %q disabled: proxy unreachable (%s)", account.Id, account.Name, detail))
+		tripped, recovered := model.ApplyProxyProbeResult(proxy, ok, detail, proxyHealthFailThreshold)
+		if tripped {
+			disabled, derr := model.DisableAccountsForProxy(proxy, detail)
+			if derr != nil {
+				common.SysLog(fmt.Sprintf("[ProxyHealth] disable accounts of proxy #%d failed: %v", proxy.Id, derr))
+			}
+			stats["disabled"] += len(disabled)
+			common.SysLog(fmt.Sprintf("[ProxyHealth] proxy #%d %q unreachable (%s): disabled %d account(s)", proxy.Id, proxy.Name, detail, len(disabled)))
 		}
 		if recovered {
-			stats["recovered"]++
-			common.SysLog(fmt.Sprintf("[ProxyHealth] account #%d %q recovered: proxy reachable again", account.Id, account.Name))
+			back, rerr := model.RecoverAccountsForProxy(proxy)
+			if rerr != nil {
+				common.SysLog(fmt.Sprintf("[ProxyHealth] recover accounts of proxy #%d failed: %v", proxy.Id, rerr))
+			}
+			stats["recovered"] += len(back)
+			common.SysLog(fmt.Sprintf("[ProxyHealth] proxy #%d %q reachable again: recovered %d account(s)", proxy.Id, proxy.Name, len(back)))
 		}
 	}
 	return stats, nil
+}
+
+// proxyProbeTarget 取这条代理的探测目标：用它名下第一个有 base_url 的账户（打真实上游比
+// 打固定靶子更有意义），一个都没有就返回空串表示本轮跳过。
+func proxyProbeTarget(proxy *model.Proxy) string {
+	accounts, err := model.GetAccountsByProxy(proxy)
+	if err != nil {
+		return ""
+	}
+	for _, account := range accounts {
+		if account == nil || account.BaseURL == nil {
+			continue
+		}
+		if target := strings.TrimSpace(*account.BaseURL); target != "" {
+			return target
+		}
+	}
+	return ""
 }
 
 // probeViaProxy 穿过代理请求目标地址。
