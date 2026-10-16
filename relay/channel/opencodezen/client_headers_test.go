@@ -144,7 +144,7 @@ func TestEnsureFreeTierStreaming(t *testing.T) {
 	t.Run("免费套餐 + 非流式：拒绝，且按客户端错误处理（400 而不是 500）", func(t *testing.T) {
 		err := ensureFreeTierStreaming(freeTier(false))
 		require.Error(t, err)
-		assert.Contains(t, err.Error(), "只接受流式请求")
+		assert.Contains(t, err.Error(), "不支持非流式请求")
 		assert.True(t, kitreasoning.IsClientError(err), "必须走 400 映射，否则前端只会看到 500")
 	})
 

@@ -89,9 +89,10 @@ func (a *Adaptor) SetupRequestHeader(c *gin.Context, req *http.Header, info *rel
 	return nil
 }
 
-// freeTierStreamOnlyMessage 免费套餐只收流式请求（上游硬校验），提前拦下并给出可操作提示，
+// freeTierStreamOnlyMessage 免费套餐只收流式请求（上游硬校验），提前拦下并回一句人话，
 // 免得把上游那句英文 403 直接丢给客户端。
-const freeTierStreamOnlyMessage = "OpenCode Zen 免费套餐只接受流式请求：请开启 stream（渠道测试请勾选「流式测试」）"
+// 措辞只描述「当前类型」：这是回给调用方的客户端错误，不必暴露上游是哪家、走的哪个套餐。
+const freeTierStreamOnlyMessage = "当前类型不支持非流式请求，请开启 stream"
 
 // ensureFreeTierStreaming 免费套餐 + 非流式 → 直接拒绝（客户端错误，400）。
 // 付费钥匙不拦：非流式在付费套餐上的行为我们没实测过，交给上游自己回话。
