@@ -659,3 +659,11 @@ func TestResolveChannelCodingPlanProviderDisabled(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, service.CodingPlanProviderZhipu, got)
 }
+
+// Codex 与 zen 免费档只收流式：自动测活与账户恢复探测都必须发流式，否则测活恒失败。
+func TestShouldUseStreamForAutomaticChannelTest(t *testing.T) {
+	assert.True(t, shouldUseStreamForAutomaticChannelTest(&model.Channel{Type: constant.ChannelTypeOpenCodeZen}))
+	assert.True(t, shouldUseStreamForAutomaticChannelTest(&model.Channel{Type: constant.ChannelTypeCodex}))
+	assert.False(t, shouldUseStreamForAutomaticChannelTest(&model.Channel{Type: constant.ChannelTypeOpenAI}))
+	assert.False(t, shouldUseStreamForAutomaticChannelTest(nil))
+}

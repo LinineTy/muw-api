@@ -734,8 +734,15 @@ func validateTestResponseBody(respBody []byte, isStream bool) error {
 	return nil
 }
 
+// shouldUseStreamForAutomaticChannelTest 自动测活该不该发流式请求。
+// Codex 与 OpenCode Zen 免费档都只收流式：非流式测活会被适配器/上游直接拒掉，
+// 表现是「这条渠道的自动测活恒为失败」；账户的手动规则恢复探测复用同一判据。
 func shouldUseStreamForAutomaticChannelTest(channel *model.Channel) bool {
-	return channel != nil && channel.Type == constant.ChannelTypeCodex
+	if channel == nil {
+		return false
+	}
+	return channel.Type == constant.ChannelTypeCodex ||
+		channel.Type == constant.ChannelTypeOpenCodeZen
 }
 
 func detectErrorMessageFromJSONBytes(jsonBytes []byte) string {

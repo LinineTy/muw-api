@@ -44,6 +44,14 @@ func runAccountRuleRecoverOnce(ctx context.Context) {
 	if len(accounts) == 0 {
 		return
 	}
+	// 探测需要一个真实用户身份：testChannel 靠它装载用户缓存与计费上下文。
+	// 之前传 0，GetUserCache 直接回 "ID is empty!"，探测在第一步就失败 —— 被停的
+	// 账户因此永远回不来（这层坑与流式无关，比下面那条更外层）。
+	probeUserID, userErr := resolveChannelTestUserID(nil)
+	if userErr != nil {
+		logger.LogWarn(ctx, "account rule recover: resolve probe user failed: "+userErr.Error())
+		return
+	}
 	changed := false
 	for _, account := range accounts {
 		members, merr := model.GetChannelsBoundToAccount(account.Id)
@@ -55,8 +63,17 @@ func runAccountRuleRecoverOnce(ctx context.Context) {
 			logger.LogWarn(ctx, "account rule recover: load bound accounts failed: "+err.Error())
 			continue
 		}
-		ch := members[0]
-		res := testChannel(ctx, ch, 0, resolveChannelTestModel(ch, ""), "", false)
+		// 探测必须打在被停的那个账户自己身上：账户一停，选路就会跳过它
+		//（getNextKeyAcrossAccounts 只认启用账户），拿渠道原样探只会拿到「没有可用账户」。
+		// 这里给账户/渠道做一份内存副本（不落库）：副本置为可用、且只挂它这一条，
+		// 探测用的便是它自己的凭证与出口。
+		probeAccount := *account
+		probeAccount.Status = common.ChannelStatusEnabled
+		probeChannel := *members[0]
+		probeChannel.Account = &probeAccount
+		probeChannel.BoundAccounts = []*model.Account{&probeAccount}
+		res := testChannel(ctx, &probeChannel, probeUserID, resolveChannelTestModel(&probeChannel, ""), "",
+			shouldUseStreamForAutomaticChannelTest(&probeChannel))
 		if res.newAPIError != nil || res.localErr != nil {
 			continue
 		}
