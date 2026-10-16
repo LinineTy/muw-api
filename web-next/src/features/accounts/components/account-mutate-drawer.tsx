@@ -60,44 +60,15 @@ import {
   updateAccount,
 } from '../api'
 import { AccountMultiKeyManager } from './account-multi-key-manager'
+import {
+  readAccountProbeInterval,
+  readAccountProxy,
+  writeAccountProbeInterval,
+  writeAccountProxy,
+} from '../setting'
 
 const DEFAULT_DISABLE_THRESHOLD = 95
 const DEFAULT_ENABLE_THRESHOLD = 80
-
-/** 账户 setting 是一段自由 JSON：这里只动 proxy，其余键原样带回，避免把别的配置抹掉。 */
-function readAccountProxy(setting?: string | null): string {
-  if (!setting) return ''
-  try {
-    const parsed = JSON.parse(setting) as Record<string, unknown>
-    return typeof parsed?.proxy === 'string' ? parsed.proxy : ''
-  } catch {
-    return ''
-  }
-}
-
-function writeAccountProxy(
-  setting: string | null | undefined,
-  proxy: string
-): string {
-  let parsed: Record<string, unknown> = {}
-  if (setting) {
-    try {
-      const value: unknown = JSON.parse(setting)
-      if (value && typeof value === 'object' && !Array.isArray(value)) {
-        parsed = value as Record<string, unknown>
-      }
-    } catch {
-      parsed = {}
-    }
-  }
-  const trimmed = proxy.trim()
-  if (trimmed === '') {
-    delete parsed.proxy
-  } else {
-    parsed.proxy = trimmed
-  }
-  return Object.keys(parsed).length === 0 ? '' : JSON.stringify(parsed)
-}
 
 export function AccountMutateDrawer({
   open,
@@ -122,6 +93,7 @@ export function AccountMutateDrawer({
   const [remark, setRemark] = useState('')
   const [accountSetting, setAccountSetting] = useState('')
   const [proxy, setProxy] = useState('')
+  const [probeInterval, setProbeInterval] = useState('')
   const [isMultiKey, setIsMultiKey] = useState(false)
   const [multiKeyMode, setMultiKeyMode] = useState('polling')
   const [status, setStatus] = useState(1)
@@ -156,6 +128,7 @@ export function AccountMutateDrawer({
         setRemark(account.remark ?? '')
         setAccountSetting(account.setting ?? '')
         setProxy(readAccountProxy(account.setting))
+        setProbeInterval(readAccountProbeInterval(account.setting))
         setIsMultiKey(Boolean(account.channel_info?.is_multi_key))
         setMultiKeyMode(account.channel_info?.multi_key_mode ?? 'polling')
         setStatus(account.status)
@@ -214,7 +187,10 @@ export function AccountMutateDrawer({
           name,
           base_url: baseURL,
           remark,
-          setting: writeAccountProxy(accountSetting, proxy),
+          setting: writeAccountProbeInterval(
+            writeAccountProxy(accountSetting, proxy),
+            probeInterval
+          ),
           status,
           multi_key_mode: isMultiKey ? multiKeyMode : undefined,
           coding_plan_provider: provider,
@@ -241,7 +217,7 @@ export function AccountMutateDrawer({
           key,
           base_url: baseURL,
           remark,
-          setting: writeAccountProxy(null, proxy),
+          setting: writeAccountProbeInterval(writeAccountProxy(null, proxy), probeInterval),
           is_multi_key: isMultiKey,
           multi_key_mode: multiKeyMode,
           coding_plan_provider: provider,
@@ -424,6 +400,20 @@ export function AccountMutateDrawer({
               <p className='text-muted-foreground text-xs leading-relaxed'>
                 {t(
                   'Used for this account’s requests; channels bound to this account follow it.'
+                )}
+              </p>
+            </div>
+            <div className='space-y-1.5'>
+              <Label>{t('Recovery probe interval (minutes)')}</Label>
+              <Input
+                value={probeInterval}
+                onChange={(e) => setProbeInterval(e.target.value)}
+                inputMode='numeric'
+                placeholder={t('Default (10)')}
+              />
+              <p className='text-muted-foreground text-xs leading-relaxed'>
+                {t(
+                  'How often the automatic recovery probe retries this account while it is disabled by a rule. Empty = global default (10 minutes), max 7 days.'
                 )}
               </p>
             </div>

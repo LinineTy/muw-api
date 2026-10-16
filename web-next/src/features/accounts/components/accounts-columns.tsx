@@ -21,7 +21,9 @@ import { KeyRound, Pencil, Trash2 } from 'lucide-react'
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { Rocket } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
+import { accountHasProxy } from '../setting'
 import { StatusBadge } from '@/components/status-badge'
 import { CheckCircle2, XCircle } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -126,6 +128,20 @@ export function useAccountsColumns(options: {
               <Badge variant='secondary' className='text-[10px]'>
                 {t('Auto')}
               </Badge>
+            )}
+            {accountHasProxy(row.original.account.setting) && (
+              <TooltipProvider delay={150}>
+                <Tooltip>
+                  <TooltipTrigger render={<span className='inline-flex' />}>
+                    <Badge variant='secondary' className='px-1 text-[10px]'>
+                      <Rocket className='size-3' />
+                    </Badge>
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    {t('This account’s requests go through a proxy')}
+                  </TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
             )}
           </div>
         ),

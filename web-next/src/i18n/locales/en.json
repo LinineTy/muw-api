@@ -8397,7 +8397,7 @@
     "footer.columns.related.links.oneApi": "One API",
     "footer.columns.related.title": "Related Projects",
     "footer.defaultCopyright": "All rights reserved.",
-    "footer.new\u0061pi.projectAttributionSuffix": "All rights reserved. Designed and developed by the project contributors.",
+    "footer.newapi.projectAttributionSuffix": "All rights reserved. Designed and developed by the project contributors.",
     "gpt-3.5-turbo": "gpt-3.5-turbo",
     "gpt-3.5-turbo-0125": "gpt-3.5-turbo-0125",
     "gpt-4": "gpt-4",
@@ -8700,6 +8700,19 @@
     "Used for this account’s requests; channels bound to this account follow it.": "Used for this account’s requests; channels bound to this account follow it.",
     "This channel is bound to an account; the account’s proxy is used instead.": "This channel is bound to an account; the account’s proxy is used instead.",
     "Send the group claim": "Send the group claim",
-    "When off, this application never receives the user’s group, even if it requested the group scope.": "When off, this application never receives the user’s group, even if it requested the group scope."
+    "When off, this application never receives the user’s group, even if it requested the group scope.": "When off, this application never receives the user’s group, even if it requested the group scope.",
+    "Recovery probe interval (minutes)": "Recovery probe interval (minutes)",
+    "Default (10)": "Default (10)",
+    "How often the automatic recovery probe retries this account while it is disabled by a rule. Empty = global default (10 minutes), max 7 days.": "How often the automatic recovery probe retries this account while it is disabled by a rule. Empty = global default (10 minutes), max 7 days.",
+    "This account’s requests go through a proxy": "This account’s requests go through a proxy",
+    "LinuxDO trust level refresh": "LinuxDO trust level refresh",
+    "Credit score recovery": "Credit score recovery",
+    "Conversation record cleanup": "Conversation record cleanup",
+    "Risk marker analysis": "Risk marker analysis",
+    "Risk audit cleanup": "Risk audit cleanup",
+    "Credit score reset": "Credit score reset",
+    "Invite trap grace expiry": "Invite trap grace expiry",
+    "Proxy health check": "Proxy health check",
+    "Disabled account probe": "Disabled account probe"
   }
 }

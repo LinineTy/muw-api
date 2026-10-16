@@ -31,6 +31,7 @@ import {
   Shuffle,
   SlidersHorizontal,
   Users,
+  Rocket,
 } from 'lucide-react'
 import { useState, useMemo, useContext, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -981,7 +982,8 @@ export function useChannelsColumns(
                     </TooltipTrigger>
                     <TooltipContent side='top' className='space-y-0.5'>
                       {boundAccounts.map((account) => (
-                        <div key={account.account_id}>
+                        <div key={account.account_id} className='flex items-center gap-1'>
+                          {account.has_proxy && <Rocket className='h-3 w-3 shrink-0' />}
                           {account.name ?? `#${account.account_id}`}
                           {account.enabled
                             ? ''

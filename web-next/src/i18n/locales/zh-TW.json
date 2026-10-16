@@ -8397,7 +8397,7 @@
     "footer.columns.related.links.oneApi": "One API",
     "footer.columns.related.title": "相關項目",
     "footer.defaultCopyright": "版權所有。",
-    "footer.new\u0061pi.projectAttributionSuffix": "版權所有，由項目貢獻者設計與開發。",
+    "footer.newapi.projectAttributionSuffix": "版權所有，由項目貢獻者設計與開發。",
     "gpt-3.5-turbo": "gpt-3.5-turbo",
     "gpt-3.5-turbo-0125": "gpt-3.5-turbo-0125",
     "gpt-4": "gpt-4",
@@ -8700,6 +8700,19 @@
     "Used for this account’s requests; channels bound to this account follow it.": "Used for this account’s requests; channels bound to this account follow it.",
     "This channel is bound to an account; the account’s proxy is used instead.": "This channel is bound to an account; the account’s proxy is used instead.",
     "Send the group claim": "下發分組",
-    "When off, this application never receives the user’s group, even if it requested the group scope.": "關閉後，即使應用申請了分組權限，也不會拿到使用者的分組。"
+    "When off, this application never receives the user’s group, even if it requested the group scope.": "關閉後，即使應用申請了分組權限，也不會拿到使用者的分組。",
+    "Recovery probe interval (minutes)": "恢復探測間隔（分鐘）",
+    "Default (10)": "預設 10",
+    "How often the automatic recovery probe retries this account while it is disabled by a rule. Empty = global default (10 minutes), max 7 days.": "帳戶被規則停用後，自動恢復探測重試它的間隔。留空走全域預設（10 分鐘）；上限 7 天。",
+    "This account’s requests go through a proxy": "這個帳戶的請求走代理",
+    "LinuxDO trust level refresh": "LinuxDO 信任等级刷新",
+    "Credit score recovery": "信用分恢复",
+    "Conversation record cleanup": "会话记录清理",
+    "Risk marker analysis": "风控标记分析",
+    "Risk audit cleanup": "风控审计清理",
+    "Credit score reset": "信用分重置",
+    "Invite trap grace expiry": "钓鱼邀请码宽限到期处置",
+    "Proxy health check": "代理存活检查",
+    "Disabled account probe": "停用账户恢复探测"
   }
 }

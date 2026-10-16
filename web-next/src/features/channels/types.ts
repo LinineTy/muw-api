@@ -113,6 +113,8 @@ export const channelSchema = z.object({
       z.object({
         account_id: z.number(),
         enabled: z.boolean(),
+        // 仅响应时下发：该账户配了代理（列表/抽屉打标记用）
+        has_proxy: z.boolean().optional(),
         // 以下摘要字段仅响应时下发；请求提交只带 account_id + enabled
         name: z.string().optional(),
         type: z.number().optional(),
