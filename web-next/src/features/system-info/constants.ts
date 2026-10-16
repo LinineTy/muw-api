@@ -23,7 +23,8 @@ export const SYSTEM_TASK_TYPE_LABEL: Record<string, string> = {
   channel_test: 'Batch channel test',
   model_update: 'Batch upstream model update',
   midjourney_poll: 'Drawing task polling',
-  async_task_poll: 'Async task polling',  linuxdo_trust_refresh: 'LinuxDO trust level refresh',
+  async_task_poll: 'Async task polling',
+  linuxdo_trust_refresh: 'LinuxDO trust level refresh',
   credit_score_recover: 'Credit score recovery',
   conversation_record_cleanup: 'Conversation record cleanup',
   credit_marker_analysis: 'Risk marker analysis',
@@ -32,5 +33,8 @@ export const SYSTEM_TASK_TYPE_LABEL: Record<string, string> = {
   invite_trap_grace: 'Invite trap grace expiry',
   proxy_health: 'Proxy health check',
   account_probe: 'Disabled account probe',
+  subscription_reset: 'Subscription maintenance',
+  coding_plan_auto_control: 'Coding plan auto control',
+  proxy_backfill: 'Proxy backfill',
 
 }

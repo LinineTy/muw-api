@@ -1,5 +1,10 @@
 {
   "translation": {
+    "An exit shared by accounts; probes run once per exit.": "An exit shared by accounts; probes run once per exit.",
+    "Probe now": "Probe now",
+    "Proxy backfill": "Proxy backfill",
+    "Coding plan auto control": "Coding plan auto control",
+    "Subscription maintenance": "Subscription maintenance",
     "Proxies": "Proxies",
     "New proxy": "New proxy",
     "Edit proxy": "Edit proxy",

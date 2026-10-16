@@ -1,5 +1,10 @@
 {
   "translation": {
+    "An exit shared by accounts; probes run once per exit.": "帳戶共用的出口；探測按出口進行，一個出口只探一次。",
+    "Probe now": "立即探測",
+    "Proxy backfill": "代理回填",
+    "Coding plan auto control": "編碼套餐自動啟停",
+    "Subscription maintenance": "訂閱維護",
     "Proxies": "代理",
     "New proxy": "新建代理",
     "Edit proxy": "編輯代理",

@@ -14,10 +14,10 @@ import { toast } from "sonner";
 
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { StaticDataTable } from "@/components/data-table";
+import { Dialog } from "@/components/dialog";
 import { SectionPageLayout } from "@/components/layout";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -67,6 +67,7 @@ const EMPTY_FORM: ProxyPayload = {
 export function Proxies() {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
+  const [formOpen, setFormOpen] = useState(false);
   const [form, setForm] = useState<ProxyPayload>(EMPTY_FORM);
   const [urlPaste, setUrlPaste] = useState("");
   const [editingId, setEditingId] = useState<number | null>(null);
@@ -79,6 +80,13 @@ export function Proxies() {
 
   const refresh = () =>
     queryClient.invalidateQueries({ queryKey: ["proxies"] });
+
+  const closeForm = () => {
+    setFormOpen(false);
+    setEditingId(null);
+    setForm(EMPTY_FORM);
+    setUrlPaste("");
+  };
 
   const saveMutation = useMutation({
     mutationFn: async (payload: ProxyPayload) => {
@@ -93,9 +101,7 @@ export function Proxies() {
       toast.success(
         existed ? t("A proxy for this address already exists") : t("Saved"),
       );
-      setForm(EMPTY_FORM);
-      setUrlPaste("");
-      setEditingId(null);
+      closeForm();
       void refresh();
     },
     onError: (err: Error) => toast.error(err.message),
@@ -132,6 +138,13 @@ export function Proxies() {
     onError: (err: Error) => toast.error(err.message),
   });
 
+  const startCreate = () => {
+    setEditingId(null);
+    setForm(EMPTY_FORM);
+    setUrlPaste("");
+    setFormOpen(true);
+  };
+
   const startEdit = (item: ProxyListItem) => {
     setEditingId(item.id);
     setUrlPaste("");
@@ -145,6 +158,7 @@ export function Proxies() {
       remark: item.remark,
       enabled: item.enabled,
     });
+    setFormOpen(true);
   };
 
   const submit = () => {
@@ -188,31 +202,161 @@ export function Proxies() {
         >
           {t("Run backfill")}
         </Button>
-        <Button variant="ghost" size="sm" onClick={() => void refresh()}>
+        <Button variant="ghost" size="icon-sm" onClick={() => void refresh()}>
           <RefreshCw className="size-4" />
         </Button>
+        <Button size="sm" onClick={startCreate}>
+          <Plus className="size-4" />
+          {t("New proxy")}
+        </Button>
       </SectionPageLayout.Actions>
-      <SectionPageLayout.Content>
 
-      <Card className="space-y-4 p-4">
-        <div className="flex items-center justify-between">
-          <div className="text-sm font-medium">
-            {editingId ? t("Edit proxy") : t("New proxy")}
-          </div>
-          {editingId && (
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => {
-                setEditingId(null);
-                setForm(EMPTY_FORM);
-              }}
-            >
+      <SectionPageLayout.Content>
+        <StaticDataTable
+          className="rounded-md border"
+          tableClassName="min-w-[900px]"
+          data={proxies}
+          getRowKey={(item) => item.id}
+          empty={proxies.length === 0}
+          emptyContent={t("No proxies yet")}
+          columns={[
+            {
+              id: "name",
+              header: t("Name"),
+              className: "w-40",
+              cell: (item) => (
+                <span className="inline-flex items-center gap-2">
+                  <span className="truncate">
+                    {item.name || item.host_port}
+                  </span>
+                  {!item.enabled && (
+                    <Badge variant="outline">{t("Disabled")}</Badge>
+                  )}
+                </span>
+              ),
+            },
+            {
+              id: "url",
+              header: t("Address"),
+              className: "w-64",
+              cellClassName: "font-mono text-xs",
+              cell: (item) => item.url,
+            },
+            {
+              id: "auth",
+              header: t("Auth"),
+              className: "w-20",
+              cell: (item) => (item.has_auth ? t("Yes") : t("No")),
+            },
+            {
+              id: "refs",
+              header: t("Used by"),
+              className: "w-20",
+              cell: (item) => item.referenced_count,
+            },
+            {
+              id: "probe",
+              header: t("Last probe"),
+              className: "w-48",
+              cellClassName: "text-xs whitespace-nowrap",
+              cell: (item) => (
+                <TooltipProvider delay={200}>
+                  <Tooltip>
+                    <TooltipTrigger>
+                      <span
+                        className={
+                          item.last_probe_at && !item.last_probe_ok
+                            ? "text-destructive"
+                            : undefined
+                        }
+                      >
+                        {probeLabel(item)}
+                      </span>
+                    </TooltipTrigger>
+                    <TooltipContent>
+                      {item.last_error || t("No recent error")}
+                    </TooltipContent>
+                  </Tooltip>
+                </TooltipProvider>
+              ),
+            },
+            {
+              id: "actions",
+              header: "",
+              className: "w-28",
+              cell: (item) => (
+                <div className="flex items-center gap-1">
+                  <TooltipProvider delay={200}>
+                    <Tooltip>
+                      <TooltipTrigger>
+                        <Button
+                          variant="ghost"
+                          size="icon-sm"
+                          onClick={() => testMutation.mutate(item.id)}
+                          disabled={testMutation.isPending}
+                        >
+                          <Zap className="size-4" />
+                        </Button>
+                      </TooltipTrigger>
+                      <TooltipContent>{t("Probe now")}</TooltipContent>
+                    </Tooltip>
+                  </TooltipProvider>
+                  <TooltipProvider delay={200}>
+                    <Tooltip>
+                      <TooltipTrigger>
+                        <Button
+                          variant="ghost"
+                          size="icon-sm"
+                          onClick={() => startEdit(item)}
+                        >
+                          <Pencil className="size-4" />
+                        </Button>
+                      </TooltipTrigger>
+                      <TooltipContent>{t("Edit")}</TooltipContent>
+                    </Tooltip>
+                  </TooltipProvider>
+                  <TooltipProvider delay={200}>
+                    <Tooltip>
+                      <TooltipTrigger>
+                        <Button
+                          variant="ghost"
+                          size="icon-sm"
+                          onClick={() => setPendingDelete(item)}
+                        >
+                          <Trash2 className="size-4" />
+                        </Button>
+                      </TooltipTrigger>
+                      <TooltipContent>{t("Delete")}</TooltipContent>
+                    </Tooltip>
+                  </TooltipProvider>
+                </div>
+              ),
+            },
+          ]}
+        />
+      </SectionPageLayout.Content>
+
+      <Dialog
+        open={formOpen}
+        onOpenChange={(open) => {
+          if (!open) closeForm();
+        }}
+        title={editingId ? t("Edit proxy") : t("New proxy")}
+        description={t("An exit shared by accounts; probes run once per exit.")}
+        contentClassName="sm:max-w-2xl"
+        contentHeight="auto"
+        bodyClassName="space-y-4"
+        footer={
+          <>
+            <Button variant="outline" onClick={closeForm}>
               {t("Cancel")}
             </Button>
-          )}
-        </div>
-
+            <Button onClick={submit} disabled={saveMutation.isPending}>
+              {editingId ? t("Save") : t("Create")}
+            </Button>
+          </>
+        }
+      >
         {!editingId && (
           <div className="space-y-1.5">
             <Label>{t("Paste a proxy URL")}</Label>
@@ -229,7 +373,7 @@ export function Proxies() {
           </div>
         )}
 
-        <div className="grid gap-3 md:grid-cols-4">
+        <div className="grid gap-3 sm:grid-cols-2">
           <div className="space-y-1.5">
             <Label>{t("Name")}</Label>
             <Input
@@ -292,14 +436,14 @@ export function Proxies() {
               onChange={(e) => setForm({ ...form, password: e.target.value })}
             />
           </div>
-          <div className="space-y-1.5">
+          <div className="space-y-1.5 sm:col-span-2">
             <Label>{t("Remark")}</Label>
             <Input
               value={form.remark ?? ""}
               onChange={(e) => setForm({ ...form, remark: e.target.value })}
             />
           </div>
-          <div className="flex items-end gap-2">
+          <div className="flex items-center gap-2 sm:col-span-2">
             <Switch
               checked={form.enabled ?? true}
               onCheckedChange={(checked) =>
@@ -309,116 +453,7 @@ export function Proxies() {
             <span className="text-sm">{t("Enabled")}</span>
           </div>
         </div>
-
-        <div className="flex justify-end">
-          <Button onClick={submit} disabled={saveMutation.isPending}>
-            <Plus className="size-4" />
-            {editingId ? t("Save") : t("Create")}
-          </Button>
-        </div>
-      </Card>
-
-      <StaticDataTable
-        className="rounded-md border"
-        tableClassName="min-w-[900px]"
-        data={proxies}
-        getRowKey={(item) => item.id}
-        empty={proxies.length === 0}
-        emptyContent={t("No proxies yet")}
-        columns={[
-          {
-            id: "name",
-            header: t("Name"),
-            className: "w-40",
-            cell: (item) => (
-              <span className="inline-flex items-center gap-2">
-                <span className="truncate">{item.name || item.host_port}</span>
-                {!item.enabled && (
-                  <Badge variant="outline">{t("Disabled")}</Badge>
-                )}
-              </span>
-            ),
-          },
-          {
-            id: "url",
-            header: t("Address"),
-            className: "w-64",
-            cellClassName: "font-mono text-xs",
-            cell: (item) => item.url,
-          },
-          {
-            id: "auth",
-            header: t("Auth"),
-            className: "w-20",
-            cell: (item) => (item.has_auth ? t("Yes") : t("No")),
-          },
-          {
-            id: "refs",
-            header: t("Used by"),
-            className: "w-20",
-            cell: (item) => item.referenced_count,
-          },
-          {
-            id: "probe",
-            header: t("Last probe"),
-            className: "w-48",
-            cellClassName: "text-xs whitespace-nowrap",
-            cell: (item) => (
-              <TooltipProvider delay={200}>
-                <Tooltip>
-                  <TooltipTrigger>
-                    <span
-                      className={
-                        item.last_probe_at && !item.last_probe_ok
-                          ? "text-destructive"
-                          : undefined
-                      }
-                    >
-                      {probeLabel(item)}
-                    </span>
-                  </TooltipTrigger>
-                  <TooltipContent>
-                    {item.last_error || t("No recent error")}
-                  </TooltipContent>
-                </Tooltip>
-              </TooltipProvider>
-            ),
-          },
-          {
-            id: "actions",
-            header: "",
-            className: "w-28",
-            cell: (item) => (
-              <div className="flex items-center gap-1">
-                <Button
-                  variant="ghost"
-                  size="icon-sm"
-                  onClick={() => testMutation.mutate(item.id)}
-                  disabled={testMutation.isPending}
-                >
-                  <Zap className="size-4" />
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="icon-sm"
-                  onClick={() => startEdit(item)}
-                >
-                  <Pencil className="size-4" />
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="icon-sm"
-                  onClick={() => setPendingDelete(item)}
-                >
-                  <Trash2 className="size-4" />
-                </Button>
-              </div>
-            ),
-          },
-        ]}
-      />
-
-      </SectionPageLayout.Content>
+      </Dialog>
 
       <ConfirmDialog
         open={pendingDelete !== null}
