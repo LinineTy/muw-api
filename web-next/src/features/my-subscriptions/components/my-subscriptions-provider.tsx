@@ -1,7 +1,14 @@
 // @muw-owned
-import { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react'
+import {
+  createContext,
+  useContext,
+  useState,
+  useEffect,
+  useCallback,
+  useMemo,
+  useRef,
+} from 'react'
 
-import { getSelf } from '@/lib/api'
 import {
   getGroupPinProducts,
   getMyGroupPin,
@@ -10,13 +17,14 @@ import {
   type GroupPin,
   type GroupPinProduct,
 } from '@/features/subscriptions/api'
-import { useTopupInfo } from '@/features/wallet/hooks'
 import type {
   PlanRecord,
   SelfSubscriptionData,
   SubscriptionPlan,
 } from '@/features/subscriptions/types'
+import { useTopupInfo } from '@/features/wallet/hooks'
 import type { TopupInfo } from '@/features/wallet/types'
+import { getSelf } from '@/lib/api'
 
 type MySubscriptionsContextValue = {
   selfData: SelfSubscriptionData | null
@@ -34,9 +42,14 @@ type MySubscriptionsContextValue = {
   refresh: () => Promise<void>
 }
 
-const MySubscriptionsContext = createContext<MySubscriptionsContextValue | null>(
-  null
-)
+// 页面可见时的自动刷新间隔：订阅状态（生效/到期/暂停）会在服务端自己变化，
+// 前端不主动拉就永远停在打开那一刻的快照上（用户反馈过"过了时间也没恢复"）。
+const AUTO_REFRESH_MS = 60_000
+// 最小刷新间隔：避免"挂载 + 聚焦 + 可见"在同一瞬间叠加成多次请求。
+const MIN_REFRESH_GAP_MS = 5_000
+
+const MySubscriptionsContext =
+  createContext<MySubscriptionsContextValue | null>(null)
 
 export function MySubscriptionsProvider({
   children,
@@ -51,6 +64,8 @@ export function MySubscriptionsProvider({
   const [refreshing, setRefreshing] = useState(false)
   const [userQuota, setUserQuota] = useState(0)
   const [userGroup, setUserGroup] = useState('')
+  const lastLoadedAtRef = useRef(0)
+  const refreshingRef = useRef(false)
 
   const { topupInfo } = useTopupInfo()
 
@@ -105,7 +120,11 @@ export function MySubscriptionsProvider({
     let cancelled = false
     const init = async () => {
       setLoading(true)
-      await Promise.all([fetchPlans(), fetchSelfSubscription(), fetchGroupPins()])
+      await Promise.all([
+        fetchPlans(),
+        fetchSelfSubscription(),
+        fetchGroupPins(),
+      ])
       try {
         const self = await getSelf()
         if (!cancelled && self.success) {
@@ -115,7 +134,10 @@ export function MySubscriptionsProvider({
       } catch {
         // ignore
       }
-      if (!cancelled) setLoading(false)
+      if (!cancelled) {
+        lastLoadedAtRef.current = Date.now()
+        setLoading(false)
+      }
     }
     init()
     return () => {
@@ -123,17 +145,50 @@ export function MySubscriptionsProvider({
     }
   }, [fetchPlans, fetchSelfSubscription, fetchGroupPins])
 
-  const refresh = useCallback(async () => {
-    setRefreshing(true)
-    try {
-      await fetchSelfSubscription()
-      await fetchSelf()
-      // 购买固定分组会切用户组并新建钉，商品/钉状态要一起刷新。
-      await fetchGroupPins()
-    } finally {
-      setRefreshing(false)
+  const refresh = useCallback(
+    async (force = false) => {
+      // 同一瞬间的多次触发（挂载 + 聚焦 + 可见）只算一次；force 留给用户点刷新。
+      if (!force && Date.now() - lastLoadedAtRef.current < MIN_REFRESH_GAP_MS) {
+        return
+      }
+      if (refreshingRef.current) return
+      refreshingRef.current = true
+      setRefreshing(true)
+      try {
+        await fetchSelfSubscription()
+        await fetchSelf()
+        // 购买固定分组会切用户组并新建钉，商品/钉状态要一起刷新。
+        await fetchGroupPins()
+        lastLoadedAtRef.current = Date.now()
+      } finally {
+        refreshingRef.current = false
+        setRefreshing(false)
+      }
+    },
+    [fetchSelfSubscription, fetchSelf, fetchGroupPins]
+  )
+
+  // 窗口重新聚焦 / 标签页重新可见 / 页面停留时定时刷 —— 订阅状态是服务端随时间变的，
+  // 只靠"打开那一刻拉一次"会让用户看到过期状态（到期/恢复都不动）。
+  useEffect(() => {
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') {
+        void refresh()
+      }
     }
-  }, [fetchSelfSubscription, fetchSelf, fetchGroupPins])
+    window.addEventListener('focus', onVisible)
+    document.addEventListener('visibilitychange', onVisible)
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        void refresh()
+      }
+    }, AUTO_REFRESH_MS)
+    return () => {
+      window.removeEventListener('focus', onVisible)
+      document.removeEventListener('visibilitychange', onVisible)
+      window.clearInterval(timer)
+    }
+  }, [refresh])
 
   // 公开套餐（enabled-only）为主，订阅记录自带的套餐快照覆盖合并——停售/禁用的
   // 套餐仍能查到套餐名/周期/限额，避免已订阅卡片退化成 #id、升降配拿不到 oldPlan。
