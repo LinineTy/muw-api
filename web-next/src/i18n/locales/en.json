@@ -1,5 +1,9 @@
 {
   "translation": {
+    "Site-wide notices for all users.": "Site-wide notices for all users.",
+    "Runtime and dependency details of this instance.": "Runtime and dependency details of this instance.",
+    "Accounts flagged for suspicious probing activity.": "Accounts flagged for suspicious probing activity.",
+    "Group catalog models for routing and pricing.": "Group catalog models for routing and pricing.",
     "360": "360",
     "1000": "1000",
     "10000": "10000",
@@ -6248,7 +6252,7 @@
     "Save rate limits": "Save rate limits",
     "Save redemption codes": "Save redemption codes",
     "Save sensitive words": "Save sensitive words",
-    "Save sidebar modules": "Save sidebar modules",
+    "Save sidebar modules": "Save standalone app modules",
     "Save these backup codes in a safe place. Each code can only be used once.": "Save these backup codes in a safe place. Each code can only be used once.",
     "Save these codes in a safe place. Each code can only be used once.": "Save these codes in a safe place. Each code can only be used once.",
     "Save this token now. You won't be able to view it again after closing this dialog.": "Save this token now. You won't be able to view it again after closing this dialog.",
@@ -6591,7 +6595,7 @@
     "Sidebar": "Sidebar",
     "Sidebar Personal Settings": "Sidebar Personal Settings",
     "Sidebar collapsed by default for new users": "Sidebar collapsed by default for new users",
-    "Sidebar modules": "Sidebar modules",
+    "Sidebar modules": "Standalone app modules",
     "Sign In": "Sign In",
     "Sign in": "Sign in",
     "Sign in now": "Sign in now",

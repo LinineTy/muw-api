@@ -1,5 +1,9 @@
 {
   "translation": {
+    "Site-wide notices for all users.": "Site-wide notices for all users.",
+    "Runtime and dependency details of this instance.": "Runtime and dependency details of this instance.",
+    "Accounts flagged for suspicious probing activity.": "Accounts flagged for suspicious probing activity.",
+    "Group catalog models for routing and pricing.": "Group catalog models for routing and pricing.",
     "360": "360",
     "1000": "1000",
     "10000": "10000",
@@ -6248,7 +6252,7 @@
     "Save rate limits": "Сохранить лимиты скорости",
     "Save redemption codes": "Сохранить коды погашения",
     "Save sensitive words": "Сохранить чувствительные слова",
-    "Save sidebar modules": "Сохранить модули боковой панели",
+    "Save sidebar modules": "Save standalone app modules",
     "Save these backup codes in a safe place. Each code can only be used once.": "Сохраните эти резервные коды в безопасном месте. Каждый код может быть использован только один раз.",
     "Save these codes in a safe place. Each code can only be used once.": "Сохраните эти коды в безопасном месте. Каждый код может быть использован только один раз.",
     "Save this token now. You won't be able to view it again after closing this dialog.": "Сохраните этот токен сейчас. После закрытия диалогового окна вы не сможете просмотреть его снова.",
@@ -6591,7 +6595,7 @@
     "Sidebar": "Боковая панель",
     "Sidebar Personal Settings": "Личные настройки боковой панели",
     "Sidebar collapsed by default for new users": "Боковая панель свернута по умолчанию для новых пользователей",
-    "Sidebar modules": "Модули боковой панели",
+    "Sidebar modules": "Standalone app modules",
     "Sign In": "Войти",
     "Sign in": "Войти",
     "Sign in now": "Войти сейчас",

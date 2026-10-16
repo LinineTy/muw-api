@@ -1,5 +1,9 @@
 {
   "translation": {
+    "Site-wide notices for all users.": "Site-wide notices for all users.",
+    "Runtime and dependency details of this instance.": "Runtime and dependency details of this instance.",
+    "Accounts flagged for suspicious probing activity.": "Accounts flagged for suspicious probing activity.",
+    "Group catalog models for routing and pricing.": "Group catalog models for routing and pricing.",
     "360": "360",
     "1000": "1000",
     "10000": "10000",
@@ -6248,7 +6252,7 @@
     "Save rate limits": "Lưu giới hạn tốc độ",
     "Save redemption codes": "Lưu mã quy đổi",
     "Save sensitive words": "Lưu từ nhạy cảm",
-    "Save sidebar modules": "Lưu các mô-đun thanh bên",
+    "Save sidebar modules": "Save standalone app modules",
     "Save these backup codes in a safe place. Each code can only be used once.": "Lưu các mã dự phòng này ở nơi an toàn. Mỗi mã chỉ được sử dụng một lần.",
     "Save these codes in a safe place. Each code can only be used once.": "Hãy lưu các mã này ở nơi an toàn. Mỗi mã chỉ có thể được sử dụng một lần.",
     "Save this token now. You won't be able to view it again after closing this dialog.": "Hãy lưu token này ngay. Bạn sẽ không thể xem lại sau khi đóng hộp thoại.",
@@ -6591,7 +6595,7 @@
     "Sidebar": "Thanh bên",
     "Sidebar Personal Settings": "Cài đặt cá nhân thanh bên",
     "Sidebar collapsed by default for new users": "Thanh bên được thu gọn theo mặc định đối với người dùng mới",
-    "Sidebar modules": "Mô-đun thanh bên",
+    "Sidebar modules": "Standalone app modules",
     "Sign In": "Đăng nhập",
     "Sign in": "Đăng nhập",
     "Sign in now": "Đăng nhập ngay",

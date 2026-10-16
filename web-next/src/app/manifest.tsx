@@ -29,12 +29,12 @@ import {
   User,
   Users,
   Wallet,
-} from 'lucide-react'
-import { lazy, type ComponentType } from 'react'
+} from "lucide-react";
+import { lazy, type ComponentType } from "react";
 
-import { ROLE } from '@/lib/roles'
+import { ROLE } from "@/lib/roles";
 
-import type { AppEntry, AppViewProps } from './types'
+import type { AppEntry, AppViewProps } from "./types";
 
 /**
  * 把现有页面组件接进统一的 `AppViewProps` 接口。
@@ -47,102 +47,104 @@ function appPage(
   loader: () => Promise<
     | { default: ComponentType<Record<string, never>> }
     | { default: ComponentType<never> }
-  >
+  >,
 ) {
   return lazy(async () => {
     const mod = (await loader()) as {
-      default: ComponentType<Record<string, never>>
-    }
-    const Page = mod.default
-    return { default: (_props: AppViewProps) => <Page /> }
-  })
+      default: ComponentType<Record<string, never>>;
+    };
+    const Page = mod.default;
+    return { default: (_props: AppViewProps) => <Page /> };
+  });
 }
 
 const Chat = appPage(() =>
-  import('@/features/playground').then((m) => ({ default: m.Playground }))
-)
+  import("@/features/playground").then((m) => ({ default: m.Playground })),
+);
 const ApiKeys = appPage(() =>
-  import('@/features/keys').then((m) => ({ default: m.ApiKeys }))
-)
+  import("@/features/keys").then((m) => ({ default: m.ApiKeys })),
+);
 const UsageLogs = appPage(() =>
-  import('@/features/usage-logs').then((m) => ({ default: m.UsageLogs }))
-)
+  import("@/features/usage-logs").then((m) => ({ default: m.UsageLogs })),
+);
 const DashboardPage = appPage(() =>
-  import('@/features/dashboard').then((m) => ({ default: m.Dashboard }))
-)
+  import("@/features/dashboard").then((m) => ({ default: m.Dashboard })),
+);
 const Announcements = lazy(() =>
-  import('./apps/announcements').then((m) => ({ default: m.Announcements }))
-)
+  import("./apps/announcements").then((m) => ({ default: m.Announcements })),
+);
 const OauthApplications = appPage(() =>
-  import('@/features/oauth-provider/applications-page').then((m) => ({
+  import("@/features/oauth-provider/applications-page").then((m) => ({
     default: m.OAuthApplicationsPage,
-  }))
-)
+  })),
+);
 const WalletPage = appPage(() =>
-  import('@/features/wallet').then((m) => ({ default: m.Wallet }))
-)
+  import("@/features/wallet").then((m) => ({ default: m.Wallet })),
+);
 const OrdersPage = appPage(() =>
-  import('@/features/orders').then((m) => ({ default: m.Orders }))
-)
+  import("@/features/orders").then((m) => ({ default: m.Orders })),
+);
 const Profile = appPage(() =>
-  import('@/features/profile').then((m) => ({ default: m.Profile }))
-)
+  import("@/features/profile").then((m) => ({ default: m.Profile })),
+);
 const Security = appPage(() =>
-  import('@/features/security').then((m) => ({ default: m.Security }))
-)
+  import("@/features/security").then((m) => ({ default: m.Security })),
+);
 const Channels = appPage(() =>
-  import('@/features/channels').then((m) => ({ default: m.Channels }))
-)
+  import("@/features/channels").then((m) => ({ default: m.Channels })),
+);
 const Accounts = appPage(() =>
-  import('@/features/accounts').then((m) => ({ default: m.Accounts }))
-)
+  import("@/features/accounts").then((m) => ({ default: m.Accounts })),
+);
 const Models = appPage(() =>
-  import('@/features/models').then((m) => ({ default: m.Models }))
-)
+  import("@/features/models").then((m) => ({ default: m.Models })),
+);
 const UsersPage = appPage(() =>
-  import('@/features/users').then((m) => ({ default: m.Users }))
-)
+  import("@/features/users").then((m) => ({ default: m.Users })),
+);
 const Redemptions = appPage(() =>
-  import('@/features/redemption-codes').then((m) => ({
+  import("@/features/redemption-codes").then((m) => ({
     default: m.Redemptions,
-  }))
-)
+  })),
+);
 const Subscriptions = appPage(() =>
-  import('@/features/subscriptions').then((m) => ({ default: m.Subscriptions }))
-)
+  import("@/features/subscriptions").then((m) => ({
+    default: m.Subscriptions,
+  })),
+);
 const SystemInfo = appPage(() =>
-  import('@/features/system-info').then((m) => ({ default: m.SystemInfo }))
-)
+  import("@/features/system-info").then((m) => ({ default: m.SystemInfo })),
+);
 const OperationsStats = appPage(() =>
-  import('@/features/operations-stats').then((m) => ({
+  import("@/features/operations-stats").then((m) => ({
     default: m.OperationsStats,
-  }))
-)
+  })),
+);
 const TaskPlugins = appPage(() =>
-  import('@/features/task-plugins').then((m) => ({ default: m.TaskPlugins }))
-)
+  import("@/features/task-plugins").then((m) => ({ default: m.TaskPlugins })),
+);
 const AddonsPage = appPage(() =>
-  import('@/features/addons').then((m) => ({ default: m.AddonsPage }))
-)
+  import("@/features/addons").then((m) => ({ default: m.AddonsPage })),
+);
 const RiskControlPage = appPage(() =>
-  import('@/features/risk-control').then((m) => ({
+  import("@/features/risk-control").then((m) => ({
     default: m.RiskControlPage,
-  }))
-)
+  })),
+);
 const IpAnalysis = appPage(() =>
-  import('@/features/ip-analysis').then((m) => ({ default: m.IpAnalysis }))
-)
+  import("@/features/ip-analysis").then((m) => ({ default: m.IpAnalysis })),
+);
 const ProbeGuard = appPage(() =>
-  import('@/features/probe-guard').then((m) => ({ default: m.ProbeGuard }))
-)
+  import("@/features/probe-guard").then((m) => ({ default: m.ProbeGuard })),
+);
 const ModelGroups = appPage(() =>
-  import('@/features/model-groups').then((m) => ({ default: m.ModelGroups }))
-)
+  import("@/features/model-groups").then((m) => ({ default: m.ModelGroups })),
+);
 
 // 概览页删除后独立出来的三块内容（纯组件，不经过路由），合成一个应用、内部用页签切换
 const ServiceInfo = lazy(() =>
-  import('./apps/service-info').then((m) => ({ default: m.ServiceInfo }))
-)
+  import("./apps/service-info").then((m) => ({ default: m.ServiceInfo })),
+);
 
 /**
  * 应用清单 —— 抽屉、搜索、A-Z、窗口标题、可见性判定都从这里推导。
@@ -157,334 +159,344 @@ const ServiceInfo = lazy(() =>
 export const APP_MANIFEST: AppEntry[] = [
   // —— 普通视图 ——
   {
-    id: 'chat',
-    title: 'Chat',
+    id: "chat",
+    title: "Chat",
     icon: FlaskConical,
-    category: 'chat',
-    scope: 'user',
-    visibility: { module: { section: 'chat', module: 'playground' } },
+    category: "chat",
+    scope: "user",
+    visibility: { module: { section: "chat", module: "playground" } },
     component: Chat,
-    entryPath: '/playground',
-    legacyPaths: ['/playground'],
+    entryPath: "/playground",
+    legacyPaths: ["/playground"],
   },
   {
-    id: 'keys',
-    title: 'API Keys',
+    id: "keys",
+    title: "API Keys",
     icon: Key,
-    category: 'console',
-    scope: 'user',
-    visibility: { module: { section: 'console', module: 'token' } },
+    category: "console",
+    scope: "user",
+    visibility: { module: { section: "console", module: "token" } },
     component: ApiKeys,
-    entryPath: '/keys',
-    legacyPaths: ['/keys'],
+    entryPath: "/keys",
+    legacyPaths: ["/keys"],
   },
   {
-    id: 'usage-logs',
-    title: 'Usage Logs',
+    id: "usage-logs",
+    title: "Usage Logs",
     icon: FileText,
-    category: 'console',
-    scope: 'user',
-    visibility: { module: { section: 'console', module: 'log' } },
+    category: "console",
+    scope: "user",
+    visibility: { module: { section: "console", module: "log" } },
     component: UsageLogs,
-    entryPath: '/usage-logs/common',
-    legacyPaths: ['/usage-logs', '/usage-logs/common'],
+    entryPath: "/usage-logs/common",
+    legacyPaths: ["/usage-logs", "/usage-logs/common"],
   },
   {
-    id: 'dashboard',
-    title: 'Dashboard',
+    id: "dashboard",
+    title: "Dashboard",
     icon: LayoutDashboard,
-    category: 'console',
-    scope: 'user',
-    visibility: { module: { section: 'console', module: 'detail' } },
+    category: "console",
+    scope: "user",
+    visibility: { module: { section: "console", module: "detail" } },
     component: DashboardPage,
     legacyPaths: [
-      '/dashboard',
-      '/dashboard/models',
-      '/dashboard/flow',
-      '/dashboard/users',
+      "/dashboard",
+      "/dashboard/models",
+      "/dashboard/flow",
+      "/dashboard/users",
     ],
   },
   {
-    id: 'announcements',
-    title: 'Announcements',
+    id: "announcements",
+    title: "Announcements",
     icon: Megaphone,
-    category: 'console',
-    scope: 'user',
-    visibility: { statusFlag: 'announcements_enabled' },
+    category: "console",
+    scope: "user",
+    visibility: {
+      module: { section: "console", module: "announcement" },
+      statusFlag: "announcements_enabled",
+    },
     component: Announcements,
   },
   {
-    id: 'wallet',
-    title: 'Wallet',
+    id: "wallet",
+    title: "Wallet",
     icon: Wallet,
-    category: 'personal',
-    scope: 'user',
-    visibility: { module: { section: 'personal', module: 'topup' } },
+    category: "personal",
+    scope: "user",
+    visibility: { module: { section: "personal", module: "topup" } },
     component: WalletPage,
-    entryPath: '/wallet',
-    legacyPaths: ['/wallet'],
+    entryPath: "/wallet",
+    legacyPaths: ["/wallet"],
   },
   {
-    id: 'orders',
-    title: 'Order Center',
+    id: "orders",
+    title: "Order Center",
     icon: Receipt,
-    category: 'personal',
-    scope: 'user',
-    visibility: { module: { section: 'personal', module: 'orders' } },
+    category: "personal",
+    scope: "user",
+    visibility: { module: { section: "personal", module: "orders" } },
     component: OrdersPage,
-    entryPath: '/orders',
-    legacyPaths: ['/orders'],
+    entryPath: "/orders",
+    legacyPaths: ["/orders"],
   },
   {
-    id: 'profile',
-    title: 'Profile',
+    id: "profile",
+    title: "Profile",
     icon: User,
-    category: 'personal',
-    scope: 'user',
-    visibility: { module: { section: 'personal', module: 'personal' } },
+    category: "personal",
+    scope: "user",
+    visibility: { module: { section: "personal", module: "personal" } },
     component: Profile,
-    entryPath: '/profile',
-    legacyPaths: ['/profile'],
+    entryPath: "/profile",
+    legacyPaths: ["/profile"],
   },
   {
-    id: 'security',
-    title: 'Security & Access',
+    id: "security",
+    title: "Security & Access",
     icon: ShieldCheck,
-    category: 'personal',
-    scope: 'user',
-    visibility: { module: { section: 'personal', module: 'security' } },
+    category: "personal",
+    scope: "user",
+    visibility: { module: { section: "personal", module: "security" } },
     component: Security,
-    entryPath: '/security',
-    legacyPaths: ['/security'],
+    entryPath: "/security",
+    legacyPaths: ["/security"],
   },
   {
-    id: 'oauth-applications',
-    title: 'Developer applications',
+    id: "oauth-applications",
+    title: "Developer applications",
     icon: AppWindow,
-    category: 'personal',
-    scope: 'user',
-    visibility: { module: { section: 'personal', module: 'developer' } },
+    category: "personal",
+    scope: "user",
+    visibility: { module: { section: "personal", module: "developer" } },
     component: OauthApplications,
-    entryPath: '/oauth/applications',
-    legacyPaths: ['/oauth/applications'],
+    entryPath: "/oauth/applications",
+    legacyPaths: ["/oauth/applications"],
   },
 
   {
-    id: 'service-info',
-    title: 'Service Information',
+    id: "service-info",
+    title: "Service Information",
     icon: Info,
-    category: 'console',
-    scope: 'user',
+    category: "console",
+    scope: "user",
+    visibility: { module: { section: "addon", module: "service_info" } },
     component: ServiceInfo,
   },
 
   // —— 管理视图 ——
   {
-    id: 'drawing-logs',
-    title: 'Drawing Logs',
+    id: "drawing-logs",
+    title: "Drawing Logs",
     icon: FileImage,
-    category: 'console',
-    scope: 'admin',
-    visibility: { module: { section: 'console', module: 'midjourney' } },
+    category: "console",
+    scope: "admin",
+    visibility: { module: { section: "console", module: "midjourney" } },
     component: UsageLogs,
-    entryPath: '/usage-logs/drawing',
-    legacyPaths: ['/usage-logs/drawing'],
+    entryPath: "/usage-logs/drawing",
+    legacyPaths: ["/usage-logs/drawing"],
   },
   {
-    id: 'task-logs',
-    title: 'Task Logs',
+    id: "task-logs",
+    title: "Task Logs",
     icon: ListTodo,
-    category: 'console',
-    scope: 'admin',
-    visibility: { module: { section: 'console', module: 'task' } },
+    category: "console",
+    scope: "admin",
+    visibility: { module: { section: "console", module: "task" } },
     component: UsageLogs,
-    entryPath: '/usage-logs/task',
-    legacyPaths: ['/usage-logs/task'],
+    entryPath: "/usage-logs/task",
+    legacyPaths: ["/usage-logs/task"],
   },
   {
-    id: 'audit-logs',
-    title: 'Audit Logs',
+    id: "audit-logs",
+    title: "Audit Logs",
     icon: ClipboardList,
-    category: 'console',
-    scope: 'admin',
-    visibility: { module: { section: 'console', module: 'audit' } },
+    category: "console",
+    scope: "admin",
+    visibility: { module: { section: "console", module: "audit" } },
     component: UsageLogs,
-    entryPath: '/usage-logs/audit',
-    legacyPaths: ['/usage-logs/audit'],
+    entryPath: "/usage-logs/audit",
+    legacyPaths: ["/usage-logs/audit"],
   },
   {
-    id: 'channels',
-    title: 'Channels',
+    id: "channels",
+    title: "Channels",
     icon: Radio,
-    category: 'admin',
-    scope: 'admin',
-    visibility: { module: { section: 'admin', module: 'channel' } },
+    category: "admin",
+    scope: "admin",
+    visibility: { module: { section: "admin", module: "channel" } },
     component: Channels,
-    entryPath: '/channels',
-    legacyPaths: ['/channels'],
+    entryPath: "/channels",
+    legacyPaths: ["/channels"],
   },
   {
-    id: 'accounts',
-    title: 'Accounts',
+    id: "accounts",
+    title: "Accounts",
     icon: KeyRound,
-    category: 'admin',
-    scope: 'admin',
-    visibility: { module: { section: 'admin', module: 'channel' } },
+    category: "admin",
+    scope: "admin",
+    visibility: { module: { section: "admin", module: "channel" } },
     component: Accounts,
-    entryPath: '/accounts',
-    legacyPaths: ['/accounts'],
+    entryPath: "/accounts",
+    legacyPaths: ["/accounts"],
   },
   {
-    id: 'models',
-    title: 'Models',
+    id: "models",
+    title: "Models",
     icon: Box,
-    category: 'admin',
-    scope: 'admin',
-    visibility: { module: { section: 'admin', module: 'models' } },
+    category: "admin",
+    scope: "admin",
+    visibility: { module: { section: "admin", module: "models" } },
     component: Models,
-    entryPath: '/models/metadata',
-    legacyPaths: ['/models', '/models/metadata'],
+    entryPath: "/models/metadata",
+    legacyPaths: ["/models", "/models/metadata"],
   },
   {
-    id: 'users',
-    title: 'Users',
+    id: "users",
+    title: "Users",
     icon: Users,
-    category: 'admin',
-    scope: 'admin',
-    visibility: { module: { section: 'admin', module: 'user' } },
+    category: "admin",
+    scope: "admin",
+    visibility: { module: { section: "admin", module: "user" } },
     component: UsersPage,
-    entryPath: '/users',
-    legacyPaths: ['/users'],
+    entryPath: "/users",
+    legacyPaths: ["/users"],
   },
   {
-    id: 'redemption-codes',
-    title: 'Redemption Codes',
+    id: "redemption-codes",
+    title: "Redemption Codes",
     icon: Ticket,
-    category: 'admin',
-    scope: 'admin',
-    visibility: { module: { section: 'admin', module: 'redemption' } },
+    category: "admin",
+    scope: "admin",
+    visibility: { module: { section: "admin", module: "redemption" } },
     component: Redemptions,
-    entryPath: '/redemption-codes',
-    legacyPaths: ['/redemption-codes'],
+    entryPath: "/redemption-codes",
+    legacyPaths: ["/redemption-codes"],
   },
   {
-    id: 'subscriptions',
-    title: 'Subscriptions',
+    id: "subscriptions",
+    title: "Subscriptions",
     icon: CreditCard,
-    category: 'admin',
-    scope: 'admin',
-    visibility: { module: { section: 'admin', module: 'subscription' } },
+    category: "admin",
+    scope: "admin",
+    visibility: { module: { section: "admin", module: "subscription" } },
     component: Subscriptions,
-    entryPath: '/subscriptions',
-    legacyPaths: ['/subscriptions'],
+    entryPath: "/subscriptions",
+    legacyPaths: ["/subscriptions"],
   },
   {
-    id: 'system-info',
-    title: 'System Info',
+    id: "system-info",
+    title: "System Info",
     icon: ServerCog,
-    category: 'admin',
-    scope: 'admin',
+    category: "admin",
+    scope: "admin",
     visibility: {
       requiredRole: ROLE.SUPER_ADMIN,
-      module: { section: 'admin', module: 'system_info' },
+      module: { section: "admin", module: "system_info" },
     },
     component: SystemInfo,
-    entryPath: '/system-info',
-    legacyPaths: ['/system-info'],
+    entryPath: "/system-info",
+    legacyPaths: ["/system-info"],
   },
   {
-    id: 'operations-stats',
-    title: 'Operations Stats',
+    id: "operations-stats",
+    title: "Operations Stats",
     icon: BarChart3,
-    category: 'admin',
-    scope: 'admin',
+    category: "admin",
+    scope: "admin",
     visibility: {
       requiredRole: ROLE.ADMIN,
-      module: { section: 'admin', module: 'operations_stats' },
+      module: { section: "admin", module: "operations_stats" },
     },
     component: OperationsStats,
-    entryPath: '/operations-stats',
-    legacyPaths: ['/operations-stats'],
+    entryPath: "/operations-stats",
+    legacyPaths: ["/operations-stats"],
   },
   {
-    id: 'task-plugins',
-    title: 'Task Plugins',
+    id: "task-plugins",
+    title: "Task Plugins",
     icon: PlugZap,
-    category: 'admin',
-    scope: 'admin',
+    category: "admin",
+    scope: "admin",
     visibility: {
       requiredRole: ROLE.SUPER_ADMIN,
-      module: { section: 'admin', module: 'task_plugins' },
+      module: { section: "admin", module: "task_plugins" },
     },
     component: TaskPlugins,
-    entryPath: '/task-plugins',
-    legacyPaths: ['/task-plugins'],
+    entryPath: "/task-plugins",
+    legacyPaths: ["/task-plugins"],
   },
   {
-    id: 'image-host',
-    title: 'Image Host',
+    id: "image-host",
+    title: "Image Host",
     icon: ImageUp,
-    category: 'addon',
-    scope: 'admin',
+    category: "addon",
+    scope: "admin",
     visibility: {
       requiredRole: ROLE.SUPER_ADMIN,
-      module: { section: 'addon', module: 'image_host' },
+      module: { section: "addon", module: "image_host" },
     },
     component: AddonsPage,
-    entryPath: '/addon',
-    legacyPaths: ['/addon'],
+    entryPath: "/addon",
+    legacyPaths: ["/addon"],
   },
   {
-    id: 'risk-control',
-    title: 'Risk Control',
+    id: "risk-control",
+    title: "Risk Control",
     icon: ShieldAlert,
-    category: 'addon',
-    scope: 'admin',
+    category: "addon",
+    scope: "admin",
     visibility: {
       requiredRole: ROLE.SUPER_ADMIN,
-      module: { section: 'addon', module: 'risk_control' },
+      module: { section: "addon", module: "risk_control" },
     },
     component: RiskControlPage,
-    entryPath: '/risk-control',
-    legacyPaths: ['/risk-control'],
+    entryPath: "/risk-control",
+    legacyPaths: ["/risk-control"],
   },
   {
-    id: 'ip-analysis',
-    title: 'IP Analysis',
+    id: "ip-analysis",
+    title: "IP Analysis",
     icon: Radar,
-    category: 'addon',
-    scope: 'admin',
+    category: "addon",
+    scope: "admin",
     visibility: {
       requiredRole: ROLE.SUPER_ADMIN,
-      module: { section: 'addon', module: 'ip_analysis' },
+      module: { section: "addon", module: "ip_analysis" },
     },
     component: IpAnalysis,
-    entryPath: '/ip-analysis',
-    legacyPaths: ['/ip-analysis'],
+    entryPath: "/ip-analysis",
+    legacyPaths: ["/ip-analysis"],
   },
   {
-    id: 'probe-guard',
-    title: 'Probe Guard',
+    id: "probe-guard",
+    title: "Probe Guard",
     icon: ShieldAlert,
-    category: 'addon',
-    scope: 'admin',
-    visibility: { requiredRole: ROLE.SUPER_ADMIN },
+    category: "addon",
+    scope: "admin",
+    visibility: {
+      module: { section: "addon", module: "probe_guard" },
+      requiredRole: ROLE.SUPER_ADMIN,
+    },
     component: ProbeGuard,
   },
   {
-    id: 'model-groups',
-    title: 'Model groups',
+    id: "model-groups",
+    title: "Model groups",
     icon: Boxes,
-    category: 'addon',
-    scope: 'admin',
-    visibility: { requiredRole: ROLE.SUPER_ADMIN },
+    category: "addon",
+    scope: "admin",
+    visibility: {
+      module: { section: "addon", module: "model_groups" },
+      requiredRole: ROLE.SUPER_ADMIN,
+    },
     component: ModelGroups,
   },
-]
+];
 
 /** 按 id 取应用 */
 export function getApp(appId: string): AppEntry | undefined {
-  return APP_MANIFEST.find((app) => app.id === appId)
+  return APP_MANIFEST.find((app) => app.id === appId);
 }
 
 /**
@@ -497,14 +509,14 @@ export function getApp(appId: string): AppEntry | undefined {
  * （实测：Maximum call stack size exceeded）。
  */
 export function matchAppByLegacyPath(pathname: string): AppEntry | undefined {
-  let best: { app: AppEntry; length: number } | undefined
+  let best: { app: AppEntry; length: number } | undefined;
   for (const app of APP_MANIFEST) {
     for (const path of app.legacyPaths ?? []) {
-      if (pathname !== path && !pathname.startsWith(`${path}/`)) continue
+      if (pathname !== path && !pathname.startsWith(`${path}/`)) continue;
       if (!best || path.length > best.length) {
-        best = { app, length: path.length }
+        best = { app, length: path.length };
       }
     }
   }
-  return best?.app
+  return best?.app;
 }

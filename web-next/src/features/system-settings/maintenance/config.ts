@@ -16,30 +16,30 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import type { HeaderNavCustomLink } from '@/lib/nav-modules'
+import type { HeaderNavCustomLink } from "@/lib/nav-modules";
 
 export type HeaderNavAccessConfig = {
-  enabled: boolean
-  requireAuth: boolean
-}
+  enabled: boolean;
+  requireAuth: boolean;
+};
 
 export type HeaderNavModulesConfig = {
-  home: boolean
-  console: boolean
-  pricing: HeaderNavAccessConfig
-  rankings: HeaderNavAccessConfig
-  docs: boolean
-  about: boolean
-  customLinks: HeaderNavCustomLink[]
-  [key: string]: boolean | HeaderNavAccessConfig | HeaderNavCustomLink[]
-}
+  home: boolean;
+  console: boolean;
+  pricing: HeaderNavAccessConfig;
+  rankings: HeaderNavAccessConfig;
+  docs: boolean;
+  about: boolean;
+  customLinks: HeaderNavCustomLink[];
+  [key: string]: boolean | HeaderNavAccessConfig | HeaderNavCustomLink[];
+};
 
 export type SidebarSectionConfig = {
-  enabled: boolean
-  [key: string]: boolean
-}
+  enabled: boolean;
+  [key: string]: boolean;
+};
 
-export type SidebarModulesAdminConfig = Record<string, SidebarSectionConfig>
+export type SidebarModulesAdminConfig = Record<string, SidebarSectionConfig>;
 
 export const HEADER_NAV_DEFAULT: HeaderNavModulesConfig = {
   home: true,
@@ -55,7 +55,7 @@ export const HEADER_NAV_DEFAULT: HeaderNavModulesConfig = {
   docs: true,
   about: true,
   customLinks: [],
-}
+};
 
 export const SIDEBAR_MODULES_DEFAULT: SidebarModulesAdminConfig = {
   chat: {
@@ -71,6 +71,7 @@ export const SIDEBAR_MODULES_DEFAULT: SidebarModulesAdminConfig = {
     audit: true,
     midjourney: true,
     task: true,
+    announcement: true,
   },
   personal: {
     enabled: true,
@@ -97,175 +98,178 @@ export const SIDEBAR_MODULES_DEFAULT: SidebarModulesAdminConfig = {
     image_host: true,
     risk_control: true,
     ip_analysis: true,
+    service_info: true,
+    probe_guard: true,
+    model_groups: true,
   },
-}
+};
 
 const toBoolean = (value: unknown, fallback: boolean): boolean => {
-  if (typeof value === 'boolean') return value
-  if (typeof value === 'number') return value === 1
-  if (typeof value === 'string') {
-    const normalized = value.trim().toLowerCase()
-    if (normalized === 'true' || normalized === '1') return true
-    if (normalized === 'false' || normalized === '0') return false
+  if (typeof value === "boolean") return value;
+  if (typeof value === "number") return value === 1;
+  if (typeof value === "string") {
+    const normalized = value.trim().toLowerCase();
+    if (normalized === "true" || normalized === "1") return true;
+    if (normalized === "false" || normalized === "0") return false;
   }
-  return fallback
-}
+  return fallback;
+};
 
 const cloneHeaderNavDefault = (): HeaderNavModulesConfig => ({
   ...HEADER_NAV_DEFAULT,
   pricing: { ...HEADER_NAV_DEFAULT.pricing },
   rankings: { ...HEADER_NAV_DEFAULT.rankings },
   customLinks: HEADER_NAV_DEFAULT.customLinks.map((link) => ({ ...link })),
-})
+});
 
 const parseAccessModule = (
   raw: unknown,
-  fallback: HeaderNavAccessConfig
+  fallback: HeaderNavAccessConfig,
 ): HeaderNavAccessConfig => {
   if (
-    typeof raw === 'boolean' ||
-    typeof raw === 'string' ||
-    typeof raw === 'number'
+    typeof raw === "boolean" ||
+    typeof raw === "string" ||
+    typeof raw === "number"
   ) {
     return {
       enabled: toBoolean(raw, fallback.enabled),
       requireAuth: fallback.requireAuth,
-    }
+    };
   }
-  if (raw && typeof raw === 'object') {
-    const record = raw as Record<string, unknown>
+  if (raw && typeof raw === "object") {
+    const record = raw as Record<string, unknown>;
     return {
       enabled: toBoolean(record.enabled, fallback.enabled),
       requireAuth: toBoolean(record.requireAuth, fallback.requireAuth),
-    }
+    };
   }
-  return { ...fallback }
-}
+  return { ...fallback };
+};
 
 const cloneSidebarDefault = (): SidebarModulesAdminConfig =>
   Object.entries(SIDEBAR_MODULES_DEFAULT).reduce<SidebarModulesAdminConfig>(
     (acc, [section, config]) => {
-      acc[section] = { ...config }
-      return acc
+      acc[section] = { ...config };
+      return acc;
     },
-    {}
-  )
+    {},
+  );
 
 export function parseHeaderNavModules(
-  value: string | null | undefined
+  value: string | null | undefined,
 ): HeaderNavModulesConfig {
-  const base = cloneHeaderNavDefault()
+  const base = cloneHeaderNavDefault();
   if (!value) {
-    return base
+    return base;
   }
   try {
-    const parsed = JSON.parse(value) as Record<string, unknown>
+    const parsed = JSON.parse(value) as Record<string, unknown>;
     const result: HeaderNavModulesConfig = {
       ...base,
       pricing: { ...base.pricing },
       rankings: { ...base.rankings },
-    }
+    };
 
     Object.entries(parsed).forEach(([key, raw]) => {
-      if (key === 'pricing') {
-        result.pricing = parseAccessModule(raw, base.pricing)
-        return
+      if (key === "pricing") {
+        result.pricing = parseAccessModule(raw, base.pricing);
+        return;
       }
-      if (key === 'rankings') {
-        result.rankings = parseAccessModule(raw, base.rankings)
-        return
+      if (key === "rankings") {
+        result.rankings = parseAccessModule(raw, base.rankings);
+        return;
       }
-      if (key === 'customLinks') {
-        result.customLinks = parseHeaderNavCustomLinks(raw)
-        return
+      if (key === "customLinks") {
+        result.customLinks = parseHeaderNavCustomLinks(raw);
+        return;
       }
 
-      if (typeof raw === 'boolean') {
-        result[key] = raw
-        return
+      if (typeof raw === "boolean") {
+        result[key] = raw;
+        return;
       }
-      if (typeof raw === 'string' || typeof raw === 'number') {
-        result[key] = toBoolean(raw, Boolean(base[key]))
-        return
+      if (typeof raw === "string" || typeof raw === "number") {
+        result[key] = toBoolean(raw, Boolean(base[key]));
+        return;
       }
-    })
+    });
 
-    return result
+    return result;
   } catch {
-    return base
+    return base;
   }
 }
 
 const parseHeaderNavCustomLinks = (raw: unknown): HeaderNavCustomLink[] => {
-  if (!Array.isArray(raw)) return []
-  const links: HeaderNavCustomLink[] = []
+  if (!Array.isArray(raw)) return [];
+  const links: HeaderNavCustomLink[] = [];
   for (const item of raw) {
-    if (!item || typeof item !== 'object') continue
-    const record = item as Record<string, unknown>
-    const title = typeof record.title === 'string' ? record.title.trim() : ''
-    const href = typeof record.href === 'string' ? record.href.trim() : ''
-    if (!title || !href) continue
+    if (!item || typeof item !== "object") continue;
+    const record = item as Record<string, unknown>;
+    const title = typeof record.title === "string" ? record.title.trim() : "";
+    const href = typeof record.href === "string" ? record.href.trim() : "";
+    if (!title || !href) continue;
     links.push({
       title,
       href,
       enabled: toBoolean(record.enabled, true),
-    })
+    });
   }
-  return links
-}
+  return links;
+};
 
 export function serializeHeaderNavModules(
-  config: HeaderNavModulesConfig
+  config: HeaderNavModulesConfig,
 ): string {
-  return JSON.stringify(config)
+  return JSON.stringify(config);
 }
 
 export function parseSidebarModulesAdmin(
-  value: string | null | undefined
+  value: string | null | undefined,
 ): SidebarModulesAdminConfig {
-  const defaults = cloneSidebarDefault()
+  const defaults = cloneSidebarDefault();
   // If empty string, null, or undefined, use default config
-  if (!value || value.trim() === '') return defaults
+  if (!value || value.trim() === "") return defaults;
 
   try {
-    const parsed = JSON.parse(value) as Record<string, unknown>
-    const result: SidebarModulesAdminConfig = {}
+    const parsed = JSON.parse(value) as Record<string, unknown>;
+    const result: SidebarModulesAdminConfig = {};
 
     // 以 defaults 的键序为准重建每个 section:开关顺序固定,不随后端存量 JSON 的
     // 键序漂移——否则新增模块(如 coding_plan)会被追加到末尾,设置里显得很乱。
     Object.entries(defaults).forEach(([sectionKey, defaultSection]) => {
-      const rawSection = parsed[sectionKey]
+      const rawSection = parsed[sectionKey];
       const raw =
-        rawSection && typeof rawSection === 'object'
+        rawSection && typeof rawSection === "object"
           ? (rawSection as Record<string, unknown>)
-          : {}
+          : {};
       const sectionConfig: SidebarSectionConfig = {
         enabled: toBoolean(raw.enabled, defaultSection.enabled ?? true),
-      }
+      };
 
       Object.entries(defaultSection).forEach(([moduleKey, defaultValue]) => {
-        if (moduleKey === 'enabled') return
+        if (moduleKey === "enabled") return;
         sectionConfig[moduleKey] =
           moduleKey in raw
             ? toBoolean(raw[moduleKey], defaultValue)
-            : defaultValue
-      })
+            : defaultValue;
+      });
 
-      result[sectionKey] = sectionConfig
-    })
+      result[sectionKey] = sectionConfig;
+    });
 
     // 注意:不要从此处"前向兼容"地把 defaults 里没有的 section/module 捞回来。
     // 存量 JSON 可能带着旧版本残留的模块(如 model_health 迁到 console 之前,
     // admin 区仍存有 admin.model_health)——捞回来会在设置表单里出现删不掉的
     // 残留开关。新模块上线时 defaults 必然同步更新,这里严格以 defaults 为准即可。
-    return result
+    return result;
   } catch {
-    return defaults
+    return defaults;
   }
 }
 
 export function serializeSidebarModulesAdmin(
-  config: SidebarModulesAdminConfig
+  config: SidebarModulesAdminConfig,
 ): string {
-  return JSON.stringify(config)
+  return JSON.stringify(config);
 }

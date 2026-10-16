@@ -1,5 +1,9 @@
 {
   "translation": {
+    "Site-wide notices for all users.": "Site-wide notices for all users.",
+    "Runtime and dependency details of this instance.": "Runtime and dependency details of this instance.",
+    "Accounts flagged for suspicious probing activity.": "Accounts flagged for suspicious probing activity.",
+    "Group catalog models for routing and pricing.": "Group catalog models for routing and pricing.",
     "360": "360",
     "1000": "1000",
     "10000": "10000",
@@ -6248,7 +6252,7 @@
     "Save rate limits": "Enregistrer les limites de débit",
     "Save redemption codes": "Enregistrer les codes d’échange",
     "Save sensitive words": "Enregistrer les mots sensibles",
-    "Save sidebar modules": "Enregistrer les modules de la barre latérale",
+    "Save sidebar modules": "Save standalone app modules",
     "Save these backup codes in a safe place. Each code can only be used once.": "Enregistrez ces codes de secours dans un endroit sûr. Chaque code ne peut être utilisé qu'une seule fois.",
     "Save these codes in a safe place. Each code can only be used once.": "Enregistrez ces codes dans un endroit sûr. Chaque code ne peut être utilisé qu'une seule fois.",
     "Save this token now. You won't be able to view it again after closing this dialog.": "Enregistrez ce jeton maintenant. Vous ne pourrez plus le consulter après la fermeture de cette boîte de dialogue.",
@@ -6591,7 +6595,7 @@
     "Sidebar": "Barre latérale",
     "Sidebar Personal Settings": "Paramètres personnels de la barre latérale",
     "Sidebar collapsed by default for new users": "Barre latérale masquée par défaut pour les nouveaux utilisateurs",
-    "Sidebar modules": "Modules de la barre latérale",
+    "Sidebar modules": "Standalone app modules",
     "Sign In": "Se connecter",
     "Sign in": "Se connecter",
     "Sign in now": "Se connecter maintenant",

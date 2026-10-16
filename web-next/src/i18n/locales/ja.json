@@ -1,5 +1,9 @@
 {
   "translation": {
+    "Site-wide notices for all users.": "Site-wide notices for all users.",
+    "Runtime and dependency details of this instance.": "Runtime and dependency details of this instance.",
+    "Accounts flagged for suspicious probing activity.": "Accounts flagged for suspicious probing activity.",
+    "Group catalog models for routing and pricing.": "Group catalog models for routing and pricing.",
     "360": "360",
     "1000": "1000",
     "10000": "10000",
@@ -6248,7 +6252,7 @@
     "Save rate limits": "レート制限を保存",
     "Save redemption codes": "引き換えコードを保存",
     "Save sensitive words": "敏感な言葉を保存",
-    "Save sidebar modules": "サイドバーモジュールを保存",
+    "Save sidebar modules": "Save standalone app modules",
     "Save these backup codes in a safe place. Each code can only be used once.": "これらのバックアップコードを安全な場所に保存してください。各コードは一度だけ使用できます。",
     "Save these codes in a safe place. Each code can only be used once.": "これらのコードを安全な場所に保存してください。各コードは一度だけ使用できます。",
     "Save this token now. You won't be able to view it again after closing this dialog.": "このトークンを今すぐ保存してください。このダイアログを閉じると、再度表示できません。",
@@ -6591,7 +6595,7 @@
     "Sidebar": "サイドバー",
     "Sidebar Personal Settings": "サイドバー個人設定",
     "Sidebar collapsed by default for new users": "新規ユーザー向けにサイドバーをデフォルトで折りたたむ",
-    "Sidebar modules": "サイドバーモジュール",
+    "Sidebar modules": "Standalone app modules",
     "Sign In": "ログイン",
     "Sign in": "ログイン",
     "Sign in now": "今すぐログイン",

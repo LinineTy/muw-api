@@ -16,9 +16,9 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { useEffect, useMemo } from 'react'
-import { useForm } from 'react-hook-form'
-import { useTranslation } from 'react-i18next'
+import { useEffect, useMemo } from "react";
+import { useForm } from "react-hook-form";
+import { useTranslation } from "react-i18next";
 
 import {
   Form,
@@ -26,8 +26,8 @@ import {
   FormDescription,
   FormField,
   FormLabel,
-} from '@/components/ui/form'
-import { Switch } from '@/components/ui/switch'
+} from "@/components/ui/form";
+import { Switch } from "@/components/ui/switch";
 
 import {
   SettingsControlChildren,
@@ -35,57 +35,57 @@ import {
   SettingsSwitchContent,
   SettingsControlGroup,
   SettingsSwitchItem,
-} from '../components/settings-form-layout'
-import { SettingsPageFormActions } from '../components/settings-page-context'
-import { SettingsSection } from '../components/settings-section'
-import { useUpdateOption } from '../hooks/use-update-option'
+} from "../components/settings-form-layout";
+import { SettingsPageFormActions } from "../components/settings-page-context";
+import { SettingsSection } from "../components/settings-section";
+import { useUpdateOption } from "../hooks/use-update-option";
 import {
   SIDEBAR_MODULES_DEFAULT,
   type SidebarModulesAdminConfig,
   serializeSidebarModulesAdmin,
-} from './config'
+} from "./config";
 
 type SidebarModulesSectionProps = {
-  config: SidebarModulesAdminConfig
-  initialSerialized: string
-}
+  config: SidebarModulesAdminConfig;
+  initialSerialized: string;
+};
 
-type SidebarFormValues = SidebarModulesAdminConfig
+type SidebarFormValues = SidebarModulesAdminConfig;
 
 const toTitleCase = (value: string) =>
   value
-    .replaceAll(/[_-]+/g, ' ')
-    .replaceAll(/\b\w/g, (char) => char.toUpperCase())
+    .replaceAll(/[_-]+/g, " ")
+    .replaceAll(/\b\w/g, (char) => char.toUpperCase());
 
 export function SidebarModulesSection({
   config,
   initialSerialized,
 }: SidebarModulesSectionProps) {
-  const { t } = useTranslation()
-  const updateOption = useUpdateOption()
+  const { t } = useTranslation();
+  const updateOption = useUpdateOption();
 
   const sectionMeta: Record<string, { title: string; description: string }> = {
     chat: {
-      title: t('Chat area'),
-      description: t('Playground experiments and live conversations.'),
+      title: t("Chat area"),
+      description: t("Playground experiments and live conversations."),
     },
     console: {
-      title: t('General area'),
-      description: t('Dashboards, tokens, and usage analytics.'),
+      title: t("General area"),
+      description: t("Dashboards, tokens, and usage analytics."),
     },
     personal: {
-      title: t('Personal area'),
-      description: t('Wallet management and personal preferences.'),
+      title: t("Personal area"),
+      description: t("Wallet management and personal preferences."),
     },
     admin: {
-      title: t('Admin area'),
-      description: t('Global configuration and administrative tools.'),
+      title: t("Admin area"),
+      description: t("Global configuration and administrative tools."),
     },
     addon: {
-      title: t('Add-ons'),
-      description: t('Additional tools and utilities.'),
+      title: t("Add-ons"),
+      description: t("Additional tools and utilities."),
     },
-  }
+  };
 
   const moduleMeta: Record<
     string,
@@ -93,174 +93,190 @@ export function SidebarModulesSection({
   > = {
     chat: {
       playground: {
-        title: t('Chat'),
-        description: t('Experiment with prompts and models in real time.'),
+        title: t("Chat"),
+        description: t("Experiment with prompts and models in real time."),
       },
       chat: {
-        title: t('Third-party Integration'),
-        description: t('Access previous conversations and start new ones.'),
+        title: t("Third-party Integration"),
+        description: t("Access previous conversations and start new ones."),
       },
     },
     console: {
       detail: {
-        title: t('Dashboard'),
-        description: t('Aggregated usage metrics and trend charts.'),
+        title: t("Dashboard"),
+        description: t("Aggregated usage metrics and trend charts."),
       },
       token: {
-        title: t('Token management'),
-        description: t('Create, revoke, and audit API tokens.'),
+        title: t("Token management"),
+        description: t("Create, revoke, and audit API tokens."),
       },
       log: {
-        title: t('Usage logs'),
-        description: t('Detailed request logs for investigations.'),
+        title: t("Usage logs"),
+        description: t("Detailed request logs for investigations."),
       },
       audit: {
-        title: t('Audit Logs'),
-        description: t('Login, security and access records'),
+        title: t("Audit Logs"),
+        description: t("Login, security and access records"),
       },
       midjourney: {
-        title: t('Drawing logs'),
-        description: t('History of MjProxy-style image tasks.'),
+        title: t("Drawing logs"),
+        description: t("History of MjProxy-style image tasks."),
       },
       task: {
-        title: t('Task logs'),
-        description: t('Background job tracker for queued work.'),
+        title: t("Task logs"),
+        description: t("Background job tracker for queued work."),
+      },
+      announcement: {
+        title: t("Announcements"),
+        description: t("Site-wide notices for all users."),
       },
     },
     personal: {
       topup: {
-        title: t('Wallet'),
-        description: t('Top up balance and view billing history.'),
+        title: t("Wallet"),
+        description: t("Top up balance and view billing history."),
       },
       personal: {
-        title: t('Profile'),
-        description: t('Personal settings and profile management.'),
+        title: t("Profile"),
+        description: t("Personal settings and profile management."),
       },
       orders: {
-        title: t('Order Center'),
+        title: t("Order Center"),
         description: t(
-          'Recharge, subscription and cloud space purchase orders.'
+          "Recharge, subscription and cloud space purchase orders.",
         ),
       },
       security: {
-        title: t('Security & Access'),
-        description: t('Manage your security settings and account access'),
+        title: t("Security & Access"),
+        description: t("Manage your security settings and account access"),
       },
       developer: {
-        title: t('Developer applications'),
+        title: t("Developer applications"),
         description: t(
-          'Apply for third-party applications and manage the authorizations you granted.'
+          "Apply for third-party applications and manage the authorizations you granted.",
         ),
       },
     },
     admin: {
       channel: {
-        title: t('Channels'),
-        description: t('Configure upstream providers and routing.'),
+        title: t("Channels"),
+        description: t("Configure upstream providers and routing."),
       },
       models: {
-        title: t('Models'),
-        description: t('Manage catalog visibility and pricing.'),
+        title: t("Models"),
+        description: t("Manage catalog visibility and pricing."),
       },
       redemption: {
-        title: t('Redeem codes'),
-        description: t('Create and review invite or credit codes.'),
+        title: t("Redeem codes"),
+        description: t("Create and review invite or credit codes."),
       },
       user: {
-        title: t('Users'),
-        description: t('Administer user accounts and roles.'),
+        title: t("Users"),
+        description: t("Administer user accounts and roles."),
       },
       setting: {
-        title: t('System settings'),
-        description: t('Advanced platform configuration.'),
+        title: t("System settings"),
+        description: t("Advanced platform configuration."),
       },
       subscription: {
-        title: t('Subscription Management'),
-        description: t('Manage subscription plans and pricing.'),
+        title: t("Subscription Management"),
+        description: t("Manage subscription plans and pricing."),
       },
       system_info: {
-        title: t('System Info'),
-        description: t('Monitor system instances and background tasks.'),
+        title: t("System Info"),
+        description: t("Monitor system instances and background tasks."),
       },
       operations_stats: {
-        title: t('Operations Stats'),
+        title: t("Operations Stats"),
         description: t(
-          'Cross-instance traffic, user growth and ranking trends.'
+          "Cross-instance traffic, user growth and ranking trends.",
         ),
       },
       task_plugins: {
-        title: t('Task Plugins'),
+        title: t("Task Plugins"),
         description: t(
-          'Review the registered task plugins and their bindings.'
+          "Review the registered task plugins and their bindings.",
         ),
       },
     },
     addon: {
       image_host: {
-        title: t('Image Host'),
-        description: t('Upload and manage images used by themes.'),
+        title: t("Image Host"),
+        description: t("Upload and manage images used by themes."),
       },
       risk_control: {
-        title: t('Risk Control'),
+        title: t("Risk Control"),
         description: t(
-          'Credit score, conversation retention and marker analysis.'
+          "Credit score, conversation retention and marker analysis.",
         ),
       },
       ip_analysis: {
-        title: t('IP Analysis'),
+        title: t("IP Analysis"),
         description: t(
-          'Activity rankings and overlap between users and IP addresses.'
+          "Activity rankings and overlap between users and IP addresses.",
         ),
       },
+      service_info: {
+        title: t("Service Information"),
+        description: t("Runtime and dependency details of this instance."),
+      },
+      probe_guard: {
+        title: t("Probe Guard"),
+        description: t("Accounts flagged for suspicious probing activity."),
+      },
+      model_groups: {
+        title: t("Model groups"),
+        description: t("Group catalog models for routing and pricing."),
+      },
     },
-  }
-  const formDefaults = useMemo(() => config, [config])
+  };
+  const formDefaults = useMemo(() => config, [config]);
 
   const form = useForm<SidebarFormValues>({
     defaultValues: formDefaults,
-  })
+  });
 
   useEffect(() => {
-    form.reset(formDefaults)
-  }, [formDefaults, form])
+    form.reset(formDefaults);
+  }, [formDefaults, form]);
 
   const onSubmit = async (values: SidebarFormValues) => {
-    const serialized = serializeSidebarModulesAdmin(values)
+    const serialized = serializeSidebarModulesAdmin(values);
     if (serialized === initialSerialized) {
-      return
+      return;
     }
 
     await updateOption.mutateAsync({
-      key: 'SidebarModulesAdmin',
+      key: "SidebarModulesAdmin",
       value: serialized,
-    })
-  }
+    });
+  };
 
   const resetToDefault = () => {
-    form.reset(SIDEBAR_MODULES_DEFAULT)
-  }
+    form.reset(SIDEBAR_MODULES_DEFAULT);
+  };
 
-  const sections = Object.entries(config)
+  const sections = Object.entries(config);
 
   return (
-    <SettingsSection title={t('Sidebar modules')}>
+    <SettingsSection title={t("Sidebar modules")}>
       <Form {...form}>
         <SettingsForm onSubmit={form.handleSubmit(onSubmit)}>
           <SettingsPageFormActions
             onSave={form.handleSubmit(onSubmit)}
             onReset={resetToDefault}
             isSaving={updateOption.isPending}
-            resetLabel='Reset to default'
-            saveLabel='Save sidebar modules'
+            resetLabel="Reset to default"
+            saveLabel="Save sidebar modules"
           />
           {sections.map(([sectionKey, sectionConfig]) => {
             const sectionInfo = sectionMeta[sectionKey] ?? {
               title: toTitleCase(sectionKey),
-              description: t('Custom sidebar section'),
-            }
+              description: t("Custom sidebar section"),
+            };
             const modules = Object.entries(sectionConfig).filter(
-              ([moduleKey]) => moduleKey !== 'enabled'
-            )
+              ([moduleKey]) => moduleKey !== "enabled",
+            );
 
             return (
               <SettingsControlGroup key={sectionKey}>
@@ -286,12 +302,12 @@ export function SidebarModulesSection({
                   )}
                 />
 
-                <SettingsControlChildren className='grid gap-3 @lg/content:grid-cols-2'>
+                <SettingsControlChildren className="grid gap-3 @lg/content:grid-cols-2">
                   {modules.map(([moduleKey]) => {
                     const moduleInfo = moduleMeta[sectionKey]?.[moduleKey] ?? {
                       title: toTitleCase(moduleKey),
-                      description: t('Custom module'),
-                    }
+                      description: t("Custom module"),
+                    };
                     return (
                       <FormField
                         key={`${sectionKey}.${moduleKey}`}
@@ -299,7 +315,7 @@ export function SidebarModulesSection({
                         // eslint-disable-next-line @typescript-eslint/no-explicit-any
                         name={`${sectionKey}.${moduleKey}` as any}
                         render={({ field }) => (
-                          <SettingsSwitchItem className='py-2'>
+                          <SettingsSwitchItem className="py-2">
                             <SettingsSwitchContent>
                               <FormLabel>{moduleInfo.title}</FormLabel>
                               <FormDescription>
@@ -319,14 +335,14 @@ export function SidebarModulesSection({
                           </SettingsSwitchItem>
                         )}
                       />
-                    )
+                    );
                   })}
                 </SettingsControlChildren>
               </SettingsControlGroup>
-            )
+            );
           })}
         </SettingsForm>
       </Form>
     </SettingsSection>
-  )
+  );
 }

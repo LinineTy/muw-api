@@ -1,5 +1,9 @@
 {
   "translation": {
+    "Site-wide notices for all users.": "面向全站用户的站点公告。",
+    "Runtime and dependency details of this instance.": "本实例的运行状态与依赖信息。",
+    "Accounts flagged for suspicious probing activity.": "被判定为异常测活行为的账号。",
+    "Group catalog models for routing and pricing.": "把模型目录按分组组织，供路由与计费使用。",
     "360": "360",
     "1000": "1000",
     "10000": "10000",
@@ -6248,7 +6252,7 @@
     "Save rate limits": "儲存速率限制",
     "Save redemption codes": "儲存兌換碼",
     "Save sensitive words": "儲存敏感詞",
-    "Save sidebar modules": "儲存側邊欄模組",
+    "Save sidebar modules": "儲存獨立應用模組",
     "Save these backup codes in a safe place. Each code can only be used once.": "將這些備份代碼儲存在安全的地方。每個代碼只能使用一次。",
     "Save these codes in a safe place. Each code can only be used once.": "將這些代碼儲存在安全的地方。每個代碼只能使用一次。",
     "Save this token now. You won't be able to view it again after closing this dialog.": "請立即儲存此令牌。關閉此對話框後，您將無法再次查看。",
@@ -6591,7 +6595,7 @@
     "Sidebar": "側邊欄",
     "Sidebar Personal Settings": "左側邊欄個人設定",
     "Sidebar collapsed by default for new users": "預設情況下為新用戶摺疊側邊欄",
-    "Sidebar modules": "側邊欄模組",
+    "Sidebar modules": "獨立應用模組",
     "Sign In": "登入",
     "Sign in": "登入",
     "Sign in now": "立即登入",
