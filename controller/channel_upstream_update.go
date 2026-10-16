@@ -334,6 +334,22 @@ func sanitizeAdvancedCustomRequestError(err error, key string, requestURL string
 	return errors.New(message)
 }
 
+// isUpstreamModelsEndpointUnsupported 区分「上游没提供模型列表端点」与实际故障。
+// 401/403（该端点鉴权口径不同或路径不对）、404/405、400（端点不存在）都属前者：
+// 渠道本身没坏，巡检不该把它计入失败。5xx 与网络错误仍算失败。
+func isUpstreamModelsEndpointUnsupported(err error) bool {
+	if err == nil {
+		return false
+	}
+	message := err.Error()
+	for _, code := range []string{"status code: 400", "status code: 401", "status code: 403", "status code: 404", "status code: 405"} {
+		if strings.Contains(message, code) {
+			return true
+		}
+	}
+	return false
+}
+
 func getFetchModelsResponseBody(method string, requestURL string, channel *model.Channel, headers http.Header) ([]byte, error) {
 	request, err := http.NewRequest(method, requestURL, nil)
 	if err != nil {
@@ -673,6 +689,7 @@ type upstreamModelUpdateSummary struct {
 	DetectedAddModels    int `json:"detected_add_models"`
 	DetectedRemoveModels int `json:"detected_remove_models"`
 	FailedChannels       int `json:"failed_channels"`
+	UnsupportedChannels  int `json:"unsupported_channels"`
 	AutoAddedModels      int `json:"auto_added_models"`
 }
 
@@ -688,6 +705,7 @@ func runChannelUpstreamModelUpdateTaskOnce(ctx context.Context, force bool, allo
 	checkedChannels := 0
 	failedChannels := 0
 	failedChannelIDs := make([]int, 0)
+	unsupportedChannels := 0
 	changedChannels := 0
 	// 有「已配模型消失」的渠道数 —— 通知只围绕它（新增不进通知，见下）
 	removedChannelCount := 0
@@ -729,6 +747,12 @@ scanLoop:
 		if len(channels) == 0 {
 			break
 		}
+		// 凭证与设置以账户为准（GetSetting/GetBaseURL 在 channel.Account 挂上后
+		// 才读账户列）。漏挂会退化成渠道自己的空 setting —— 需要自定义鉴权头的
+		// 上游（api-key / api-version 等）就固定 401。
+		if err := model.LoadChannelsAccounts(channels); err != nil {
+			common.SysLog(fmt.Sprintf("upstream model update task account attach failed: %v", err))
+		}
 		lastID = channels[len(channels)-1].Id
 
 		for _, channel := range channels {
@@ -752,6 +776,12 @@ scanLoop:
 			checkedChannels++
 			modelsChanged, autoAdded, err := checkAndPersistChannelUpstreamModelUpdates(channel, &settings, force, allowAutoApply)
 			if err != nil {
+				if isUpstreamModelsEndpointUnsupported(err) {
+					// 上游没有 /v1/models 这类端点：渠道本身没坏，不算失败。
+					unsupportedChannels++
+					common.SysLog(fmt.Sprintf("upstream model list endpoint unsupported: channel_id=%d channel_name=%s err=%v", channel.Id, channel.Name, err))
+					continue
+				}
 				failedChannels++
 				failedChannelIDs = append(failedChannelIDs, channel.Id)
 				common.SysLog(fmt.Sprintf("upstream model update check failed: channel_id=%d channel_name=%s err=%v", channel.Id, channel.Name, err))
@@ -814,6 +844,7 @@ scanLoop:
 		DetectedAddModels:    detectedAddModels,
 		DetectedRemoveModels: detectedRemoveModels,
 		FailedChannels:       failedChannels,
+		UnsupportedChannels:  unsupportedChannels,
 		AutoAddedModels:      autoAddedModels,
 	}
 
@@ -1017,7 +1048,14 @@ func findEnabledChannelsAfterID(lastID int, batchSize int) ([]*model.Channel, er
 	if lastID > 0 {
 		query = query.Where("id > ?", lastID)
 	}
-	return channels, query.Find(&channels).Error
+	if err := query.Find(&channels).Error; err != nil {
+		return nil, err
+	}
+	// 同上：设置/凭证以账户为准，漏挂会让「全部应用」也固定 401。
+	if err := model.LoadChannelsAccounts(channels); err != nil {
+		common.SysLog(fmt.Sprintf("upstream model update account attach failed: %v", err))
+	}
+	return channels, nil
 }
 
 func ApplyAllChannelUpstreamModelUpdates(c *gin.Context) {
