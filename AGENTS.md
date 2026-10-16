@@ -111,7 +111,17 @@ Inside `relaykit/`, use `kitutil.*` from `relaykit/relayconvert/kitutil/json.go`
   - Use `common.UsingMainDatabase(...)` for primary database branches and `common.UsingLogDatabase(...)` for log database branches.
 - Do not use database-specific features without cross-DB fallback, including MySQL-only functions, PostgreSQL-only operators, SQLite-unsupported `ALTER COLUMN`, or database-specific JSON column types without a `TEXT` fallback.
 - Migrations must work on all three databases. For SQLite, use `ALTER TABLE ... ADD COLUMN` instead of `ALTER COLUMN` (see `model/main.go` for patterns).
-- Avoid GORM boolean default tags such as `gorm:"default:true"` when the default is a business rule already enforced by code. MySQL and PostgreSQL can normalize boolean defaults differently, causing GORM `AutoMigrate` to repeatedly issue `ALTER TABLE` on restart. Prefer setting these defaults in request/model normalization, hooks, constructors, or service logic; do not replace `default:true` with `default:1` unless the behavior is verified across SQLite, MySQL, and PostgreSQL.
+- Avoid GORM boolean default tags such as `gorm:"default:true"` when the default is a business rule already enforced by code.
+- Never leave a tag as a bare `default:` (empty value). GORM reads `default` as "the database
+  supplies the zero value" and therefore drops zero-valued fields from the `INSERT`, while an
+  empty default is never emitted into the DDL: the column ends up `NOT NULL` with no default,
+  so MySQL rejects the row (`Error 1364 ... doesn't have a default value`) and SQLite aborts
+  with a `NOT NULL` constraint. Either drop the tag and write the value in code, or give it a
+  real default (`default:http`, `default:0`).
+- When a new self-owned table is added, register it in the model test package's `AutoMigrate`
+  list (`model/task_cas_test.go`) and create at least one row in a test. A table that no test
+  ever touches is exactly where this class of bug hides — "the page renders" is not evidence
+  that the create path works. MySQL and PostgreSQL can normalize boolean defaults differently, causing GORM `AutoMigrate` to repeatedly issue `ALTER TABLE` on restart. Prefer setting these defaults in request/model normalization, hooks, constructors, or service logic; do not replace `default:true` with `default:1` unless the behavior is verified across SQLite, MySQL, and PostgreSQL.
 
 **Transactions and app-time discipline:** Code inside a `DB.Transaction(...)` closure MUST NOT touch the global handles (`DB`, `LOG_DB`) — every such round trip needs a second pool connection and deadlocks the single-connection SQLite test database. It also breaks clock consistency in production (each connection can observe a different time).
 
