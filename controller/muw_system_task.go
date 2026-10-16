@@ -107,17 +107,38 @@ func runProxyHealthCheck(ctx context.Context) (map[string]int, error) {
 
 // proxyProbeTarget 取这条代理的探测目标：用它名下第一个有 base_url 的账户（打真实上游比
 // 打固定靶子更有意义），一个都没有就返回空串表示本轮跳过。
+// 靶子要挑"这条出口真会去打的上游"。顺序与中继一致：账户自己的 base_url →
+// 该账户绑定的渠道（渠道自己的 base_url → 渠道类型默认上游，如 OpenCode Zen 的
+// https://opencode.ai/inference）。
+//
+// ⚠️ 不能只看账户的 base_url：Zen 这类账户本就不填 base_url（上游由渠道类型决定），
+// 只看账户会让这些出口永远没有靶子 —— 手动"探一下"直接报错、定时探测永远跳过
+// （2026-10-17 反馈"mihomo 节点全是探测失败"就是这个）。
 func proxyProbeTarget(proxy *model.Proxy) string {
 	accounts, err := model.GetAccountsByProxy(proxy)
 	if err != nil {
 		return ""
 	}
 	for _, account := range accounts {
-		if account == nil || account.BaseURL == nil {
+		if account == nil {
 			continue
 		}
-		if target := strings.TrimSpace(*account.BaseURL); target != "" {
-			return target
+		if account.BaseURL != nil {
+			if target := strings.TrimSpace(*account.BaseURL); target != "" {
+				return target
+			}
+		}
+		channels, err := model.GetChannelsBoundToAccount(account.Id)
+		if err != nil {
+			continue
+		}
+		for _, channel := range channels {
+			if channel == nil {
+				continue
+			}
+			if target := strings.TrimSpace(channel.GetBaseURL()); target != "" {
+				return target
+			}
 		}
 	}
 	return ""

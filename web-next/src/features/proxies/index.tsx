@@ -127,7 +127,8 @@ export function Proxies() {
   const testMutation = useMutation({
     mutationFn: (id: number) => testProxy(id),
     onSuccess: (res) => {
-      if (res?.ok) toast.success(`${t('Reachable')} · ${res.detail}`)
+      if (res?.ok)
+        toast.success(`${t('Reachable')} · ${res.detail} · ${res.target}`)
       else toast.error(`${t('Unreachable')} · ${res?.detail ?? ''}`)
       void refresh()
     },
