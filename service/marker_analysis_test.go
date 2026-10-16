@@ -115,9 +115,9 @@ func TestAssociateSuggestionLogs(t *testing.T) {
 	}
 	got := associateSuggestionLogs([]markerSuggestion{
 		{Marker: "unsafe or sensitive content"}, // 英文 marker 配中文源，匹配不上
-		{Marker: "系统检测到输入或生成内容"},          // 命中 55813
+		{Marker: "系统检测到输入或生成内容"},                // 命中 55813
 		{Marker: "content you provided"},        // 命中 55842
-		{Marker: "翻译成中文的标记"},                 // 意译，原文没有
+		{Marker: "翻译成中文的标记"},                    // 意译，原文没有
 	}, batch)
 	require.Len(t, got, 4) // 全部保留，不丢弃
 	assert.Empty(t, got[0].LogIds)

@@ -110,12 +110,12 @@ func seedToken(t *testing.T, id int, userId int, key string, remainQuota int) {
 func seedSubscription(t *testing.T, id int, userId int, periodUsed int64) {
 	t.Helper()
 	sub := &model.UserSubscription{
-		Id:          id,
-		UserId:      userId,
-		PeriodUsed:  periodUsed,
-		Status:      "active",
-		StartTime:   time.Now().Unix(),
-		EndTime:     time.Now().Add(30 * 24 * time.Hour).Unix(),
+		Id:         id,
+		UserId:     userId,
+		PeriodUsed: periodUsed,
+		Status:     "active",
+		StartTime:  time.Now().Unix(),
+		EndTime:    time.Now().Add(30 * 24 * time.Hour).Unix(),
 	}
 	require.NoError(t, model.DB.Create(sub).Error)
 }
