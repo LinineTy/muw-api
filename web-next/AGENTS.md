@@ -237,6 +237,28 @@
 11. **卡片档与浮层档分开**（2026-10-13 定）：**卡片**（`<Card>` 组件与自写 `bg-card` 的容器）统一走"薄白 + 壁纸直透"，**不参与玻璃模糊**——两个理由：① 同一页里 `<Card>` 与裸 `bg-card` 各带/不带模糊时，视觉白度会不一致，看着像两个白；② `backdrop-filter` 会沿嵌套**逐层累加**，卡里再放卡就是"糊上加糊"（背景先被窗口糊一次、又被卡糊一次，字都发虚）。**只有浮层**（`popover-content` / `dropdown-menu-content` / `dropdown-menu-sub-content`）保留模糊——它们盖在内容上、需要把背后压下去。窗体（iframe）内部的浮层同样不重复上模糊（`html.os-in-window` 块里已排除；注意窗口内容是 iframe，父页规则管不到里面，判断只能写在 iframe 内）。
 12. **公开页不要加高彩度的色相光晕**（2026-10-13）：`hero` 那片 `radial-gradient(… oklch(0.72 0.18 250 …))` 彩度 0.18、hue 250 偏蓝青，在琉璃主题的半透明卡下面透出来会整片"泛青"，且一眼看不出是它——排查时先用**换纯色背景**的办法把叠加层逼出来（换白/黑各试一次），再逐层找是谁画的。
 
+### 3.18 控制台应用页的约定（槽位 / 弹窗 / 列表）
+
+- **`SectionPageLayout` 只渲染 `Title` / `Actions` / `Content` 三个槽的子元素**，其余一律不渲染
+  （源码里 `Children.forEach` 只匹配这三种）。正文必须包在 `Content` 里；**弹窗、确认框也要放在
+  `Content` 内部** —— 放外面组件根本不会挂载，表现为「页面空白」或「点了按钮没反应」。
+- 新建/编辑用仓库的 `Dialog`（`@/components/dialog`，props：`open` / `onOpenChange` / `title` /
+  `description` / `footer` / `contentClassName` / `contentHeight` / `bodyClassName`），
+  不要自写内联表单；字段多的（如账户）用抽屉。
+- 实体列表页统一用 `DataTablePage` + `useDataTable({ data, columns })` + `enableCardView` +
+  `renderCard` + `cardGridClassName`（参照 `src/features/accounts/components/accounts-table.tsx`
+  与 `account-card.tsx`），并给 `viewModeStorageKey` 记住用户的表格/卡片选择。
+- `TooltipTrigger` 不接受 `asChild`，直接把子元素放进去。
+- 任务类型的中文名走 `src/features/system-info/constants.ts` 的 `SYSTEM_TASK_TYPE_LABEL`；
+  新增后端任务类型时要同时补这张表与语言包。
+- 侧边栏模块开关的键有两份：`src/hooks/use-sidebar-config.ts` 的 `DEFAULT_SIDEBAR_MODULES` 与
+  `src/features/system-settings/maintenance/config.ts` 的 `SIDEBAR_MODULES_DEFAULT`，**两份都要改**；
+  新增应用要在 `src/app/manifest.tsx` 里挂 `visibility.module`。
+- `APP_MANIFEST` 每条只能有一个 `visibility:` 键（写成两个后者覆盖前者，模块开关会静默失效）；
+  应用图标记得加进文件顶部的 lucide 导入。
+- 自检：`bun x prettier --write <files>` + `bun run typecheck`（= `tsgo -b`）；改完前端要跑
+  `bun run build`，Go 侧 embed 的 `web-next/dist` 才会更新。
+
 ## 四、协作与提交
 
 - 提交信息清晰、符合项目约定，描述变更内容与原因，中英文统一即可。
