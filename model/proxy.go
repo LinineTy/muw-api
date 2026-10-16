@@ -10,6 +10,7 @@ import (
 	"sync"
 
 	"github.com/QuantumNous/new-api/common"
+	"github.com/QuantumNous/new-api/relaykit/dto"
 	"gorm.io/gorm"
 )
 
@@ -355,4 +356,102 @@ func InvalidateProxyURLCache(id int) {
 	if id > 0 {
 		proxyURLResolveCache.Delete(id)
 	}
+}
+
+// ---- 回填（存量 setting.proxy 字符串 → 代理实体）----
+
+// ProxyBackfillSummary 回填统计，进系统任务历史。
+type ProxyBackfillSummary struct {
+	Scanned int `json:"scanned"`
+	Linked  int `json:"linked"`
+	Created int `json:"created"`
+	Reused  int `json:"reused"`
+	Skipped int `json:"skipped"`
+	Failed  int `json:"failed"`
+}
+
+// BackfillProxiesFromAccountSettings 把账户上仍在用老 setting.proxy 的出口实体化：按
+// 协议+主机+端口去重建代理行，并把 proxy_id 写回账户（老字段保留一个发版周期，回退路径
+// 不动）。幂等：已带 proxy_id 的账户直接跳过。dryRun=true 只统计、不写库。
+func BackfillProxiesFromAccountSettings(dryRun bool) (*ProxyBackfillSummary, error) {
+	summary := &ProxyBackfillSummary{}
+	var accounts []*Account
+	if err := DB.Order("id asc").Find(&accounts).Error; err != nil {
+		return nil, err
+	}
+	summary.Scanned = len(accounts)
+	for _, account := range accounts {
+		if account == nil {
+			continue
+		}
+		raw := AccountProxyURL(account)
+		// 先看原始 setting 里的 proxy_id：GetSetting 会把 proxy_id 解析成地址，不能拿
+		// 解析后的值判断"是否已实体化"。
+		var rawSetting dto.ChannelSettings
+		if account.Setting != nil && *account.Setting != "" {
+			if err := common.Unmarshal([]byte(*account.Setting), &rawSetting); err != nil {
+				summary.Failed++
+				continue
+			}
+		}
+		if rawSetting.ProxyId > 0 {
+			summary.Skipped++
+			continue
+		}
+		if raw == "" {
+			summary.Skipped++
+			continue
+		}
+		parsed, err := ParseProxyURL(raw)
+		if err != nil {
+			summary.Failed++
+			common.SysLog(common.LogText("proxy backfill: parse failed: account_id=%d err=%v", account.Id, err))
+			continue
+		}
+		existing, err := FindProxyByAddress(parsed.Type, parsed.Host, parsed.Port)
+		if err != nil {
+			summary.Failed++
+			common.SysLog(common.LogText("proxy backfill: lookup failed: account_id=%d err=%v", account.Id, err))
+			continue
+		}
+		if existing == nil {
+			parsed.Name = fmt.Sprintf("%s:%d", parsed.Host, parsed.Port)
+			parsed.Enabled = true
+			if !dryRun {
+				if err := CreateProxy(parsed); err != nil {
+					summary.Failed++
+					common.SysLog(common.LogText("proxy backfill: create failed: account_id=%d err=%v", account.Id, err))
+					continue
+				}
+			}
+			summary.Created++
+			existing = parsed
+		} else {
+			// 同址已存在：以账户当前在用的那份凭据为准（账户才是真相源）。
+			if !dryRun && (existing.Username != parsed.Username || existing.Password != parsed.Password) {
+				existing.Username, existing.Password = parsed.Username, parsed.Password
+				if err := UpdateProxy(existing); err != nil {
+					summary.Failed++
+					continue
+				}
+			}
+			summary.Reused++
+		}
+		if dryRun {
+			summary.Linked++
+			continue
+		}
+		if existing.Id <= 0 {
+			summary.Failed++
+			continue
+		}
+		rawSetting.ProxyId = existing.Id
+		account.SetSetting(rawSetting)
+		if err := DB.Model(&Account{}).Where("id = ?", account.Id).Update("setting", account.Setting).Error; err != nil {
+			summary.Failed++
+			continue
+		}
+		summary.Linked++
+	}
+	return summary, nil
 }

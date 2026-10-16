@@ -42,6 +42,9 @@ const (
 	// SystemTaskTypeSubscriptionReset 订阅维护（过期回退/自动续费/窗口重置）；10s 粒度，
 	// 靠调度器 5s 节拍保证不慢于原自起循环。
 	SystemTaskTypeSubscriptionReset = "subscription_reset"
+	// SystemTaskTypeProxyBackfill 代理实体化回填（，手动触发）：把账户上还在用的老
+	// setting.proxy 字符串按 URL 去重实体化成代理行并写回 proxy_id。
+	SystemTaskTypeProxyBackfill = "proxy_backfill"
 )
 
 var ErrSystemTaskLockLost = errors.New("system task lock lost")

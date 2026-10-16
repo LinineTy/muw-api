@@ -42,6 +42,8 @@ func RegisterScheduledSystemTasks() {
 	service.RegisterSystemTaskHandler(codexCredentialRefreshHandler{})
 	service.RegisterSystemTaskHandler(codingPlanAutoControlHandler{})
 	service.RegisterSystemTaskHandler(subscriptionResetHandler{})
+	// proxyBackfillHandler 非定时：手动触发的一次性回填（把老 setting.proxy 字符串实体化）。
+	service.RegisterSystemTaskHandler(proxyBackfillHandler{})
 }
 
 // codexCredentialRefreshHandler 定时刷新临近过期的 Codex 凭证。
@@ -688,4 +690,29 @@ func runInviteTrapGraceExpiry(ctx context.Context) (map[string]int, error) {
 		}
 	}
 	return map[string]int{"disabled": disabled, "failed": failed}, nil
+}
+
+// proxyBackfillHandler 把账户上还在用的老 setting.proxy 字符串实体化成代理行并写回
+// proxy_id。手动触发（payload 可带 dry_run 预览），幂等，可重复跑。
+type proxyBackfillHandler struct{}
+
+func (proxyBackfillHandler) Type() string { return model.SystemTaskTypeProxyBackfill }
+
+func (proxyBackfillHandler) Run(ctx context.Context, task *model.SystemTask, runnerID string) {
+	payload := proxyBackfillTaskPayload{}
+	if err := task.DecodePayload(&payload); err != nil {
+		finishSystemTaskHandler(task, runnerID, model.SystemTaskStatusFailed, nil, err)
+		return
+	}
+	summary, err := model.BackfillProxiesFromAccountSettings(payload.DryRun)
+	if err != nil {
+		finishSystemTaskHandler(task, runnerID, model.SystemTaskStatusFailed, nil, err)
+		return
+	}
+	finishSystemTaskHandler(task, runnerID, model.SystemTaskStatusSucceeded, summary, nil)
+}
+
+// proxyBackfillTaskPayload 控制一次回填：dry_run=true 只统计不写库。
+type proxyBackfillTaskPayload struct {
+	DryRun bool `json:"dry_run,omitempty"`
 }

@@ -492,6 +492,17 @@ func SetApiRouter(router *gin.Engine) {
 			probeGuardRoute.PUT("/flags/:id", controller.UpdateProbeFlag)
 			probeGuardRoute.GET("/stats", controller.GetProbeGuardStats)
 		}
+		proxyRoute := apiRouter.Group("/proxy")
+		proxyRoute.Use(middleware.RootAuth())
+		{
+			proxyRoute.GET("/", controller.GetProxies)
+			proxyRoute.POST("/", controller.CreateProxy)
+			proxyRoute.POST("/backfill", controller.BackfillProxies)
+			proxyRoute.GET("/:id", controller.GetProxy)
+			proxyRoute.PUT("/:id", controller.UpdateProxy)
+			proxyRoute.DELETE("/:id", controller.DeleteProxy)
+			proxyRoute.POST("/:id/test", controller.TestProxy)
+		}
 		riskControlRoute := apiRouter.Group("/risk-control")
 		riskControlRoute.Use(middleware.RootAuth())
 		{
