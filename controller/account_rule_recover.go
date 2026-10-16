@@ -3,6 +3,9 @@ package controller
 
 import (
 	"context"
+	"os"
+	"strconv"
+	"strings"
 	"time"
 
 	"github.com/QuantumNous/new-api/common"
@@ -20,17 +23,24 @@ import (
 //
 // 探测本身复用渠道测活的那套（testChannel），不另造轮子。
 const (
-	accountRuleRecoverInterval = 5 * time.Minute
-	accountRuleRecoverBatch    = 20
+	// accountRuleRecoverTick 任务轮询节拍：只判断"到点没到点"，真正间隔按账户算。
+	accountRuleRecoverTick = time.Minute
+	// accountRuleRecoverBatch 单轮扫描账户上限（SQL 已按规则原因过滤，不会饿死后排）。
+	accountRuleRecoverBatch = 200
+	// accountRuleRecoverDefaultMin 账户没配 probe_interval_min 时的默认间隔（分钟），
+	// 可用 MUW_ACCOUNT_PROBE_DEFAULT_MIN 覆盖。
+	accountRuleRecoverDefaultMin = 10
+	// accountRuleRecoverMaxIntervalMin 硬上限（7 天），防止配成"等于不探"。
+	accountRuleRecoverMaxIntervalMin = 7 * 24 * 60
 )
 
 // StartAccountRuleRecoverTask 启动探测恢复任务（进程内单实例，与其它系统任务一致）。
 func StartAccountRuleRecoverTask() {
 	gopool.Go(func() {
-		time.Sleep(accountRuleRecoverInterval)
+		time.Sleep(accountRuleRecoverTick)
 		for {
 			runAccountRuleRecoverOnce(context.Background())
-			time.Sleep(accountRuleRecoverInterval)
+			time.Sleep(accountRuleRecoverTick)
 		}
 	})
 }
@@ -53,7 +63,13 @@ func runAccountRuleRecoverOnce(ctx context.Context) {
 		return
 	}
 	changed := false
+	now := time.Now()
+	defaultIntervalMin := accountProbeDefaultIntervalMin()
 	for _, account := range accounts {
+		// 按账户间隔节流：没到点就不探，别拿探测去烧免费额度。
+		if !accountProbeDue(account, now, defaultIntervalMin) {
+			continue
+		}
 		members, merr := model.GetChannelsBoundToAccount(account.Id)
 		if merr != nil || len(members) == 0 {
 			continue
@@ -67,6 +83,8 @@ func runAccountRuleRecoverOnce(ctx context.Context) {
 		//（getNextKeyAcrossAccounts 只认启用账户），拿渠道原样探只会拿到「没有可用账户」。
 		// 这里给账户/渠道做一份内存副本（不落库）：副本置为可用、且只挂它这一条，
 		// 探测用的便是它自己的凭证与出口。
+		// 记下本次探测时间（失败也算探过），避免同账户被节拍反复打。
+		markAccountProbed(ctx, account, now)
 		probeAccount := *account
 		probeAccount.Status = common.ChannelStatusEnabled
 		probeChannel := *members[0]
@@ -86,5 +104,81 @@ func runAccountRuleRecoverOnce(ctx context.Context) {
 	}
 	if changed {
 		model.InitChannelCache()
+	}
+}
+
+// accountProbeDefaultIntervalMin 全局默认探测间隔（分钟）。
+func accountProbeDefaultIntervalMin() int {
+	if raw := strings.TrimSpace(os.Getenv("MUW_ACCOUNT_PROBE_DEFAULT_MIN")); raw != "" {
+		if n, err := strconv.Atoi(raw); err == nil && n >= 1 {
+			return normalizeProbeIntervalMin(n)
+		}
+	}
+	return accountRuleRecoverDefaultMin
+}
+
+// accountProbeIntervalMin 该账户的探测间隔（分钟）：账户自己的设置优先。
+func accountProbeIntervalMin(account *model.Account, defaultMin int) int {
+	if account == nil {
+		return defaultMin
+	}
+	if n := account.GetSetting().ProbeIntervalMin; n > 0 {
+		return normalizeProbeIntervalMin(n)
+	}
+	return defaultMin
+}
+
+func normalizeProbeIntervalMin(n int) int {
+	if n < 1 {
+		return 1
+	}
+	if n > accountRuleRecoverMaxIntervalMin {
+		return accountRuleRecoverMaxIntervalMin
+	}
+	return n
+}
+
+// accountProbeDue 是否到点该探；没记过 probe_at（老数据）一律算到点。
+func accountProbeDue(account *model.Account, now time.Time, defaultMin int) bool {
+	if account == nil {
+		return false
+	}
+	last := probeAtUnix(account)
+	if last <= 0 {
+		return true
+	}
+	interval := time.Duration(accountProbeIntervalMin(account, defaultMin)) * time.Minute
+	return now.Sub(time.Unix(last, 0)) >= interval
+}
+
+// probeAtUnix 读 other_info.probe_at（JSON 反序列化后可能是 float64 / int / string）。
+func probeAtUnix(account *model.Account) int64 {
+	v, ok := account.GetOtherInfo()["probe_at"]
+	if !ok {
+		return 0
+	}
+	switch t := v.(type) {
+	case float64:
+		return int64(t)
+	case int64:
+		return t
+	case int:
+		return int64(t)
+	case string:
+		if n, err := strconv.ParseInt(strings.TrimSpace(t), 10, 64); err == nil {
+			return n
+		}
+	}
+	return 0
+}
+
+// markAccountProbed 记录最后一次探测时间（探测失败也记，避免同账户被轮询反复打）。
+func markAccountProbed(ctx context.Context, account *model.Account, at time.Time) {
+	info := account.GetOtherInfo()
+	info["probe_at"] = at.Unix()
+	account.SetOtherInfo(info)
+	if err := model.DB.Model(account).Select("other_info").
+		Update("other_info", account.OtherInfo).Error; err != nil {
+		logger.LogWarn(ctx, "account rule recover: mark probe_at failed: "+err.Error())
 	}
 }

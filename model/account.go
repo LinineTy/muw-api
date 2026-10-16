@@ -593,7 +593,10 @@ func GetAccountsDisabledByManualRule(limit int) ([]*Account, error) {
 		limit = 20
 	}
 	var accounts []*Account
+	// 过滤条件必须进 SQL：否则 Limit 会先截断前面的账户，
+	// 按"规则停用"过滤后排在后面的合规账户永远轮不到（静默饿死）。
 	err := DB.Where("status = ?", common.ChannelStatusAutoDisabled).
+		Where("other_info LIKE ?", "%"+ChannelStatusReasonManualRuleMatched+"%").
 		Order("id asc").
 		Limit(limit).
 		Find(&accounts).Error

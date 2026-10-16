@@ -47,6 +47,10 @@ type ChannelSettings struct {
 	// TLSInsecureSkipVerify accepts upstream certificates that fail
 	// verification, such as self-signed ones, for this channel only.
 	TLSInsecureSkipVerify bool `json:"tls_insecure_skip_verify,omitempty"`
+	// ProbeIntervalMin 该账户被规则停用后的探测间隔（分钟，）。
+	// 0/缺省 = 用全局默认（MUW_ACCOUNT_PROBE_DEFAULT_MIN，兜底 10 分钟）。
+	// 额度型停用（周/小时级上限）适合调大，速率型（429 短窗口）适合调小。
+	ProbeIntervalMin int `json:"probe_interval_min,omitempty"`
 }
 
 // BindsTaskPlugin reports whether the channel is bound to the task plugin,
