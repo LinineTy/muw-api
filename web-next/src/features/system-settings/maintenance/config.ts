@@ -101,6 +101,7 @@ export const SIDEBAR_MODULES_DEFAULT: SidebarModulesAdminConfig = {
     service_info: true,
     probe_guard: true,
     model_groups: true,
+    proxy: true,
   },
 };
 

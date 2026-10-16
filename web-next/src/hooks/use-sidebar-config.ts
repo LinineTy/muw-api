@@ -80,6 +80,7 @@ const DEFAULT_SIDEBAR_MODULES: SidebarModulesAdminConfig = {
     service_info: true,
     probe_guard: true,
     model_groups: true,
+    proxy: true,
   },
 };
 

@@ -228,6 +228,12 @@ export function SidebarModulesSection({
         title: t("Model groups"),
         description: t("Group catalog models for routing and pricing."),
       },
+      proxy: {
+        title: t("Proxies"),
+        description: t(
+          "Exit proxies shared by accounts, probed once per exit.",
+        ),
+      },
     },
   };
   const formDefaults = useMemo(() => config, [config]);

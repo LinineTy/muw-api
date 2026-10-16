@@ -2,10 +2,10 @@
 /* eslint-disable react-refresh/only-export-components -- 清单与它的组件注册表同文件是这里的设计 */
 
 import {
-  Boxes,
   AppWindow,
   BarChart3,
   Box,
+  Boxes,
   ClipboardList,
   CreditCard,
   FileImage,
@@ -29,6 +29,7 @@ import {
   User,
   Users,
   Wallet,
+  Zap,
 } from "lucide-react";
 import { lazy, type ComponentType } from "react";
 
@@ -133,6 +134,9 @@ const RiskControlPage = appPage(() =>
 );
 const IpAnalysis = appPage(() =>
   import("@/features/ip-analysis").then((m) => ({ default: m.IpAnalysis })),
+);
+const Proxies = appPage(() =>
+  import("@/features/proxies").then((m) => ({ default: m.Proxies })),
 );
 const ProbeGuard = appPage(() =>
   import("@/features/probe-guard").then((m) => ({ default: m.ProbeGuard })),
@@ -479,6 +483,18 @@ export const APP_MANIFEST: AppEntry[] = [
       requiredRole: ROLE.SUPER_ADMIN,
     },
     component: ProbeGuard,
+  },
+  {
+    id: "proxies",
+    title: "Proxies",
+    icon: Zap,
+    category: "addon",
+    scope: "admin",
+    visibility: {
+      module: { section: "addon", module: "proxy" },
+      requiredRole: ROLE.SUPER_ADMIN,
+    },
+    component: Proxies,
   },
   {
     id: "model-groups",

@@ -16,7 +16,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { api, type ApiRequestConfig } from '@/lib/api'
+import { api, type ApiRequestConfig } from "@/lib/api";
 
 import type {
   Account,
@@ -29,18 +29,18 @@ import type {
   CreateAccountRequest,
   GetAccountsResponse,
   UpdateAccountRequest,
-} from './types'
+} from "./types";
 
 export async function getAccounts(params: {
-  p?: number
-  page_size?: number
-  keyword?: string
-  type?: number
-  status?: number
-  referenced?: boolean
-  monitoring?: boolean
+  p?: number;
+  page_size?: number;
+  keyword?: string;
+  type?: number;
+  status?: number;
+  referenced?: boolean;
+  monitoring?: boolean;
 }): Promise<GetAccountsResponse> {
-  const res = await api.get('/api/account/', {
+  const res = await api.get("/api/account/", {
     params: {
       ...params,
       // 后端用 1/0 区分「是/否」两态，不传 = 不限
@@ -49,20 +49,20 @@ export async function getAccounts(params: {
       monitoring:
         params.monitoring === undefined ? undefined : params.monitoring ? 1 : 0,
     },
-  })
-  return res.data.data
+  });
+  return res.data.data;
 }
 
 export async function getAccount(id: number): Promise<Account> {
-  const res = await api.get(`/api/account/${id}`)
-  return res.data.data
+  const res = await api.get(`/api/account/${id}`);
+  return res.data.data;
 }
 
 export async function getAccountChannelRefs(
-  id: number
+  id: number,
 ): Promise<AccountChannelRef[]> {
-  const res = await api.get(`/api/account/${id}/channels`)
-  return res.data.data ?? []
+  const res = await api.get(`/api/account/${id}/channels`);
+  return res.data.data ?? [];
 }
 
 /**
@@ -70,26 +70,26 @@ export async function getAccountChannelRefs(
  * 查询地址固定走厂商官方，与账户 base_url 无关。
  */
 export async function getAccountCodingPlanQuota(
-  id: number
+  id: number,
 ): Promise<AccountCodingPlanQuota> {
-  const res = await api.get(`/api/account/${id}/coding_plan/quota`)
-  return res.data.data
+  const res = await api.get(`/api/account/${id}/coding_plan/quota`);
+  return res.data.data;
 }
 
 export async function createAccount(
-  request: CreateAccountRequest
+  request: CreateAccountRequest,
 ): Promise<void> {
-  await api.post('/api/account/', request)
+  await api.post("/api/account/", request);
 }
 
 export async function updateAccount(
-  request: UpdateAccountRequest
+  request: UpdateAccountRequest,
 ): Promise<void> {
-  await api.put('/api/account/', request)
+  await api.put("/api/account/", request);
 }
 
 export async function deleteAccount(id: number): Promise<void> {
-  await api.delete(`/api/account/${id}`)
+  await api.delete(`/api/account/${id}`);
 }
 
 // ============================================================================
@@ -100,82 +100,82 @@ export async function deleteAccount(id: number): Promise<void> {
 // ============================================================================
 
 const accountMultiKeyConfig = (
-  config: ApiRequestConfig = {}
+  config: ApiRequestConfig = {},
 ): ApiRequestConfig => ({
   ...config,
   skipBusinessError: true,
   skipErrorHandler: true,
-})
+});
 
 async function manageAccountMultiKeys(
-  params: AccountMultiKeyManageParams
+  params: AccountMultiKeyManageParams,
 ): Promise<AccountMultiKeyActionResponse> {
   const res = await api.post(
-    '/api/account/multi_key/manage',
+    "/api/account/multi_key/manage",
     params,
-    accountMultiKeyConfig()
-  )
-  return res.data
+    accountMultiKeyConfig(),
+  );
+  return res.data;
 }
 
 export async function getAccountMultiKeyStatus(
   accountId: number,
   page = 1,
   pageSize = 10,
-  status?: number
+  status?: number,
 ): Promise<AccountMultiKeyStatusResponse> {
   return manageAccountMultiKeys({
     account_id: accountId,
-    action: 'get_key_status',
+    action: "get_key_status",
     page,
     page_size: pageSize,
     status,
-  }) as Promise<AccountMultiKeyStatusResponse>
+  }) as Promise<AccountMultiKeyStatusResponse>;
 }
 
 /** 追加一把或多把密钥（服务端拆分、去重后追加到列表末尾） */
 export async function addAccountMultiKeys(
   accountId: number,
-  keys: string[]
+  keys: string[],
 ): Promise<AccountMultiKeyActionResponse> {
   return manageAccountMultiKeys({
     account_id: accountId,
-    action: 'add_key',
+    action: "add_key",
     keys,
-  })
+  });
 }
 
 export async function enableAccountMultiKey(
   accountId: number,
-  keyIndex: number
+  keyIndex: number,
 ): Promise<AccountMultiKeyActionResponse> {
   return manageAccountMultiKeys({
     account_id: accountId,
-    action: 'enable_key',
+    action: "enable_key",
     key_index: keyIndex,
-  })
+  });
 }
 
 export async function disableAccountMultiKey(
   accountId: number,
-  keyIndex: number
+  keyIndex: number,
 ): Promise<AccountMultiKeyActionResponse> {
   return manageAccountMultiKeys({
     account_id: accountId,
-    action: 'disable_key',
+    action: "disable_key",
     key_index: keyIndex,
-  })
+  });
 }
 
 export async function deleteAccountMultiKey(
   accountId: number,
-  keyIndex: number
+  keyIndex: number,
 ): Promise<AccountMultiKeyActionResponse> {
   return manageAccountMultiKeys({
     account_id: accountId,
-    action: 'delete_key',
+    action: "delete_key",
     key_index: keyIndex,
-  })
+  });
 }
 
 /**
@@ -189,8 +189,8 @@ export async function deleteAccountMultiKey(
  * 与渠道侧 updateChannelBalance 同款写法。
  */
 export async function updateAccountBalance(
-  id: number
+  id: number,
 ): Promise<AccountBalanceResponse> {
-  const res = await api.get(`/api/account/${id}/balance`)
-  return res.data
+  const res = await api.get(`/api/account/${id}/balance`);
+  return res.data;
 }

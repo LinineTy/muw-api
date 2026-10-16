@@ -1,0 +1,435 @@
+// @muw-owned
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  FlaskConical,
+  Pencil,
+  Plus,
+  RefreshCw,
+  Trash2,
+  Zap,
+} from "lucide-react";
+import { useState } from "react";
+import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
+
+import { ConfirmDialog } from "@/components/confirm-dialog";
+import { StaticDataTable } from "@/components/data-table";
+import { SectionPageLayout } from "@/components/layout";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
+import { formatTimestampToDate } from "@/lib/format";
+
+import {
+  backfillProxies,
+  createProxy,
+  deleteProxy,
+  listProxies,
+  testProxy,
+  updateProxy,
+} from "./api";
+import type { ProxyListItem, ProxyPayload } from "./types";
+
+const SCHEMES = ["http", "https", "socks5", "socks5h"];
+
+const EMPTY_FORM: ProxyPayload = {
+  name: "",
+  type: "http",
+  host: "",
+  port: 0,
+  username: "",
+  password: "",
+  remark: "",
+  enabled: true,
+};
+
+/** 代理：出口实体化管理。
+ *
+ *  一条出口一行，账户通过 setting.proxy_id 引用；探测按代理做（一轮一个出口只探一次），
+ *  不可达时停用该出口下的全部账户 —— 停用动作仍是账户级，不会连带停渠道。 */
+export function Proxies() {
+  const { t } = useTranslation();
+  const queryClient = useQueryClient();
+  const [form, setForm] = useState<ProxyPayload>(EMPTY_FORM);
+  const [urlPaste, setUrlPaste] = useState("");
+  const [editingId, setEditingId] = useState<number | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<ProxyListItem | null>(
+    null,
+  );
+
+  const listQuery = useQuery({ queryKey: ["proxies"], queryFn: listProxies });
+  const proxies = listQuery.data ?? [];
+
+  const refresh = () =>
+    queryClient.invalidateQueries({ queryKey: ["proxies"] });
+
+  const saveMutation = useMutation({
+    mutationFn: async (payload: ProxyPayload) => {
+      if (editingId) {
+        await updateProxy(editingId, payload);
+        return false;
+      }
+      const res = await createProxy(payload);
+      return res?.existed === true;
+    },
+    onSuccess: (existed) => {
+      toast.success(
+        existed ? t("A proxy for this address already exists") : t("Saved"),
+      );
+      setForm(EMPTY_FORM);
+      setUrlPaste("");
+      setEditingId(null);
+      void refresh();
+    },
+    onError: (err: Error) => toast.error(err.message),
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: (id: number) => deleteProxy(id),
+    onSuccess: () => {
+      toast.success(t("Deleted"));
+      setPendingDelete(null);
+      void refresh();
+    },
+    onError: (err: Error) => toast.error(err.message),
+  });
+
+  const testMutation = useMutation({
+    mutationFn: (id: number) => testProxy(id),
+    onSuccess: (res) => {
+      if (res?.ok) toast.success(`${t("Reachable")} · ${res.detail}`);
+      else toast.error(`${t("Unreachable")} · ${res?.detail ?? ""}`);
+      void refresh();
+    },
+    onError: (err: Error) => toast.error(err.message),
+  });
+
+  const backfillMutation = useMutation({
+    mutationFn: (dryRun: boolean) => backfillProxies(dryRun),
+    onSuccess: (_res, dryRun) =>
+      toast.success(
+        dryRun
+          ? t("Preview queued - check the system task history")
+          : t("Backfill queued - check the system task history"),
+      ),
+    onError: (err: Error) => toast.error(err.message),
+  });
+
+  const startEdit = (item: ProxyListItem) => {
+    setEditingId(item.id);
+    setUrlPaste("");
+    setForm({
+      name: item.name,
+      type: item.type,
+      host: item.host,
+      port: item.port,
+      username: item.username,
+      password: item.password ?? "",
+      remark: item.remark,
+      enabled: item.enabled,
+    });
+  };
+
+  const submit = () => {
+    const payload: ProxyPayload = { ...form };
+    if (urlPaste.trim() !== "" && !editingId) {
+      payload.url = urlPaste.trim();
+    }
+    saveMutation.mutate(payload);
+  };
+
+  const probeLabel = (item: ProxyListItem) => {
+    if (!item.last_probe_at) return t("Never probed");
+    const when = formatTimestampToDate(item.last_probe_at);
+    if (item.last_probe_ok) return `${t("Reachable")} · ${when}`;
+    return `${t("Unreachable")} · ${when}`;
+  };
+
+  return (
+    <SectionPageLayout>
+      <SectionPageLayout.Title>
+        <span className="inline-flex min-w-0 items-center gap-2">
+          <Zap className="size-4" aria-hidden="true" />
+          <span className="truncate">{t("Proxies")}</span>
+        </span>
+      </SectionPageLayout.Title>
+      <SectionPageLayout.Actions>
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => backfillMutation.mutate(true)}
+          disabled={backfillMutation.isPending}
+        >
+          <FlaskConical className="size-4" />
+          {t("Backfill preview")}
+        </Button>
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => backfillMutation.mutate(false)}
+          disabled={backfillMutation.isPending}
+        >
+          {t("Run backfill")}
+        </Button>
+        <Button variant="ghost" size="sm" onClick={() => void refresh()}>
+          <RefreshCw className="size-4" />
+        </Button>
+      </SectionPageLayout.Actions>
+
+      <Card className="space-y-4 p-4">
+        <div className="flex items-center justify-between">
+          <div className="text-sm font-medium">
+            {editingId ? t("Edit proxy") : t("New proxy")}
+          </div>
+          {editingId && (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                setEditingId(null);
+                setForm(EMPTY_FORM);
+              }}
+            >
+              {t("Cancel")}
+            </Button>
+          )}
+        </div>
+
+        {!editingId && (
+          <div className="space-y-1.5">
+            <Label>{t("Paste a proxy URL")}</Label>
+            <Input
+              value={urlPaste}
+              onChange={(e) => setUrlPaste(e.target.value)}
+              placeholder="socks5h://user:pass@127.0.0.1:1080"
+            />
+            <p className="text-muted-foreground text-xs leading-relaxed">
+              {t(
+                "Paste a URL to create the proxy in one go, or fill the fields below.",
+              )}
+            </p>
+          </div>
+        )}
+
+        <div className="grid gap-3 md:grid-cols-4">
+          <div className="space-y-1.5">
+            <Label>{t("Name")}</Label>
+            <Input
+              value={form.name ?? ""}
+              onChange={(e) => setForm({ ...form, name: e.target.value })}
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label>{t("Protocol")}</Label>
+            <Select
+              items={SCHEMES.map((s) => ({ value: s, label: s }))}
+              value={form.type ?? "http"}
+              onValueChange={(value) =>
+                setForm({ ...form, type: String(value) })
+              }
+            >
+              <SelectTrigger className="h-9">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent alignItemWithTrigger={false}>
+                <SelectGroup>
+                  {SCHEMES.map((s) => (
+                    <SelectItem key={s} value={s}>
+                      {s}
+                    </SelectItem>
+                  ))}
+                </SelectGroup>
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="space-y-1.5">
+            <Label>{t("Host")}</Label>
+            <Input
+              value={form.host ?? ""}
+              onChange={(e) => setForm({ ...form, host: e.target.value })}
+              placeholder="127.0.0.1"
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label>{t("Port")}</Label>
+            <Input
+              type="number"
+              value={form.port ? String(form.port) : ""}
+              onChange={(e) =>
+                setForm({ ...form, port: Number(e.target.value) || 0 })
+              }
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label>{t("Username")}</Label>
+            <Input
+              value={form.username ?? ""}
+              onChange={(e) => setForm({ ...form, username: e.target.value })}
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label>{t("Password")}</Label>
+            <Input
+              value={form.password ?? ""}
+              onChange={(e) => setForm({ ...form, password: e.target.value })}
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label>{t("Remark")}</Label>
+            <Input
+              value={form.remark ?? ""}
+              onChange={(e) => setForm({ ...form, remark: e.target.value })}
+            />
+          </div>
+          <div className="flex items-end gap-2">
+            <Switch
+              checked={form.enabled ?? true}
+              onCheckedChange={(checked) =>
+                setForm({ ...form, enabled: checked })
+              }
+            />
+            <span className="text-sm">{t("Enabled")}</span>
+          </div>
+        </div>
+
+        <div className="flex justify-end">
+          <Button onClick={submit} disabled={saveMutation.isPending}>
+            <Plus className="size-4" />
+            {editingId ? t("Save") : t("Create")}
+          </Button>
+        </div>
+      </Card>
+
+      <StaticDataTable
+        className="rounded-md border"
+        tableClassName="min-w-[900px]"
+        data={proxies}
+        getRowKey={(item) => item.id}
+        empty={proxies.length === 0}
+        emptyContent={t("No proxies yet")}
+        columns={[
+          {
+            id: "name",
+            header: t("Name"),
+            className: "w-40",
+            cell: (item) => (
+              <span className="inline-flex items-center gap-2">
+                <span className="truncate">{item.name || item.host_port}</span>
+                {!item.enabled && (
+                  <Badge variant="outline">{t("Disabled")}</Badge>
+                )}
+              </span>
+            ),
+          },
+          {
+            id: "url",
+            header: t("Address"),
+            className: "w-64",
+            cellClassName: "font-mono text-xs",
+            cell: (item) => item.url,
+          },
+          {
+            id: "auth",
+            header: t("Auth"),
+            className: "w-20",
+            cell: (item) => (item.has_auth ? t("Yes") : t("No")),
+          },
+          {
+            id: "refs",
+            header: t("Used by"),
+            className: "w-20",
+            cell: (item) => item.referenced_count,
+          },
+          {
+            id: "probe",
+            header: t("Last probe"),
+            className: "w-48",
+            cellClassName: "text-xs whitespace-nowrap",
+            cell: (item) => (
+              <TooltipProvider delay={200}>
+                <Tooltip>
+                  <TooltipTrigger>
+                    <span
+                      className={
+                        item.last_probe_at && !item.last_probe_ok
+                          ? "text-destructive"
+                          : undefined
+                      }
+                    >
+                      {probeLabel(item)}
+                    </span>
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    {item.last_error || t("No recent error")}
+                  </TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
+            ),
+          },
+          {
+            id: "actions",
+            header: "",
+            className: "w-28",
+            cell: (item) => (
+              <div className="flex items-center gap-1">
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  onClick={() => testMutation.mutate(item.id)}
+                  disabled={testMutation.isPending}
+                >
+                  <Zap className="size-4" />
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  onClick={() => startEdit(item)}
+                >
+                  <Pencil className="size-4" />
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  onClick={() => setPendingDelete(item)}
+                >
+                  <Trash2 className="size-4" />
+                </Button>
+              </div>
+            ),
+          },
+        ]}
+      />
+
+      <ConfirmDialog
+        open={pendingDelete !== null}
+        onOpenChange={(open) => {
+          if (!open) setPendingDelete(null);
+        }}
+        title={t("Delete proxy")}
+        desc={pendingDelete ? pendingDelete.url : ""}
+        confirmText={t("Delete")}
+        destructive
+        handleConfirm={() => {
+          if (pendingDelete) deleteMutation.mutate(pendingDelete.id);
+        }}
+      />
+    </SectionPageLayout>
+  );
+}
