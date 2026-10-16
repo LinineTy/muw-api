@@ -117,7 +117,10 @@ var webMessagesZH = map[string]string{
 	"Model ratio {{model_ratio}}, completion ratio {{completion_ratio}}, audio ratio {{audio_ratio}}, audio completion ratio {{audio_completion_ratio}}, group ratio {{group_ratio}}": "模型倍率 {{model_ratio}}，补全倍率 {{completion_ratio}}，音频倍率 {{audio_ratio}}，音频补全倍率 {{audio_completion_ratio}}，分组倍率 {{group_ratio}}",
 	"Model ratios reset": "模型倍率已重置",
 	"Model test":         "模型测试",
-	"Model {{model}}":    "模型 {{model}}",
+	// 新增：系统自动渠道探测的日志身份名（旧名保留给历史日志行显示中文）
+	"channel-probe-internal (system)":                                               "渠道探测（系统）",
+	"[system] automatic channel probe":                                              "「系统」自动渠道探测",
+	"Model {{model}}":                                                               "模型 {{model}}",
 	"Multi-key channels do not support balance queries":                             "多密钥渠道不支持余额查询",
 	"New user sign-up bonus {{quota}}":                                              "新用户注册奖励 {{quota}}",
 	"No permission to change the 2FA settings of users at the same or higher level": "无权修改同级或更高权限用户的两步验证设置",
