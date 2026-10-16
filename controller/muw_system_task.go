@@ -4,7 +4,9 @@ package controller
 import (
 	"context"
 	"fmt"
+	"net"
 	"net/http"
+	"strconv"
 	"strings"
 	"time"
 
@@ -63,7 +65,7 @@ func runProxyHealthCheck(ctx context.Context) (map[string]int, error) {
 	if err != nil {
 		return nil, err
 	}
-	stats := map[string]int{"checked": 0, "skipped": 0, "failed": 0, "disabled": 0, "recovered": 0, "fallback": 0}
+	stats := map[string]int{"checked": 0, "skipped": 0, "failed": 0, "disabled": 0, "recovered": 0, "fallback": 0, "connect_failed": 0}
 	for _, proxy := range proxies {
 		if ctx.Err() != nil {
 			break
@@ -71,6 +73,11 @@ func runProxyHealthCheck(ctx context.Context) (map[string]int, error) {
 		if !proxy.Enabled {
 			stats["skipped"]++
 			continue
+		}
+		connectOk, connectMs := probeProxyTCP(proxy)
+		model.ApplyProxyConnectResult(proxy, connectOk, connectMs)
+		if !connectOk {
+			stats["connect_failed"]++
 		}
 		ok, detail, target, elapsedMs, fallbackTarget := probeProxyForHealth(ctx, proxy)
 		stats["checked"]++
@@ -80,7 +87,7 @@ func runProxyHealthCheck(ctx context.Context) (map[string]int, error) {
 		}
 		if !ok {
 			stats["failed"]++
-			common.SysLog(fmt.Sprintf("[ProxyHealth] proxy #%d %q probe failed after %dms: %s (target %s)", proxy.Id, proxy.Name, elapsedMs, detail, target))
+			common.SysLog(fmt.Sprintf("[ProxyHealth] proxy #%d %q probe failed after %dms (tcp %dms): %s (target %s)", proxy.Id, proxy.Name, elapsedMs, connectMs, detail, target))
 		}
 		tripped, recovered := model.ApplyProxyProbeResult(proxy, ok, detail, elapsedMs, proxyHealthFailThreshold)
 		if tripped {
@@ -155,6 +162,20 @@ var probeFallbackTargets = []string{
 }
 
 // probeProxyForHealth 探一条出口：有真上游就打真上游；没有真上游时依次试通用兜底靶子。
+// probeProxyTCP 纯 TCP 握手到出口端口（代理软件里「节点延迟」那一档）。
+// 只回答「端口活着吗 + 多快」，不代表能用 —— 能不能用看下面经代理打真上游的探测。
+func probeProxyTCP(proxy *model.Proxy) (bool, int64) {
+	hostPort := net.JoinHostPort(proxy.Host, strconv.Itoa(proxy.Port))
+	started := time.Now()
+	conn, err := net.DialTimeout("tcp", hostPort, proxyHealthTimeout)
+	elapsedMs := time.Since(started).Milliseconds()
+	if err != nil {
+		return false, elapsedMs
+	}
+	_ = conn.Close()
+	return true, elapsedMs
+}
+
 func probeProxyForHealth(ctx context.Context, proxy *model.Proxy) (ok bool, detail, target string, elapsedMs int64, fallback bool) {
 	var ms int64
 	target, fallback = proxyProbeTarget(proxy)

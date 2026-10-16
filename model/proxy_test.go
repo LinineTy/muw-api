@@ -115,5 +115,7 @@ func TestEnsureProxyTableAddsLateColumns(t *testing.T) {
 	require.False(t, legacy.Migrator().HasColumn(&Proxy{}, "last_probe_ms"), "前提：老结构没有这列")
 
 	require.NoError(t, ensureProxyTable(legacy))
-	require.True(t, legacy.Migrator().HasColumn(&Proxy{}, "last_probe_ms"), "老库要补上新列")
+	for _, column := range []string{"last_probe_ms", "last_connect_ok", "last_connect_ms"} {
+		require.True(t, legacy.Migrator().HasColumn(&Proxy{}, column), "老库要补上 %s", column)
+	}
 }

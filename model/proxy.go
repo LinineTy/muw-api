@@ -38,9 +38,13 @@ type Proxy struct {
 	// 探测结果按代理记：一轮一个出口只探一次，账户读这里而不是自己去探。
 	LastProbeAt int64 `gorm:"type:bigint;not null;default:0" json:"last_probe_at"`
 	// LastProbeMs 上一次探测耗时（毫秒；0 = 还没探过）
-	LastProbeMs int64  `gorm:"type:bigint;not null;default:0" json:"last_probe_ms"`
-	LastProbeOk bool   `gorm:"not null" json:"last_probe_ok"`
-	LastError   string `gorm:"type:varchar(255);not null" json:"last_error"`
+	LastProbeMs int64 `gorm:"type:bigint;not null;default:0" json:"last_probe_ms"`
+	// LastConnectOk/LastConnectMs：纯 TCP 握手那一档（节点延迟）。与上面经代理打真实目标的
+	// HTTP 探测并列 —— TCP 只说明端口活着，后者才说明这条出口能不能干活。
+	LastConnectOk bool   `gorm:"not null" json:"last_connect_ok"`
+	LastConnectMs int64  `gorm:"type:bigint;not null;default:0" json:"last_connect_ms"`
+	LastProbeOk   bool   `gorm:"not null" json:"last_probe_ok"`
+	LastError     string `gorm:"type:varchar(255);not null" json:"last_error"`
 	// FailStreak 连续失败次数（探测粒度在代理上，所以计数也在这，不在账户上）。
 	FailStreak int   `gorm:"type:int;not null;default:0" json:"fail_streak"`
 	CreatedAt  int64 `gorm:"type:bigint;not null;default:0" json:"created_at"`
@@ -58,9 +62,15 @@ func ensureProxyTable(db *gorm.DB) error {
 		return db.Migrator().CreateTable(&Proxy{})
 	}
 	// 老库的表已存在：新列在这里补（存量库跳过 AutoMigrate，缺列就是 1146/1364 那类事故）
-	if !db.Migrator().HasColumn(&Proxy{}, "last_probe_ms") {
-		if err := db.Migrator().AddColumn(&Proxy{}, "LastProbeMs"); err != nil {
-			return err
+	for _, column := range []struct{ name, field string }{
+		{"last_probe_ms", "LastProbeMs"},
+		{"last_connect_ok", "LastConnectOk"},
+		{"last_connect_ms", "LastConnectMs"},
+	} {
+		if !db.Migrator().HasColumn(&Proxy{}, column.name) {
+			if err := db.Migrator().AddColumn(&Proxy{}, column.field); err != nil {
+				return err
+			}
 		}
 	}
 	return nil
@@ -469,4 +479,21 @@ func BackfillProxiesFromAccountSettings(dryRun bool) (*ProxyBackfillSummary, err
 		summary.Linked++
 	}
 	return summary, nil
+}
+
+// ApplyProxyConnectResult 写回一次纯 TCP 握手的结果（展示用：节点延迟）。
+// ⚠️ 它不参与停用/恢复判定 —— 端口活着不代表这条出口能干活（73 就是 TCP 通、打 zen 全 000），
+// 只有经代理打真上游的探测才驱动停用。
+func ApplyProxyConnectResult(proxy *Proxy, ok bool, elapsedMs int64) {
+	if proxy == nil || proxy.Id <= 0 {
+		return
+	}
+	proxy.LastConnectOk = ok
+	proxy.LastConnectMs = elapsedMs
+	proxy.UpdatedAt = common.GetTimestamp()
+	_ = DB.Model(&Proxy{}).Where("id = ?", proxy.Id).Updates(map[string]any{
+		"last_connect_ok": proxy.LastConnectOk,
+		"last_connect_ms": proxy.LastConnectMs,
+		"updated_at":      proxy.UpdatedAt,
+	})
 }

@@ -3,6 +3,8 @@ package controller
 
 import (
 	"fmt"
+	"net"
+	"strconv"
 	"testing"
 
 	"github.com/QuantumNous/new-api/constant"
@@ -103,4 +105,31 @@ func TestProxyProbeTarget(t *testing.T) {
 		}
 		assert.Contains(t, probeFallbackTargets[0], "microsoft.com")
 	})
+}
+
+// 纯 TCP 那一档：端口活着要报 ok + 耗时；端口关掉要报 not ok。
+func TestProbeProxyTCP(t *testing.T) {
+	listener, err := net.Listen("tcp", "127.0.0.1:0")
+	require.NoError(t, err)
+	go func() {
+		for {
+			conn, err := listener.Accept()
+			if err != nil {
+				return
+			}
+			_ = conn.Close()
+		}
+	}()
+	_, portText, err := net.SplitHostPort(listener.Addr().String())
+	require.NoError(t, err)
+	port, err := strconv.Atoi(portText)
+	require.NoError(t, err)
+
+	ok, ms := probeProxyTCP(&model.Proxy{Host: "127.0.0.1", Port: port})
+	assert.True(t, ok, "监听着的端口应该报通")
+	assert.GreaterOrEqual(t, ms, int64(0))
+
+	require.NoError(t, listener.Close())
+	closedOk, _ := probeProxyTCP(&model.Proxy{Host: "127.0.0.1", Port: port})
+	assert.False(t, closedOk, "关掉的端口应该报不通")
 }

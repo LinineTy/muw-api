@@ -127,11 +127,17 @@ export function Proxies() {
   const testMutation = useMutation({
     mutationFn: (id: number) => testProxy(id),
     onSuccess: (res) => {
-      if (res?.ok)
+      if (res?.ok) {
+        const tcp =
+          res.connect_ms !== undefined
+            ? `TCP ${res.connect_ok ? '' : '✗'}${res.connect_ms}ms · `
+            : ''
         toast.success(
-          `${t('Reachable')} · ${res.detail}${res.ms ? ` · ${res.ms}ms` : ''} · ${res.target}`
+          `${tcp}${t('Reachable')} · ${res.detail}${res.ms ? ` · ${res.ms}ms` : ''} · ${res.target}`
         )
-      else toast.error(`${t('Unreachable')} · ${res?.detail ?? ''}`)
+      } else {
+        toast.error(`${t('Unreachable')} · ${res?.detail ?? ''}`)
+      }
       void refresh()
     },
     onError: (err: Error) => toast.error(err.message),
@@ -249,9 +255,13 @@ export function Proxies() {
       item.last_probe_ok && item.last_probe_ms
         ? ` · ${item.last_probe_ms}ms`
         : ''
+    // 前面是纯 TCP（节点延迟，只说明端口活着），后面才是经代理打真上游的结果
+    const connect = item.last_connect_ms
+      ? `TCP ${item.last_connect_ok ? '' : '✗'}${item.last_connect_ms}ms · `
+      : ''
     return item.last_probe_ok
-      ? `${t('Reachable')}${latency} · ${when}`
-      : `${t('Unreachable')} · ${when}`
+      ? `${connect}${t('Reachable')}${latency} · ${when}`
+      : `${connect}${t('Unreachable')} · ${when}`
   }
 
   const columns = useMemo<ColumnDef<ProxyListItem>[]>(

@@ -36,9 +36,14 @@ export async function deleteProxy(id: number): Promise<void> {
   await api.delete(`/api/proxy/${id}`)
 }
 
-export async function testProxy(
-  id: number
-): Promise<{ ok: boolean; detail: string; target: string; ms?: number }> {
+export async function testProxy(id: number): Promise<{
+  ok: boolean
+  detail: string
+  target: string
+  ms?: number
+  connect_ok?: boolean
+  connect_ms?: number
+}> {
   const res = await api.post(`/api/proxy/${id}/test`)
   return res.data?.data
 }
