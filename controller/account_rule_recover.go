@@ -110,6 +110,15 @@ func runAccountRuleRecoverOnce(ctx context.Context) (map[string]int, error) {
 		res := testChannel(ctx, &probeChannel, probeUserID, resolveChannelTestModel(&probeChannel, ""), "",
 			shouldUseStreamForAutomaticChannelTest(&probeChannel))
 		if res.newAPIError != nil || res.localErr != nil {
+			// 留痕：以前这里静默 continue，线上只看到 probe_at 在动却永远不恢复，
+			// 无法判断是探不通还是恢复写库失败（2026-10-17 排查账户 43 时踩到）。
+			reason := ""
+			if res.localErr != nil {
+				reason = res.localErr.Error()
+			} else if res.newAPIError != nil {
+				reason = res.newAPIError.Error()
+			}
+			logger.LogWarn(ctx, common.LogText("account rule recover: probe failed: account_id=%d channel_id=%d err=%s", account.Id, probeChannel.Id, reason))
 			continue
 		}
 		if service.EnableAccountWithChannels(ctx, account, members,
