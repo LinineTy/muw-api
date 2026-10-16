@@ -334,140 +334,142 @@ export function Proxies() {
             },
           ]}
         />
+
+        <ConfirmDialog
+          open={pendingDelete !== null}
+          onOpenChange={(open) => {
+            if (!open) setPendingDelete(null);
+          }}
+          title={t("Delete proxy")}
+          desc={pendingDelete ? pendingDelete.url : ""}
+          confirmText={t("Delete")}
+          destructive
+          handleConfirm={() => {
+            if (pendingDelete) deleteMutation.mutate(pendingDelete.id);
+          }}
+        />
+
+        <Dialog
+          open={formOpen}
+          onOpenChange={(open) => {
+            if (!open) closeForm();
+          }}
+          title={editingId ? t("Edit proxy") : t("New proxy")}
+          description={t(
+            "An exit shared by accounts; probes run once per exit.",
+          )}
+          contentClassName="sm:max-w-2xl"
+          contentHeight="auto"
+          bodyClassName="space-y-4"
+          footer={
+            <>
+              <Button variant="outline" onClick={closeForm}>
+                {t("Cancel")}
+              </Button>
+              <Button onClick={submit} disabled={saveMutation.isPending}>
+                {editingId ? t("Save") : t("Create")}
+              </Button>
+            </>
+          }
+        >
+          {!editingId && (
+            <div className="space-y-1.5">
+              <Label>{t("Paste a proxy URL")}</Label>
+              <Input
+                value={urlPaste}
+                onChange={(e) => setUrlPaste(e.target.value)}
+                placeholder="socks5h://user:pass@127.0.0.1:1080"
+              />
+              <p className="text-muted-foreground text-xs leading-relaxed">
+                {t(
+                  "Paste a URL to create the proxy in one go, or fill the fields below.",
+                )}
+              </p>
+            </div>
+          )}
+
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <Label>{t("Name")}</Label>
+              <Input
+                value={form.name ?? ""}
+                onChange={(e) => setForm({ ...form, name: e.target.value })}
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label>{t("Protocol")}</Label>
+              <Select
+                items={SCHEMES.map((s) => ({ value: s, label: s }))}
+                value={form.type ?? "http"}
+                onValueChange={(value) =>
+                  setForm({ ...form, type: String(value) })
+                }
+              >
+                <SelectTrigger className="h-9">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent alignItemWithTrigger={false}>
+                  <SelectGroup>
+                    {SCHEMES.map((s) => (
+                      <SelectItem key={s} value={s}>
+                        {s}
+                      </SelectItem>
+                    ))}
+                  </SelectGroup>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-1.5">
+              <Label>{t("Host")}</Label>
+              <Input
+                value={form.host ?? ""}
+                onChange={(e) => setForm({ ...form, host: e.target.value })}
+                placeholder="127.0.0.1"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label>{t("Port")}</Label>
+              <Input
+                type="number"
+                value={form.port ? String(form.port) : ""}
+                onChange={(e) =>
+                  setForm({ ...form, port: Number(e.target.value) || 0 })
+                }
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label>{t("Username")}</Label>
+              <Input
+                value={form.username ?? ""}
+                onChange={(e) => setForm({ ...form, username: e.target.value })}
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label>{t("Password")}</Label>
+              <Input
+                value={form.password ?? ""}
+                onChange={(e) => setForm({ ...form, password: e.target.value })}
+              />
+            </div>
+            <div className="space-y-1.5 sm:col-span-2">
+              <Label>{t("Remark")}</Label>
+              <Input
+                value={form.remark ?? ""}
+                onChange={(e) => setForm({ ...form, remark: e.target.value })}
+              />
+            </div>
+            <div className="flex items-center gap-2 sm:col-span-2">
+              <Switch
+                checked={form.enabled ?? true}
+                onCheckedChange={(checked) =>
+                  setForm({ ...form, enabled: checked })
+                }
+              />
+              <span className="text-sm">{t("Enabled")}</span>
+            </div>
+          </div>
+        </Dialog>
       </SectionPageLayout.Content>
-
-      <Dialog
-        open={formOpen}
-        onOpenChange={(open) => {
-          if (!open) closeForm();
-        }}
-        title={editingId ? t("Edit proxy") : t("New proxy")}
-        description={t("An exit shared by accounts; probes run once per exit.")}
-        contentClassName="sm:max-w-2xl"
-        contentHeight="auto"
-        bodyClassName="space-y-4"
-        footer={
-          <>
-            <Button variant="outline" onClick={closeForm}>
-              {t("Cancel")}
-            </Button>
-            <Button onClick={submit} disabled={saveMutation.isPending}>
-              {editingId ? t("Save") : t("Create")}
-            </Button>
-          </>
-        }
-      >
-        {!editingId && (
-          <div className="space-y-1.5">
-            <Label>{t("Paste a proxy URL")}</Label>
-            <Input
-              value={urlPaste}
-              onChange={(e) => setUrlPaste(e.target.value)}
-              placeholder="socks5h://user:pass@127.0.0.1:1080"
-            />
-            <p className="text-muted-foreground text-xs leading-relaxed">
-              {t(
-                "Paste a URL to create the proxy in one go, or fill the fields below.",
-              )}
-            </p>
-          </div>
-        )}
-
-        <div className="grid gap-3 sm:grid-cols-2">
-          <div className="space-y-1.5">
-            <Label>{t("Name")}</Label>
-            <Input
-              value={form.name ?? ""}
-              onChange={(e) => setForm({ ...form, name: e.target.value })}
-            />
-          </div>
-          <div className="space-y-1.5">
-            <Label>{t("Protocol")}</Label>
-            <Select
-              items={SCHEMES.map((s) => ({ value: s, label: s }))}
-              value={form.type ?? "http"}
-              onValueChange={(value) =>
-                setForm({ ...form, type: String(value) })
-              }
-            >
-              <SelectTrigger className="h-9">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent alignItemWithTrigger={false}>
-                <SelectGroup>
-                  {SCHEMES.map((s) => (
-                    <SelectItem key={s} value={s}>
-                      {s}
-                    </SelectItem>
-                  ))}
-                </SelectGroup>
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="space-y-1.5">
-            <Label>{t("Host")}</Label>
-            <Input
-              value={form.host ?? ""}
-              onChange={(e) => setForm({ ...form, host: e.target.value })}
-              placeholder="127.0.0.1"
-            />
-          </div>
-          <div className="space-y-1.5">
-            <Label>{t("Port")}</Label>
-            <Input
-              type="number"
-              value={form.port ? String(form.port) : ""}
-              onChange={(e) =>
-                setForm({ ...form, port: Number(e.target.value) || 0 })
-              }
-            />
-          </div>
-          <div className="space-y-1.5">
-            <Label>{t("Username")}</Label>
-            <Input
-              value={form.username ?? ""}
-              onChange={(e) => setForm({ ...form, username: e.target.value })}
-            />
-          </div>
-          <div className="space-y-1.5">
-            <Label>{t("Password")}</Label>
-            <Input
-              value={form.password ?? ""}
-              onChange={(e) => setForm({ ...form, password: e.target.value })}
-            />
-          </div>
-          <div className="space-y-1.5 sm:col-span-2">
-            <Label>{t("Remark")}</Label>
-            <Input
-              value={form.remark ?? ""}
-              onChange={(e) => setForm({ ...form, remark: e.target.value })}
-            />
-          </div>
-          <div className="flex items-center gap-2 sm:col-span-2">
-            <Switch
-              checked={form.enabled ?? true}
-              onCheckedChange={(checked) =>
-                setForm({ ...form, enabled: checked })
-              }
-            />
-            <span className="text-sm">{t("Enabled")}</span>
-          </div>
-        </div>
-      </Dialog>
-
-      <ConfirmDialog
-        open={pendingDelete !== null}
-        onOpenChange={(open) => {
-          if (!open) setPendingDelete(null);
-        }}
-        title={t("Delete proxy")}
-        desc={pendingDelete ? pendingDelete.url : ""}
-        confirmText={t("Delete")}
-        destructive
-        handleConfirm={() => {
-          if (pendingDelete) deleteMutation.mutate(pendingDelete.id);
-        }}
-      />
     </SectionPageLayout>
   );
 }
