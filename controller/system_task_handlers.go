@@ -27,7 +27,6 @@ func RegisterScheduledSystemTasks() {
 	service.RegisterSystemTaskHandler(linuxDoTrustRefreshHandler{})
 	service.RegisterSystemTaskHandler(creditScoreRecoverHandler{})
 	service.RegisterSystemTaskHandler(proxyHealthHandler{})        // ：代理存活检查
-	service.RegisterSystemTaskHandler(accountProbeHandler{})       // ：停用账户恢复探测
 	service.RegisterSystemTaskHandler(conversationCleanupHandler{})
 	// creditMarkerAnalysisHandler 非定时调度：由写错误日志路径 / 手动按钮 / 强制重跑
 	// 通过 service.EnqueueSystemTask 触发。

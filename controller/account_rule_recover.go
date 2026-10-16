@@ -3,6 +3,7 @@ package controller
 
 import (
 	"context"
+	"github.com/bytedance/gopkg/util/gopool"
 	"os"
 	"strconv"
 	"strings"
@@ -32,6 +33,30 @@ const (
 	// accountRuleRecoverMaxIntervalMin 硬上限（7 天），防止配成"等于不探"。
 	accountRuleRecoverMaxIntervalMin = 7 * 24 * 60
 )
+
+// StartAccountRuleRecoverTask 启动探测恢复任务。
+//
+// ⚠️ 故意【不】接进系统任务框架（2026-10-17 踩过）：探测会真实请求上游，偶尔长时间不返回，
+// 而框架的 runner 是串行的 —— 一个卡住的探测会把整个系统任务队列堵死（连 invite_trap_grace
+// 这类反滥用清理都停摆）。这里自己起 goroutine，卡住只影响它自己。
+func StartAccountRuleRecoverTask() {
+	gopool.Go(func() {
+		time.Sleep(accountRuleRecoverTick)
+		for {
+			func() {
+				defer func() {
+					if r := recover(); r != nil {
+						logger.LogWarn(context.Background(), common.LogText("account rule recover: panic recovered: %v", r))
+					}
+				}()
+				ctx, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
+				defer cancel()
+				_, _ = runAccountRuleRecoverOnce(ctx)
+			}()
+			time.Sleep(accountRuleRecoverTick)
+		}
+	})
+}
 
 // runAccountRuleRecoverOnce 跑一轮恢复探测并返回统计。
 // 由系统任务框架（account_probe）按分钟节拍调用；真正间隔按账户 setting.probe_interval_min 算。

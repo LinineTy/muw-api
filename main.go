@@ -141,6 +141,8 @@ func main() {
 
 	// Subscription quota reset task (daily/weekly/monthly/custom)
 	service.StartSubscriptionQuotaResetTask()
+	// 停用账户恢复探测：刻意走自起 goroutine（探测可能长时间不返回，见该函数注释）
+	controller.StartAccountRuleRecoverTask()
 
 	// Report this process as a system instance so the System Info page can show
 	// all currently alive nodes in multi-instance deployments.

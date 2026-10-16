@@ -34,6 +34,14 @@ func (proxyHealthHandler) Interval() time.Duration { return 5 * time.Minute }
 func (proxyHealthHandler) NewPayload() any { return nil }
 
 func (proxyHealthHandler) Run(ctx context.Context, task *model.SystemTask, runnerID string) {
+	// 框架的 runner 是串行的：本任务必须自己兜住 panic，绝不能把队列带崩。
+	defer func() {
+		if r := recover(); r != nil {
+			common.SysLog(fmt.Sprintf("[ProxyHealth] panic recovered: %v", r))
+			finishSystemTaskHandler(task, runnerID, model.SystemTaskStatusFailed, nil,
+				fmt.Errorf("panic: %v", r))
+		}
+	}()
 	summary, err := runProxyHealthCheck(ctx)
 	if err != nil {
 		finishSystemTaskHandler(task, runnerID, model.SystemTaskStatusFailed, nil, err)
@@ -108,29 +116,4 @@ func probeViaProxy(ctx context.Context, proxyURL string, target string) (bool, s
 		return false, fmt.Sprintf("upstream status %d", resp.StatusCode)
 	}
 	return true, fmt.Sprintf("status %d", resp.StatusCode)
-}
-
-// accountProbeHandler 停用账户恢复探测（）：沿用原有节拍（1 分钟判断到没到点，
-// 真正间隔按账户 setting.probe_interval_min 算）。接进系统任务框架后，每轮结果都能在
-// 「系统信息 → 系统任务」里看到，不用再翻日志。
-type accountProbeHandler struct{}
-
-func (accountProbeHandler) Type() string { return model.SystemTaskTypeAccountProbe }
-
-func (accountProbeHandler) Enabled() bool { return true }
-
-func (accountProbeHandler) Interval() time.Duration { return time.Minute }
-
-func (accountProbeHandler) NewPayload() any { return nil }
-
-func (accountProbeHandler) Run(ctx context.Context, task *model.SystemTask, runnerID string) {
-	stats, err := runAccountRuleRecoverOnce(ctx)
-	if err != nil {
-		finishSystemTaskHandler(task, runnerID, model.SystemTaskStatusFailed, nil, err)
-		return
-	}
-	finishSystemTaskHandler(task, runnerID, model.SystemTaskStatusSucceeded, stats, nil)
-	if _, perr := model.PruneSystemTaskHistoryByType(model.SystemTaskTypeAccountProbe, 60); perr != nil {
-		common.SysLog("[AccountProbe] prune task history failed: " + perr.Error())
-	}
 }
