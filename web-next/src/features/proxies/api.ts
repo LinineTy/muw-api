@@ -1,7 +1,12 @@
 // @muw-owned
 import { api } from '@/lib/api'
 
-import type { ProxyListItem, ProxyPayload, ProxyRecord } from './types'
+import type {
+  ProxyBackfillTask,
+  ProxyListItem,
+  ProxyPayload,
+  ProxyRecord,
+} from './types'
 
 export async function listProxies(): Promise<ProxyListItem[]> {
   const res = await api.get('/api/proxy/')
@@ -42,5 +47,16 @@ export async function backfillProxies(
   dryRun: boolean
 ): Promise<{ task_id?: string } | undefined> {
   const res = await api.post('/api/proxy/backfill', { dry_run: dryRun })
+  return res.data?.data
+}
+
+/**
+ * 按 id 取一次回填任务。回填走系统任务框架（POST 只回 task_id），干跑与真跑的结果
+ * 都得回读这条任务；状态离开 pending/running 就说明有结果了。
+ */
+export async function getProxyBackfillTask(
+  taskId: string
+): Promise<ProxyBackfillTask | undefined> {
+  const res = await api.get(`/api/system-task/${taskId}`)
   return res.data?.data
 }

@@ -38,3 +38,21 @@ export type ProxyPayload = {
   remark?: string
   enabled?: boolean
 }
+
+/** 回填任务的汇总（系统任务 result 的形态）。 */
+export type ProxyBackfillSummary = {
+  scanned: number
+  created: number
+  reused: number
+  linked: number
+  skipped: number
+  failed: number
+}
+
+/** 回填任务：走系统任务框架，接口只回 task_id，结果要按 id 回读。 */
+export type ProxyBackfillTask = {
+  task_id: string
+  status?: 'pending' | 'running' | 'succeeded' | 'failed'
+  result?: ProxyBackfillSummary | null
+  error?: string
+}

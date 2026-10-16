@@ -1,5 +1,11 @@
 {
   "translation": {
+    "The proxy addresses still stored in account settings will be turned into proxy records. Nothing is written until you confirm.": "Адреса прокси, всё ещё указанные в настройках аккаунтов, будут превращены в записи прокси. До подтверждения ничего не записывается.",
+    "Scanned {{scanned}} · create {{created}} · link {{linked}} · reuse {{reused}} · skip {{skipped}} · failed {{failed}}": "Проверено {{scanned}} · создать {{created}} · связать {{linked}} · переиспользовать {{reused}} · пропущено {{skipped}} · ошибок {{failed}}",
+    "Nothing to backfill - every account is already linked": "Нечего переносить — все аккаунты уже связаны",
+    "Some addresses could not be parsed and will be skipped.": "Часть адресов не удалось разобрать — они будут пропущены.",
+    "Backfill failed": "Перенос не удался",
+    "Backfill task did not finish in time": "Задача переноса не завершилась вовремя",
     "Site-wide notices for all users.": "Site-wide notices for all users.",
     "Runtime and dependency details of this instance.": "Runtime and dependency details of this instance.",
     "Accounts flagged for suspicious probing activity.": "Accounts flagged for suspicious probing activity.",

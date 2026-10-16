@@ -43,12 +43,13 @@ import {
   createProxy,
   deleteProxy,
   getProxy,
+  getProxyBackfillTask,
   listProxies,
   testProxy,
   updateProxy,
 } from './api'
 import { ProxyCard } from './components/proxy-card'
-import type { ProxyListItem, ProxyPayload } from './types'
+import type { ProxyBackfillSummary, ProxyListItem, ProxyPayload } from './types'
 
 const SCHEMES = ['http', 'https', 'socks5', 'socks5h']
 const PROXIES_VIEW_MODE_STORAGE_KEY = 'proxies:view-mode'
@@ -76,6 +77,8 @@ export function Proxies() {
   const [urlPaste, setUrlPaste] = useState('')
   const [editingId, setEditingId] = useState<number | null>(null)
   const [pendingDelete, setPendingDelete] = useState<ProxyListItem | null>(null)
+  const [backfillPreview, setBackfillPreview] =
+    useState<ProxyBackfillSummary | null>(null)
   // 编辑时密码是否已从详情接口拿到明文：没拿到就不能把空串当新密码提交
   const [passwordLoaded, setPasswordLoaded] = useState(false)
 
@@ -131,14 +134,59 @@ export function Proxies() {
     onError: (err: Error) => toast.error(err.message),
   })
 
+  const backfillSummaryText = (s: ProxyBackfillSummary) =>
+    t(
+      'Scanned {{scanned}} · create {{created}} · link {{linked}} · reuse {{reused}} · skip {{skipped}} · failed {{failed}}',
+      {
+        scanned: s.scanned,
+        created: s.created,
+        linked: s.linked,
+        reused: s.reused,
+        skipped: s.skipped,
+        failed: s.failed,
+      }
+    )
+
+  // 回填合成一个入口：先干跑（只统计、不写库）→ 数字进确认框 → 确认才真写。
+  // 两边都走系统任务框架，所以结果按 task_id 回读；任务很小（扫一遍账户），1 秒一查够用。
+  const waitForBackfill = async (taskId: string) => {
+    for (let i = 0; i < 30; i++) {
+      const task = await getProxyBackfillTask(taskId)
+      if (
+        task?.status &&
+        task.status !== 'pending' &&
+        task.status !== 'running'
+      ) {
+        if (task.status !== 'succeeded') {
+          throw new Error(task.error || t('Backfill failed'))
+        }
+        return task.result ?? null
+      }
+      await new Promise((resolve) => setTimeout(resolve, 1000))
+    }
+    throw new Error(t('Backfill task did not finish in time'))
+  }
+
   const backfillMutation = useMutation({
-    mutationFn: (dryRun: boolean) => backfillProxies(dryRun),
-    onSuccess: (_res, dryRun) =>
-      toast.success(
-        dryRun
-          ? t('Preview queued - check the system task history')
-          : t('Backfill queued - check the system task history')
-      ),
+    mutationFn: async (dryRun: boolean) => {
+      const queued = await backfillProxies(dryRun)
+      if (!queued?.task_id) throw new Error(t('Backfill failed'))
+      return waitForBackfill(queued.task_id)
+    },
+    onSuccess: (summary, dryRun) => {
+      if (dryRun) {
+        // 没东西可回填就别拿弹窗烦人
+        if (!summary || (summary.created === 0 && summary.linked === 0)) {
+          toast.info(t('Nothing to backfill - every account is already linked'))
+          return
+        }
+        setBackfillPreview(summary)
+        return
+      }
+      setBackfillPreview(null)
+      if (summary) toast.success(backfillSummaryText(summary))
+      void refresh()
+    },
     onError: (err: Error) => toast.error(err.message),
   })
 
@@ -328,15 +376,7 @@ export function Proxies() {
           disabled={backfillMutation.isPending}
         >
           <FlaskConical className='size-4' />
-          {t('Backfill preview')}
-        </Button>
-        <Button
-          variant='outline'
-          size='sm'
-          onClick={() => backfillMutation.mutate(false)}
-          disabled={backfillMutation.isPending}
-        >
-          {t('Run backfill')}
+          {t('Proxy backfill')}
         </Button>
         <Button variant='ghost' size='icon-sm' onClick={() => void refresh()}>
           <RefreshCw className='size-4' />
@@ -486,6 +526,33 @@ export function Proxies() {
             </div>
           </div>
         </Dialog>
+
+        <ConfirmDialog
+          open={backfillPreview !== null}
+          onOpenChange={(open) => {
+            if (!open) setBackfillPreview(null)
+          }}
+          title={t('Proxy backfill')}
+          desc={t(
+            'The proxy addresses still stored in account settings will be turned into proxy records. Nothing is written until you confirm.'
+          )}
+          confirmText={t('Run backfill')}
+          isLoading={backfillMutation.isPending}
+          handleConfirm={() => backfillMutation.mutate(false)}
+        >
+          {backfillPreview && (
+            <div className='text-muted-foreground space-y-1 text-xs leading-relaxed'>
+              <p className='text-foreground font-medium tabular-nums'>
+                {backfillSummaryText(backfillPreview)}
+              </p>
+              {backfillPreview.failed > 0 && (
+                <p className='text-destructive'>
+                  {t('Some addresses could not be parsed and will be skipped.')}
+                </p>
+              )}
+            </div>
+          )}
+        </ConfirmDialog>
 
         <ConfirmDialog
           open={pendingDelete !== null}
