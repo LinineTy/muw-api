@@ -45,10 +45,12 @@ import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
 import {
   CHANNEL_TYPE_BASE_URL_TIPS,
+  CHANNEL_TYPE_OPENCODE_ZEN,
   CHANNEL_TYPE_OPTIONS,
   CODING_PLAN_PROVIDER_DISABLED,
   CODING_PLAN_PROVIDER_OPTIONS,
 } from '@/features/channels/constants'
+import { getKeyPromptForType } from '@/features/channels/lib/channel-utils'
 
 import {
   createAccount,
@@ -199,6 +201,10 @@ export function AccountMutateDrawer({
     enabled: open && accountId !== null,
   })
 
+  // 空密钥对「允许空密钥」的类型（OpenCode Zen 免费档）是合法凭证，账户侧不该拦：
+  // 后端 validateAccount 同样放行，判据同 constant.ChannelTypeAllowsEmptyKey。
+  const emptyKeyAllowed = type === CHANNEL_TYPE_OPENCODE_ZEN
+
   const saveMutation = useMutation({
     mutationFn: async () => {
       const provider = planEnabled ? planProvider : CODING_PLAN_PROVIDER_DISABLED
@@ -220,7 +226,8 @@ export function AccountMutateDrawer({
           disable_status_codes: ruleEnabled ? ruleStatusCodes.trim() : '',
           disable_keywords: ruleEnabled ? ruleKeywords.trim() : '',
         }
-        if (keyTouched && key !== '') {
+        // 允许空密钥的类型：把「清空」也发出去，否则切不回免费档。
+        if (keyTouched && (key !== '' || emptyKeyAllowed)) {
           payload.key = key
         }
         if (planKeyTouched) {
@@ -333,7 +340,9 @@ export function AccountMutateDrawer({
                 placeholder={
                   isEdit
                     ? t('Leave empty to keep current key')
-                    : t('One key per line for multi-key accounts')
+                    : emptyKeyAllowed
+                      ? t(getKeyPromptForType(type))
+                      : t('One key per line for multi-key accounts')
                 }
                 rows={isMultiKey ? 5 : 2}
                 className='font-mono text-xs'
@@ -660,7 +669,7 @@ export function AccountMutateDrawer({
               disabled={
                 saveMutation.isPending ||
                 !name.trim() ||
-                (!isEdit && key.trim() === '')
+                (!isEdit && key.trim() === '' && !emptyKeyAllowed)
               }
             >
               {saveMutation.isPending ? t('Saving...') : t('Save')}
