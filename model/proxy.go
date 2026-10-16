@@ -7,6 +7,7 @@ import (
 	"net/url"
 	"strconv"
 	"strings"
+	"sync"
 
 	"github.com/QuantumNous/new-api/common"
 	"gorm.io/gorm"
@@ -188,7 +189,11 @@ func CreateProxy(proxy *Proxy) error {
 	proxy.UpdatedAt = now
 	proxy.Type = NormalizeProxyScheme(proxy.Type)
 	proxy.Host = NormalizeProxyHost(proxy.Host)
-	return DB.Create(proxy).Error
+	if err := DB.Create(proxy).Error; err != nil {
+		return err
+	}
+	InvalidateProxyURLCache(proxy.Id)
+	return nil
 }
 
 // UpdateProxy 保存代理（含启停、改名、改地址与探测结果）。
@@ -199,8 +204,12 @@ func UpdateProxy(proxy *Proxy) error {
 	proxy.Type = NormalizeProxyScheme(proxy.Type)
 	proxy.Host = NormalizeProxyHost(proxy.Host)
 	proxy.UpdatedAt = common.GetTimestamp()
-	return DB.Model(proxy).Select("name", "type", "host", "port", "username", "password",
-		"enabled", "remark", "last_probe_at", "last_probe_ok", "last_error", "updated_at").Updates(proxy).Error
+	if err := DB.Model(proxy).Select("name", "type", "host", "port", "username", "password",
+		"enabled", "remark", "last_probe_at", "last_probe_ok", "last_error", "updated_at").Updates(proxy).Error; err != nil {
+		return err
+	}
+	InvalidateProxyURLCache(proxy.Id)
+	return nil
 }
 
 // DeleteProxy 删除；引用检查在调用侧（被账户引用时禁止删）。
@@ -208,7 +217,11 @@ func DeleteProxy(id int) error {
 	if id <= 0 {
 		return errors.New("id 为空！")
 	}
-	return DB.Where("id = ?", id).Delete(&Proxy{}).Error
+	if err := DB.Where("id = ?", id).Delete(&Proxy{}).Error; err != nil {
+		return err
+	}
+	InvalidateProxyURLCache(id)
+	return nil
 }
 
 // MarkProxyProbeResult 写回一次探测结果（代理级，一轮一次）。
@@ -247,4 +260,47 @@ func CountAccountsUsingProxy(proxyId int) (int64, error) {
 		}
 	}
 	return count, nil
+}
+
+// ---- 解析（给请求热路径用）----
+//
+// 账户的 GetSetting() 在每次请求上都会被调用，不能每次都查库，所以解析结果放进一个
+// 短 TTL 的进程内缓存；代理改/删/启停时显式失效，多副本靠 TTL 收敛（30s）。
+const proxyURLResolveCacheTTL = 30
+
+type proxyURLResolveEntry struct {
+	url      string
+	expireAt int64
+}
+
+var proxyURLResolveCache sync.Map // proxy_id -> proxyURLResolveEntry
+
+// ResolveProxyURLById 解析一条代理能否用于请求：不存在或已停用返回空串，调用方据此
+// 回退老的 setting.proxy 字符串（回填未跑到的库、老客户端行为都不变）。
+func ResolveProxyURLById(id int) string {
+	if id <= 0 {
+		return ""
+	}
+	now := common.GetTimestamp()
+	if cached, ok := proxyURLResolveCache.Load(id); ok {
+		if entry, valid := cached.(proxyURLResolveEntry); valid && entry.expireAt > now {
+			return entry.url
+		}
+	}
+	resolved := ""
+	proxy, err := GetProxyById(id)
+	if err != nil {
+		common.SysLog(common.LogText("resolve proxy failed: proxy_id=%d err=%v", id, err))
+	} else if proxy != nil && proxy.Enabled {
+		resolved = proxy.ProxyURL()
+	}
+	proxyURLResolveCache.Store(id, proxyURLResolveEntry{url: resolved, expireAt: now + proxyURLResolveCacheTTL})
+	return resolved
+}
+
+// InvalidateProxyURLCache 让某个代理的解析结果立即失效（增删改后调用）。
+func InvalidateProxyURLCache(id int) {
+	if id > 0 {
+		proxyURLResolveCache.Delete(id)
+	}
 }

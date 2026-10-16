@@ -230,6 +230,13 @@ func (account *Account) GetSetting() dto.ChannelSettings {
 			_ = DB.Model(account).Select("setting").Update("setting", nil).Error
 		}
 	}
+	// 代理实体化：proxy_id 是真相源，解析成地址覆盖老字段；代理不存在/已停用则保留老
+	// setting.proxy（回填未跑到的库、老客户端行为都不变）。这里只改内存副本，不落库。
+	if setting.ProxyId > 0 {
+		if resolved := ResolveProxyURLById(setting.ProxyId); resolved != "" {
+			setting.Proxy = resolved
+		}
+	}
 	return setting
 }
 
