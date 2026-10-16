@@ -14,26 +14,31 @@ import (
 	"gorm.io/gorm"
 )
 
+// ⚠️ 这些列**不要**写 `default:`（哪怕留空）—— 见下方 2026-10-17 的生产事故：
+// GORM 见到 default 标签就把零值字段从 INSERT 里省掉，而列是 NOT NULL 且没有库默认值，
+// MySQL 严格模式直接 1364 / SQLite NOT NULL constraint failed，出口根本建不出来。
+// 需要"零值也要显式写库"的列一律只留 `not null`，由代码给值。
+//
 // Proxy 是一条可供账户使用的出口代理（）。此前代理只以 setting.proxy 的 URL
 // 字符串挂在账户上：同一出口被 N 个账户重复配置、各探各的，状态也各记各的。实体化后
 // 一条出口一行，探测按代理做，账户通过 setting.proxy_id 引用（老字段保留一个发版周期）。
 type Proxy struct {
 	Id   int    `gorm:"primaryKey" json:"id"`
-	Name string `gorm:"type:varchar(64);not null;default:;index" json:"name"`
+	Name string `gorm:"type:varchar(64);not null;index" json:"name"`
 	// Type 取 http / https / socks5 / socks5h，与客户端支持的四种一致。
 	Type     string `gorm:"type:varchar(16);not null;default:http" json:"type"`
-	Host     string `gorm:"type:varchar(255);not null;default:" json:"host"`
+	Host     string `gorm:"type:varchar(255);not null" json:"host"`
 	Port     int    `gorm:"type:int;not null;default:0" json:"port"`
-	Username string `gorm:"type:varchar(255);not null;default:" json:"username"`
+	Username string `gorm:"type:varchar(255);not null" json:"username"`
 	// Password 明文存（ 2026-10-17 决定）：与渠道/账户密钥同一处置口径，库里本来
 	// 就有等价的明文串，加密只会让排障与跨库同步更麻烦。
-	Password string `gorm:"type:varchar(255);not null;default:" json:"password"`
-	Enabled  bool   `gorm:"not null;default:true" json:"enabled"`
-	Remark   string `gorm:"type:varchar(255);not null;default:" json:"remark"`
+	Password string `gorm:"type:varchar(255);not null" json:"password"`
+	Enabled  bool   `gorm:"not null" json:"enabled"`
+	Remark   string `gorm:"type:varchar(255);not null" json:"remark"`
 	// 探测结果按代理记：一轮一个出口只探一次，账户读这里而不是自己去探。
 	LastProbeAt int64  `gorm:"type:bigint;not null;default:0" json:"last_probe_at"`
-	LastProbeOk bool   `gorm:"not null;default:false" json:"last_probe_ok"`
-	LastError   string `gorm:"type:varchar(255);not null;default:" json:"last_error"`
+	LastProbeOk bool   `gorm:"not null" json:"last_probe_ok"`
+	LastError   string `gorm:"type:varchar(255);not null" json:"last_error"`
 	// FailStreak 连续失败次数（探测粒度在代理上，所以计数也在这，不在账户上）。
 	FailStreak int   `gorm:"type:int;not null;default:0" json:"fail_streak"`
 	CreatedAt  int64 `gorm:"type:bigint;not null;default:0" json:"created_at"`
