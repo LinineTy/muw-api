@@ -2,9 +2,9 @@
 package model
 
 import (
-	"math/rand"
 	"errors"
 	"fmt"
+	"math/rand"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -498,6 +498,8 @@ type BoundAccountView struct {
 	CodingPlanProvider    *string `json:"coding_plan_provider,omitempty"`
 	CodingPlanAutoControl bool    `json:"coding_plan_auto_control,omitempty"`
 	// 账户自身的多 key 情况：列表上显示"这个账户有几把 key、启用几把"。
+	// HasProxy 该账户配了代理（渠道列表/抽屉据此打标记，不用前端去解析 setting）。
+	HasProxy   bool `json:"has_proxy"`
 	IsMultiKey bool `json:"is_multi_key"`
 	KeyEnabled int  `json:"key_enabled"`
 	KeyTotal   int  `json:"key_total"`
@@ -520,6 +522,7 @@ func buildBoundAccountViews(bindings []*ChannelAccount, accounts map[int]*Accoun
 			view.BaseURL = acc.BaseURL
 			view.CodingPlanProvider = acc.CodingPlanProvider
 			view.CodingPlanAutoControl = acc.CodingPlanAutoControl != nil && *acc.CodingPlanAutoControl
+			view.HasProxy = AccountProxyURL(acc) != ""
 			view.IsMultiKey = acc.ChannelInfo.IsMultiKey
 			view.KeyEnabled, view.KeyTotal = acc.KeyStats()
 		}

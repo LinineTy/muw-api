@@ -129,6 +129,10 @@ const ChannelStatusReasonAllKeysDisabled = "All keys are disabled"
 // ChannelStatusReasonManualRuleMatched 渠道命中了手动配置的停用规则（状态码 + 错误信息）。
 // 停用后由渠道测试负责放回来。
 const ChannelStatusReasonManualRuleMatched = "matched the manual disable rule"
+
+// ChannelStatusReasonProxyUnreachable 账户配的代理连不上（含 407/502/503/504）。
+// 与「手动停用规则」分开记原因：恢复路径各认各的，互不打扰。
+const ChannelStatusReasonProxyUnreachable = "proxy unreachable"
 // ChannelStatusReasonManualRuleRecovered 探测成功、按手动规则恢复后的标记。
 // 恢复侧只认自己禁的那批，手动禁用与 relay 错误禁用的不动。
 const ChannelStatusReasonManualRuleRecovered = "manual disable rule recovered"

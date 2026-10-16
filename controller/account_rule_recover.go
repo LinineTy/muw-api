@@ -12,7 +12,6 @@ import (
 	"github.com/QuantumNous/new-api/logger"
 	"github.com/QuantumNous/new-api/model"
 	"github.com/QuantumNous/new-api/service"
-	"github.com/bytedance/gopkg/util/gopool"
 )
 
 // 手动规则停用的账户：定期探测，通了就恢复。
@@ -34,25 +33,17 @@ const (
 	accountRuleRecoverMaxIntervalMin = 7 * 24 * 60
 )
 
-// StartAccountRuleRecoverTask 启动探测恢复任务（进程内单实例，与其它系统任务一致）。
-func StartAccountRuleRecoverTask() {
-	gopool.Go(func() {
-		time.Sleep(accountRuleRecoverTick)
-		for {
-			runAccountRuleRecoverOnce(context.Background())
-			time.Sleep(accountRuleRecoverTick)
-		}
-	})
-}
-
-func runAccountRuleRecoverOnce(ctx context.Context) {
+// runAccountRuleRecoverOnce 跑一轮恢复探测并返回统计。
+// 由系统任务框架（account_probe）按分钟节拍调用；真正间隔按账户 setting.probe_interval_min 算。
+func runAccountRuleRecoverOnce(ctx context.Context) (map[string]int, error) {
+	stats := map[string]int{"due": 0, "recovered": 0}
 	accounts, err := model.GetAccountsDisabledByManualRule(accountRuleRecoverBatch)
 	if err != nil {
 		logger.LogWarn(ctx, "account rule recover: list disabled accounts failed: "+err.Error())
-		return
+		return stats, err
 	}
 	if len(accounts) == 0 {
-		return
+		return stats, nil
 	}
 	// 探测需要一个真实用户身份：testChannel 靠它装载用户缓存与计费上下文。
 	// 之前传 0，GetUserCache 直接回 "ID is empty!"，探测在第一步就失败 —— 被停的
@@ -60,7 +51,7 @@ func runAccountRuleRecoverOnce(ctx context.Context) {
 	probeUserID, userErr := resolveChannelTestUserID(nil)
 	if userErr != nil {
 		logger.LogWarn(ctx, "account rule recover: resolve probe user failed: "+userErr.Error())
-		return
+		return stats, userErr
 	}
 	changed := false
 	now := time.Now()
@@ -70,6 +61,7 @@ func runAccountRuleRecoverOnce(ctx context.Context) {
 		if !accountProbeDue(account, now, defaultIntervalMin) {
 			continue
 		}
+		stats["due"]++
 		members, merr := model.GetChannelsBoundToAccount(account.Id)
 		if merr != nil || len(members) == 0 {
 			continue
@@ -98,6 +90,7 @@ func runAccountRuleRecoverOnce(ctx context.Context) {
 		if service.EnableAccountWithChannels(ctx, account, members,
 			model.ChannelStatusReasonManualRuleMatched, model.ChannelStatusReasonManualRuleRecovered) {
 			changed = true
+			stats["recovered"]++
 			logger.LogInfo(ctx, "account rule recover: account re-enabled: account_id="+
 				common.Interface2String(account.Id))
 		}
@@ -105,6 +98,7 @@ func runAccountRuleRecoverOnce(ctx context.Context) {
 	if changed {
 		model.InitChannelCache()
 	}
+	return stats, nil
 }
 
 // accountProbeDefaultIntervalMin 全局默认探测间隔（分钟）。

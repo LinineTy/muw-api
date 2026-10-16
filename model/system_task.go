@@ -30,6 +30,11 @@ const (
 	// SystemTaskTypeInviteTrapGrace 钓鱼邀请码宽限到期处置（）：扫描
 	// invite_trap_graces 里已到期仍未结清的记录，停用对应账号。
 	SystemTaskTypeInviteTrapGrace = "invite_trap_grace"
+	// SystemTaskTypeProxyHealth 代理存活检查（）：账户配了代理时定期穿过代理探一次，
+	// 连接类错误连续失败到阈值就停用该账户（status=3 + 原因 proxy unreachable），通了自动恢复。
+	SystemTaskTypeProxyHealth = "proxy_health"
+	// SystemTaskTypeAccountProbe 停用账户恢复探测（）：按账户的 probe_interval_min 复查。
+	SystemTaskTypeAccountProbe = "account_probe"
 )
 
 var ErrSystemTaskLockLost = errors.New("system task lock lost")
