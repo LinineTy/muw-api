@@ -186,7 +186,7 @@ func TestWindowDynamicNoLegacyTotalGuard(t *testing.T) {
 	seedQuotaSub(t, 7808, &UserSubscription{
 		UserId: 784, PlanId: 7807, Status: "active",
 		PeriodUsed: 2000, // 已超过快照价格对应的 units（模拟超耗）
-		StartTime: now, EndTime: now + 30*86400,
+		StartTime:  now, EndTime: now + 30*86400,
 		WindowState: windowStateJSON(windowEntry(0, 50, now, now+5*3600)),
 	})
 
@@ -335,7 +335,7 @@ func TestApplyPlanWindowsToActiveSubscriptionsResetsCounters(t *testing.T) {
 	seedQuotaSub(t, 7819, &UserSubscription{
 		UserId: 790, PlanId: 7818, Status: "active",
 		PeriodUsed: 300,
-		WeekUsed: 40, MonthUsed: 90,
+		WeekUsed:   40, MonthUsed: 90,
 		StartTime: now - 86400, EndTime: activeEnd,
 	})
 	// 已过期订阅：不受转换影响。
@@ -459,4 +459,90 @@ func TestWindowDynamicMaintainsCalendarMonthCounter(t *testing.T) {
 	after = getSubByID(t, 7825)
 	assert.Zero(t, after.MonthUsed)
 	assert.Zero(t, after.WeekUsed)
+}
+
+// 窗口比计费周期长 ⇒ 按周期边界重置（2026-10-17 定稿规格）：重置点 = 当前周期
+// 结束的下一秒（periodEnd+1s，此刻已属下一周期），limit 每周期各一份。
+func TestCalcWindowNextResetResetsPerBillingPeriod(t *testing.T) {
+	plan := &SubscriptionPlan{DurationUnit: SubscriptionDurationMonth, DurationValue: 1}
+	start := time.Date(2026, 1, 10, 0, 0, 0, 0, time.UTC).Unix()
+	subEnd := time.Date(2027, 1, 10, 0, 0, 0, 0, time.UTC).Unix()
+	w := ResetWindow{Unit: SubscriptionWindowUnitMonth, Value: 12, Limit: 100}
+
+	// 落在第二期（02-10 ~ 03-10）内 ⇒ 重置点应为 03-10 00:00:01。
+	base := time.Date(2026, 3, 5, 0, 0, 0, 0, time.UTC).Unix()
+	assert.Equal(t, time.Date(2026, 3, 10, 0, 0, 1, 0, time.UTC).Unix(),
+		calcWindowNextReset(w, base, subEnd, plan, start))
+}
+
+// 比周期短的窗口不受影响：仍按自己的长度重置（小时窗口 5h）。
+func TestCalcWindowNextResetShorterWindowUnchanged(t *testing.T) {
+	plan := &SubscriptionPlan{DurationUnit: SubscriptionDurationMonth, DurationValue: 1}
+	start := time.Date(2026, 1, 10, 0, 0, 0, 0, time.UTC).Unix()
+	subEnd := time.Date(2027, 1, 10, 0, 0, 0, 0, time.UTC).Unix()
+	w := ResetWindow{Unit: SubscriptionWindowUnitHour, Value: 5, Limit: 100}
+	base := time.Date(2026, 3, 5, 0, 0, 0, 0, time.UTC).Unix()
+	assert.Equal(t, base+5*3600, calcWindowNextReset(w, base, subEnd, plan, start))
+}
+
+// 最后一期仍封顶：周期结束点超出订阅 EndTime 时不给新额度。
+func TestCalcWindowNextResetCappedInLastPeriod(t *testing.T) {
+	plan := &SubscriptionPlan{DurationUnit: SubscriptionDurationMonth, DurationValue: 1}
+	start := time.Date(2026, 1, 10, 0, 0, 0, 0, time.UTC).Unix()
+	subEnd := time.Date(2026, 1, 20, 0, 0, 0, 0, time.UTC).Unix() // 不足一期就到期
+	w := ResetWindow{Unit: SubscriptionWindowUnitMonth, Value: 12, Limit: 100}
+	base := time.Date(2026, 1, 15, 0, 0, 0, 0, time.UTC).Unix()
+	assert.Zero(t, calcWindowNextReset(w, base, subEnd, plan, start))
+}
+
+// 月末溢出：起于 01-31 的月付订阅，第二期按 AddDate 归一化从 03-03 开始（不压月末）。
+func TestSubscriptionPeriodBoundsMonthEndOverflow(t *testing.T) {
+	plan := &SubscriptionPlan{DurationUnit: SubscriptionDurationMonth, DurationValue: 1}
+	startT := time.Date(2026, 1, 31, 12, 0, 0, 0, time.UTC)
+
+	// 第一期就从 01-31 拉到 03-03（31 天）：02-01 仍属第一期，不是 02-28 结束。
+	periodStart, periodEnd, ok := subscriptionPeriodBounds(
+		time.Date(2026, 2, 1, 0, 0, 0, 0, time.UTC).Unix(), plan, startT.Unix())
+	require.True(t, ok)
+	assert.Equal(t, startT.Unix(), periodStart)
+	assert.Equal(t, startT.AddDate(0, 1, 0).Unix(), periodEnd) // 03-03 12:00
+
+	// 03-03 之后进入第二期，第二期结束在 04-03。
+	periodStart, periodEnd, ok = subscriptionPeriodBounds(
+		time.Date(2026, 3, 5, 0, 0, 0, 0, time.UTC).Unix(), plan, startT.Unix())
+	require.True(t, ok)
+	assert.Equal(t, startT.AddDate(0, 1, 0).Unix(), periodStart) // 03-03 12:00
+	// 逐期推进（第二期从 03-03 再加一月 = 04-03），不是从起点一次加两个月
+	// （那会是 03-31：Go 按月归一化 01-31+2月 = 03-31）。
+	assert.Equal(t, time.Date(2026, 4, 3, 12, 0, 0, 0, time.UTC).Unix(), periodEnd)
+}
+
+// 回归：24 个月窗口 + 月付套餐在旧实现里"订阅内永不重置"（封顶态永久保持），
+// 现在跨过周期边界即恢复额度。
+func TestLongWindowRecoversAfterPeriodBoundary(t *testing.T) {
+	truncateTables(t)
+
+	now := GetDBTimestamp()
+	start := now - 45*86400 // 已跨过一个整月周期
+	seedQuotaPlan(t, 7951, &SubscriptionPlan{
+		Title: "long-window", PriceAmount: 10,
+		DurationUnit: SubscriptionDurationMonth, DurationValue: 1,
+		ResetWindowsRaw: `[{"unit":"month","value":24,"limit":100}]`,
+	})
+	seedQuotaSub(t, 7952, &UserSubscription{
+		UserId: 795, PlanId: 7951, Status: "active",
+		StartTime: start, EndTime: start + 365*86400,
+		// 封顶态：next_reset_at=0、计数已满、cycle_start 在订阅起点。
+		WindowState: windowStateJSON(windowEntry(0, 100, start, 0)),
+	})
+
+	res, err := PreConsumeUserSubscription("req-long-1", 795, "gpt-4", 1, 100)
+	require.NoError(t, err)
+	require.NotNil(t, res)
+	assert.EqualValues(t, 100, res.PreConsumed, "跨过周期边界后应恢复满额")
+
+	after := getSubByID(t, 7952)
+	states := windowStatesOf(t, after)
+	assert.EqualValues(t, 100, states[0].CycleUsed)
+	assert.Greater(t, states[0].NextResetAt, now, "应重武装到下一个周期边界之后")
 }

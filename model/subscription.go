@@ -524,23 +524,78 @@ func calcPlanEndTime(start time.Time, plan *SubscriptionPlan) (int64, error) {
 	if plan.DurationValue <= 0 && plan.DurationUnit != SubscriptionDurationCustom {
 		return 0, errors.New("duration_value must be > 0")
 	}
-	switch plan.DurationUnit {
-	case SubscriptionDurationYear:
-		return start.AddDate(plan.DurationValue, 0, 0).Unix(), nil
-	case SubscriptionDurationMonth:
-		return start.AddDate(0, plan.DurationValue, 0).Unix(), nil
-	case SubscriptionDurationDay:
-		return start.Add(time.Duration(plan.DurationValue) * 24 * time.Hour).Unix(), nil
-	case SubscriptionDurationHour:
-		return start.Add(time.Duration(plan.DurationValue) * time.Hour).Unix(), nil
-	case SubscriptionDurationCustom:
-		if plan.CustomSeconds <= 0 {
+	next, ok := addPlanPeriod(start, plan)
+	if !ok {
+		if plan.DurationUnit == SubscriptionDurationCustom {
 			return 0, errors.New("custom_seconds must be > 0")
 		}
-		return start.Add(time.Duration(plan.CustomSeconds) * time.Second).Unix(), nil
-	default:
 		return 0, fmt.Errorf("invalid duration_unit: %s", plan.DurationUnit)
 	}
+	return next.Unix(), nil
+}
+
+// addPlanPeriod 返回 t 之后一个计费周期的边界（计费周期 = duration_unit ×
+// duration_value）。月/年按日历 AddDate —— 与 calcPlanEndTime 同一套算术，月末溢出
+// 按 Go 归一化（01-31 + 1 月 = 03-03，不压到月末）；周/天/小时按固定时长；custom 按秒。
+// 周期非法或零长度返回 ok=false（调用方据此避免死循环）。
+func addPlanPeriod(t time.Time, plan *SubscriptionPlan) (time.Time, bool) {
+	if plan == nil {
+		return t, false
+	}
+	switch plan.DurationUnit {
+	case SubscriptionDurationYear:
+		if plan.DurationValue <= 0 {
+			return t, false
+		}
+		return t.AddDate(plan.DurationValue, 0, 0), true
+	case SubscriptionDurationMonth:
+		if plan.DurationValue <= 0 {
+			return t, false
+		}
+		return t.AddDate(0, plan.DurationValue, 0), true
+	case SubscriptionDurationDay:
+		if plan.DurationValue <= 0 {
+			return t, false
+		}
+		return t.Add(time.Duration(plan.DurationValue) * 24 * time.Hour), true
+	case SubscriptionDurationHour:
+		if plan.DurationValue <= 0 {
+			return t, false
+		}
+		return t.Add(time.Duration(plan.DurationValue) * time.Hour), true
+	case SubscriptionDurationCustom:
+		if plan.CustomSeconds <= 0 {
+			return t, false
+		}
+		return t.Add(time.Duration(plan.CustomSeconds) * time.Second), true
+	}
+	return t, false
+}
+
+// subscriptionPeriodBounds 返回订阅计费周期中「包含 baseUnix 的那一期」的起止秒。
+// 周期边界从订阅 StartTime 起按 addPlanPeriod 逐期推进（订阅相对锚定），与
+// calcPlanEndTime 同源，因此月份溢出行为也一致。
+func subscriptionPeriodBounds(baseUnix int64, plan *SubscriptionPlan, subStartUnix int64) (int64, int64, bool) {
+	if plan == nil || subStartUnix <= 0 || baseUnix <= 0 {
+		return 0, 0, false
+	}
+	const maxPeriods = 100000 // 防御：异常套餐不至于死循环
+	current := subStartUnix
+	for i := 0; i < maxPeriods; i++ {
+		nextT, ok := addPlanPeriod(time.Unix(current, 0), plan)
+		if !ok {
+			return 0, 0, false
+		}
+		next := nextT.Unix()
+		if next <= current {
+			return 0, 0, false
+		}
+		if baseUnix < next {
+			return current, next, true
+		}
+		current = next
+	}
+	return 0, 0, false
 }
 
 // RenewTermsSnapshot 记录购买时的套餐条款。续费价格、周期时长、累计上限均取快照，
@@ -628,7 +683,7 @@ func advanceSubscriptionWindows(sub *UserSubscription, plan *SubscriptionPlan, n
 		return false
 	}
 	changed := false
-	if advanceDynamicWindows(sub, plan.ResetWindows(), now) {
+	if advanceDynamicWindows(sub, plan.ResetWindows(), now, plan) {
 		changed = true
 	}
 	nowT := time.Unix(now, 0)
@@ -653,18 +708,18 @@ func advanceSubscriptionWindows(sub *UserSubscription, plan *SubscriptionPlan, n
 //     变长后窗口可能恢复重置；若边界已过（晚续费）则立即重置（HOLE A 修正，消除
 //     "续费后第一次预扣误拒"的一次性滞后）；仍超出 EndTime 则保持封顶（计数持续累计）。
 //   - 状态 3：next_reset_at 到期 → 清零并重武装（重武装后可能回封顶态）。
-func advanceWindowState(w ResetWindow, s *WindowState, now int64, endUnix int64) bool {
+func advanceWindowState(w ResetWindow, s *WindowState, now int64, endUnix int64, plan *SubscriptionPlan, subStartUnix int64) bool {
 	if w.Limit <= 0 {
 		return false // limit<=0 视为无此窗口上限，不参与推进
 	}
 	if s.NextResetAt == 0 && s.CycleStartAt == 0 {
 		s.CycleUsed = 0
 		s.CycleStartAt = now
-		s.NextResetAt = calcWindowNextReset(w, now, endUnix)
+		s.NextResetAt = calcWindowNextReset(w, now, endUnix, plan, subStartUnix)
 		return true
 	}
 	if s.NextResetAt == 0 && s.CycleStartAt > 0 {
-		b := calcWindowNextReset(w, s.CycleStartAt, endUnix)
+		b := calcWindowNextReset(w, s.CycleStartAt, endUnix, plan, subStartUnix)
 		if b == 0 {
 			return false // 仍超出 EndTime：保持封顶，累计不刷新
 		}
@@ -674,13 +729,13 @@ func advanceWindowState(w ResetWindow, s *WindowState, now int64, endUnix int64)
 		}
 		s.CycleUsed = 0
 		s.CycleStartAt = now
-		s.NextResetAt = calcWindowNextReset(w, now, endUnix)
+		s.NextResetAt = calcWindowNextReset(w, now, endUnix, plan, subStartUnix)
 		return true
 	}
 	if s.NextResetAt > 0 && s.NextResetAt <= now {
 		s.CycleUsed = 0
 		s.CycleStartAt = now
-		s.NextResetAt = calcWindowNextReset(w, now, endUnix)
+		s.NextResetAt = calcWindowNextReset(w, now, endUnix, plan, subStartUnix)
 		return true
 	}
 	return false
@@ -688,7 +743,7 @@ func advanceWindowState(w ResetWindow, s *WindowState, now int64, endUnix int64)
 
 // advanceDynamicWindows 推进订阅的全部动态窗口：缺失的窗口状态按序补齐（防 index
 // 越界），任一窗口变更则序列化回写。
-func advanceDynamicWindows(sub *UserSubscription, windows []ResetWindow, now int64) bool {
+func advanceDynamicWindows(sub *UserSubscription, windows []ResetWindow, now int64, plan *SubscriptionPlan) bool {
 	if sub == nil {
 		return false
 	}
@@ -701,7 +756,7 @@ func advanceDynamicWindows(sub *UserSubscription, windows []ResetWindow, now int
 		for len(states) <= i {
 			states = append(states, WindowState{Idx: len(states)})
 		}
-		if advanceWindowState(windows[i], &states[i], now, sub.EndTime) {
+		if advanceWindowState(windows[i], &states[i], now, sub.EndTime, plan, sub.StartTime) {
 			changed = true
 		}
 	}
@@ -728,8 +783,11 @@ func addWindowUsage(sub *UserSubscription, windows []ResetWindow, amount int64) 
 
 // calcWindowNextReset 返回动态窗口 w 从 baseUnix 起的下一次重置时刻（秒）。月按日历
 // AddDate（与 calcPlanEndTime 一致，订阅相对锚定）、周=7天、天=24小时、小时=1小时。
-// 若边界超出订阅 EndTime 返回 0 = 封顶（该窗口订阅内不再重置，limit 即本订阅总上限）。
-func calcWindowNextReset(w ResetWindow, baseUnix int64, endUnix int64) int64 {
+// 窗口比计费周期长时（如月付套餐配 12 个月窗口）按周期边界重置：窗口在周期走完前
+// 不会自然到期，重置点取当前周期的结束点 periodEnd+1s（那一刻已属下一周期），
+// limit 每周期各一份。周期取自订阅计费周期，与 calcPlanEndTime 同一套日历算术。
+// 若边界超出订阅 EndTime 返回 0 = 封顶（最后一期不再重置，limit 即剩余总额度）。
+func calcWindowNextReset(w ResetWindow, baseUnix int64, endUnix int64, plan *SubscriptionPlan, subStartUnix int64) int64 {
 	if baseUnix <= 0 || w.Value <= 0 || endUnix <= 0 {
 		return 0
 	}
@@ -746,6 +804,13 @@ func calcWindowNextReset(w ResetWindow, baseUnix int64, endUnix int64) int64 {
 		next = base.Add(time.Duration(w.Value) * time.Hour)
 	default:
 		return 0
+	}
+	if plan != nil && subStartUnix > 0 {
+		if _, periodEnd, ok := subscriptionPeriodBounds(baseUnix, plan, subStartUnix); ok {
+			if next.Unix() > periodEnd {
+				next = time.Unix(periodEnd+1, 0)
+			}
+		}
 	}
 	if next.Unix() > endUnix {
 		return 0
@@ -1157,7 +1222,7 @@ func CreateUserSubscriptionFromPlanTx(tx *gorm.DB, userId int, plan *Subscriptio
 				Idx:          i,
 				CycleUsed:    0,
 				CycleStartAt: nowUnixAtCreate,
-				NextResetAt:  calcWindowNextReset(w, nowUnixAtCreate, endUnix),
+				NextResetAt:  calcWindowNextReset(w, nowUnixAtCreate, endUnix, plan, nowUnixAtCreate),
 			})
 		}
 		sub.SetWindowStates(states)
@@ -2622,7 +2687,7 @@ func resetUserSubscriptionTx(tx *gorm.DB, sub *UserSubscription, plan *Subscript
 	oldStates := sub.WindowStates()
 	states := make([]WindowState, 0, len(windows))
 	for i := range windows {
-		next := calcWindowNextReset(windows[i], now, sub.EndTime)
+		next := calcWindowNextReset(windows[i], now, sub.EndTime, plan, sub.StartTime)
 		if !advanceResetTime && i < len(oldStates) && oldStates[i].NextResetAt > 0 {
 			next = oldStates[i].NextResetAt
 		}
@@ -2657,7 +2722,7 @@ func ApplyPlanWindowsToActiveSubscriptions(tx *gorm.DB, plan *SubscriptionPlan, 
 				Idx:          j,
 				CycleUsed:    0,
 				CycleStartAt: now,
-				NextResetAt:  calcWindowNextReset(w, now, subs[i].EndTime),
+				NextResetAt:  calcWindowNextReset(w, now, subs[i].EndTime, plan, subs[i].StartTime),
 			})
 		}
 		subs[i].SetWindowStates(states)
