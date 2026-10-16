@@ -4,15 +4,12 @@ import (
 	"context"
 	"fmt"
 	"strings"
-	"sync"
 	"sync/atomic"
 	"time"
 
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/logger"
 	"github.com/QuantumNous/new-api/model"
-
-	"github.com/bytedance/gopkg/util/gopool"
 )
 
 const (
@@ -24,36 +21,15 @@ const (
 )
 
 var (
-	codingPlanAutoControlOnce    sync.Once
 	codingPlanAutoControlRunning atomic.Bool
 )
-
-func StartCodingPlanAutoControlTask() {
-	codingPlanAutoControlOnce.Do(func() {
-		if !common.IsMasterNode {
-			return
-		}
-
-		gopool.Go(func() {
-			logger.LogInfo(context.Background(), fmt.Sprintf("coding plan auto-control task started: tick=%s", codingPlanAutoControlTickInterval))
-
-			ticker := time.NewTicker(codingPlanAutoControlTickInterval)
-			defer ticker.Stop()
-
-			runCodingPlanAutoControlOnce()
-			for range ticker.C {
-				runCodingPlanAutoControlOnce()
-			}
-		})
-	})
-}
 
 // runCodingPlanAutoControlOnce 跑一轮自动启停(账户版,凭证与渠道解耦后配置/状态都在
 // 账户上):查开了自动管理的账户 → 每账户一次余量查询 → 账户级滞回决策 → 禁用=禁
 // 账户+联动禁用全部引用渠道(status_reason=套餐耗尽),恢复=恢复账户+只恢复由本任务
 // 禁用的渠道(手动禁用/relay 错误禁用不碰)。查询失败(瞬时或确定性)一律跳过本轮,
 // 绝不基于失败结果翻状态。
-func runCodingPlanAutoControlOnce() {
+func RunCodingPlanAutoControlOnce() {
 	if !codingPlanAutoControlRunning.CompareAndSwap(false, true) {
 		return
 	}
@@ -222,3 +198,6 @@ func EnableAccountWithChannels(ctx context.Context, account *model.Account, memb
 	}
 	return changed
 }
+
+// CodingPlanAutoControlInterval 暴露给系统任务框架的调度节拍（沿用原自起循环的 tick 值）。
+func CodingPlanAutoControlInterval() time.Duration { return codingPlanAutoControlTickInterval }

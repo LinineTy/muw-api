@@ -3,15 +3,12 @@ package service
 import (
 	"context"
 	"fmt"
-	"sync"
 	"sync/atomic"
 	"time"
 
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/logger"
 	"github.com/QuantumNous/new-api/model"
-
-	"github.com/bytedance/gopkg/util/gopool"
 )
 
 const (
@@ -24,30 +21,11 @@ const (
 )
 
 var (
-	subscriptionResetOnce    sync.Once
 	subscriptionResetRunning atomic.Bool
 	subscriptionCleanupLast  atomic.Int64
 )
 
-func StartSubscriptionQuotaResetTask() {
-	subscriptionResetOnce.Do(func() {
-		if !common.IsMasterNode {
-			return
-		}
-		gopool.Go(func() {
-			logger.LogInfo(context.Background(), fmt.Sprintf("subscription quota reset task started: tick=%s", subscriptionResetTickInterval))
-			ticker := time.NewTicker(subscriptionResetTickInterval)
-			defer ticker.Stop()
-
-			runSubscriptionQuotaResetOnce()
-			for range ticker.C {
-				runSubscriptionQuotaResetOnce()
-			}
-		})
-	})
-}
-
-func runSubscriptionQuotaResetOnce() {
+func RunSubscriptionQuotaResetOnce() {
 	if !subscriptionResetRunning.CompareAndSwap(false, true) {
 		return
 	}
@@ -85,3 +63,6 @@ func runSubscriptionQuotaResetOnce() {
 		logger.LogDebug(ctx, "subscription maintenance: expired_count=%d", totalExpired)
 	}
 }
+
+// SubscriptionResetInterval 暴露给系统任务框架的调度节拍（沿用原自起循环的 tick 值）。
+func SubscriptionResetInterval() time.Duration { return subscriptionResetTickInterval }

@@ -35,6 +35,13 @@ const (
 	SystemTaskTypeProxyHealth = "proxy_health"
 	// SystemTaskTypeAccountProbe 停用账户恢复探测（）：按账户的 probe_interval_min 复查。
 	SystemTaskTypeAccountProbe = "account_probe"
+	// SystemTaskTypeCodexCredentialRefresh Codex 凭证自动刷新（原自起常驻循环，已并入框架）。
+	SystemTaskTypeCodexCredentialRefresh = "codex_credential_refresh"
+	// SystemTaskTypeCodingPlanAutoControl 编码套餐自动启停（原自起常驻循环，已并入框架）。
+	SystemTaskTypeCodingPlanAutoControl = "coding_plan_auto_control"
+	// SystemTaskTypeSubscriptionReset 订阅维护（过期回退/自动续费/窗口重置）；10s 粒度，
+	// 靠调度器 5s 节拍保证不慢于原自起循环。
+	SystemTaskTypeSubscriptionReset = "subscription_reset"
 )
 
 var ErrSystemTaskLockLost = errors.New("system task lock lost")

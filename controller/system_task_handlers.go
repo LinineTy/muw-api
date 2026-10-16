@@ -26,7 +26,7 @@ func RegisterScheduledSystemTasks() {
 	service.RegisterSystemTaskHandler(asyncTaskPollHandler{})
 	service.RegisterSystemTaskHandler(linuxDoTrustRefreshHandler{})
 	service.RegisterSystemTaskHandler(creditScoreRecoverHandler{})
-	service.RegisterSystemTaskHandler(proxyHealthHandler{})        // ：代理存活检查
+	service.RegisterSystemTaskHandler(proxyHealthHandler{}) // ：代理存活检查
 	service.RegisterSystemTaskHandler(conversationCleanupHandler{})
 	// creditMarkerAnalysisHandler 非定时调度：由写错误日志路径 / 手动按钮 / 强制重跑
 	// 通过 service.EnqueueSystemTask 触发。
@@ -37,7 +37,66 @@ func RegisterScheduledSystemTasks() {
 	service.RegisterSystemTaskHandler(inviteTrapGraceHandler{})
 	// creditScoreResetHandler 非定时调度：由风控中心设置页「重置所有用户为当前满分」按钮
 	// 通过 service.EnqueueSystemTask 触发。
-	service.RegisterSystemTaskHandler(creditScoreResetHandler{})
+	service.RegisterSystemTaskHandler(creditScoreResetHandler{}) // 以下三个原先是各自的自起常驻 goroutine，2026-10-17 并入框架：调度器按节拍建行、
+	// 单实例执行、结果留任务历史（卡死也有每任务硬超时兜底）。
+	service.RegisterSystemTaskHandler(codexCredentialRefreshHandler{})
+	service.RegisterSystemTaskHandler(codingPlanAutoControlHandler{})
+	service.RegisterSystemTaskHandler(subscriptionResetHandler{})
+}
+
+// codexCredentialRefreshHandler 定时刷新临近过期的 Codex 凭证。
+type codexCredentialRefreshHandler struct{}
+
+func (codexCredentialRefreshHandler) Type() string { return model.SystemTaskTypeCodexCredentialRefresh }
+
+func (codexCredentialRefreshHandler) Enabled() bool { return common.IsMasterNode }
+
+func (codexCredentialRefreshHandler) Interval() time.Duration {
+	return service.CodexCredentialRefreshInterval()
+}
+
+func (codexCredentialRefreshHandler) NewPayload() any { return nil }
+
+func (codexCredentialRefreshHandler) Run(ctx context.Context, task *model.SystemTask, runnerID string) {
+	service.RunCodexCredentialAutoRefreshOnce()
+	finishSystemTaskHandler(task, runnerID, model.SystemTaskStatusSucceeded, nil, nil)
+}
+
+// codingPlanAutoControlHandler 定时跑编码套餐自动启停（禁用/恢复账户并联动渠道）。
+type codingPlanAutoControlHandler struct{}
+
+func (codingPlanAutoControlHandler) Type() string { return model.SystemTaskTypeCodingPlanAutoControl }
+
+func (codingPlanAutoControlHandler) Enabled() bool { return common.IsMasterNode }
+
+func (codingPlanAutoControlHandler) Interval() time.Duration {
+	return service.CodingPlanAutoControlInterval()
+}
+
+func (codingPlanAutoControlHandler) NewPayload() any { return nil }
+
+func (codingPlanAutoControlHandler) Run(ctx context.Context, task *model.SystemTask, runnerID string) {
+	service.RunCodingPlanAutoControlOnce()
+	finishSystemTaskHandler(task, runnerID, model.SystemTaskStatusSucceeded, nil, nil)
+}
+
+// subscriptionResetHandler 定时跑订阅维护（过期回退/自动续费/窗口重置）。原为 10s 自起
+// 循环，因此调度器节拍才降到 5s，保证不慢于原节奏。
+type subscriptionResetHandler struct{}
+
+func (subscriptionResetHandler) Type() string { return model.SystemTaskTypeSubscriptionReset }
+
+func (subscriptionResetHandler) Enabled() bool { return common.IsMasterNode }
+
+func (subscriptionResetHandler) Interval() time.Duration {
+	return service.SubscriptionResetInterval()
+}
+
+func (subscriptionResetHandler) NewPayload() any { return nil }
+
+func (subscriptionResetHandler) Run(ctx context.Context, task *model.SystemTask, runnerID string) {
+	service.RunSubscriptionQuotaResetOnce()
+	finishSystemTaskHandler(task, runnerID, model.SystemTaskStatusSucceeded, nil, nil)
 }
 
 // channelTestHandler runs the scheduled "test all channels" job. Enablement and

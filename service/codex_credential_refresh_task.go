@@ -3,7 +3,6 @@ package service
 import (
 	"context"
 	"strings"
-	"sync"
 	"sync/atomic"
 	"time"
 
@@ -11,8 +10,6 @@ import (
 	"github.com/QuantumNous/new-api/constant"
 	"github.com/QuantumNous/new-api/logger"
 	"github.com/QuantumNous/new-api/model"
-
-	"github.com/bytedance/gopkg/util/gopool"
 )
 
 const (
@@ -23,7 +20,6 @@ const (
 )
 
 var (
-	codexCredentialRefreshOnce    sync.Once
 	codexCredentialRefreshRunning atomic.Bool
 )
 
@@ -31,27 +27,7 @@ func shouldAutoRefreshCodexChannelStatus(status int) bool {
 	return status == common.ChannelStatusEnabled || status == common.ChannelStatusAutoDisabled
 }
 
-func StartCodexCredentialAutoRefreshTask() {
-	codexCredentialRefreshOnce.Do(func() {
-		if !common.IsMasterNode {
-			return
-		}
-
-		gopool.Go(func() {
-			logger.LogInfo(context.Background(), common.LogText("codex credential auto-refresh task started: tick=%s threshold=%s", codexCredentialRefreshTickInterval, codexCredentialRefreshThreshold))
-
-			ticker := time.NewTicker(codexCredentialRefreshTickInterval)
-			defer ticker.Stop()
-
-			runCodexCredentialAutoRefreshOnce()
-			for range ticker.C {
-				runCodexCredentialAutoRefreshOnce()
-			}
-		})
-	})
-}
-
-func runCodexCredentialAutoRefreshOnce() {
+func RunCodexCredentialAutoRefreshOnce() {
 	if !codexCredentialRefreshRunning.CompareAndSwap(false, true) {
 		return
 	}
@@ -144,3 +120,6 @@ func runCodexCredentialAutoRefreshOnce() {
 		logger.LogDebug(ctx, "codex credential auto-refresh: scanned=%d refreshed=%d", scanned, refreshed)
 	}
 }
+
+// CodexCredentialRefreshInterval 暴露给系统任务框架的调度节拍（沿用原自起循环的 tick 值）。
+func CodexCredentialRefreshInterval() time.Duration { return codexCredentialRefreshTickInterval }
