@@ -19,11 +19,12 @@ const (
 	// tasks created on other nodes and mark expired leases failed.
 	systemTaskRunnerIdleInterval = 15 * time.Second
 	systemTaskLockTTL            = 60 * time.Second
+	systemTaskRunTimeout         = 10 * time.Minute
 	logCleanupBatchSize          = 100
 
 	// systemTaskSchedulerInterval throttles how often the scheduler/stale-lock
 	// pass runs, independent of how often the runner wakes to claim tasks.
-	systemTaskSchedulerInterval = 15 * time.Second
+	systemTaskSchedulerInterval = 5 * time.Second
 	systemTaskStaleLockInterval = 30 * time.Second
 )
 
@@ -302,11 +303,13 @@ func runSystemTaskScheduler() {
 	}
 }
 
-// runWithLeaseHeartbeat renews the per-type lock on a background ticker while
-// fn runs. The TTL is a crash-detection window, not a task time limit: an
-// arbitrarily long handler stays alive as long as the heartbeat succeeds.
+// runWithLeaseHeartbeat runs fn under a hard per-task deadline while renewing
+// the per-type lock on a background ticker. The lock TTL is a crash-detection
+// window; the deadline is the task time limit. Once the deadline fires the
+// heartbeat stops renewing, so the lease lapses and the stale-lock pass frees
+// the task type even if the handler never returns.
 func runWithLeaseHeartbeat(task *model.SystemTask, runnerID string, fn func(ctx context.Context)) {
-	ctx, cancel := context.WithCancel(context.Background())
+	ctx, cancel := context.WithTimeout(context.Background(), systemTaskRunTimeout)
 	defer cancel()
 
 	interval := systemTaskLockTTL / 3
@@ -319,6 +322,9 @@ func runWithLeaseHeartbeat(task *model.SystemTask, runnerID string, fn func(ctx 
 
 	go func() {
 		for {
+			if ctx.Err() != nil {
+				return
+			}
 			select {
 			case <-done:
 				return
@@ -331,8 +337,15 @@ func runWithLeaseHeartbeat(task *model.SystemTask, runnerID string, fn func(ctx 
 		}
 	}()
 
+	defer func() {
+		if r := recover(); r != nil {
+			logger.LogError(context.Background(), common.LogText("system task panicked: type=%s task=%v panic=%v", task.Type, task.TaskID, r))
+			failSystemTask(task, runnerID, errors.New(common.LogText("task panicked: %v", r)))
+		}
+		close(done)
+	}()
+
 	fn(ctx)
-	close(done)
 }
 
 func runLogCleanupTask(ctx context.Context, task *model.SystemTask, runnerID string) {
