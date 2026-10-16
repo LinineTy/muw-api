@@ -9,10 +9,10 @@ import (
 )
 
 // 账户 status 取值（与既有语义一致）：1 启用 / 2 自动停用 / 3 手动停用。
-// 「手动停用」这个状态位同时被「停用规则」和「代理不可达」使用，靠 other_info.status_reason 区分。
+// 「自动停用」这个状态位同时被「停用规则」和「代理不可达」使用，靠 other_info.status_reason 区分。
 const (
-	muwAccountStatusEnabled = 1
-	muwAccountStatusManual  = 3
+	muwAccountStatusEnabled      = 1
+	muwAccountStatusAutoDisabled = 3
 )
 
 // GetAccountsWithProxy 取「配了代理、且归本任务管」的账户：
@@ -22,7 +22,7 @@ func GetAccountsWithProxy() ([]*Account, error) {
 	err := DB.Where("setting LIKE ? AND (status = ? OR (status = ? AND other_info LIKE ?))",
 		`%"proxy"%`,
 		muwAccountStatusEnabled,
-		muwAccountStatusManual,
+		muwAccountStatusAutoDisabled,
 		"%"+ChannelStatusReasonProxyUnreachable+"%").
 		Order("id asc").Limit(200).Find(&accounts).Error
 	return accounts, err
@@ -95,7 +95,7 @@ func RecordAccountProxyResult(account *Account, ok bool, detail string, threshol
 	info["proxy_last_error"] = detail
 	info["proxy_checked_at"] = common.GetTimestamp()
 	if streak >= threshold && account.Status == muwAccountStatusEnabled {
-		account.Status = muwAccountStatusManual
+		account.Status = muwAccountStatusAutoDisabled
 		info["status_reason"] = ChannelStatusReasonProxyUnreachable
 		info["status_time"] = common.GetTimestamp()
 		disabled = true
