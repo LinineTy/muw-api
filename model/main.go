@@ -397,6 +397,10 @@ func migrateDB() error {
 	if err := ensureInviteTrapGraceTable(DB); err != nil {
 		return err
 	}
+	// proxies 表(代理实体化,):新表,同上,存量库必须在这里幂等建表。
+	if err := ensureProxyTable(DB); err != nil {
+		return err
+	}
 	// 上游同步新增的 schema(task_plugins / login_encryption_keys 表、
 	// users.access_token_created_at 列):已到最新迁移戳的库走"跳过 AutoMigrate"
 	// 路径,必须在这里幂等补齐,否则升级库启动即报 no such table。
@@ -646,6 +650,7 @@ func autoMigrateAll() error {
 	err := DB.AutoMigrate(
 		&Channel{},
 		&Account{},
+		&Proxy{},
 		&Token{},
 		&User{},
 		&ChannelModelSetting{},

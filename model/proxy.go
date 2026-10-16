@@ -1,0 +1,250 @@
+package model
+
+import (
+	"errors"
+	"fmt"
+	"net"
+	"net/url"
+	"strconv"
+	"strings"
+
+	"github.com/QuantumNous/new-api/common"
+	"gorm.io/gorm"
+)
+
+// Proxy 是一条可供账户使用的出口代理（）。此前代理只以 setting.proxy 的 URL
+// 字符串挂在账户上：同一出口被 N 个账户重复配置、各探各的，状态也各记各的。实体化后
+// 一条出口一行，探测按代理做，账户通过 setting.proxy_id 引用（老字段保留一个发版周期）。
+type Proxy struct {
+	Id   int    `gorm:"primaryKey" json:"id"`
+	Name string `gorm:"type:varchar(64);not null;default:;index" json:"name"`
+	// Type 取 http / https / socks5 / socks5h，与客户端支持的四种一致。
+	Type     string `gorm:"type:varchar(16);not null;default:http" json:"type"`
+	Host     string `gorm:"type:varchar(255);not null;default:" json:"host"`
+	Port     int    `gorm:"type:int;not null;default:0" json:"port"`
+	Username string `gorm:"type:varchar(255);not null;default:" json:"username"`
+	// Password 明文存（ 2026-10-17 决定）：与渠道/账户密钥同一处置口径，库里本来
+	// 就有等价的明文串，加密只会让排障与跨库同步更麻烦。
+	Password string `gorm:"type:varchar(255);not null;default:" json:"password"`
+	Enabled  bool   `gorm:"not null;default:true" json:"enabled"`
+	Remark   string `gorm:"type:varchar(255);not null;default:" json:"remark"`
+	// 探测结果按代理记：一轮一个出口只探一次，账户读这里而不是自己去探。
+	LastProbeAt int64  `gorm:"type:bigint;not null;default:0" json:"last_probe_at"`
+	LastProbeOk bool   `gorm:"not null;default:false" json:"last_probe_ok"`
+	LastError   string `gorm:"type:varchar(255);not null;default:" json:"last_error"`
+	CreatedAt   int64  `gorm:"type:bigint;not null;default:0" json:"created_at"`
+	UpdatedAt   int64  `gorm:"type:bigint;not null;default:0" json:"updated_at"`
+}
+
+func (Proxy) TableName() string {
+	return "proxies"
+}
+
+// ensureProxyTable 幂等建表。存量库走「已最新版本则跳过 AutoMigrate」的路径，新表必须
+// 在这里显式建，否则读列表直接 no such table（与 invite_trap_graces 同一处置）。
+func ensureProxyTable(db *gorm.DB) error {
+	if db.Migrator().HasTable(&Proxy{}) {
+		return nil
+	}
+	return db.Migrator().CreateTable(&Proxy{})
+}
+
+// NormalizeProxyScheme 归一化协议：空值按 http（与历史 setting.proxy 行为一致），
+// 其它只认客户端支持的四种（common/proxy_url.go 接受 http/https/socks5/socks5h）。
+func NormalizeProxyScheme(scheme string) string {
+	switch strings.ToLower(strings.TrimSpace(scheme)) {
+	case "https":
+		return "https"
+	case "socks5":
+		return "socks5"
+	case "socks5h":
+		return "socks5h"
+	default:
+		return "http"
+	}
+}
+
+func defaultProxyPort(scheme string) int {
+	switch NormalizeProxyScheme(scheme) {
+	case "https":
+		return 443
+	case "socks5", "socks5h":
+		return 1080
+	default:
+		return 80
+	}
+}
+
+// NormalizeProxyHost 主机小写化，便于查重（IPv6 字面量保持原样）。
+func NormalizeProxyHost(host string) string {
+	return strings.ToLower(strings.TrimSpace(host))
+}
+
+// ProxyKey 代理查重键：协议 + 主机 + 端口。同一出口换账号密码仍算同一条代理。
+func ProxyKey(proxyType string, host string, port int) string {
+	return fmt.Sprintf("%s://%s:%d", NormalizeProxyScheme(proxyType), NormalizeProxyHost(host), port)
+}
+
+// ProxyURL 组装可用的代理地址字符串（发送侧直接吃这个）。用户名/密码可能含 @ : 等
+// 字符，统一走 url.UserPassword 转义。
+func (p *Proxy) ProxyURL() string {
+	if p == nil || strings.TrimSpace(p.Host) == "" || p.Port <= 0 {
+		return ""
+	}
+	u := &url.URL{
+		Scheme: NormalizeProxyScheme(p.Type),
+		Host:   net.JoinHostPort(NormalizeProxyHost(p.Host), strconv.Itoa(p.Port)),
+	}
+	if p.Username != "" || p.Password != "" {
+		u.User = url.UserPassword(p.Username, p.Password)
+	}
+	return u.String()
+}
+
+// ParseProxyURL 把一条代理 URL 拆成 Proxy 字段，供「手填即新建」与存量 setting.proxy
+// 的回填共用。返回查重键，调用方据此避免重复行。
+func ParseProxyURL(raw string) (*Proxy, error) {
+	trimmed := strings.TrimSpace(raw)
+	if trimmed == "" {
+		return nil, errors.New("代理地址为空")
+	}
+	parsed, err := url.Parse(trimmed)
+	if err != nil {
+		return nil, err
+	}
+	host := parsed.Hostname()
+	if host == "" {
+		return nil, errors.New("代理地址缺少主机")
+	}
+	proxyType := NormalizeProxyScheme(parsed.Scheme)
+	port := defaultProxyPort(proxyType)
+	if parsed.Port() != "" {
+		port, err = strconv.Atoi(parsed.Port())
+		if err != nil || port <= 0 || port > 65535 {
+			return nil, errors.New("代理端口不合法")
+		}
+	}
+	p := &Proxy{
+		Type: proxyType,
+		Host: NormalizeProxyHost(host),
+		Port: port,
+	}
+	if parsed.User != nil {
+		p.Username = parsed.User.Username()
+		p.Password, _ = parsed.User.Password()
+	}
+	return p, nil
+}
+
+// GetAllProxies 列表（管理端展示 + 账户抽屉下拉共用）。
+func GetAllProxies() ([]*Proxy, error) {
+	proxies := make([]*Proxy, 0)
+	if err := DB.Order("id asc").Find(&proxies).Error; err != nil {
+		return nil, err
+	}
+	return proxies, nil
+}
+
+// GetProxyById 单条查询；未找到返回 nil, nil 由调用方决定口径。
+func GetProxyById(id int) (*Proxy, error) {
+	if id <= 0 {
+		return nil, errors.New("id 为空！")
+	}
+	var proxy Proxy
+	err := DB.Where("id = ?", id).First(&proxy).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	return &proxy, nil
+}
+
+// FindProxyByAddress 按查重键找已存在的代理，找不到返回 nil, nil。
+func FindProxyByAddress(proxyType string, host string, port int) (*Proxy, error) {
+	var proxy Proxy
+	err := DB.Where("type = ? AND host = ? AND port = ?",
+		NormalizeProxyScheme(proxyType), NormalizeProxyHost(host), port).First(&proxy).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	return &proxy, nil
+}
+
+// CreateProxy 新建；调用方负责先查重（手填同一个出口不要反复建行）。
+func CreateProxy(proxy *Proxy) error {
+	if proxy == nil {
+		return errors.New("代理为空")
+	}
+	if strings.TrimSpace(proxy.Host) == "" || proxy.Port <= 0 {
+		return errors.New("代理地址不完整")
+	}
+	now := common.GetTimestamp()
+	proxy.CreatedAt = now
+	proxy.UpdatedAt = now
+	proxy.Type = NormalizeProxyScheme(proxy.Type)
+	proxy.Host = NormalizeProxyHost(proxy.Host)
+	return DB.Create(proxy).Error
+}
+
+// UpdateProxy 保存代理（含启停、改名、改地址与探测结果）。
+func UpdateProxy(proxy *Proxy) error {
+	if proxy == nil || proxy.Id <= 0 {
+		return errors.New("代理不存在")
+	}
+	proxy.Type = NormalizeProxyScheme(proxy.Type)
+	proxy.Host = NormalizeProxyHost(proxy.Host)
+	proxy.UpdatedAt = common.GetTimestamp()
+	return DB.Model(proxy).Select("name", "type", "host", "port", "username", "password",
+		"enabled", "remark", "last_probe_at", "last_probe_ok", "last_error", "updated_at").Updates(proxy).Error
+}
+
+// DeleteProxy 删除；引用检查在调用侧（被账户引用时禁止删）。
+func DeleteProxy(id int) error {
+	if id <= 0 {
+		return errors.New("id 为空！")
+	}
+	return DB.Where("id = ?", id).Delete(&Proxy{}).Error
+}
+
+// MarkProxyProbeResult 写回一次探测结果（代理级，一轮一次）。
+func MarkProxyProbeResult(id int, ok bool, errText string) error {
+	if id <= 0 {
+		return errors.New("id 为空！")
+	}
+	if len(errText) > 250 {
+		errText = errText[:250]
+	}
+	return DB.Model(&Proxy{}).Where("id = ?", id).Updates(map[string]any{
+		"last_probe_at": common.GetTimestamp(),
+		"last_probe_ok": ok,
+		"last_error":    errText,
+		"updated_at":    common.GetTimestamp(),
+	}).Error
+}
+
+// CountAccountsUsingProxy 统计引用该代理的账户数（删除前的保护）。setting 是 JSON 文本，
+// 账户量级很小，直接在 Go 里解 JSON 比在 SQL 里 json_extract 更稳（SQLite/MySQL 通吃）。
+func CountAccountsUsingProxy(proxyId int) (int64, error) {
+	if proxyId <= 0 {
+		return 0, errors.New("id 为空！")
+	}
+	var accounts []*Account
+	if err := DB.Select("id", "setting").Find(&accounts).Error; err != nil {
+		return 0, err
+	}
+	var count int64
+	for _, account := range accounts {
+		if account == nil {
+			continue
+		}
+		if account.GetSetting().ProxyId == proxyId {
+			count++
+		}
+	}
+	return count, nil
+}
