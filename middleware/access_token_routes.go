@@ -189,6 +189,16 @@ var accessTokenRouteRules = map[string]accessTokenRouteRule{
 	// router/channel-router.go: the key route is RootAuth, not Casbin-guarded.
 	"POST /api/channel/:id/key": accessTokenScopeRule(service.AccessTokenScopeOf(authz.ChannelSecretView)),
 
+	// router/api-router.go: /api/proxy — RootAuth only, so access tokens never
+	// carry the right to read or rewrite exit credentials.
+	"GET /api/proxy/":          accessTokenSessionRule,
+	"GET /api/proxy/:id":       accessTokenSessionRule,
+	"POST /api/proxy/":         accessTokenSessionRule,
+	"POST /api/proxy/backfill": accessTokenSessionRule,
+	"POST /api/proxy/:id/test": accessTokenSessionRule,
+	"PUT /api/proxy/:id":       accessTokenSessionRule,
+	"DELETE /api/proxy/:id":    accessTokenSessionRule,
+
 	// router/authz-router.go
 	"GET /api/authz/catalog": accessTokenScopeRule("user:read"),
 
