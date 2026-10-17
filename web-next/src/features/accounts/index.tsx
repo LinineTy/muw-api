@@ -64,6 +64,8 @@ export function Accounts() {
     },
   })
 
+  const [batchMode, setBatchMode] = useState(false)
+
   const openCreate = () => {
     setEditingId(null)
     setDrawerOpen(true)
@@ -78,13 +80,24 @@ export function Accounts() {
       <SectionPageLayout fixedContent>
         <SectionPageLayout.Title>{t('Accounts')}</SectionPageLayout.Title>
         <SectionPageLayout.Actions>
+          <Button
+            variant={batchMode ? 'secondary' : 'outline'}
+            size='sm'
+            onClick={() => setBatchMode((value) => !value)}
+          >
+            {batchMode ? t('Exit batch mode') : t('Batch delete')}
+          </Button>
           <Button size='sm' onClick={openCreate}>
             <Plus className='size-4' />
             {t('Add Account')}
           </Button>
         </SectionPageLayout.Actions>
         <SectionPageLayout.Content>
-          <AccountsTable onEdit={openEdit} onDelete={setPendingDelete} />
+          <AccountsTable
+            onEdit={openEdit}
+            onDelete={setPendingDelete}
+            batchMode={batchMode}
+          />
         </SectionPageLayout.Content>
       </SectionPageLayout>
 

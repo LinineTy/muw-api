@@ -25,6 +25,7 @@ export { DataTableViewOptions } from './toolbar/view-options'
 export { DataTableToolbar } from './toolbar/toolbar'
 export { DataTableMobileFilterPanel } from './toolbar/mobile-filter-panel'
 export { DataTableBulkActions } from './toolbar/bulk-actions'
+export { DataTableBulkDeleteActions } from './bulk-delete-actions'
 export {
   StaticDataTable,
   type StaticDataTableColumn,

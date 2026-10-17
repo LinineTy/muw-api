@@ -25,6 +25,7 @@ import { useTranslation } from 'react-i18next'
 
 import { StatusBadge } from '@/components/status-badge'
 import { Badge } from '@/components/ui/badge'
+import { Checkbox } from '@/components/ui/checkbox'
 import { Button } from '@/components/ui/button'
 import {
   Tooltip,
@@ -108,11 +109,59 @@ export function useAccountsColumns(options: {
   onDelete: (id: number) => void
   /** 余量自动刷新开关（账户页工具栏控制），透传给余量单元格。 */
   autoRefreshQuota?: boolean
+  /** 批量模式：首列插入勾选列 */
+  enableSelection?: boolean
 }): ColumnDef<AccountListItem>[] {
   const { t } = useTranslation()
-  const { onEdit, onDelete, autoRefreshQuota = true } = options
+  const {
+    onEdit,
+    onDelete,
+    autoRefreshQuota = true,
+    enableSelection = false,
+  } = options
   return useMemo(
     () => [
+      ...(enableSelection
+        ? [
+            {
+              id: 'select',
+              header: ({ table }) => (
+                <Checkbox
+                  checked={table.getIsAllPageRowsSelected()}
+                  indeterminate={table.getIsSomePageRowsSelected()}
+                  onCheckedChange={(value) =>
+                    table.toggleAllPageRowsSelected(!!value)
+                  }
+                  aria-label={t('Select all')}
+                  className='translate-y-[2px]'
+                />
+              ),
+              cell: ({ row }) => (
+                <Checkbox
+                  checked={row.getIsSelected()}
+                  onCheckedChange={(value) => row.toggleSelected(!!value)}
+                  aria-label={t('Select row')}
+                  className='translate-y-[2px]'
+                />
+              ),
+              enableSorting: false,
+              enableHiding: false,
+              size: 40,
+            } satisfies ColumnDef<AccountListItem>,
+          ]
+        : []),
+      {
+        id: 'id',
+        accessorFn: (item) => item.account.id,
+        header: () => t('ID'),
+        meta: { label: t('ID') },
+        cell: ({ row }) => (
+          <span className='text-muted-foreground text-sm tabular-nums'>
+            #{row.original.account.id}
+          </span>
+        ),
+        size: 64,
+      },
       {
         id: 'name',
         accessorFn: (item) => item.account.name,
@@ -303,6 +352,6 @@ export function useAccountsColumns(options: {
         },
       },
     ],
-    [t, onEdit, onDelete, autoRefreshQuota]
+    [enableSelection, t, onEdit, onDelete, autoRefreshQuota]
   )
 }

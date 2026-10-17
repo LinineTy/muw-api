@@ -34,7 +34,7 @@ describe('accounts columns · 列显隐', () => {
     const toggleable = result.current.filter(
       (column) => 'accessorFn' in column && column.enableHiding !== false
     )
-    expect(toggleable.map((column) => column.id)).toEqual(['name', 'type'])
+    expect(toggleable.map((column) => column.id)).toEqual(['id', 'name', 'type'])
     for (const column of toggleable) {
       expect(column.meta?.label).toBeTruthy()
     }

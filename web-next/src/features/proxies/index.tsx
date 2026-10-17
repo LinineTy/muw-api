@@ -16,12 +16,17 @@ import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
 import { ConfirmDialog } from '@/components/confirm-dialog'
-import { DataTablePage, useDataTable } from '@/components/data-table'
+import {
+  DataTableBulkDeleteActions,
+  DataTablePage,
+  useDataTable,
+} from '@/components/data-table'
 import { ToolbarRefreshButton } from '@/components/data-table/toolbar/toolbar-refresh-button'
 import { Dialog } from '@/components/dialog'
 import { SectionPageLayout } from '@/components/layout'
 import { StatusBadge } from '@/components/status-badge'
 import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import {
@@ -244,6 +249,8 @@ export function Proxies() {
     }
   }
 
+  const [batchMode, setBatchMode] = useState(false)
+
   const submit = () => {
     const payload: ProxyPayload = { ...form }
     if (editingId && !passwordLoaded) {
@@ -258,6 +265,47 @@ export function Proxies() {
 
   const columns = useMemo<ColumnDef<ProxyListItem>[]>(
     () => [
+      ...(batchMode
+        ? [
+            {
+              id: 'select',
+              header: ({ table }) => (
+                <Checkbox
+                  checked={table.getIsAllPageRowsSelected()}
+                  indeterminate={table.getIsSomePageRowsSelected()}
+                  onCheckedChange={(value) =>
+                    table.toggleAllPageRowsSelected(!!value)
+                  }
+                  aria-label={t('Select all')}
+                  className='translate-y-[2px]'
+                />
+              ),
+              cell: ({ row }) => (
+                <Checkbox
+                  checked={row.getIsSelected()}
+                  onCheckedChange={(value) => row.toggleSelected(!!value)}
+                  aria-label={t('Select row')}
+                  className='translate-y-[2px]'
+                />
+              ),
+              enableSorting: false,
+              enableHiding: false,
+              size: 40,
+            } satisfies ColumnDef<ProxyListItem>,
+          ]
+        : []),
+      {
+        id: 'id',
+        header: t('ID'),
+        accessorFn: (item) => item.id,
+        cell: ({ row }) => (
+          <span className='text-muted-foreground text-sm tabular-nums'>
+            #{row.original.id}
+          </span>
+        ),
+        size: 64,
+        enableSorting: false,
+      },
       {
         id: 'name',
         header: t('Name'),
@@ -496,10 +544,14 @@ export function Proxies() {
       },
     ],
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [t, testMutation.isPending]
+    [t, testMutation.isPending, batchMode]
   )
 
-  const { table } = useDataTable({ data: proxies, columns })
+  const { table } = useDataTable({
+    data: proxies,
+    columns,
+    enableRowSelection: batchMode,
+  })
 
   return (
     <SectionPageLayout>
@@ -510,6 +562,13 @@ export function Proxies() {
         </span>
       </SectionPageLayout.Title>
       <SectionPageLayout.Actions>
+        <Button
+          variant={batchMode ? 'secondary' : 'outline'}
+          size='sm'
+          onClick={() => setBatchMode((value) => !value)}
+        >
+          {batchMode ? t('Exit batch mode') : t('Batch delete')}
+        </Button>
         <Button
           variant='outline'
           size='sm'
@@ -542,6 +601,16 @@ export function Proxies() {
             <ProxyCard row={row} isSelected={isSelected} />
           )}
           cardGridClassName='grid grid-cols-1 gap-3 @md/content:grid-cols-2 @md/content:gap-4 @xl/content:grid-cols-3'
+          bulkActions={
+            batchMode ? (
+              <DataTableBulkDeleteActions
+                table={table}
+                entityName={t('Proxies')}
+                getRowId={(item) => item.id}
+                onDelete={(id) => deleteProxy(id)}
+              />
+            ) : null
+          }
           toolbarProps={{
             searchPlaceholder: t('Filter by name or address...'),
             filters: [

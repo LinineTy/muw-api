@@ -22,7 +22,11 @@ import { RefreshCw } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { DataTablePage, useDataTable } from '@/components/data-table'
+import {
+  DataTableBulkDeleteActions,
+  DataTablePage,
+  useDataTable,
+} from '@/components/data-table'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
@@ -30,7 +34,7 @@ import { ChannelTypeLogo } from '@/features/channels/components/channel-type-bad
 import { getChannelTypeLabel } from '@/features/channels/lib'
 import { useTableUrlState } from '@/hooks/use-table-url-state'
 
-import { getAccounts } from '../api'
+import { deleteAccount, getAccounts } from '../api'
 import { readQuotaAutoRefresh, writeQuotaAutoRefresh } from '../constants'
 import { ACCOUNT_STATUS, type AccountListItem } from '../types'
 import { AccountCard } from './account-card'
@@ -55,9 +59,11 @@ function pickFilter(
 export function AccountsTable({
   onEdit,
   onDelete,
+  batchMode = false,
 }: {
   onEdit: (id: number) => void
   onDelete: (item: AccountListItem) => void
+  batchMode?: boolean
 }) {
   const { t } = useTranslation()
   const queryClient = useQueryClient()
@@ -134,6 +140,7 @@ export function AccountsTable({
       if (target) onDelete(target)
     },
     autoRefreshQuota,
+    enableSelection: batchMode,
   })
 
   const { table } = useDataTable({
@@ -151,6 +158,7 @@ export function AccountsTable({
     manualPagination: true,
     manualFiltering: true,
     ensurePageInRange,
+    enableRowSelection: batchMode,
   })
 
   // 筛选下拉：数量取后端 facets（全量口径，不受当前筛选影响），选项只列存在的类型。
@@ -212,6 +220,16 @@ export function AccountsTable({
       // 卡片瀑布流：卡片高度不一（开了监控的多一块余量），用 CSS 多列让后面的卡片
       // 上浮填洞。代价是阅读顺序变成「先竖后横」（第 N 张落在哪一列由列高决定）。
       cardGridClassName='columns-1 gap-3 @md/content:columns-2 @md/content:gap-4 @xl/content:columns-3 [&>*]:mb-3 [&>*]:break-inside-avoid @md/content:[&>*]:mb-4'
+      bulkActions={
+        batchMode ? (
+          <DataTableBulkDeleteActions
+            table={table}
+            entityName={t('Accounts')}
+            getRowId={(item) => item.account.id}
+            onDelete={(id) => deleteAccount(id)}
+          />
+        ) : null
+      }
       applyHeaderSize
       toolbarProps={{
         searchPlaceholder: t('Search accounts...'),
