@@ -48,11 +48,11 @@ func GetStatus(c *gin.Context) {
 	legalSetting := system_setting.GetLegalSettings()
 
 	data := gin.H{
-		"version":                        common.Version,
-		"start_time":                     common.StartTime,
-		"email_verification":             common.EmailVerificationEnabled,
+		"version":            common.Version,
+		"start_time":         common.StartTime,
+		"email_verification": common.EmailVerificationEnabled,
 		// 系统是否配了发信服务器：用户在个人设置里判断「邮件通知」是否真的发得出去
-		"smtp_configured": common.SMTPServer != "" || common.SMTPAccount != "",
+		"smtp_configured":                common.SMTPServer != "" || common.SMTPAccount != "",
 		"github_oauth":                   common.GitHubOAuthEnabled,
 		"github_client_id":               common.GitHubClientId,
 		"discord_oauth":                  system_setting.GetDiscordSettings().Enabled,
@@ -149,6 +149,8 @@ func GetStatus(c *gin.Context) {
 		"visual_fallback_enabled": operation_setting.GetVisualFallbackSetting().Enabled,
 		"log_export_enabled":      operation_setting.GetLogSetting().UserExportEnabled,
 		"log_max_range_days":      operation_setting.GetLogSetting().MaxRangeDays,
+		"quota_remind_enabled":    common.QuotaRemindEnabled,
+		"quota_remind_threshold":  common.QuotaRemindThreshold,
 	}
 
 	// 概览页系统负载（仅 CPU/内存占用率百分比）
