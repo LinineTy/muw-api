@@ -95,6 +95,8 @@ export function ActivityTimeCell(props: {
   now?: number
   format?: 'relative' | 'absolute'
   layout?: 'rows' | 'columns'
+  /** 只覆盖「值」的字号；标签始终是次级字号 */
+  valueClassName?: string
 }) {
   const { t, i18n } = useTranslation()
   const locale = toIntlLocale(i18n.resolvedLanguage || i18n.language)
@@ -118,6 +120,7 @@ export function ActivityTimeCell(props: {
         justNowLabel={t('Just now')}
         className={cn(
           'text-muted-foreground',
+          props.valueClassName,
           props.layout === 'columns' && 'whitespace-normal'
         )}
       />
@@ -130,6 +133,7 @@ export function ActivityTimeCell(props: {
         justNowLabel={t('Just now')}
         className={cn(
           props.lastClassName ?? 'text-muted-foreground',
+          props.valueClassName,
           props.layout === 'columns' && 'whitespace-normal'
         )}
       />

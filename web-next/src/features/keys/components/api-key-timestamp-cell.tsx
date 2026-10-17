@@ -29,6 +29,7 @@ export function ApiKeyActivityCell(props: {
   apiKey: ApiKey
   now: number
   layout?: 'rows' | 'columns'
+  valueClassName?: string
 }) {
   const { t } = useTranslation()
   const accessedTime = props.apiKey.accessed_time
@@ -44,6 +45,7 @@ export function ApiKeyActivityCell(props: {
       lastClassName={isStale ? 'text-warning' : 'text-muted-foreground'}
       now={props.now}
       layout={props.layout}
+      valueClassName={props.valueClassName}
     />
   )
 }

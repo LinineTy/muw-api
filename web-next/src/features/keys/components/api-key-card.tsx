@@ -75,33 +75,38 @@ function ApiKeyCardComponent({
         <div className='min-w-0 @md/content:col-span-2'>
           {field(
             t('Key'),
-            <div className='min-w-0 [&_*]:text-sm'>
+            <div className='min-w-0'>
               <ApiKeyCell apiKey={apiKey} />
             </div>
           )}
         </div>
         {field(
           t('Quota'),
-          <div className='min-w-0 [&_*]:text-sm'>
+          <div className='min-w-0'>
             <ApiKeyQuotaCell apiKey={apiKey} now={now} variant='card' />
           </div>
         )}
         {field(
           t('Group'),
-          <div className='min-w-0 [&_*]:text-sm'>{renderCell('group')}</div>
+          <div className='min-w-0'>{renderCell('group')}</div>
         )}
         {field(
           t('Time'),
-          <div className='min-w-0 [&_*]:text-sm'>
-            <ApiKeyActivityCell apiKey={apiKey} now={now} layout='columns' />
+          <div className='min-w-0'>
+            <ApiKeyActivityCell
+              apiKey={apiKey}
+              now={now}
+              layout='columns'
+              valueClassName='text-sm'
+            />
           </div>
         )}
         {field(t('Expires'), renderCell('expired_time'))}
         {/* 这两格自带标题（「Models …」/「IP Restriction …」），不要再套一层标签 */}
-        <div className='min-w-0 [&_*]:text-sm'>
+        <div className='min-w-0'>
           <ModelLimitsCell apiKey={apiKey} detailsTrigger='click' />
         </div>
-        <div className='min-w-0 [&_*]:text-sm'>
+        <div className='min-w-0'>
           <IpRestrictionsCell apiKey={apiKey} detailsTrigger='click' />
         </div>
       </div>

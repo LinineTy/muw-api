@@ -128,10 +128,10 @@ export function ApiKeyQuotaCell(props: ApiKeyQuotaCellProps) {
           data-slot='api-key-quota-values'
           className='flex min-w-0 flex-wrap items-baseline gap-x-1.5 text-sm'
         >
-          <span className='text-muted-foreground'>{t('Used')}</span>
+          <span className='text-muted-foreground text-xs'>{t('Used')}</span>
           <span className='min-w-0 truncate tabular-nums'>{formattedUsed}</span>
-          <span className='text-muted-foreground'>/</span>
-          <span className='text-muted-foreground'>
+          <span className='text-muted-foreground text-xs'>/</span>
+          <span className='text-muted-foreground text-xs'>
             {t('Remaining')}
             <span className='ml-1'>({quotaUnit})</span>
           </span>
