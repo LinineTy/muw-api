@@ -16,6 +16,8 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
+import { CheckCircle2, Clock, TriangleAlert, XCircle } from 'lucide-react'
+
 import { type StatusBadgeProps } from '@/components/status-badge'
 
 // ============================================================================
@@ -32,7 +34,7 @@ export const API_KEY_STATUS = {
 
 export const API_KEY_STATUSES: Record<
   number,
-  Pick<StatusBadgeProps, 'variant'> & {
+  Pick<StatusBadgeProps, 'variant' | 'icon'> & {
     label: string
     value: number
   }
@@ -40,21 +42,25 @@ export const API_KEY_STATUSES: Record<
   [API_KEY_STATUS.ENABLED]: {
     label: 'Enabled',
     variant: 'success',
+    icon: CheckCircle2,
     value: API_KEY_STATUS.ENABLED,
   },
   [API_KEY_STATUS.DISABLED]: {
     label: 'Disabled',
     variant: 'neutral',
+    icon: XCircle,
     value: API_KEY_STATUS.DISABLED,
   },
   [API_KEY_STATUS.EXPIRED]: {
     label: 'Expired',
     variant: 'warning',
+    icon: Clock,
     value: API_KEY_STATUS.EXPIRED,
   },
   [API_KEY_STATUS.EXHAUSTED]: {
     label: 'Exhausted',
     variant: 'danger',
+    icon: TriangleAlert,
     value: API_KEY_STATUS.EXHAUSTED,
   },
 } as const

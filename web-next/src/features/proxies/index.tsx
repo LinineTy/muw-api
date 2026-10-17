@@ -276,7 +276,7 @@ export function Proxies() {
           <StatusBadge
             label={row.original.enabled ? t('Enabled') : t('Disabled')}
             icon={row.original.enabled ? CheckCircle2 : XCircle}
-            variant={row.original.enabled ? 'success' : 'danger'}
+            variant={row.original.enabled ? 'success' : 'neutral'}
             size='sm'
           />
         ),

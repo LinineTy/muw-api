@@ -18,7 +18,7 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import type { ColumnDef } from '@tanstack/react-table'
 import { KeyRound, Pencil, Trash2 } from 'lucide-react'
-import { Rocket } from 'lucide-react'
+import { AlertTriangle, Rocket } from 'lucide-react'
 import { CheckCircle2, XCircle } from 'lucide-react'
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -49,21 +49,20 @@ function typeLabel(type: number): string {
 function AccountStatusCell({ status }: { status: number }) {
   const { t } = useTranslation()
   const enabled = status === ACCOUNT_STATUS.ENABLED
+  const autoDisabled = status === ACCOUNT_STATUS.AUTO_DISABLED
   return (
-    <span className='inline-flex items-center gap-1.5 text-xs'>
-      <span
-        className={
-          enabled
-            ? 'size-1.5 rounded-full bg-emerald-500'
-            : 'bg-destructive size-1.5 rounded-full'
-        }
-      />
-      {enabled
-        ? t('Enabled')
-        : status === ACCOUNT_STATUS.AUTO_DISABLED
-          ? t('Auto Disabled')
-          : t('Manually Disabled')}
-    </span>
+    <StatusBadge
+      label={
+        enabled
+          ? t('Enabled')
+          : autoDisabled
+            ? t('Auto Disabled')
+            : t('Manually Disabled')
+      }
+      icon={enabled ? CheckCircle2 : autoDisabled ? AlertTriangle : XCircle}
+      variant={enabled ? 'success' : autoDisabled ? 'warning' : 'neutral'}
+      size='sm'
+    />
   )
 }
 

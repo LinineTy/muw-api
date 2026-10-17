@@ -126,6 +126,7 @@ export function useApiKeysColumns(
           <StatusBadge
             label={t(statusConfig.label)}
             variant={statusConfig.variant}
+            icon={statusConfig.icon}
             copyable={false}
             className='-ml-1.5'
           />

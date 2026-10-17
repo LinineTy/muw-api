@@ -48,7 +48,7 @@ function AccountCardComponent({
 
   const field = (label: string, node: ReactNode) => (
     <div className='min-w-0'>
-      <div className='text-muted-foreground mb-1 text-sm'>{label}</div>
+      <div className='text-muted-foreground mb-1 text-xs'>{label}</div>
       <div className='min-w-0 text-sm'>{node}</div>
     </div>
   )
@@ -68,7 +68,7 @@ function AccountCardComponent({
         <div className='flex shrink-0 items-center'>{actionsCell}</div>
       </div>
 
-      <div className='grid grid-cols-1 gap-x-4 gap-y-3 border-t pt-3 @md/content:grid-cols-2'>
+      <div className='grid grid-cols-1 gap-x-4 gap-y-3 @md/content:grid-cols-2'>
         {field(t('Status'), statusCell)}
         {field(t('Type'), typeCell)}
         {field(t('Balance'), balanceCell)}
@@ -79,8 +79,8 @@ function AccountCardComponent({
       </div>
 
       {hasDisableRule && (
-        <div className='min-w-0 border-t pt-3'>
-          <div className='text-muted-foreground mb-1 text-sm'>
+        <div className='min-w-0'>
+          <div className='text-muted-foreground mb-1 text-xs'>
             {t('Manual disable rule')}
           </div>
           <div className='min-w-0 text-sm'>{disableRuleCell}</div>
@@ -88,8 +88,8 @@ function AccountCardComponent({
       )}
 
       {monitored && (
-        <div className='min-w-0 border-t pt-3'>
-          <div className='text-muted-foreground mb-1 text-sm'>
+        <div className='min-w-0'>
+          <div className='text-muted-foreground mb-1 text-xs'>
             {t('Coding plan quota')}
           </div>
           <div className='min-w-0 text-sm'>{codingPlanCell}</div>

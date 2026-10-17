@@ -505,23 +505,15 @@ it('keeps mobile quota readable and opens complete model and IP restrictions by 
   const quota = screen.getByRole('button', {
     name: /Unlimited; Used amount 4,490.16/,
   })
-  expect(quota).toHaveTextContent('Remaining($)UnlimitedUsed amount4,490.16')
+  // 卡片形态压成一行：已用 x / 剩余 y
+  expect(quota).toHaveTextContent('Used4,490.16/Remaining($)Unlimited')
   expect(quota.parentElement).toHaveClass('w-full')
   expect(quota.parentElement).not.toHaveClass('max-w-45')
   expect(quota.querySelector('[data-slot="api-key-quota-values"]')).toHaveClass(
-    'grid-cols-[auto_minmax(0,1fr)]'
+    'flex'
   )
-  expect(within(quota).getByText('Unlimited')).toHaveClass(
-    'text-right',
-    'text-sm',
-    'font-normal'
-  )
-  expect(within(quota).getByText('4,490.16')).toHaveClass(
-    'tabular-nums',
-    'text-sm',
-    'font-normal',
-    'text-right'
-  )
+  expect(within(quota).getByText('Unlimited')).toHaveClass('tabular-nums')
+  expect(within(quota).getByText('4,490.16')).toHaveClass('tabular-nums')
   await userEvent.click(screen.getByRole('button', { name: /Models: 2 model/ }))
   let details = await screen.findByRole('dialog')
   expect(within(details).getByText('model-alpha')).toBeVisible()
@@ -537,7 +529,9 @@ it('keeps mobile quota readable and opens complete model and IP restrictions by 
 
 function ColumnIds({ enableSelection }: { enableSelection: boolean }) {
   const columns = useApiKeysColumns(now, { enableSelection })
-  return <span data-testid='column-ids'>{columns.map((c) => c.id).join('|')}</span>
+  return (
+    <span data-testid='column-ids'>{columns.map((c) => c.id).join('|')}</span>
+  )
 }
 
 // 上游同步把「勾选列」重复合并进来过一次：批量模式打开后表里出现两排勾选框
@@ -555,7 +549,8 @@ it('keeps exactly one selection column, and none while batch mode is off', () =>
     </I18nextProvider>
   )
   const view = render(tree(true))
-  const ids = () => screen.getByTestId('column-ids').textContent?.split('|') ?? []
+  const ids = () =>
+    screen.getByTestId('column-ids').textContent?.split('|') ?? []
   expect(ids().filter((id) => id === 'select')).toHaveLength(1)
   view.rerender(tree(false))
   expect(ids().filter((id) => id === 'select')).toHaveLength(0)

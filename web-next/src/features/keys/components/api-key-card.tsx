@@ -47,7 +47,7 @@ function ApiKeyCardComponent({
     if (node == null) return null
     return (
       <div className='min-w-0'>
-        <div className='text-muted-foreground mb-1 text-sm'>{label}</div>
+        <div className='text-muted-foreground mb-1 text-xs'>{label}</div>
         <div className='min-w-0 text-sm'>{node}</div>
       </div>
     )
@@ -70,7 +70,7 @@ function ApiKeyCardComponent({
         </div>
       </div>
 
-      <div className='grid grid-cols-1 gap-x-4 gap-y-3 border-t pt-3 @md/content:grid-cols-2'>
+      <div className='grid grid-cols-1 gap-x-4 gap-y-3 @md/content:grid-cols-2'>
         {field(t('Status'), renderCell('status'))}
         <div className='min-w-0 @md/content:col-span-2'>
           {field(
