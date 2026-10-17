@@ -387,6 +387,32 @@ type AccountListFilter struct {
 	Status     int
 	Referenced *bool // nil = 不限：被渠道引用的 / 没被引用的
 	Monitoring *bool // nil = 不限：开了套餐余量监控的 / 没开的
+	// SortBy / SortOrder 只认白名单列，其余一律回落 id desc（防注入，口径与渠道页一致）
+	SortBy    string
+	SortOrder string
+}
+
+// accountSortColumns 表头可点的列 → 数据库列。不在表里的一律忽略。
+var accountSortColumns = map[string]string{
+	"id":           "id",
+	"name":         "name",
+	"type":         "type",
+	"status":       "status",
+	"balance":      "balance",
+	"created_time": "created_time",
+}
+
+// applyAccountSort 列白名单排序；没有合法 sort_by 时保持原来的 id desc。
+func applyAccountSort(q *gorm.DB, f AccountListFilter) *gorm.DB {
+	col, ok := accountSortColumns[f.SortBy]
+	if !ok {
+		return q.Order("id desc")
+	}
+	dir := "asc"
+	if strings.EqualFold(f.SortOrder, "desc") {
+		dir = "desc"
+	}
+	return q.Order(col + " " + dir)
 }
 
 // applyAccountListFilter 把过滤条件落到查询上（列表与计数共用同一份条件，口径必须一致）。
@@ -427,8 +453,8 @@ func applyAccountListFilter(q *gorm.DB, f AccountListFilter) *gorm.DB {
 // GetAccountsFiltered 过滤 + 分页查询（脱敏：不返回 key / coding_plan_key）。
 func GetAccountsFiltered(startIdx int, num int, f AccountListFilter) ([]*Account, error) {
 	var accounts []*Account
-	err := applyAccountListFilter(DB.Model(&Account{}), f).
-		Order("id desc").Limit(num).Offset(startIdx).Find(&accounts).Error
+	err := applyAccountSort(applyAccountListFilter(DB.Model(&Account{}), f), f).
+		Limit(num).Offset(startIdx).Find(&accounts).Error
 	maskAccountSecrets(accounts)
 	return accounts, err
 }

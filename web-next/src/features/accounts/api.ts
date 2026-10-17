@@ -39,6 +39,8 @@ export async function getAccounts(params: {
   status?: number
   referenced?: boolean
   monitoring?: boolean
+  sort_by?: string
+  sort_order?: 'asc' | 'desc'
 }): Promise<GetAccountsResponse> {
   const res = await api.get('/api/account/', {
     params: {

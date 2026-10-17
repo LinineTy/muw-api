@@ -109,12 +109,38 @@ func (token *Token) GetIpLimits() []string {
 // 但仅系统内部使用，密钥列表/计数对用户隐藏（name 前缀过滤），避免干扰管理员的普通密钥。
 const InternalTokenNamePrefix = "marker-analysis-internal"
 
-func GetAllUserTokens(userId int, startIdx int, num int) ([]*Token, error) {
+// tokenSortColumns 表头可点的列 → 数据库列。不在表里的一律忽略。
+var tokenSortColumns = map[string]string{
+	"id":            "id",
+	"name":          "name",
+	"status":        "status",
+	"used_quota":    "used_quota",
+	"remain_quota":  "remain_quota",
+	"created_time":  "created_time",
+	"accessed_time": "accessed_time",
+	"expired_time":  "expired_time",
+}
+
+// applyTokenSort 列白名单排序；没有合法 sort_by 时保持原来的 id desc。
+func applyTokenSort(q *gorm.DB, sortBy string, sortOrder string) *gorm.DB {
+	col, ok := tokenSortColumns[sortBy]
+	if !ok {
+		return q.Order("id desc")
+	}
+	dir := "asc"
+	if strings.EqualFold(sortOrder, "desc") {
+		dir = "desc"
+	}
+	return q.Order(col + " " + dir)
+}
+
+func GetAllUserTokens(userId int, startIdx int, num int, sortBy string, sortOrder string) ([]*Token, error) {
 	var tokens []*Token
 	var err error
-	err = DB.Where("user_id = ?", userId).
-		Where("name NOT LIKE ?", InternalTokenNamePrefix+"%").
-		Order("id desc").Limit(num).Offset(startIdx).Find(&tokens).Error
+	query := DB.Where("user_id = ?", userId).
+		Where("name NOT LIKE ?", InternalTokenNamePrefix+"%")
+	err = applyTokenSort(query, sortBy, sortOrder).
+		Limit(num).Offset(startIdx).Find(&tokens).Error
 	return tokens, err
 }
 
@@ -164,7 +190,7 @@ func validateLikePattern(input string) error {
 
 const searchHardLimit = 100
 
-func SearchUserTokens(userId int, keyword string, token string, offset int, limit int) (tokens []*Token, total int64, err error) {
+func SearchUserTokens(userId int, keyword string, token string, offset int, limit int, sortBy string, sortOrder string) (tokens []*Token, total int64, err error) {
 	// model 层强制截断
 	if limit <= 0 || limit > searchHardLimit {
 		limit = searchHardLimit
@@ -219,7 +245,7 @@ func SearchUserTokens(userId int, keyword string, token string, offset int, limi
 	}
 
 	// 再分页查数据
-	err = baseQuery.Order("id desc").Offset(offset).Limit(limit).Find(&tokens).Error
+	err = applyTokenSort(baseQuery, sortBy, sortOrder).Offset(offset).Limit(limit).Find(&tokens).Error
 	if err != nil {
 		common.SysError(common.LogText("failed to search tokens: %s", err.Error()))
 		return nil, 0, common.NewMessage("Failed to search tokens")

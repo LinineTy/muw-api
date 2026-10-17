@@ -18,6 +18,7 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { getRouteApi } from '@tanstack/react-router'
+import type { OnChangeFn, SortingState } from '@tanstack/react-table'
 import { RefreshCw } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -73,6 +74,24 @@ export function AccountsTable({
     writeQuotaAutoRefresh(checked)
     setAutoRefreshQuota(checked)
   }
+  const [sorting, setSorting] = useState<SortingState>([])
+
+  const handleSortingChange: OnChangeFn<SortingState> = (updater) => {
+    setSorting(updater)
+    if (pagination.pageIndex > 0) {
+      onPaginationChange({ ...pagination, pageIndex: 0 })
+    }
+  }
+
+  const sortParams = useMemo(() => {
+    const active = sorting[0]
+    if (!active) return {}
+    return {
+      sort_by: active.id,
+      sort_order: active.desc ? ('desc' as const) : ('asc' as const),
+    }
+  }, [sorting])
+
   const {
     globalFilter,
     onGlobalFilterChange,
@@ -116,6 +135,7 @@ export function AccountsTable({
       typeParam,
       referencedParam,
       monitoringParam,
+      sortParams,
     ],
     queryFn: () =>
       getAccounts({
@@ -126,6 +146,7 @@ export function AccountsTable({
         status: statusParam,
         referenced: referencedParam,
         monitoring: monitoringParam,
+        ...sortParams,
       }),
   })
 
@@ -159,6 +180,9 @@ export function AccountsTable({
     manualFiltering: true,
     ensurePageInRange,
     enableRowSelection: batchMode,
+    sorting,
+    onSortingChange: handleSortingChange,
+    manualSorting: true,
   })
 
   // 筛选下拉：数量取后端 facets（全量口径，不受当前筛选影响），选项只列存在的类型。

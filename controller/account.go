@@ -112,6 +112,8 @@ func GetAllAccounts(c *gin.Context) {
 		flag := v == "1"
 		filter.Monitoring = &flag
 	}
+	filter.SortBy = c.Query("sort_by")
+	filter.SortOrder = c.Query("sort_order")
 	accounts, err = model.GetAccountsFiltered((page-1)*pageSize, pageSize, filter)
 	if err != nil {
 		common.ApiError(c, err)

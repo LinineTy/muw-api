@@ -110,7 +110,9 @@ export function useApiKeysColumns(
       : []),
     {
       accessorKey: 'id',
-      header: t('ID'),
+      header: ({ column }) => (
+        <DataTableColumnHeader column={column} title={t('ID')} />
+      ),
       meta: { mobileHidden: true },
       cell: ({ row }) => (
         <TableId value={row.original.id} className='w-[60px]' />
@@ -119,7 +121,9 @@ export function useApiKeysColumns(
     },
     {
       accessorKey: 'name',
-      header: t('Name'),
+      header: ({ column }) => (
+        <DataTableColumnHeader column={column} title={t('Name')} />
+      ),
       cell: ({ row }) => (
         <span className='font-medium'>{row.getValue('name')}</span>
       ),
@@ -128,7 +132,9 @@ export function useApiKeysColumns(
     },
     {
       accessorKey: 'status',
-      header: t('Status'),
+      header: ({ column }) => (
+        <DataTableColumnHeader column={column} title={t('Status')} />
+      ),
       cell: ({ row }) => {
         const statusConfig = API_KEY_STATUSES[row.getValue('status') as number]
         if (!statusConfig) return null
@@ -148,10 +154,10 @@ export function useApiKeysColumns(
     },
     {
       id: 'key',
+      enableSorting: false,
       accessorKey: 'key',
       header: t('API Key'),
       cell: ({ row }) => <ApiKeyCell apiKey={row.original} />,
-      enableSorting: false,
       size: 260,
     },
     {
@@ -183,6 +189,7 @@ export function useApiKeysColumns(
     },
     {
       accessorKey: 'group',
+      enableSorting: false,
       header: t('Group'),
       cell: ({ row }) => {
         const apiKey = row.original
@@ -201,19 +208,19 @@ export function useApiKeysColumns(
     },
     {
       id: 'model_limits',
+      enableSorting: false,
       accessorKey: 'model_limits',
       header: t('Models'),
       cell: ({ row }) => <ModelLimitsCell apiKey={row.original} />,
-      enableSorting: false,
       size: 160,
       meta: { mobileHidden: true },
     },
     {
       id: 'allow_ips',
+      enableSorting: false,
       accessorKey: 'allow_ips',
       header: t('IP Restriction'),
       cell: ({ row }) => <IpRestrictionsCell apiKey={row.original} />,
-      enableSorting: false,
       size: 160,
       meta: { mobileHidden: true },
     },
@@ -227,7 +234,9 @@ export function useApiKeysColumns(
     },
     {
       accessorKey: 'expired_time',
-      header: t('Expires'),
+      header: ({ column }) => (
+        <DataTableColumnHeader column={column} title={t('Expires')} />
+      ),
       cell: ({ row }) => {
         const expiredTime = row.getValue('expired_time') as number
         if (expiredTime === -1) {

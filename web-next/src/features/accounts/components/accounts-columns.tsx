@@ -23,11 +23,12 @@ import { CheckCircle2, XCircle } from 'lucide-react'
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { DataTableColumnHeader } from '@/components/data-table'
 import { StatusBadge } from '@/components/status-badge'
 import { TableId } from '@/components/table-id'
 import { Badge } from '@/components/ui/badge'
-import { Checkbox } from '@/components/ui/checkbox'
 import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
 import {
   Tooltip,
   TooltipContent,
@@ -154,7 +155,9 @@ export function useAccountsColumns(options: {
       {
         id: 'id',
         accessorFn: (item) => item.account.id,
-        header: () => t('ID'),
+        header: ({ column }) => (
+          <DataTableColumnHeader column={column} title={t('ID')} />
+        ),
         meta: { label: t('ID'), mobileHidden: true },
         cell: ({ row }) => (
           <TableId value={row.original.account.id} className='w-[60px]' />
@@ -164,7 +167,9 @@ export function useAccountsColumns(options: {
       {
         id: 'name',
         accessorFn: (item) => item.account.name,
-        header: () => t('Name'),
+        header: ({ column }) => (
+          <DataTableColumnHeader column={column} title={t('Name')} />
+        ),
         // 「查看」（列显隐）弹层取的是 meta.label —— header 是函数时它读不到，
         // 会退化成列 id（英文 name/type）；这里补上，与表头同一份译文。
         meta: { label: t('Name') },
@@ -202,7 +207,9 @@ export function useAccountsColumns(options: {
       {
         id: 'type',
         accessorFn: (item) => item.account.type,
-        header: () => t('Provider'),
+        header: ({ column }) => (
+          <DataTableColumnHeader column={column} title={t('Provider')} />
+        ),
         meta: { label: t('Provider') },
         cell: ({ row }) => (
           <span className='text-sm'>
@@ -222,14 +229,18 @@ export function useAccountsColumns(options: {
       },
       {
         id: 'status',
-        header: () => t('Status'),
+        header: ({ column }) => (
+          <DataTableColumnHeader column={column} title={t('Status')} />
+        ),
         cell: ({ row }) => (
           <AccountStatusCell status={row.original.account.status} />
         ),
       },
       {
         id: 'balance',
-        header: () => t('Balance'),
+        header: ({ column }) => (
+          <DataTableColumnHeader column={column} title={t('Balance')} />
+        ),
         cell: ({ row }) => (
           <span className='text-sm tabular-nums'>
             {formatCurrencyUSD(row.original.account.balance)}

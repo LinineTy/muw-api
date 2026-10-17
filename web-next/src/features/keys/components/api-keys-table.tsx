@@ -18,9 +18,14 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import { useQuery } from '@tanstack/react-query'
 import { getRouteApi } from '@tanstack/react-router'
-import { flexRender, type Table as TanstackTable } from '@tanstack/react-table'
+import {
+  flexRender,
+  type OnChangeFn,
+  type SortingState,
+  type Table as TanstackTable,
+} from '@tanstack/react-table'
 import { Database } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import {
@@ -52,6 +57,7 @@ import {
   ERROR_MESSAGES,
 } from '../constants'
 import type { ApiKey } from '../types'
+import { ApiKeyCard } from './api-key-card'
 import { ApiKeyQuotaCell } from './api-key-quota-cell'
 import { ApiKeyActivityCell } from './api-key-timestamp-cell'
 import {
@@ -63,7 +69,6 @@ import { useApiKeysColumns } from './api-keys-columns'
 import { useApiKeys } from './api-keys-provider'
 import { DataTableBulkActions } from './data-table-bulk-actions'
 import { DataTableRowActions } from './data-table-row-actions'
-import { ApiKeyCard } from './api-key-card'
 
 const route = getRouteApi('/_authenticated/keys/')
 const API_KEYS_COLUMN_VISIBILITY_STORAGE_KEY = 'api-keys:column-visibility'
@@ -220,6 +225,24 @@ function ApiKeysMobileList({
 export function ApiKeysTable({ batchMode }: { batchMode: boolean }) {
   const { t } = useTranslation()
   const { refreshTrigger } = useApiKeys()
+  const [sorting, setSorting] = useState<SortingState>([])
+
+  const handleSortingChange: OnChangeFn<SortingState> = (updater) => {
+    setSorting(updater)
+    if (pagination.pageIndex > 0) {
+      onPaginationChange({ ...pagination, pageIndex: 0 })
+    }
+  }
+
+  const sortParams = useMemo(() => {
+    const active = sorting[0]
+    if (!active) return {}
+    return {
+      sort_by: active.id,
+      sort_order: active.desc ? ('desc' as const) : ('asc' as const),
+    }
+  }, [sorting])
+
   const [now, setNow] = useState(() => Date.now())
   const columns = useApiKeysColumns(now, { enableSelection: batchMode })
 
@@ -271,6 +294,7 @@ export function ApiKeysTable({ batchMode }: { batchMode: boolean }) {
       globalFilter,
       tokenFilter,
       refreshTrigger,
+      sortParams,
     ],
     queryFn: async () => {
       const result = shouldSearch
@@ -279,10 +303,12 @@ export function ApiKeysTable({ batchMode }: { batchMode: boolean }) {
             token: tokenFilter,
             p: pagination.pageIndex + 1,
             size: pagination.pageSize,
+            ...sortParams,
           })
         : await getApiKeys({
             p: pagination.pageIndex + 1,
             size: pagination.pageSize,
+            ...sortParams,
           })
 
       if (!result.success) {
@@ -321,6 +347,9 @@ export function ApiKeysTable({ batchMode }: { batchMode: boolean }) {
     manualPagination: true,
     totalCount: data?.total || 0,
     ensurePageInRange,
+    sorting,
+    onSortingChange: handleSortingChange,
+    manualSorting: true,
   })
 
   // 关闭批量模式时清空选中，避免再次打开时残留旧选中。

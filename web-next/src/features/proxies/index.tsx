@@ -1,6 +1,6 @@
 // @muw-owned
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import type { ColumnDef } from '@tanstack/react-table'
+import type { ColumnDef, SortingState } from '@tanstack/react-table'
 import {
   CheckCircle2,
   FlaskConical,
@@ -19,6 +19,7 @@ import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/confirm-dialog'
 import {
   DataTableBulkDeleteActions,
+  DataTableColumnHeader,
   DataTablePage,
   useDataTable,
 } from '@/components/data-table'
@@ -257,6 +258,7 @@ export function Proxies() {
   }
 
   const [batchMode, setBatchMode] = useState(false)
+  const [sorting, setSorting] = useState<SortingState>([])
 
   const submit = () => {
     const payload: ProxyPayload = { ...form }
@@ -303,18 +305,21 @@ export function Proxies() {
         : []),
       {
         id: 'id',
-        header: t('ID'),
+        header: ({ column }) => (
+          <DataTableColumnHeader column={column} title={t('ID')} />
+        ),
         accessorFn: (item) => item.id,
         meta: { mobileHidden: true },
         cell: ({ row }) => (
           <TableId value={row.original.id} className='w-[60px]' />
         ),
         size: 80,
-        enableSorting: false,
       },
       {
         id: 'name',
-        header: t('Name'),
+        header: ({ column }) => (
+          <DataTableColumnHeader column={column} title={t('Name')} />
+        ),
         accessorFn: (item) => item.name || item.host_port,
         cell: ({ row }) => (
           <span className='truncate'>
@@ -324,7 +329,9 @@ export function Proxies() {
       },
       {
         id: 'status',
-        header: t('Status'),
+        header: ({ column }) => (
+          <DataTableColumnHeader column={column} title={t('Status')} />
+        ),
         accessorFn: (item) => (item.enabled ? 'enabled' : 'disabled'),
         cell: ({ row }) => (
           <StatusBadge
@@ -557,6 +564,8 @@ export function Proxies() {
     data: proxies,
     columns,
     enableRowSelection: batchMode,
+    sorting,
+    onSortingChange: setSorting,
   })
 
   return (
