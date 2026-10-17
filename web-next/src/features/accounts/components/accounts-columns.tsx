@@ -24,6 +24,7 @@ import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { StatusBadge } from '@/components/status-badge'
+import { TableId } from '@/components/table-id'
 import { Badge } from '@/components/ui/badge'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Button } from '@/components/ui/button'
@@ -154,13 +155,11 @@ export function useAccountsColumns(options: {
         id: 'id',
         accessorFn: (item) => item.account.id,
         header: () => t('ID'),
-        meta: { label: t('ID') },
+        meta: { label: t('ID'), mobileHidden: true },
         cell: ({ row }) => (
-          <span className='text-muted-foreground text-sm tabular-nums'>
-            #{row.original.account.id}
-          </span>
+          <TableId value={row.original.account.id} className='w-[60px]' />
         ),
-        size: 64,
+        size: 80,
       },
       {
         id: 'name',

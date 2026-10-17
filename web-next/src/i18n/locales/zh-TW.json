@@ -3091,8 +3091,6 @@
     "Filter by name...": "按名稱篩選...",
     "You are about to delete {{count}} {{entity}}.": "即將刪除 {{count}} 個{{entity}}。",
     "Deleted {{count}} {{entity}}": "已刪除 {{count}} 個{{entity}}",
-    "Batch delete": "批次刪除",
-    "Exit batch mode": "退出批次",
     "Filter by name or address...": "按名稱或位址篩選...",
     "Filter by node": "按節點篩選",
     "Filter by page": "按頁面篩選",

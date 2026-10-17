@@ -22,6 +22,7 @@ import { useTranslation } from 'react-i18next'
 
 import { DataTableColumnHeader } from '@/components/data-table'
 import { StatusBadge } from '@/components/status-badge'
+import { TableId } from '@/components/table-id'
 import { Checkbox } from '@/components/ui/checkbox'
 import { useMediaQuery } from '@/hooks'
 import { toIntlLocale } from '@/i18n/languages'
@@ -107,6 +108,15 @@ export function useApiKeysColumns(
           } satisfies ColumnDef<ApiKey>,
         ]
       : []),
+    {
+      accessorKey: 'id',
+      header: t('ID'),
+      meta: { mobileHidden: true },
+      cell: ({ row }) => (
+        <TableId value={row.original.id} className='w-[60px]' />
+      ),
+      size: 80,
+    },
     {
       accessorKey: 'name',
       header: t('Name'),

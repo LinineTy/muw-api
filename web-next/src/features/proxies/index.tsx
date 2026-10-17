@@ -4,6 +4,7 @@ import type { ColumnDef } from '@tanstack/react-table'
 import {
   CheckCircle2,
   FlaskConical,
+  ListChecks,
   Pencil,
   Plus,
   Radar,
@@ -25,10 +26,16 @@ import { ToolbarRefreshButton } from '@/components/data-table/toolbar/toolbar-re
 import { Dialog } from '@/components/dialog'
 import { SectionPageLayout } from '@/components/layout'
 import { StatusBadge } from '@/components/status-badge'
+import { TableId } from '@/components/table-id'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import {
+  MobileToggleMenu,
+  ToggleMenuItem,
+  TogglePill,
+} from '@/components/ui/responsive-toggle'
 import {
   Select,
   SelectContent,
@@ -298,12 +305,11 @@ export function Proxies() {
         id: 'id',
         header: t('ID'),
         accessorFn: (item) => item.id,
+        meta: { mobileHidden: true },
         cell: ({ row }) => (
-          <span className='text-muted-foreground text-sm tabular-nums'>
-            #{row.original.id}
-          </span>
+          <TableId value={row.original.id} className='w-[60px]' />
         ),
-        size: 64,
+        size: 80,
         enableSorting: false,
       },
       {
@@ -562,13 +568,13 @@ export function Proxies() {
         </span>
       </SectionPageLayout.Title>
       <SectionPageLayout.Actions>
-        <Button
-          variant={batchMode ? 'secondary' : 'outline'}
-          size='sm'
-          onClick={() => setBatchMode((value) => !value)}
-        >
-          {batchMode ? t('Exit batch mode') : t('Batch delete')}
-        </Button>
+        <TogglePill
+          id='proxies-batch-mode'
+          label={t('Batch Operations')}
+          icon={<ListChecks className='text-muted-foreground h-4 w-4' />}
+          checked={batchMode}
+          onCheckedChange={setBatchMode}
+        />
         <Button
           variant='outline'
           size='sm'
@@ -582,6 +588,14 @@ export function Proxies() {
           <Plus className='size-4' />
           {t('New proxy')}
         </Button>
+        <MobileToggleMenu>
+          <ToggleMenuItem
+            label={t('Batch Operations')}
+            icon={<ListChecks className='size-4' />}
+            checked={batchMode}
+            onCheckedChange={setBatchMode}
+          />
+        </MobileToggleMenu>
       </SectionPageLayout.Actions>
 
       <SectionPageLayout.Content>

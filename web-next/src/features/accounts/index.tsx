@@ -17,7 +17,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Plus } from 'lucide-react'
+import { ListChecks, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
@@ -34,6 +34,11 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
+import {
+  MobileToggleMenu,
+  ToggleMenuItem,
+  TogglePill,
+} from '@/components/ui/responsive-toggle'
 
 import { deleteAccount } from './api'
 import { AccountMutateDrawer } from './components/account-mutate-drawer'
@@ -80,17 +85,25 @@ export function Accounts() {
       <SectionPageLayout fixedContent>
         <SectionPageLayout.Title>{t('Accounts')}</SectionPageLayout.Title>
         <SectionPageLayout.Actions>
-          <Button
-            variant={batchMode ? 'secondary' : 'outline'}
-            size='sm'
-            onClick={() => setBatchMode((value) => !value)}
-          >
-            {batchMode ? t('Exit batch mode') : t('Batch delete')}
-          </Button>
+          <TogglePill
+            id='accounts-batch-mode'
+            label={t('Batch Operations')}
+            icon={<ListChecks className='text-muted-foreground h-4 w-4' />}
+            checked={batchMode}
+            onCheckedChange={setBatchMode}
+          />
           <Button size='sm' onClick={openCreate}>
             <Plus className='size-4' />
             {t('Add Account')}
           </Button>
+          <MobileToggleMenu>
+            <ToggleMenuItem
+              label={t('Batch Operations')}
+              icon={<ListChecks className='size-4' />}
+              checked={batchMode}
+              onCheckedChange={setBatchMode}
+            />
+          </MobileToggleMenu>
         </SectionPageLayout.Actions>
         <SectionPageLayout.Content>
           <AccountsTable
