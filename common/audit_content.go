@@ -155,6 +155,43 @@ var auditContentTemplates = map[string]string{
 	"user.binding_unbind":                    "Account unlinking",
 	"user.email_binding_resend":              "Email confirmation code resend",
 	"redemption.delete_batch":                "Batch deleted ${count} redemption codes",
+	// 账户（凭证载体）：与渠道同构，但停/启的是账户。
+	"account.create":           "Created account ${name} (type ${type}, ID: ${id})",
+	"account.update":           "Updated account ${name} (ID: ${id})",
+	"account.delete":           "Deleted account ${name} (ID: ${id})",
+	"account.key_view":         "Viewed the key of account ${name} (ID: ${id})",
+	"account.multi_key_manage": "Managed account keys in multi-key mode",
+
+	// 模型元数据 / 定价
+	"model.delete_batch":   "Batch deleted ${count} models",
+	"model.metadata.sync":  "Synced model metadata (${created} created, ${updated} updated)",
+	"model.pricing.update": "Updated pricing for ${count} models",
+
+	// 厂商
+	"vendor.metadata.save":   "Saved vendor ${name}",
+	"vendor.metadata.delete": "Deleted vendor (ID: ${vendor_id})",
+	"vendor.assign":          "Assigned models to vendor (target ID: ${target_vendor_id})",
+	"vendor.merge":           "Merged vendors into vendor ${target_vendor_id}",
+
+	// 代理 / 任务 / 模型组 / 限速 / 插件 / 分组置顶 / 归属地库
+	"proxy.test":                    "Tested proxy ${id}",
+	"proxy.update":                  "Updated proxy ${id}",
+	"proxy.backfill":                "Backfilled proxies from account settings",
+	"system_task.clear_history":     "Cleared system task history",
+	"model_group.rate_limit_save":   "Saved a request rate limit rule",
+	"model_group.rate_limit_delete": "Deleted request rate limit rule (ID: ${id})",
+	"model_group.save":              "Saved a model group",
+	"model_group.delete":            "Deleted model group (ID: ${id})",
+	"model_group.user_group_assign": "Updated model groups assigned to user groups",
+	"option.model_pricing_preview":  "Previewed model pricing changes",
+	"option.request_policy":         "Updated request routing policy",
+	"group_pin.product_save":        "Saved a pinned-group product",
+	"group_pin.release":             "Released a user's pinned group",
+	"plugin.task_save":              "Uploaded a task plugin",
+	"plugin.task_activate":          "Activated task plugin ${key}",
+	"plugin.task_version_delete":    "Deleted version ${version} of task plugin ${key}",
+	"ip_geo.update":                 "Updated the IP geolocation database",
+	"oidc.application_review":       "Reviewed OIDC application (ID: ${id})",
 }
 
 // auditPlaceholderRe 匹配模板里的 ${name} 占位符，用于校验参数是否齐全。

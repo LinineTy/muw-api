@@ -449,7 +449,49 @@ export function formatDuration(
  * renders localized content at display time so audit/login logs are fully
  * translatable instead of being frozen to whatever language was written to DB.
  */
-const AUDIT_TEMPLATES: Record<string, string> = {
+export const AUDIT_TEMPLATES: Record<string, string> = {
+  // 账户 / 模型元数据 / 厂商 / 代理 / 任务 / 模型组 / 插件 / OIDC
+  'proxy.test': 'Tested proxy {{id}}',
+  'proxy.update': 'Updated proxy {{id}}',
+  'proxy.backfill': 'Backfilled proxies from account settings',
+  'system_task.clear_history': 'Cleared system task history',
+  'model_group.rate_limit_save': 'Saved a request rate limit rule',
+  'model_group.rate_limit_delete':
+    'Deleted request rate limit rule (ID: {{id}})',
+  'model_group.save': 'Saved a model group',
+  'model_group.delete': 'Deleted model group (ID: {{id}})',
+  'model_group.user_group_assign':
+    'Updated model groups assigned to user groups',
+  'option.model_pricing_preview': 'Previewed model pricing changes',
+  'option.request_policy': 'Updated request routing policy',
+  'group_pin.product_save': 'Saved a pinned-group product',
+  'group_pin.release': "Released a user's pinned group",
+  'plugin.task_save': 'Uploaded a task plugin',
+  'plugin.task_activate': 'Activated task plugin {{key}}',
+  'plugin.task_version_delete':
+    'Deleted version {{version}} of task plugin {{key}}',
+  'ip_geo.update': 'Updated the IP geolocation database',
+  'account.multi_key_manage': 'Managed account keys in multi-key mode',
+  'oidc.application_review': 'Reviewed OIDC application (ID: {{id}})',
+  'account.create': 'Created account {{name}} (type {{type}}, ID: {{id}})',
+  'account.update': 'Updated account {{name}} (ID: {{id}})',
+  'account.delete': 'Deleted account {{name}} (ID: {{id}})',
+  'account.key_view': 'Viewed the key of account {{name}} (ID: {{id}})',
+  'model.delete_batch': 'Batch deleted {{count}} models',
+  'model.metadata.sync':
+    'Synced model metadata ({{created}} created, {{updated}} updated)',
+  'model.pricing.update': 'Updated pricing for {{count}} models',
+  'vendor.metadata.save': 'Saved vendor {{name}}',
+  'vendor.metadata.delete': 'Deleted vendor (ID: {{vendor_id}})',
+  'vendor.assign':
+    'Assigned models to vendor (target ID: {{target_vendor_id}})',
+  'vendor.merge': 'Merged vendors into vendor {{target_vendor_id}}',
+  'access_token.rename': 'Renamed access token “{{name}}”',
+  'access_token.update': 'Updated access token “{{name}}”',
+  'subscription.order_complete':
+    'Completed subscription order (trade no: {{trade_no}})',
+  'subscription.order_reject':
+    'Rejected subscription order (trade no: {{trade_no}})',
   'token.create': 'API token creation',
   'token.update': 'API token configuration update',
   'token.status_update': 'API token status update',

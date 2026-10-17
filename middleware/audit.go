@@ -144,6 +144,28 @@ var auditRouteActions = map[string]string{
 	"POST /api/channel/ollama/pull/stream":      "channel.ollama_pull_stream",
 	"DELETE /api/channel/ollama/delete":         "channel.ollama_delete",
 	"POST /api/channel/upstream_updates/detect": "channel.upstream_detect",
+
+	// 代理 / 任务 / 模型组 / 限速 / 插件 / 分组置顶 / 归属地库：这些路由没有手动埋点，
+	// 未登记时会退化成 "METHOD route"，审计列表读不出做了什么。
+	"POST /api/proxy/:id/test":                           "proxy.test",
+	"PUT /api/proxy/:id":                                 "proxy.update",
+	"POST /api/proxy/backfill":                           "proxy.backfill",
+	"DELETE /api/system-task/history":                    "system_task.clear_history",
+	"POST /api/model_group/admin/rate_limit/save":        "model_group.rate_limit_save",
+	"DELETE /api/model_group/admin/rate_limit/:id":       "model_group.rate_limit_delete",
+	"POST /api/model_group/admin/group/save":             "model_group.save",
+	"DELETE /api/model_group/admin/group/:id":            "model_group.delete",
+	"POST /api/model_group/admin/user_group/groups/save": "model_group.user_group_assign",
+	"POST /api/option/model_pricing/preview":             "option.model_pricing_preview",
+	"PATCH /api/option/request_policy":                   "option.request_policy",
+	"POST /api/group_pin/admin/product/save":             "group_pin.product_save",
+	"POST /api/group_pin/admin/pin/release":              "group_pin.release",
+	"POST /api/plugin/task":                              "plugin.task_save",
+	"POST /api/plugin/task/:key/activate":                "plugin.task_activate",
+	"DELETE /api/plugin/task/:key/versions/:version":     "plugin.task_version_delete",
+	"POST /api/ip_geo/update":                            "ip_geo.update",
+	"POST /api/account/multi_key/manage":                 "account.multi_key_manage",
+	"POST /api/oauth/admin/applications/:id/review":      "oidc.application_review",
 }
 
 // beginAdminAudit 在管理/root 写操作进入 handler 前包装 ResponseWriter，
