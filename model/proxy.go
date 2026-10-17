@@ -49,8 +49,10 @@ type Proxy struct {
 	LastProbeMs int64 `gorm:"type:bigint;not null;default:0" json:"last_probe_ms"`
 	// LastConnectOk/LastConnectMs：纯 TCP 握手那一档（节点延迟）。与上面经代理打真实目标的
 	// HTTP 探测并列 —— TCP 只说明端口活着，后者才说明这条出口能不能干活。
-	LastConnectOk bool   `gorm:"not null" json:"last_connect_ok"`
-	LastConnectMs int64  `gorm:"type:bigint;not null;default:0" json:"last_connect_ms"`
+	LastConnectOk bool  `gorm:"not null" json:"last_connect_ok"`
+	LastConnectMs int64 `gorm:"type:bigint;not null;default:0" json:"last_connect_ms"`
+	// LastConnectAt TCP 那一档上次探测时间（与 HTTP 档的 last_probe_at 分开记）
+	LastConnectAt int64  `gorm:"type:bigint;not null;default:0" json:"last_connect_at"`
 	LastProbeOk   bool   `gorm:"not null" json:"last_probe_ok"`
 	LastError     string `gorm:"type:varchar(255);not null" json:"last_error"`
 	// FailStreak 连续失败次数（探测粒度在代理上，所以计数也在这，不在账户上）。
@@ -74,6 +76,7 @@ func ensureProxyTable(db *gorm.DB) error {
 		{"last_probe_ms", "LastProbeMs"},
 		{"last_connect_ok", "LastConnectOk"},
 		{"last_connect_ms", "LastConnectMs"},
+		{"last_connect_at", "LastConnectAt"},
 		{"probe_method", "ProbeMethod"},
 		{"probe_sources", "ProbeSources"},
 		{"probe_results", "ProbeResults"},
@@ -512,10 +515,12 @@ func ApplyProxyConnectResult(proxy *Proxy, ok bool, elapsedMs int64) {
 	}
 	proxy.LastConnectOk = ok
 	proxy.LastConnectMs = elapsedMs
+	proxy.LastConnectAt = common.GetTimestamp()
 	proxy.UpdatedAt = common.GetTimestamp()
 	_ = DB.Model(&Proxy{}).Where("id = ?", proxy.Id).Updates(map[string]any{
 		"last_connect_ok": proxy.LastConnectOk,
 		"last_connect_ms": proxy.LastConnectMs,
+		"last_connect_at": proxy.LastConnectAt,
 		"updated_at":      proxy.UpdatedAt,
 	})
 }

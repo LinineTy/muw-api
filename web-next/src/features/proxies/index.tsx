@@ -305,30 +305,35 @@ export function Proxies() {
         id: 'probe_status',
         header: t('Probe status'),
         accessorFn: (item) => {
-          if (item.probe_method === 'tcp' || !item.last_probe_at) {
-            return 'never'
+          if (item.probe_method === 'tcp') {
+            if (!item.last_connect_at) return 'never'
+            return item.last_connect_ok ? 'reachable' : 'unreachable'
           }
+          if (!item.last_probe_at) return 'never'
           return item.last_probe_ok ? 'reachable' : 'unreachable'
         },
         cell: ({ row }) => {
           const item = row.original
           const results = parseProbeResults(item.probe_results)
-          let label = t('Never probed')
-          if (item.probe_method !== 'tcp' && item.last_probe_at) {
-            label = item.last_probe_ok ? t('Reachable') : t('Unreachable')
-          }
+          const tcpOnly = item.probe_method === 'tcp'
+          const hasReading = tcpOnly
+            ? item.last_connect_at > 0
+            : item.last_probe_at > 0
+          const reachable = tcpOnly ? item.last_connect_ok : item.last_probe_ok
           return (
             <TooltipProvider delay={200}>
               <Tooltip>
                 <TooltipTrigger>
                   <span
                     className={
-                      item.last_probe_at && !item.last_probe_ok
-                        ? 'text-destructive'
-                        : undefined
+                      hasReading && !reachable ? 'text-destructive' : undefined
                     }
                   >
-                    {label}
+                    {hasReading
+                      ? reachable
+                        ? t('Reachable')
+                        : t('Unreachable')
+                      : t('Never probed')}
                   </span>
                 </TooltipTrigger>
                 <TooltipContent>
@@ -362,10 +367,16 @@ export function Proxies() {
           Math.max(item.last_probe_ms ?? 0, item.last_connect_ms ?? 0),
         cell: ({ row }) => {
           const item = row.original
-          const tcp = item.last_connect_ms
-            ? `${item.last_connect_ok ? '' : '✗'}${item.last_connect_ms}ms`
-            : ''
-          const http = item.last_probe_ms ? `${item.last_probe_ms}ms` : ''
+          const tcpOnly = item.probe_method === 'tcp'
+          const httpOnly = item.probe_method === 'http'
+          const tcp =
+            !httpOnly && item.last_connect_at
+              ? `${item.last_connect_ok ? '' : '✗'}${item.last_connect_ms}ms`
+              : ''
+          const http =
+            !tcpOnly && item.last_probe_at
+              ? `${item.last_probe_ms ? `${item.last_probe_ms}ms` : '—'}`
+              : ''
           if (!tcp && !http) {
             return (
               <span className='text-muted-foreground'>{t('Never probed')}</span>
@@ -396,13 +407,22 @@ export function Proxies() {
       {
         id: 'probe_at',
         header: t('Probed at'),
-        accessorFn: (item) => item.last_probe_at,
-        cell: ({ row }) =>
-          row.original.last_probe_at ? (
-            formatTimestampToDate(row.original.last_probe_at)
+        accessorFn: (item) =>
+          item.probe_method === 'tcp'
+            ? item.last_connect_at
+            : item.last_probe_at,
+        cell: ({ row }) => {
+          const item = row.original
+          const at =
+            item.probe_method === 'tcp'
+              ? item.last_connect_at
+              : item.last_probe_at
+          return at ? (
+            formatTimestampToDate(at)
           ) : (
             <span className='text-muted-foreground'>{t('Never probed')}</span>
-          ),
+          )
+        },
         size: 140,
         enableSorting: false,
       },
@@ -521,7 +541,7 @@ export function Proxies() {
           renderCard={(row, { isSelected }) => (
             <ProxyCard row={row} isSelected={isSelected} />
           )}
-          cardGridClassName='columns-1 gap-3 @md/content:columns-2 @md/content:gap-4 @xl/content:columns-3 [&>*]:mb-3 [&>*]:break-inside-avoid @md/content:[&>*]:mb-4'
+          cardGridClassName='grid grid-cols-1 gap-3 @md/content:grid-cols-2 @md/content:gap-4 @xl/content:grid-cols-3'
           toolbarProps={{
             searchPlaceholder: t('Filter by name or address...'),
             filters: [

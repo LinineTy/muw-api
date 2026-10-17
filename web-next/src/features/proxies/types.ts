@@ -16,6 +16,7 @@ export type ProxyRecord = {
   last_probe_ok: boolean
   last_connect_ok: boolean
   last_connect_ms: number
+  last_connect_at: number
   last_error: string
   fail_streak: number
   probe_method: string
