@@ -76,7 +76,7 @@ function ReferencedChannelsCell({ item }: { item: AccountListItem }) {
   const channels = item.channels ?? []
   if (channels.length === 0) {
     return (
-      <span className='text-muted-foreground text-xs'>
+      <span className='text-muted-foreground text-sm'>
         {t('Not referenced')}
       </span>
     )
@@ -86,7 +86,7 @@ function ReferencedChannelsCell({ item }: { item: AccountListItem }) {
   return (
     <TooltipProvider delay={100}>
       <Tooltip>
-        <TooltipTrigger render={<span className='cursor-default text-xs' />}>
+        <TooltipTrigger render={<span className='cursor-default text-sm' />}>
           {shown.map((ch) => ch.name).join('、')}
           {rest > 0 ? ` +${rest}` : ''}
         </TooltipTrigger>
@@ -129,6 +129,12 @@ export function useAccountsColumns(options: {
                 {t('Auto')}
               </Badge>
             )}
+            {row.original.account.channel_info?.is_multi_key && (
+              <Badge variant='secondary' className='text-[10px]'>
+                {t('Multi')}{' '}
+                {row.original.account.channel_info?.multi_key_size ?? ''}
+              </Badge>
+            )}
             {accountHasProxy(row.original.account.setting) && (
               <TooltipProvider delay={150}>
                 <Tooltip>
@@ -152,7 +158,7 @@ export function useAccountsColumns(options: {
         header: () => t('Provider'),
         meta: { label: t('Provider') },
         cell: ({ row }) => (
-          <span className='text-xs'>
+          <span className='text-sm'>
             {typeLabel(row.original.account.type)}
           </span>
         ),
@@ -160,20 +166,12 @@ export function useAccountsColumns(options: {
       {
         id: 'key',
         header: () => t('Key'),
-        cell: ({ row }) => {
-          const info = row.original.account.channel_info
-          return (
-            <span className='inline-flex items-center gap-1 font-mono text-xs'>
-              <KeyRound className='text-muted-foreground size-3' />
-              {row.original.account.key_masked || '-'}
-              {info?.is_multi_key && (
-                <Badge variant='secondary' className='text-[10px]'>
-                  {t('Multi')} {info.multi_key_size ?? ''}
-                </Badge>
-              )}
-            </span>
-          )
-        },
+        cell: ({ row }) => (
+          <span className='inline-flex items-center gap-1 font-mono text-sm'>
+            <KeyRound className='text-muted-foreground size-3' />
+            {row.original.account.key_masked || '-'}
+          </span>
+        ),
       },
       {
         id: 'status',
@@ -186,7 +184,7 @@ export function useAccountsColumns(options: {
         id: 'balance',
         header: () => t('Balance'),
         cell: ({ row }) => (
-          <span className='text-xs tabular-nums'>
+          <span className='text-sm tabular-nums'>
             {formatCurrencyUSD(row.original.account.balance)}
           </span>
         ),
