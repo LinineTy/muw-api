@@ -79,7 +79,7 @@ function AccountCardComponent({
       </div>
 
       {hasDisableRule && (
-        <div className='min-w-0'>
+        <div className='min-w-0 border-t pt-3'>
           <div className='text-muted-foreground mb-1 text-xs'>
             {t('Manual disable rule')}
           </div>
@@ -88,7 +88,7 @@ function AccountCardComponent({
       )}
 
       {monitored && (
-        <div className='min-w-0'>
+        <div className='min-w-0 border-t pt-3'>
           <div className='text-muted-foreground mb-1 text-xs'>
             {t('Coding plan quota')}
           </div>
