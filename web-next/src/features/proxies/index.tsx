@@ -2,11 +2,13 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { ColumnDef } from '@tanstack/react-table'
 import {
+  CheckCircle2,
   FlaskConical,
   Pencil,
   Plus,
-  RefreshCw,
+  Radar,
   Trash2,
+  XCircle,
   Zap,
 } from 'lucide-react'
 import { useMemo, useState } from 'react'
@@ -15,9 +17,10 @@ import { toast } from 'sonner'
 
 import { ConfirmDialog } from '@/components/confirm-dialog'
 import { DataTablePage, useDataTable } from '@/components/data-table'
+import { ToolbarRefreshButton } from '@/components/data-table/toolbar/toolbar-refresh-button'
 import { Dialog } from '@/components/dialog'
 import { SectionPageLayout } from '@/components/layout'
-import { Badge } from '@/components/ui/badge'
+import { StatusBadge } from '@/components/status-badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -48,7 +51,9 @@ import {
   testProxy,
   updateProxy,
 } from './api'
+import { ProbeSettingsDialog } from './components/probe-settings-dialog'
 import { ProxyCard } from './components/proxy-card'
+import { parseProbeResults } from './probe'
 import type { ProxyBackfillSummary, ProxyListItem, ProxyPayload } from './types'
 
 const SCHEMES = ['http', 'https', 'socks5', 'socks5h']
@@ -77,6 +82,9 @@ export function Proxies() {
   const [urlPaste, setUrlPaste] = useState('')
   const [editingId, setEditingId] = useState<number | null>(null)
   const [pendingDelete, setPendingDelete] = useState<ProxyListItem | null>(null)
+  const [probeTargetItem, setProbeSourceItem] = useState<ProxyListItem | null>(
+    null
+  )
   const [backfillPreview, setBackfillPreview] =
     useState<ProxyBackfillSummary | null>(null)
   // 编辑时密码是否已从详情接口拿到明文：没拿到就不能把空串当新密码提交
@@ -248,82 +256,178 @@ export function Proxies() {
     saveMutation.mutate(payload)
   }
 
-  const probeLabel = (item: ProxyListItem) => {
-    if (!item.last_probe_at) return t('Never probed')
-    const when = formatTimestampToDate(item.last_probe_at)
-    const latency =
-      item.last_probe_ok && item.last_probe_ms
-        ? ` · ${item.last_probe_ms}ms`
-        : ''
-    // 前面是纯 TCP（节点延迟，只说明端口活着），后面才是经代理打真上游的结果
-    const connect = item.last_connect_ms
-      ? `TCP ${item.last_connect_ok ? '' : '✗'}${item.last_connect_ms}ms · `
-      : ''
-    return item.last_probe_ok
-      ? `${connect}${t('Reachable')}${latency} · ${when}`
-      : `${connect}${t('Unreachable')} · ${when}`
-  }
-
   const columns = useMemo<ColumnDef<ProxyListItem>[]>(
     () => [
       {
         id: 'name',
         header: t('Name'),
+        accessorFn: (item) => item.name || item.host_port,
         cell: ({ row }) => (
-          <span className='inline-flex items-center gap-2'>
-            <span className='truncate'>
-              {row.original.name || row.original.host_port}
-            </span>
-            {!row.original.enabled && (
-              <Badge variant='outline'>{t('Disabled')}</Badge>
-            )}
+          <span className='truncate'>
+            {row.original.name || row.original.host_port}
           </span>
         ),
       },
       {
+        id: 'status',
+        header: t('Status'),
+        accessorFn: (item) => (item.enabled ? 'enabled' : 'disabled'),
+        cell: ({ row }) => (
+          <StatusBadge
+            label={row.original.enabled ? t('Enabled') : t('Disabled')}
+            icon={row.original.enabled ? CheckCircle2 : XCircle}
+            variant={row.original.enabled ? 'success' : 'danger'}
+            size='sm'
+          />
+        ),
+        size: 110,
+        enableSorting: false,
+      },
+      {
         id: 'url',
         header: t('Address'),
+        accessorFn: (item) => item.url,
         cell: ({ row }) => row.original.url,
       },
       {
         id: 'auth',
         header: t('Auth'),
+        accessorFn: (item) => (item.has_auth ? t('Yes') : t('No')),
         cell: ({ row }) => (row.original.has_auth ? t('Yes') : t('No')),
       },
       {
         id: 'refs',
         header: t('Used by'),
+        accessorFn: (item) => item.referenced_count,
         cell: ({ row }) => row.original.referenced_count,
       },
       {
-        id: 'probe',
-        header: t('Last probe'),
-        cell: ({ row }) => (
-          <TooltipProvider delay={200}>
-            <Tooltip>
-              <TooltipTrigger>
-                <span
-                  className={
-                    row.original.last_probe_at && !row.original.last_probe_ok
-                      ? 'text-destructive'
-                      : undefined
-                  }
-                >
-                  {probeLabel(row.original)}
+        id: 'probe_status',
+        header: t('Probe status'),
+        accessorFn: (item) => {
+          if (item.probe_method === 'tcp' || !item.last_probe_at) {
+            return 'never'
+          }
+          return item.last_probe_ok ? 'reachable' : 'unreachable'
+        },
+        cell: ({ row }) => {
+          const item = row.original
+          const results = parseProbeResults(item.probe_results)
+          let label = t('Never probed')
+          if (item.probe_method !== 'tcp' && item.last_probe_at) {
+            label = item.last_probe_ok ? t('Reachable') : t('Unreachable')
+          }
+          return (
+            <TooltipProvider delay={200}>
+              <Tooltip>
+                <TooltipTrigger>
+                  <span
+                    className={
+                      item.last_probe_at && !item.last_probe_ok
+                        ? 'text-destructive'
+                        : undefined
+                    }
+                  >
+                    {label}
+                  </span>
+                </TooltipTrigger>
+                <TooltipContent>
+                  {results.length > 0 ? (
+                    <div className='space-y-0.5'>
+                      {results.map((result) => (
+                        <div
+                          key={result.target}
+                          className='font-mono text-[11px]'
+                        >
+                          {result.ok ? '✓' : '✗'} {result.ms}ms ·{' '}
+                          {result.target}
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    item.last_error || t('No recent error')
+                  )}
+                </TooltipContent>
+              </Tooltip>
+            </TooltipProvider>
+          )
+        },
+        size: 110,
+        enableSorting: false,
+      },
+      {
+        id: 'probe_ms',
+        header: t('Latency'),
+        accessorFn: (item) =>
+          Math.max(item.last_probe_ms ?? 0, item.last_connect_ms ?? 0),
+        cell: ({ row }) => {
+          const item = row.original
+          const tcp = item.last_connect_ms
+            ? `${item.last_connect_ok ? '' : '✗'}${item.last_connect_ms}ms`
+            : ''
+          const http = item.last_probe_ms ? `${item.last_probe_ms}ms` : ''
+          if (!tcp && !http) {
+            return (
+              <span className='text-muted-foreground'>{t('Never probed')}</span>
+            )
+          }
+          return (
+            <div className='flex flex-col gap-0.5 text-xs'>
+              {tcp && (
+                <span className='flex items-center gap-1.5'>
+                  <span className='text-muted-foreground text-[11px]'>TCP</span>
+                  <span>{tcp}</span>
                 </span>
-              </TooltipTrigger>
-              <TooltipContent>
-                {row.original.last_error || t('No recent error')}
-              </TooltipContent>
-            </Tooltip>
-          </TooltipProvider>
-        ),
+              )}
+              {http && (
+                <span className='flex items-center gap-1.5'>
+                  <span className='text-muted-foreground text-[11px]'>
+                    HTTP
+                  </span>
+                  <span>{http}</span>
+                </span>
+              )}
+            </div>
+          )
+        },
+        size: 110,
+        enableSorting: false,
+      },
+      {
+        id: 'probe_at',
+        header: t('Probed at'),
+        accessorFn: (item) => item.last_probe_at,
+        cell: ({ row }) =>
+          row.original.last_probe_at ? (
+            formatTimestampToDate(row.original.last_probe_at)
+          ) : (
+            <span className='text-muted-foreground'>{t('Never probed')}</span>
+          ),
+        size: 140,
+        enableSorting: false,
       },
       {
         id: 'actions',
-        header: '',
+        // 列名要看得见（与账户/渠道/密钥表同一约定），右侧固定：横向滚动时行操作留在右边
+        header: () => t('Actions'),
+        meta: { pinned: 'right' as const },
         cell: ({ row }) => (
-          <div className='flex items-center gap-1'>
+          <div className='flex justify-end gap-1'>
+            <TooltipProvider delay={200}>
+              <Tooltip>
+                <TooltipTrigger>
+                  <Button
+                    variant='ghost'
+                    size='icon-sm'
+                    aria-label={t('Probe settings')}
+                    onClick={() => setProbeSourceItem(row.original)}
+                  >
+                    <Radar className='size-4' />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>{t('Probe settings')}</TooltipContent>
+              </Tooltip>
+            </TooltipProvider>
             <TooltipProvider delay={200}>
               <Tooltip>
                 <TooltipTrigger>
@@ -395,9 +499,6 @@ export function Proxies() {
           <FlaskConical className='size-4' />
           {t('Proxy backfill')}
         </Button>
-        <Button variant='ghost' size='icon-sm' onClick={() => void refresh()}>
-          <RefreshCw className='size-4' />
-        </Button>
         <Button size='sm' onClick={startCreate}>
           <Plus className='size-4' />
           {t('New proxy')}
@@ -421,6 +522,44 @@ export function Proxies() {
             <ProxyCard row={row} isSelected={isSelected} />
           )}
           cardGridClassName='columns-1 gap-3 @md/content:columns-2 @md/content:gap-4 @xl/content:columns-3 [&>*]:mb-3 [&>*]:break-inside-avoid @md/content:[&>*]:mb-4'
+          toolbarProps={{
+            searchPlaceholder: t('Filter by name or address...'),
+            filters: [
+              {
+                columnId: 'status',
+                title: t('Status'),
+                options: [
+                  { label: t('Enabled'), value: 'enabled' },
+                  { label: t('Disabled'), value: 'disabled' },
+                ],
+                singleSelect: true,
+              },
+              {
+                columnId: 'probe_status',
+                title: t('Probe status'),
+                options: [
+                  { label: t('Reachable'), value: 'reachable' },
+                  { label: t('Unreachable'), value: 'unreachable' },
+                  { label: t('Never probed'), value: 'never' },
+                ],
+                singleSelect: true,
+              },
+            ],
+            preActions: (
+              <ToolbarRefreshButton
+                loading={listQuery.isFetching}
+                onClick={() => void refresh()}
+              />
+            ),
+          }}
+        />
+
+        <ProbeSettingsDialog
+          proxy={probeTargetItem}
+          onOpenChange={(open) => {
+            if (!open) setProbeSourceItem(null)
+          }}
+          onSaved={() => void refresh()}
         />
 
         <Dialog

@@ -33,6 +33,7 @@ export const SYSTEM_TASK_TYPE_LABEL: Record<string, string> = {
   invite_trap_grace: 'Invite trap grace expiry',
   proxy_health: 'Proxy health check',
   account_probe: 'Disabled account probe',
+  codex_credential_refresh: 'Codex credential refresh',
   subscription_reset: 'Subscription maintenance',
   coding_plan_auto_control: 'Coding plan auto control',
   proxy_backfill: 'Proxy backfill',

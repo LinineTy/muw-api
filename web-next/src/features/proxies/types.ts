@@ -18,6 +18,9 @@ export type ProxyRecord = {
   last_connect_ms: number
   last_error: string
   fail_streak: number
+  probe_method: string
+  probe_sources: string
+  probe_results: string
   created_at: number
   updated_at: number
 }
@@ -40,6 +43,17 @@ export type ProxyPayload = {
   password?: string
   remark?: string
   enabled?: boolean
+  probe_method?: string
+  probe_sources?: string
+}
+
+/** 逐靶子探测结果（后端 probe_results 那列的 JSON）。 */
+export type ProxyProbeResult = {
+  target: string
+  ok: boolean
+  ms: number
+  error: string
+  fallback: boolean
 }
 
 /** 回填任务的汇总（系统任务 result 的形态）。 */
