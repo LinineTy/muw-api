@@ -62,6 +62,9 @@ func parseChannelRetryRange(part string) (int, int, bool) {
 type AccountDisableRule struct {
 	StatusCodes string
 	Keywords    string
+	// Threshold 连续命中次数阈值：同一账户连续命中 N 次（期间无成功、10 分钟窗口内）
+	// 才停用。<=1 视为首次命中即停。
+	Threshold int
 }
 
 // AccountDisableRuleFromAccount 从账户自己的列读停用规则；没配返回 nil。
@@ -75,6 +78,7 @@ func AccountDisableRuleFromAccount(account *model.Account) *AccountDisableRule {
 	return &AccountDisableRule{
 		StatusCodes: account.DisableStatusCodes,
 		Keywords:    account.DisableKeywords,
+		Threshold:   account.DisableRuleThreshold,
 	}
 }
 

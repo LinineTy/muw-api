@@ -117,6 +117,8 @@ export function AccountMutateDrawer({
   const [ruleEnabled, setRuleEnabled] = useState(false)
   const [ruleStatusCodes, setRuleStatusCodes] = useState('')
   const [ruleKeywords, setRuleKeywords] = useState('')
+  // 连续命中次数阈值：1 = 首次命中即停（3＝连续命中三次、期间无成功才停）
+  const [ruleThreshold, setRuleThreshold] = useState('1')
   const [planDisableThreshold, setPlanDisableThreshold] = useState(
     DEFAULT_DISABLE_THRESHOLD
   )
@@ -171,6 +173,7 @@ export function AccountMutateDrawer({
         )
         setRuleStatusCodes(account.disable_status_codes ?? '')
         setRuleKeywords(account.disable_keywords ?? '')
+        setRuleThreshold(String(account.disable_rule_threshold ?? 1))
         setPlanKey('')
         setPlanKeyTouched(false)
       } catch {
@@ -241,6 +244,9 @@ export function AccountMutateDrawer({
             : undefined,
           disable_status_codes: ruleEnabled ? ruleStatusCodes.trim() : '',
           disable_keywords: ruleEnabled ? ruleKeywords.trim() : '',
+          disable_rule_threshold: ruleEnabled
+            ? Math.max(1, Number(ruleThreshold) || 1)
+            : undefined,
         }
         // 允许空密钥的类型：把「清空」也发出去，否则切不回免费档。
         if (keyTouched && (key !== '' || emptyKeyAllowed)) {
@@ -274,6 +280,9 @@ export function AccountMutateDrawer({
             : undefined,
           disable_status_codes: ruleEnabled ? ruleStatusCodes.trim() : '',
           disable_keywords: ruleEnabled ? ruleKeywords.trim() : '',
+          disable_rule_threshold: ruleEnabled
+            ? Math.max(1, Number(ruleThreshold) || 1)
+            : undefined,
         })
       }
     },
@@ -569,6 +578,22 @@ export function AccountMutateDrawer({
                       value={ruleKeywords}
                       onChange={(e) => setRuleKeywords(e.target.value)}
                     />
+                  </div>
+                  <div className='space-y-1.5'>
+                    <Label className='text-xs'>
+                      {t('Consecutive hits before disabling')}
+                    </Label>
+                    <Input
+                      placeholder='1'
+                      inputMode='numeric'
+                      value={ruleThreshold}
+                      onChange={(e) => setRuleThreshold(e.target.value)}
+                    />
+                    <p className='text-muted-foreground text-xs leading-relaxed'>
+                      {t(
+                        '1 = disable on the first match. Higher values count only consecutive matches within 10 minutes with no success in between.'
+                      )}
+                    </p>
                   </div>
                 </div>
               )}

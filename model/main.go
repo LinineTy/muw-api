@@ -423,6 +423,11 @@ func migrateDB() error {
 	if err := ensureChannelAccountBackfill(DB); err != nil {
 		return err
 	}
+	// accounts.disable_rule_threshold 列(手动停用规则的连续命中阈值,):已有表上的
+	// 新列,已最新版本库走"跳过 AutoMigrate"路径,必须在这里幂等补齐。
+	if err := ensureAccountDisableRuleThresholdColumn(DB); err != nil {
+		return err
+	}
 	// oidc_* 表（对外提供 OAuth2/OIDC 身份验证，）：新表，存量库走"跳过
 	// AutoMigrate"路径，必须在这里幂等建表，否则 OIDC 端点报 no such table。
 	if err := ensureOIDCProviderTables(DB); err != nil {
@@ -1364,6 +1369,17 @@ func ensureTokenAllowUserQuotaQueryColumn(db *gorm.DB) error {
 		return nil
 	}
 	return db.Migrator().AddColumn(&Token{}, "AllowUserQuotaQuery")
+}
+
+// ensureAccountDisableRuleThresholdColumn 幂等补 accounts.disable_rule_threshold 列。
+func ensureAccountDisableRuleThresholdColumn(db *gorm.DB) error {
+	if !db.Migrator().HasTable(&Account{}) {
+		return nil
+	}
+	if db.Migrator().HasColumn(&Account{}, "disable_rule_threshold") {
+		return nil
+	}
+	return db.Migrator().AddColumn(&Account{}, "DisableRuleThreshold")
 }
 
 // ensureChannelModelSettingsTable 幂等建 channel_model_settings 表（渠道内模型级禁用 +

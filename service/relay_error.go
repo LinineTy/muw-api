@@ -85,19 +85,26 @@ func ProcessChannelError(c *gin.Context, channelError types.ChannelError, err *t
 	if rule, ok := common.GetContextKeyType[*AccountDisableRule](c, constant.ContextKeyAccountDisableRule); ok && rule != nil &&
 		ShouldDisableByRule(rule.StatusCodes, rule.Keywords, err) {
 		if accountId := common.GetContextKeyInt(c, constant.ContextKeyChannelAccountId); accountId > 0 {
-			gopool.Go(func() {
-				acc, aerr := model.GetAccountById(accountId, true)
-				if aerr != nil || acc == nil {
-					return
-				}
-				members, merr := model.GetChannelsBoundToAccount(accountId)
-				if merr != nil {
-					return
-				}
-				if DisableAccountWithChannels(context.Background(), acc, members, model.ChannelStatusReasonManualRuleMatched) {
-					model.InitChannelCache()
-				}
-			})
+			// 阈值 > 1 时先攒连续命中（见 account_disable_rule_hits.go）。
+			hits, reached, counted := NoteAccountRuleHitForRequest(c, accountId, rule.Threshold, time.Now())
+			if counted && !reached {
+				logger.LogInfo(c, fmt.Sprintf("account disable rule matched, waiting for consecutive hits (account #%d, status code: %d, hits: %d/%d)",
+					accountId, err.StatusCode, hits, rule.Threshold))
+			} else if counted {
+				gopool.Go(func() {
+					acc, aerr := model.GetAccountById(accountId, true)
+					if aerr != nil || acc == nil {
+						return
+					}
+					members, merr := model.GetChannelsBoundToAccount(accountId)
+					if merr != nil {
+						return
+					}
+					if DisableAccountWithChannels(context.Background(), acc, members, model.ChannelStatusReasonManualRuleMatched) {
+						model.InitChannelCache()
+					}
+				})
+			}
 		}
 	}
 	if ShouldDisableChannel(err) && channelError.AutoBan {

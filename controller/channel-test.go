@@ -17,6 +17,7 @@ import (
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/constant"
 	"github.com/QuantumNous/new-api/i18n"
+	"github.com/QuantumNous/new-api/logger"
 	"github.com/QuantumNous/new-api/middleware"
 	"github.com/QuantumNous/new-api/model"
 	"github.com/QuantumNous/new-api/pkg/billingexpr"
@@ -977,9 +978,16 @@ func TestChannel(c *gin.Context) {
 		if account, aerr := model.GetAccountById(channel.AccountId, true); aerr == nil && account != nil {
 			if rule := service.AccountDisableRuleFromAccount(account); rule != nil &&
 				service.ShouldDisableByRule(rule.StatusCodes, rule.Keywords, result.newAPIError) {
-				if members, merr := model.GetChannelsBoundToAccount(account.Id); merr == nil &&
-					service.DisableAccountWithChannels(context.Background(), account, members, model.ChannelStatusReasonManualRuleMatched) {
-					model.InitChannelCache()
+				// 探测只算一次命中，阈值 > 1 时需真实流量攒辟（见 account_disable_rule_hits.go）。
+				hits, reached, counted := service.NoteAccountRuleHitForRequest(c, account.Id, rule.Threshold, time.Now())
+				if counted && !reached {
+					logger.LogInfo(c, fmt.Sprintf("manual probe matched disable rule, waiting for consecutive hits (account #%d, status code: %d, hits: %d/%d)",
+						account.Id, result.newAPIError.StatusCode, hits, rule.Threshold))
+				} else if counted {
+					if members, merr := model.GetChannelsBoundToAccount(account.Id); merr == nil &&
+						service.DisableAccountWithChannels(context.Background(), account, members, model.ChannelStatusReasonManualRuleMatched) {
+						model.InitChannelCache()
+					}
 				}
 			}
 		}

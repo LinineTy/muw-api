@@ -1,5 +1,7 @@
 {
   "translation": {
+    "Consecutive hits before disabling": "连续命中次数",
+    "1 = disable on the first match. Higher values only count consecutive matches within 10 minutes with no success in between — useful for 403, which also fires on request shapes the upstream does not accept.": "1 = 首次命中即停用。填更大值时，只有 10 分钟内连续命中、且期间没有一次成功才停用。",
     "An exit shared by accounts; probes run once per exit.": "账户共用的出口；探测按出口进行，一个出口只探一次。",
     "Probe now": "立即探测",
     "Proxy backfill": "代理回填",

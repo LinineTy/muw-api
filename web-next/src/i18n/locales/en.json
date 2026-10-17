@@ -1,5 +1,7 @@
 {
   "translation": {
+    "Consecutive hits before disabling": "Consecutive hits before disabling",
+    "1 = disable on the first match. Higher values count only consecutive matches within 10 minutes with no success in between.": "1 = disable on the first match. Higher values count only consecutive matches within 10 minutes with no success in between.",
     "An exit shared by accounts; probes run once per exit.": "An exit shared by accounts; probes run once per exit.",
     "Probe now": "Probe now",
     "Proxy backfill": "Proxy backfill",

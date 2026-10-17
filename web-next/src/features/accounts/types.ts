@@ -53,6 +53,8 @@ export interface Account {
   // 手动停用规则：两项都配且同时命中才停用该账户（额度/凭证是账户属性）
   disable_status_codes?: string | null
   disable_keywords?: string | null
+  /** 连续命中次数阈值；1 = 首次命中即停（期间每成功一次都清零） */
+  disable_rule_threshold?: number | null
   updated_at?: number
   auto_generated?: boolean
 }
@@ -148,6 +150,8 @@ export interface CreateAccountRequest {
   // 手动停用规则：两项都配且同时命中才停用该账户（额度/凭证是账户属性）
   disable_status_codes?: string | null
   disable_keywords?: string | null
+  /** 连续命中次数阈值；1 = 首次命中即停（期间每成功一次都清零） */
+  disable_rule_threshold?: number | null
   remark?: string | null
   is_multi_key?: boolean
   multi_key_mode?: string
@@ -170,6 +174,8 @@ export interface UpdateAccountRequest {
   // 手动停用规则：两项都配且同时命中才停用该账户（额度/凭证是账户属性）
   disable_status_codes?: string | null
   disable_keywords?: string | null
+  /** 连续命中次数阈值；1 = 首次命中即停（期间每成功一次都清零） */
+  disable_rule_threshold?: number | null
   remark?: string | null
   status?: number
   multi_key_mode?: string

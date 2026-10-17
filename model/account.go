@@ -78,6 +78,10 @@ type Account struct {
 	// 选路自会跳过它；渠道绑定的账户全部不可用才轮到渠道自己不可用。
 	DisableStatusCodes string `json:"disable_status_codes" gorm:"column:disable_status_codes;type:varchar(255);default:''"`
 	DisableKeywords    string `json:"disable_keywords" gorm:"column:disable_keywords;type:varchar(512);default:''"`
+	// 手动停用规则的连续命中次数阈值：同一账户连续命中 N 次且期间无成功才停用；
+	// 0/1 = 首次命中即停。部分状态码（如 403）同时语义于出口异常与请求形态被拒，
+	// 需要多次确认。
+	DisableRuleThreshold int `json:"disable_rule_threshold" gorm:"column:disable_rule_threshold;type:int;default:1"`
 
 	UpdatedAt int64 `json:"updated_at" gorm:"autoUpdateTime"`
 

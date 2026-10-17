@@ -246,6 +246,9 @@ func validateAccount(account *model.Account, isAdd bool) error {
 	planOn := account.CodingPlanProvider != nil &&
 		strings.TrimSpace(*account.CodingPlanProvider) != "" &&
 		*account.CodingPlanProvider != string(service.CodingPlanProviderDisabled)
+	if account.DisableRuleThreshold < 0 || account.DisableRuleThreshold > 100 {
+		return fmt.Errorf("手动停用规则的连续命中次数必须在 0-100 之间（0 与 1 都表示首次命中即停）")
+	}
 	ruleOn := strings.TrimSpace(account.DisableStatusCodes) != "" &&
 		strings.TrimSpace(account.DisableKeywords) != ""
 	if planOn && ruleOn {
@@ -272,7 +275,9 @@ func AddAccount(c *gin.Context) {
 		// 手动停用规则（状态码 + 错误关键词，两项都命中才停用该账户）
 		DisableStatusCodes *string `json:"disable_status_codes"`
 		DisableKeywords    *string `json:"disable_keywords"`
-		Remark             *string `json:"remark"`
+		// 连续命中次数阈值（1 = 首次命中即停）
+		DisableRuleThreshold *int    `json:"disable_rule_threshold"`
+		Remark               *string `json:"remark"`
 		// 多 key 支持：multi_to_single 语义（换行分隔 key 合一存储）
 		IsMultiKey   bool   `json:"is_multi_key"`
 		MultiKeyMode string `json:"multi_key_mode"`
@@ -297,6 +302,7 @@ func AddAccount(c *gin.Context) {
 		CodingPlanEnableThreshold:  req.CodingPlanEnableThreshold,
 		DisableStatusCodes:         derefString(req.DisableStatusCodes),
 		DisableKeywords:            derefString(req.DisableKeywords),
+		DisableRuleThreshold:       derefIntDefault(req.DisableRuleThreshold, 1),
 		Remark:                     req.Remark,
 		CreatedTime:                common.GetTimestamp(),
 	}
@@ -339,6 +345,14 @@ func derefString(s *string) string {
 	return *s
 }
 
+// derefIntDefault 空指针取默认值。
+func derefIntDefault(v *int, fallback int) int {
+	if v == nil {
+		return fallback
+	}
+	return *v
+}
+
 // UpdateAccount 更新账户。凭证字段（key）显式携带才更新（json:"-" 不自动绑定）；
 // 换 key 后多 key 状态失效重算 MultiKeySize。
 func UpdateAccount(c *gin.Context) {
@@ -359,9 +373,11 @@ func UpdateAccount(c *gin.Context) {
 		// 手动停用规则（状态码 + 错误关键词，两项都命中才停用该账户）
 		DisableStatusCodes *string `json:"disable_status_codes"`
 		DisableKeywords    *string `json:"disable_keywords"`
-		Remark             *string `json:"remark"`
-		Status             *int    `json:"status"`
-		MultiKeyMode       *string `json:"multi_key_mode"`
+		// 连续命中次数阈值（1 = 首次命中即停）
+		DisableRuleThreshold *int    `json:"disable_rule_threshold"`
+		Remark               *string `json:"remark"`
+		Status               *int    `json:"status"`
+		MultiKeyMode         *string `json:"multi_key_mode"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
 		common.ApiError(c, err)
@@ -440,6 +456,10 @@ func UpdateAccount(c *gin.Context) {
 	if req.DisableKeywords != nil {
 		account.DisableKeywords = *req.DisableKeywords
 		changedFields = append(changedFields, "disable_keywords")
+	}
+	if req.DisableRuleThreshold != nil {
+		account.DisableRuleThreshold = *req.DisableRuleThreshold
+		changedFields = append(changedFields, "disable_rule_threshold")
 	}
 	if req.Remark != nil {
 		account.Remark = req.Remark
