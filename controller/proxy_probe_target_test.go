@@ -15,12 +15,12 @@ import (
 	"gorm.io/gorm"
 )
 
-// 探测靶子：账户 base_url → 账户绑定渠道的 base_url → 渠道类型默认上游；都没有才退通用兜底靶子。
+// 探测探测源：账户 base_url → 账户绑定渠道的 base_url → 渠道类型默认上游；都没有才退通用兜底探测源。
 // ⚠️ 两条都来自 2026-10-17 的生产反馈：
 //   - "mihomo 节点全是探测失败"：当时只看账户 base_url，而 OpenCode Zen 账户不填 base_url
-//     ⇒ 这些出口永远没靶子（手动探测报错、定时探测跳过）；
+//     ⇒ 这些出口永远没探测源（手动探测报错、定时探测跳过）；
 //   - 兜底只能探活、不能替代真上游：出口 73 打 microsoft/apple/github 全 200，打 zen 却 000。
-func TestProxyProbeTarget(t *testing.T) {
+func TestProxyProbeSource(t *testing.T) {
 	previous := model.DB
 	db, err := gorm.Open(sqlite.Open(":memory:"), &gorm.Config{})
 	require.NoError(t, err)
@@ -61,7 +61,7 @@ func TestProxyProbeTarget(t *testing.T) {
 	t.Run("账户自己的 base_url 优先", func(t *testing.T) {
 		proxy := newProxy("p-own")
 		newAccount("acc-own", proxy.Id, "https://own.example/v1")
-		target, fallback := proxyProbeTarget(proxy)
+		target, fallback := proxyProbeSource(proxy)
 		assert.Equal(t, "https://own.example/v1", target)
 		assert.False(t, fallback)
 	})
@@ -70,40 +70,40 @@ func TestProxyProbeTarget(t *testing.T) {
 		proxy := newProxy("p-zen")
 		account := newAccount("acc-zen", proxy.Id, "")
 		newChannel("zen-default", "", account.Id)
-		target, fallback := proxyProbeTarget(proxy)
+		target, fallback := proxyProbeSource(proxy)
 		assert.Equal(t, "https://opencode.ai/inference", target)
-		assert.False(t, fallback, "解析出真上游就不该用兜底靶子")
+		assert.False(t, fallback, "解析出真上游就不该用兜底探测源")
 	})
 
 	t.Run("渠道自己配了 base_url 就用渠道的", func(t *testing.T) {
 		proxy := newProxy("p-channel")
 		account := newAccount("acc-channel", proxy.Id, "")
 		newChannel("zen-custom", "https://zen.mirror.example/v1", account.Id)
-		target, _ := proxyProbeTarget(proxy)
+		target, _ := proxyProbeSource(proxy)
 		assert.Equal(t, "https://zen.mirror.example/v1", target)
 	})
 
-	t.Run("解析不出上游时退通用兜底靶子并标记", func(t *testing.T) {
-		require.NotEmpty(t, probeFallbackTargets)
+	t.Run("解析不出上游时退通用兜底探测源并标记", func(t *testing.T) {
+		require.NotEmpty(t, probeFallbackSources)
 
 		// 出口没被任何账户引用
-		target, fallback := proxyProbeTarget(newProxy("p-empty"))
-		assert.Equal(t, probeFallbackTargets[0], target)
+		target, fallback := proxyProbeSource(newProxy("p-empty"))
+		assert.Equal(t, probeFallbackSources[0], target)
 		assert.True(t, fallback)
 
 		// 账户引用了出口，但既没配 base_url、也没绑任何渠道
 		lone := newProxy("p-lone")
 		newAccount("acc-lone", lone.Id, "")
-		target, fallback = proxyProbeTarget(lone)
-		assert.Equal(t, probeFallbackTargets[0], target)
+		target, fallback = proxyProbeSource(lone)
+		assert.Equal(t, probeFallbackSources[0], target)
 		assert.True(t, fallback)
 	})
 
-	t.Run("兜底靶子要是境外也明确可达的大厂地址", func(t *testing.T) {
-		for _, target := range probeFallbackTargets {
+	t.Run("兜底探测源要是境外也明确可达的大厂地址", func(t *testing.T) {
+		for _, target := range probeFallbackSources {
 			assert.Contains(t, target, "https://", target)
 		}
-		assert.Contains(t, probeFallbackTargets[0], "microsoft.com")
+		assert.Contains(t, probeFallbackSources[0], "microsoft.com")
 	})
 }
 

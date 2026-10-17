@@ -35,6 +35,14 @@ type Proxy struct {
 	Password string `gorm:"type:varchar(255);not null" json:"password"`
 	Enabled  bool   `gorm:"not null" json:"enabled"`
 	Remark   string `gorm:"type:varchar(255);not null" json:"remark"`
+	// ProbeMethod 探测方式：'' / 'both' 两档都跑，'tcp' 只跑纯 TCP（端口是否活着），
+	// 'http' 只跑经代理打探测源。TCP 那一档不参与停用判断。
+	ProbeMethod string `gorm:"type:varchar(16);not null;default:''" json:"probe_method"`
+	// ProbeSources 指定探测探测源（每行一条 URL；空 = 按绑定账户/渠道自动解析）。
+	// 同一条出口可能服务不止一种上游，探测源按出口换。
+	ProbeSources string `gorm:"type:varchar(2048);not null;default:''" json:"probe_sources"`
+	// ProbeResults 上一次逐探测源结果（JSON 数组，展示用，不参与停用判断）。
+	ProbeResults string `gorm:"type:varchar(2048);not null;default:''" json:"probe_results"`
 	// 探测结果按代理记：一轮一个出口只探一次，账户读这里而不是自己去探。
 	LastProbeAt int64 `gorm:"type:bigint;not null;default:0" json:"last_probe_at"`
 	// LastProbeMs 上一次探测耗时（毫秒；0 = 还没探过）
@@ -66,6 +74,9 @@ func ensureProxyTable(db *gorm.DB) error {
 		{"last_probe_ms", "LastProbeMs"},
 		{"last_connect_ok", "LastConnectOk"},
 		{"last_connect_ms", "LastConnectMs"},
+		{"probe_method", "ProbeMethod"},
+		{"probe_sources", "ProbeSources"},
+		{"probe_results", "ProbeResults"},
 	} {
 		if !db.Migrator().HasColumn(&Proxy{}, column.name) {
 			if err := db.Migrator().AddColumn(&Proxy{}, column.field); err != nil {
@@ -231,7 +242,8 @@ func UpdateProxy(proxy *Proxy) error {
 	proxy.Host = NormalizeProxyHost(proxy.Host)
 	proxy.UpdatedAt = common.GetTimestamp()
 	if err := DB.Model(proxy).Select("name", "type", "host", "port", "username", "password",
-		"enabled", "remark", "last_probe_at", "last_probe_ok", "last_error", "updated_at").Updates(proxy).Error; err != nil {
+		"enabled", "remark", "probe_method", "probe_sources",
+		"last_probe_at", "last_probe_ok", "last_error", "updated_at").Updates(proxy).Error; err != nil {
 		return err
 	}
 	InvalidateProxyURLCache(proxy.Id)
@@ -484,6 +496,16 @@ func BackfillProxiesFromAccountSettings(dryRun bool) (*ProxyBackfillSummary, err
 // ApplyProxyConnectResult 写回一次纯 TCP 握手的结果（展示用：节点延迟）。
 // ⚠️ 它不参与停用/恢复判定 —— 端口活着不代表这条出口能干活（73 就是 TCP 通、打 zen 全 000），
 // 只有经代理打真上游的探测才驱动停用。
+// SetProxyProbeResults 只写逐探测源结果那一列（展示用，不参与停用判断）。
+func SetProxyProbeResults(proxy *Proxy, results string) error {
+	if proxy == nil || proxy.Id <= 0 {
+		return nil
+	}
+	proxy.ProbeResults = results
+	return DB.Model(&Proxy{}).Where("id = ?", proxy.Id).
+		Update("probe_results", results).Error
+}
+
 func ApplyProxyConnectResult(proxy *Proxy, ok bool, elapsedMs int64) {
 	if proxy == nil || proxy.Id <= 0 {
 		return

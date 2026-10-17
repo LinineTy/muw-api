@@ -2,6 +2,8 @@
 package controller
 
 import (
+	"encoding/json"
+	"fmt"
 	"strconv"
 	"strings"
 
@@ -26,27 +28,86 @@ type proxyListItem struct {
 
 // proxyCreateRequest 新建请求：既支持结构化字段，也支持直接粘一条 URL（手填即新建）。
 type proxyCreateRequest struct {
-	URL      string `json:"url"`
-	Name     string `json:"name"`
-	Type     string `json:"type"`
-	Host     string `json:"host"`
-	Port     int    `json:"port"`
-	Username string `json:"username"`
-	Password string `json:"password"`
-	Remark   string `json:"remark"`
-	Enabled  *bool  `json:"enabled"`
+	URL          string  `json:"url"`
+	Name         string  `json:"name"`
+	Type         string  `json:"type"`
+	Host         string  `json:"host"`
+	Port         int     `json:"port"`
+	Username     string  `json:"username"`
+	Password     string  `json:"password"`
+	Remark       string  `json:"remark"`
+	Enabled      *bool   `json:"enabled"`
+	ProbeMethod  *string `json:"probe_method"`
+	ProbeSources *string `json:"probe_sources"`
 }
 
 // proxyUpdateRequest 更新请求：零值不覆盖（用指针区分"没传"和"传了空"）。
 type proxyUpdateRequest struct {
-	Name     *string `json:"name"`
-	Type     *string `json:"type"`
-	Host     *string `json:"host"`
-	Port     *int    `json:"port"`
-	Username *string `json:"username"`
-	Password *string `json:"password"`
-	Remark   *string `json:"remark"`
-	Enabled  *bool   `json:"enabled"`
+	Name         *string `json:"name"`
+	Type         *string `json:"type"`
+	Host         *string `json:"host"`
+	Port         *int    `json:"port"`
+	Username     *string `json:"username"`
+	Password     *string `json:"password"`
+	Remark       *string `json:"remark"`
+	Enabled      *bool   `json:"enabled"`
+	ProbeMethod  *string `json:"probe_method"`
+	ProbeSources *string `json:"probe_sources"`
+}
+
+// maxProbeSources 一条出口最多配几条探测源：一轮要把每条都打一遍，配太多会拖长这一轮。
+const maxProbeSources = 8
+
+// maxProbeSourcesBytes 探测源文本总长上限：结果列是定长列，别让极端输入撑爆。
+const maxProbeSourcesBytes = 2000
+
+// normalizeProbeSources 探测源文本归一化成"每行一条 URL"：只认 http/https、去重、保序；
+// 超过上限直接报错：一轮要把每条都打一遍，配太多会拖长这一轮。
+func normalizeProbeSources(raw string) (string, error) {
+	out := make([]string, 0, 4)
+	seen := map[string]bool{}
+	for _, line := range strings.Split(raw, "\n") {
+		target := strings.TrimSpace(line)
+		if target == "" {
+			continue
+		}
+		if !strings.HasPrefix(target, "http://") && !strings.HasPrefix(target, "https://") {
+			return "", fmt.Errorf("探测探测源要写完整 URL（http:// 或 https:// 开头）：%s", target)
+		}
+		if seen[target] {
+			continue
+		}
+		seen[target] = true
+		out = append(out, target)
+	}
+	if len(out) > maxProbeSources {
+		return "", fmt.Errorf("探测探测源最多 %d 条", maxProbeSources)
+	}
+	joined := strings.Join(out, "\n")
+	if len(joined) > maxProbeSourcesBytes {
+		return "", fmt.Errorf("探测探测源合计太长（最多 %d 个字符）", maxProbeSourcesBytes)
+	}
+	return joined, nil
+}
+
+// encodeProbeResults 逐探测源结果序列化（落库与回给前端的都是这份 JSON）。
+func encodeProbeResults(results []proxyProbeResult) string {
+	if len(results) == 0 {
+		return ""
+	}
+	// 错误文本先截断：结果列定长，一条超长错误不该把整串撑出去
+	trimmed := make([]proxyProbeResult, 0, len(results))
+	for _, item := range results {
+		if len(item.Error) > 200 {
+			item.Error = item.Error[:200]
+		}
+		trimmed = append(trimmed, item)
+	}
+	payload, err := json.Marshal(trimmed)
+	if err != nil || len(payload) > 2000 {
+		return ""
+	}
+	return string(payload)
 }
 
 // proxyParamId 取路径里的代理 id 并转 int（解析失败返回 0，由 handler 兜住）。
@@ -208,6 +269,17 @@ func UpdateProxy(c *gin.Context) {
 	if req.Enabled != nil {
 		proxy.Enabled = *req.Enabled
 	}
+	if req.ProbeMethod != nil {
+		proxy.ProbeMethod = normalizeProbeMethodName(*req.ProbeMethod)
+	}
+	if req.ProbeSources != nil {
+		normalized, nerr := normalizeProbeSources(*req.ProbeSources)
+		if nerr != nil {
+			common.ApiErrorMsg(c, nerr.Error())
+			return
+		}
+		proxy.ProbeSources = normalized
+	}
 	if proxy.Host == "" || proxy.Port <= 0 {
 		common.ApiErrorMsg(c, "代理地址不完整")
 		return
@@ -262,11 +334,28 @@ func TestProxy(c *gin.Context) {
 		common.ApiErrorMsg(c, "代理地址不完整")
 		return
 	}
-	connectOk, connectMs := probeProxyTCP(proxy)
-	model.ApplyProxyConnectResult(proxy, connectOk, connectMs)
-	ok, detail, target, elapsedMs, fallback := probeProxyForHealth(c.Request.Context(), proxy)
+	connectOk, connectMs := false, int64(0)
+	if probeMethodRunsTCP(proxy.ProbeMethod) {
+		connectOk, connectMs = probeProxyTCP(proxy)
+		model.ApplyProxyConnectResult(proxy, connectOk, connectMs)
+	}
+	if !probeMethodRunsHTTP(proxy.ProbeMethod) {
+		common.ApiSuccess(c, gin.H{
+			"ok": true, "detail": "", "target": "", "ms": 0, "fallback": false,
+			"connect_ok": connectOk, "connect_ms": connectMs,
+			"tcp_only": true, "results": []proxyProbeResult{},
+		})
+		return
+	}
+	ok, detail, target, elapsedMs, fallback, results := probeProxyForHealth(c.Request.Context(), proxy)
 	_, _ = model.ApplyProxyProbeResult(proxy, ok, detail, elapsedMs, proxyHealthFailThreshold)
-	common.ApiSuccess(c, gin.H{"ok": ok, "detail": detail, "target": target, "ms": elapsedMs, "fallback": fallback, "connect_ok": connectOk, "connect_ms": connectMs})
+	if serr := model.SetProxyProbeResults(proxy, encodeProbeResults(results)); serr != nil {
+		common.SysLog(fmt.Sprintf("[Proxy] proxy #%d store probe results failed: %v", proxy.Id, serr))
+	}
+	common.ApiSuccess(c, gin.H{
+		"ok": ok, "detail": detail, "target": target, "ms": elapsedMs, "fallback": fallback,
+		"connect_ok": connectOk, "connect_ms": connectMs, "results": results,
+	})
 }
 
 // BackfillProxies 触发一次回填（把老 setting.proxy 字符串实体化成代理行）。dry_run 默认
