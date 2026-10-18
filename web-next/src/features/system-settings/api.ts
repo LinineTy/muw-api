@@ -110,15 +110,6 @@ export async function getUpstreamChannels() {
   return res.data
 }
 
-export async function getSystemGroups(): Promise<string[]> {
-  const res = await api.get<{
-    success: boolean
-    message?: string
-    data: string[]
-  }>('/api/group/')
-  return res.data.data ?? []
-}
-
 // SystemOptionModel 只取设置下拉需要的字段（模型名 + 启用状态），避免耦合
 // 管理端完整的 Model 类型。
 type SystemOptionModel = {
@@ -155,10 +146,3 @@ export async function fetchUpstreamRatios(request: FetchUpstreamRatiosRequest) {
   return res.data
 }
 
-/** 全部用户分组名(订阅组优先级选择器数据源,与套餐表单 UpgradeGroup 同源) */
-export async function getGroupOptions(): Promise<string[]> {
-  const res = await api.get<{ data?: string[]; success?: boolean }>(
-    '/api/group'
-  )
-  return res.data?.data ?? []
-}

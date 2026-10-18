@@ -124,7 +124,7 @@ function mockApi() {
         data: { success: true, data: { items: [APPLICATION], total: 1 } },
       })
     }
-    if (url === '/api/group/') {
+    if (url === '/api/model_group/admin/user_groups') {
       return Promise.resolve({
         data: { success: true, data: ['default', 'svip'], message: '' },
       })

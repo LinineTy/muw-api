@@ -1,5 +1,4 @@
 // @muw-owned
-import { useQuery } from '@tanstack/react-query'
 import { Plus, Trash2 } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -14,7 +13,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import { getGroups } from '@/features/users/api'
+import { useUserGroupOptions } from '@/features/model-groups/hooks/use-group-options'
 
 const TRUST_LEVELS = ['0', '1', '2', '3', '4']
 
@@ -76,17 +75,10 @@ export function LinuxDOGroupMappingEditor({
 
   // Existing user groups, offered as dropdown options. Custom values are still
   // allowed so a mapping can target a group that does not exist yet.
-  const { data: groupsData } = useQuery({
-    queryKey: ['groups'],
-    queryFn: getGroups,
-  })
+  const { groups } = useUserGroupOptions()
   const groupOptions = useMemo(
-    () =>
-      (groupsData?.data ?? []).map((group) => ({
-        label: group,
-        value: group,
-      })),
-    [groupsData]
+    () => groups.map((group) => ({ label: group, value: group })),
+    [groups]
   )
 
   // Re-sync from the prop only when the change did not originate from this

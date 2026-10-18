@@ -293,11 +293,6 @@ export async function regenerateMarkerAnalysisToken(
   )
 }
 
-/** 全部可用分组名（管理员视角，设置页分组下拉用）。 */
-export async function getAllGroups(): Promise<string[]> {
-  return unwrapData(api.get('/api/group/'))
-}
-
 /** 拉取自定义端点（上游 /v1/models）的模型列表（custom 模式"自动获取"分析模型用）。 */
 export async function fetchUpstreamModels(payload: {
   base_url: string

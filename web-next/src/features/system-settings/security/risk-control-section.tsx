@@ -44,10 +44,10 @@ import {
 import { Separator } from '@/components/ui/separator'
 import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
+import { useModelGroupOptions } from '@/features/model-groups/hooks/use-group-options'
 import { getModels } from '@/features/models/api'
 import {
   fetchUpstreamModels,
-  getAllGroups,
   getCreditScoreResetStatus,
   getMarkerAnalysisTokenStatus,
   regenerateMarkerAnalysisToken,
@@ -397,13 +397,8 @@ export function RiskControlSection({ defaultValues }: RiskControlSectionProps) {
     queryFn: getMarkerAnalysisTokenStatus,
   })
   const internalBaseUrl = tokenStatus?.internal_base_url ?? ''
-  // queryKey 刻意不用共享的 ['groups']：getAllGroups 解包成 string[]，而 channels/users
-  // 等页面用同一 key + getGroups 缓存的是 {success,message,data} 整包对象。撞 key 时本页
-  // 会读到对象形状，groups.filter 直接抛 P.filter is not a function（切页偶现、刷新即好）。
-  const { data: groups = [] } = useQuery({
-    queryKey: ['risk-control-groups'],
-    queryFn: getAllGroups,
-  })
+  // 分析请求走内部 token 的路由分组，即模型组。
+  const { groups } = useModelGroupOptions()
   const { data: modelsData } = useQuery({
     queryKey: ['models', 'all'],
     queryFn: () => getModels({ page_size: 1000, status: '1' }),

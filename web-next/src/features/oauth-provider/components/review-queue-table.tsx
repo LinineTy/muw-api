@@ -15,7 +15,7 @@ import { MultiSelect } from '@/components/multi-select'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
-import { getGroups } from '@/features/users/api'
+import { useUserGroupOptions } from '@/features/model-groups/hooks/use-group-options'
 
 import {
   deleteApplication,
@@ -56,13 +56,7 @@ export function ReviewQueueTable() {
   // 「允许的分组」：留空 = 不限制。审核时可改，不改就沿用申请人填的。
   const [allowedGroups, setAllowedGroups] = useState<string[]>([])
   // 分组候选 = 全站用户分组（与「分组定价」里的用户组同一份清单）。
-  const { data: groupOptions = [] } = useQuery({
-    queryKey: ['user-groups'],
-    queryFn: async () => {
-      const res = await getGroups()
-      return res.success ? (res.data ?? []) : []
-    },
-  })
+  const { groups: groupOptions } = useUserGroupOptions()
   // 「允许下发分组」：默认开（库里的默认值也是开，升级不改变既有应用的行为）。
   const [groupClaimEnabled, setGroupClaimEnabled] = useState(true)
 

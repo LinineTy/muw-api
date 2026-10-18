@@ -28,11 +28,12 @@ import {
   DataTablePage,
   useDataTable,
 } from '@/components/data-table'
+import { useUserGroupOptions } from '@/features/model-groups/hooks/use-group-options'
 import { useMediaQuery } from '@/hooks'
 import { useTableUrlState } from '@/hooks/use-table-url-state'
-import { createServerError, requireServerSuccess } from '@/lib/server-error-message'
+import { createServerError } from '@/lib/server-error-message'
 
-import { getGroups, getUsers, searchUsers } from '../api'
+import { getUsers, searchUsers } from '../api'
 import {
   USER_STATUS,
   getUserStatusOptions,
@@ -100,11 +101,7 @@ export function UsersTable({ batchMode }: { batchMode: boolean }) {
       | string[]
       | undefined) ?? []
 
-  const { data: groupsData } = useQuery({
-    queryKey: ['groups'],
-    queryFn: async () => requireServerSuccess(await getGroups()),
-    staleTime: 5 * 60 * 1000,
-  })
+  const { groups } = useUserGroupOptions()
   const activatedFilter =
     (columnFilters.find((filter) => filter.id === 'activated')?.value as
       | string[]
@@ -256,7 +253,7 @@ export function UsersTable({ batchMode }: { batchMode: boolean }) {
           {
             columnId: 'group',
             title: t('User Group'),
-            options: (groupsData?.data ?? []).map((group) => ({
+            options: groups.map((group) => ({
               label: group,
               value: group,
             })),

@@ -39,7 +39,7 @@ import {
 } from '../components/settings-form-layout'
 import { SettingsPageFormActions } from '../components/settings-page-context'
 import { SettingsSection } from '../components/settings-section'
-import { useSystemGroups } from '../hooks/use-system-options'
+import { useUserGroupOptions } from '@/features/model-groups/hooks/use-group-options'
 import { useResetForm } from '../hooks/use-reset-form'
 import { useUpdateOption } from '../hooks/use-update-option'
 
@@ -62,7 +62,7 @@ export function SystemBehaviorSection({
 }: SystemBehaviorSectionProps) {
   const { t } = useTranslation()
   const updateOption = useUpdateOption()
-  const { data: groups = [] } = useSystemGroups()
+  const { groups } = useUserGroupOptions()
   const groupOptions = groups.map((group) => ({ value: group, label: group }))
 
   const form = useForm({

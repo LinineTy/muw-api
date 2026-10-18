@@ -70,12 +70,12 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from '@/components/ui/tooltip'
+import { useUserGroupOptions } from '@/features/model-groups/hooks/use-group-options'
 import { getCurrencyDisplay, getCurrencyLabel } from '@/lib/currency'
 
 import {
   createPlan,
   updatePlan,
-  getGroups,
   getAdminPlans,
   adminSaveGroupPinProduct,
 } from '../api'
@@ -123,7 +123,7 @@ export function SubscriptionsMutateDrawer({
   const tokensOnly = currencyMeta.kind === 'tokens'
   const currencyLabel = getCurrencyLabel()
   const [isSubmitting, setIsSubmitting] = useState(false)
-  const [groupOptions, setGroupOptions] = useState<string[]>([])
+  const { groups: groupOptions } = useUserGroupOptions()
   const [exclusiveGroupOptions, setExclusiveGroupOptions] = useState<string[]>(
     []
   )
@@ -149,11 +149,6 @@ export function SubscriptionsMutateDrawer({
     form.clearErrors()
     setNewExclusiveGroup(false)
     setNewExclusiveGroupValue('')
-    getGroups()
-      .then((res) => {
-        if (res.success) setGroupOptions(res.data || [])
-      })
-      .catch(() => {})
     // Load existing exclusive groups so they can be picked instead of typed.
     getAdminPlans()
       .then((res) => {

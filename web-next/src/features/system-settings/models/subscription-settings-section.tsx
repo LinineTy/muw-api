@@ -25,8 +25,8 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
+import { useUserGroupOptions } from '@/features/model-groups/hooks/use-group-options'
 
-import { getGroupOptions } from '../api'
 
 import {
   SettingsForm,
@@ -97,7 +97,7 @@ function parsePriorityRows(
 
 /**
  * 组优先级结构化编辑器:每行 = 组选择 + 优先级 + 删除,底部添加行。
- * 组列表从 /api/group 拉取(与套餐表单 UpgradeGroup 同源);已有配置里
+ * 组列表 = 用户组清单(与套餐表单 UpgradeGroup 同源);已有配置里
  * 不在列表中的组(历史/已删组)合并进选项兜底;其他行已选的组被排除,
  * 防同组重复配置。对外交付 JSON 字符串,管理员不手写。
  * 草稿行存本地 state——若直接依赖 value 派生,空行会被序列化过滤掉
@@ -111,13 +111,7 @@ function GroupPrioritiesEditor({
   onChange: (v: string) => void
 }) {
   const { t } = useTranslation()
-  const [groupOptions, setGroupOptions] = useState<string[]>([])
-
-  useEffect(() => {
-    getGroupOptions()
-      .then(setGroupOptions)
-      .catch(() => {})
-  }, [])
+  const { groups: groupOptions } = useUserGroupOptions()
 
   const serialize = (rows: { group: string; priority: number }[]) => {
     const obj: Record<string, number> = {}
