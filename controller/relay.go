@@ -295,6 +295,9 @@ func Relay(c *gin.Context, relayFormat types.RelayFormat) {
 	// 健康记录只记最终态：这里记下最后一次尝试，重试中途的失败不再各自入账。
 	var lastAttemptChannel *model.Channel
 	lastAttemptDurationMS := 0
+	// 渠道级上下文校验是 continue 走的，不会给 lastAttemptChannel 赋值；
+	// 终局日志单独记住最后一个被拒渠道（模型级校验发生在选渠道前，留 0）。
+	contextRejectChannelID := 0
 	// 渠道级重试（渠道设置里配了才生效）可能要更多次尝试：上界按
 	// “全局预算与该渠道自己的预算取大”逐轮抬高。
 	retryCeiling := common.RetryTimes
@@ -322,6 +325,7 @@ func Relay(c *gin.Context, relayFormat types.RelayFormat) {
 		if apiErr := service.CheckChannelContextWindow(c, meta, relayInfo, channel); apiErr != nil {
 			relayInfo.LastError = apiErr
 			newAPIError = apiErr
+			contextRejectChannelID = channel.Id
 			service.RecordPolicyFailure(c, channel.Id, apiErr, service.PolicyDecision{
 				Action: "retry",
 				Reason: "channel_context_window",
@@ -395,7 +399,7 @@ func Relay(c *gin.Context, relayFormat types.RelayFormat) {
 	// 上下文超限走的是配置性拒绝（不经过 processChannelError），使用日志里原本查不到。
 	// 每次尝试都倒在选路阶段时 lastAttemptChannel 为 nil，所以不并进上面那个分支。
 	if newAPIError != nil && newAPIError.GetErrorCode() == types.ErrorCodeContextWindowExceeded {
-		recordContextWindowErrorLog(c, relayInfo, newAPIError)
+		recordContextWindowErrorLog(c, relayInfo, newAPIError, contextRejectChannelID)
 	}
 
 	useChannel := c.GetStringSlice("use_channel")
@@ -502,6 +506,11 @@ func recordNoChannelErrorLog(c *gin.Context, apiErr *types.NewAPIError, relayInf
 	if !constant.RecordNoChannelErrorLog || c == nil || apiErr == nil || relayInfo == nil {
 		return
 	}
+	// 上下文超限的终局日志由 recordContextWindowErrorLog 统一写（且带被拒渠道），
+	// 这里跳过，避免同一请求落两条一模一样的 type=5。
+	if apiErr.GetErrorCode() == types.ErrorCodeContextWindowExceeded {
+		return
+	}
 	other := model.NewLogOther()
 	// 走统一入口：带上 request_path 与整条请求策略（含"哪几次渠道被上下文拒掉"）。
 	service.AppendRelayLogAdminInfo(c, relayInfo, other)
@@ -517,7 +526,8 @@ func recordNoChannelErrorLog(c *gin.Context, apiErr *types.NewAPIError, relayInf
 // recordContextWindowErrorLog 上下文超限（配置性拒绝）时写一条 type=5 错误日志，受
 // RECORD_CONTEXT_WINDOW_ERROR_LOG 控制、默认开。这类失败不调 processChannelError，
 // 原先只在模型健康记录里留痕，使用日志里查不到"谁在持续发超长请求"。
-func recordContextWindowErrorLog(c *gin.Context, relayInfo *relaycommon.RelayInfo, apiErr *types.NewAPIError) {
+// channelID 为最后一个被渠道级校验拒绝的渠道；模型级校验发生在选渠道前，传 0。
+func recordContextWindowErrorLog(c *gin.Context, relayInfo *relaycommon.RelayInfo, apiErr *types.NewAPIError, channelID int) {
 	if !constant.RecordContextWindowErrorLog || c == nil || apiErr == nil || relayInfo == nil {
 		return
 	}
@@ -527,7 +537,7 @@ func recordContextWindowErrorLog(c *gin.Context, relayInfo *relaycommon.RelayInf
 	other.SetPublic("error_code", apiErr.GetErrorCode())
 	other.SetPublic("status_code", apiErr.StatusCode)
 	other.SetPublic("context_window_exceeded", true)
-	model.RecordErrorLog(c, relayInfo.UserId, 0, relayInfo.OriginModelName,
+	model.RecordErrorLog(c, relayInfo.UserId, channelID, relayInfo.OriginModelName,
 		c.GetString("token_name"), apiErr.MaskSensitiveErrorWithStatusCode(),
 		relayInfo.TokenId, 0, relayInfo.IsStream, c.GetString("group"), other)
 }
