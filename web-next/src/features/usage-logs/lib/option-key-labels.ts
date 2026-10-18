@@ -271,7 +271,7 @@ export const OPTION_KEY_LABELS: Record<string, string> = {
   UserSpaceMaxPurchasedMB: 'Max purchased per user (MB)',
   UserSpaceGlobalMaxMB: 'Cloud space total allocation (MB)',
   PlaygroundImageTTLDays: 'Temporary image TTL (days)',
-  'console_setting.system_load_enabled': 'Show system load on the dashboard',
+  'console_setting.system_load_enabled': 'Show system load',
   'console_setting.uptime_kuma_enabled': 'Enabled',
   'console_setting.uptime_kuma_groups': 'Uptime Kuma',
 

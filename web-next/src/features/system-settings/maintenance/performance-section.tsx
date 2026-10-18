@@ -56,12 +56,15 @@ import { handleServerError } from '@/lib/handle-server-error'
 import {
   SettingsForm,
   SettingsSwitchContent,
+  SettingsSwitchField,
   SettingsSwitchItem,
 } from '../components/settings-form-layout'
 import { SettingsPageFormActions } from '../components/settings-page-context'
 import { SettingsSection } from '../components/settings-section'
 import { useUpdateOption } from '../hooks/use-update-option'
 import { safeNumberFieldProps } from '../utils/numeric-field'
+import { formatBytes } from './format-bytes'
+import { SystemInfoSection } from './system-info-section'
 
 /**
  * IMPORTANT: react-hook-form 7 interprets dotted `name` strings as nested
@@ -135,21 +138,10 @@ const normalizeFormValues = (values: PerfFormValues): FlatPerfDefaults => ({
     values.performance_setting.monitor_disk_threshold,
 })
 
-export function formatBytes(bytes: number, decimals = 2): string {
-  if (!bytes || Number.isNaN(bytes)) return '0 Bytes'
-  if (bytes === 0) return '0 Bytes'
-  if (bytes < 0) return `-${formatBytes(-bytes, decimals)}`
-  const k = 1024
-  const sizes = ['Bytes', 'KB', 'MB', 'GB', 'TB']
-  const i = Math.floor(Math.log(Math.abs(bytes)) / Math.log(k))
-  if (i < 0 || i >= sizes.length) return `${bytes} Bytes`
-  return `${Number.parseFloat((bytes / Math.pow(k, i)).toFixed(decimals))} ${
-    sizes[i]
-  }`
-}
-
 interface Props {
   defaultValues: FlatPerfDefaults
+  /** 桌面 CPU / 内存组件的总闸；不属于性能表单，单独即时保存。 */
+  systemLoadEnabled: boolean
 }
 
 type PerformanceStats = {
@@ -189,6 +181,26 @@ export function PerformanceSection(props: Props) {
   const { t } = useTranslation()
   const updateOption = useUpdateOption()
   const [stats, setStats] = useState<PerformanceStats | null>(null)
+  const [systemLoadEnabled, setSystemLoadEnabled] = useState(
+    props.systemLoadEnabled
+  )
+
+  useEffect(() => {
+    setSystemLoadEnabled(props.systemLoadEnabled)
+  }, [props.systemLoadEnabled])
+
+  const handleSystemLoadToggle = async (checked: boolean) => {
+    try {
+      await updateOption.mutateAsync({
+        key: 'console_setting.system_load_enabled',
+        value: checked,
+      })
+      setSystemLoadEnabled(checked)
+      toast.success(t('Setting saved'))
+    } catch {
+      toast.error(t('Failed to update setting'))
+    }
+  }
 
   const formDefaults = useMemo(
     () => buildFormDefaults(props.defaultValues),
@@ -722,6 +734,22 @@ export function PerformanceSection(props: Props) {
             )}
           </>
         )}
+      </div>
+
+      <Separator />
+
+      <div className='space-y-4'>
+        <h4 className='font-medium'>{t('System Load')}</h4>
+        <SettingsSwitchField
+          checked={systemLoadEnabled}
+          onCheckedChange={handleSystemLoadToggle}
+          label={t('Show system load')}
+          description={t(
+            'Displays CPU and memory usage widgets on the desktop.'
+          )}
+          disabled={updateOption.isPending}
+        />
+        <SystemInfoSection />
       </div>
     </SettingsSection>
   )

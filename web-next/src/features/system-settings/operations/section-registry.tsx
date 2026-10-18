@@ -146,6 +146,9 @@ const OPERATIONS_SECTIONS = [
           'performance_setting.monitor_disk_threshold':
             settings['performance_setting.monitor_disk_threshold'] ?? 95,
         }}
+        systemLoadEnabled={
+          settings['console_setting.system_load_enabled'] ?? true
+        }
       />
     ),
   },

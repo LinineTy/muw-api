@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { Progress } from '@/components/ui/progress'
 import { api } from '@/lib/api'
 
-import { formatBytes } from './performance-section'
+import { formatBytes } from './format-bytes'
 
 type SystemInfoStats = {
   system_status?: {
