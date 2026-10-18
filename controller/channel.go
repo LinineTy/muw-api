@@ -2161,6 +2161,7 @@ func CopyChannel(c *gin.Context) {
 			newAccount = v
 		}
 	}
+	warnings := make([]string, 0, 2)
 
 	// fetch original channel with key
 	origin, err := model.GetChannelById(id, true)
@@ -2245,6 +2246,35 @@ func CopyChannel(c *gin.Context) {
 		c.JSON(http.StatusOK, gin.H{"success": false, "message": "复制渠道失败，请稍后重试"})
 		return
 	}
+	// 账户绑定（N:N）要按原渠道逐条复制：Insert 只会按 channels.account_id 写一条，
+	// 源渠道若绑了多个出口（渠道内启停/轮询顺序各异），其余绑定不会自动跟过来。
+	if origin.AccountId > 0 && !newAccount {
+		if copied, err := model.CopyChannelAccountBindings(origin.Id, clone.Id); err != nil {
+			common.SysError("failed to copy account bindings for cloned channel: " + err.Error())
+			warnings = append(warnings, "账户绑定")
+		} else if copied > 0 {
+			common.SysLog(common.LogText("cloned channel account bindings: source=%d clone=%d count=%d", origin.Id, clone.Id, copied))
+		}
+	}
+	// 模型级设置（禁用 / context_window 覆盖）同样要复制：禁止复制的渠道把源渠道
+	// 禁用的模型放回选路、丢上下文覆盖。禁用的模型还要重建一次 abilities。
+	if copied, err := model.CopyChannelModelSettings(origin.Id, clone.Id); err != nil {
+		common.SysError("failed to copy channel model settings for cloned channel: " + err.Error())
+		warnings = append(warnings, "模型设置")
+	} else if copied > 0 {
+		if full, err := model.GetChannelById(clone.Id, true); err != nil {
+			common.SysError("failed to reload cloned channel for abilities: " + err.Error())
+			warnings = append(warnings, "模型设置")
+		} else {
+			if err := model.CleanupStaleChannelModelSettings(clone.Id, full.GetModels()); err != nil {
+				common.SysError("failed to cleanup cloned channel model settings: " + err.Error())
+			}
+			if err := full.UpdateAbilities(nil); err != nil {
+				common.SysError("failed to rebuild abilities for cloned channel: " + err.Error())
+				warnings = append(warnings, "模型设置")
+			}
+		}
+	}
 	model.InitChannelCache()
 	recordManageAudit(c, "channel.copy", map[string]any{
 		"sourceId": id,
@@ -2252,7 +2282,11 @@ func CopyChannel(c *gin.Context) {
 		"name":     clone.Name,
 	})
 	// success
-	c.JSON(http.StatusOK, gin.H{"success": true, "message": "", "data": gin.H{"id": clone.Id}})
+	data := gin.H{"id": clone.Id}
+	if len(warnings) > 0 {
+		data["warning"] = "渠道已创建，但" + strings.Join(warnings, "、") + "复制失败，请手动补充"
+	}
+	c.JSON(http.StatusOK, gin.H{"success": true, "message": "", "data": data})
 }
 
 // MultiKeyManageRequest represents the request for multi-key management operations

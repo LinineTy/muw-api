@@ -207,6 +207,35 @@ func ReplaceChannelAccountBindings(channelId int, accountIds []int) error {
 	})
 }
 
+// CopyChannelAccountBindings 把源渠道的绑定按原轮询顺序 / 渠道内启停复制到目标渠道。
+//
+// 复制渠道时必须调用：channels.account_id 只是单值遗留列，浅拷贝只能带上"主账户"
+// 一条（Insert 的 syncPrimaryBindingFromChannelColumn 也只写一条），源渠道绑着的
+// 其余出口会整体丢掉。源渠道没有绑定（legacy 单账户渠道）时返回 0，不做写入。
+func CopyChannelAccountBindings(srcChannelId, dstChannelId int) (int, error) {
+	if srcChannelId <= 0 || dstChannelId <= 0 || srcChannelId == dstChannelId {
+		return 0, nil
+	}
+	bindings, err := GetChannelAccountBindings(srcChannelId)
+	if err != nil {
+		return 0, err
+	}
+	specs := make([]BindingSpec, 0, len(bindings))
+	for _, binding := range bindings {
+		if binding.AccountId <= 0 {
+			continue
+		}
+		specs = append(specs, BindingSpec{AccountID: binding.AccountId, Enabled: binding.Enabled})
+	}
+	if len(specs) == 0 {
+		return 0, nil
+	}
+	if err := ReplaceChannelAccountBindingsWithSpecs(dstChannelId, specs); err != nil {
+		return 0, err
+	}
+	return len(specs), nil
+}
+
 func replaceChannelAccountBindingsWithDB(tx *gorm.DB, channelId int, accountIds []int) error {
 	existing, err := getChannelAccountBindingsWithDB(tx, channelId)
 	if err != nil {

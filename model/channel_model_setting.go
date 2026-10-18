@@ -114,6 +114,34 @@ func GetChannelModelSettings(channelId int) ([]ChannelModelSetting, error) {
 	return settings, err
 }
 
+// CopyChannelModelSettings 把源渠道的模型级设置（模型禁用 / context_window 覆盖）
+// 复制到目标渠道，返回复制的条数。
+//
+// 复制渠道时必须调用：这些设置存在 channel_model_settings 表，channels 表没有对应列，
+// 浅拷贝带不过来 —— 不补的话复制出的渠道会把源渠道禁用的模型重新放回选路，上下文
+// 覆盖也会丢（150k 之类的限制复制完就没了）。源渠道没有此类设置时返回 0。
+func CopyChannelModelSettings(srcChannelId, dstChannelId int) (int, error) {
+	if srcChannelId <= 0 || dstChannelId <= 0 || srcChannelId == dstChannelId {
+		return 0, nil
+	}
+	settings, err := GetChannelModelSettings(srcChannelId)
+	if err != nil {
+		return 0, err
+	}
+	if len(settings) == 0 {
+		return 0, nil
+	}
+	rows := make([]ChannelModelSetting, 0, len(settings))
+	for _, setting := range settings {
+		setting.ChannelId = dstChannelId
+		rows = append(rows, setting)
+	}
+	if err := UpsertChannelModelSettings(dstChannelId, rows); err != nil {
+		return 0, err
+	}
+	return len(rows), nil
+}
+
 // DisabledModelsOfChannel 返回某渠道被禁用的模型集合。
 func DisabledModelsOfChannel(channelId int) (map[string]bool, error) {
 	var models []string

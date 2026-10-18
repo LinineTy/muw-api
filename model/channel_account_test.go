@@ -401,3 +401,50 @@ func TestBoundAccountViewsCarryKeyStats(t *testing.T) {
 	assert.Equal(t, 3, views[0].KeyTotal)
 	assert.Equal(t, 2, views[0].KeyEnabled, "第 2 把 key 被停用")
 }
+
+// CopyChannelAccountBindings：复制渠道时按原轮询顺序与渠道内启停复制全部绑定；
+// 目标渠道已有的单条绑定（Insert 按 account_id 写的那条）必须被覆盖成源渠道的集合。
+func TestCopyChannelAccountBindings(t *testing.T) {
+	setupChannelAccountTestDB(t)
+	src := &Channel{Name: "src", Key: "k", Status: common.ChannelStatusEnabled}
+	require.NoError(t, DB.Create(src).Error)
+	dst := &Channel{Name: "dst", Key: "", Status: common.ChannelStatusEnabled}
+	require.NoError(t, DB.Create(dst).Error)
+
+	a1 := newTestAccount(t, "a1")
+	a2 := newTestAccount(t, "a2")
+	a3 := newTestAccount(t, "a3")
+
+	require.NoError(t, ReplaceChannelAccountBindingsWithSpecs(src.Id, []BindingSpec{
+		{AccountID: a1.Id, Enabled: true},
+		{AccountID: a2.Id, Enabled: false},
+		{AccountID: a3.Id, Enabled: true},
+	}))
+	// 模拟 Insert 给复制出来的渠道只写了一条主账户绑定
+	require.NoError(t, BindChannelAccountWithDB(DB, dst.Id, a2.Id, 0))
+
+	copied, err := CopyChannelAccountBindings(src.Id, dst.Id)
+	require.NoError(t, err)
+	assert.Equal(t, 3, copied)
+
+	bindings, err := GetChannelAccountBindings(dst.Id)
+	require.NoError(t, err)
+	require.Len(t, bindings, 3)
+	for i, want := range []int{a1.Id, a2.Id, a3.Id} {
+		assert.Equal(t, want, bindings[i].AccountId, "binding %d", i)
+		assert.Equal(t, i, bindings[i].AccountOrder, "binding %d order", i)
+	}
+	assert.True(t, bindings[0].Enabled)
+	assert.False(t, bindings[1].Enabled, "渠道内停用状态要跟着复制")
+	assert.True(t, bindings[2].Enabled)
+
+	// 源渠道是 legacy 单账户（没有绑定行）时是 no-op，不动目标渠道已有绑定。
+	legacy := &Channel{Name: "legacy", Key: "k", Status: common.ChannelStatusEnabled}
+	require.NoError(t, DB.Create(legacy).Error)
+	copied, err = CopyChannelAccountBindings(legacy.Id, dst.Id)
+	require.NoError(t, err)
+	assert.Equal(t, 0, copied)
+	bindings, err = GetChannelAccountBindings(dst.Id)
+	require.NoError(t, err)
+	assert.Len(t, bindings, 3)
+}

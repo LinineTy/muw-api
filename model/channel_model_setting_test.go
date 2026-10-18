@@ -140,3 +140,44 @@ func assertAbilityEnabled(t *testing.T, channelId int, model string, want bool) 
 	require.NoError(t, DB.Where("channel_id = ? AND model = ?", channelId, model).First(&a).Error)
 	assert.Equal(t, want, a.Enabled, "model %s enabled mismatch", model)
 }
+
+// CopyChannelModelSettings：复制渠道时模型级设置（禁用 / context_window 覆盖）要整组带走。
+func TestCopyChannelModelSettings(t *testing.T) {
+	setupChannelAccountTestDB(t)
+
+	src := &Channel{Name: "src-settings", Key: "k", Models: "m1,m2,m3", Group: "default", Status: common.ChannelStatusEnabled}
+	require.NoError(t, DB.Create(src).Error)
+	dst := &Channel{Name: "dst-settings", Key: "k", Models: "m1,m2,m3", Group: "default", Status: common.ChannelStatusEnabled}
+	require.NoError(t, DB.Create(dst).Error)
+
+	window := 150000
+	require.NoError(t, UpsertChannelModelSettings(src.Id, []ChannelModelSetting{
+		{Model: "m1", Enabled: false},
+		{Model: "m2", Enabled: true, ContextWindow: &window},
+	}))
+
+	copied, err := CopyChannelModelSettings(src.Id, dst.Id)
+	require.NoError(t, err)
+	assert.Equal(t, 2, copied)
+
+	got, err := GetChannelModelSettings(dst.Id)
+	require.NoError(t, err)
+	require.Len(t, got, 2)
+	byModel := map[string]ChannelModelSetting{}
+	for _, setting := range got {
+		byModel[setting.Model] = setting
+	}
+	assert.False(t, byModel["m1"].Enabled, "渠道内禁用状态要跟着复制")
+	require.NotNil(t, byModel["m2"].ContextWindow)
+	assert.Equal(t, 150000, *byModel["m2"].ContextWindow, "上下文覆盖要跟着复制")
+
+	// 源渠道没有模型级设置时 no-op，不动目标渠道已有设置
+	empty := &Channel{Name: "empty-settings", Key: "k", Models: "m1", Group: "default", Status: common.ChannelStatusEnabled}
+	require.NoError(t, DB.Create(empty).Error)
+	copied, err = CopyChannelModelSettings(empty.Id, dst.Id)
+	require.NoError(t, err)
+	assert.Equal(t, 0, copied)
+	got, err = GetChannelModelSettings(dst.Id)
+	require.NoError(t, err)
+	assert.Len(t, got, 2)
+}
