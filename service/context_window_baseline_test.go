@@ -198,8 +198,19 @@ func TestCheckChannelContextWindowBlocksOnBaseline(t *testing.T) {
 	info.SetEstimatePromptTokens(120000)
 	require.Nil(t, CheckChannelContextWindow(ctx, meta, info, channel))
 
-	// 没有基线时行为与改动前一致：373,000 + 32,000 = 405,000 ≤ 512,000 放行
+	// 没有基线时只判输入：373,000 ≤ 512,000 放行（输出预算 32,000 不参与）
 	resetContextWindowBaselines()
 	info.SetEstimatePromptTokens(373000)
 	require.Nil(t, CheckChannelContextWindow(ctx, meta, info, channel))
+
+	// 回归：输入很小但客户端按模型声明填了 max_tokens=384000，不得拦截
+	small := &relaycommon.RelayInfo{TokenId: 22, OriginModelName: modelName}
+	small.SetEstimatePromptTokens(27074)
+	hugeOutput := &types.TokenCountMeta{MaxTokens: 384000}
+	require.Nil(t, CheckChannelContextWindow(ctx, hugeOutput, small, channel))
+
+	// 同样的声明输出不改变输入超限的判定
+	over := &relaycommon.RelayInfo{TokenId: 23, OriginModelName: modelName}
+	over.SetEstimatePromptTokens(512001)
+	require.NotNil(t, CheckChannelContextWindow(ctx, hugeOutput, over, channel))
 }

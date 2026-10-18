@@ -55,8 +55,8 @@ type Model struct {
 	NameRule      int            `json:"name_rule" gorm:"default:0"`
 
 	// ContextWindow 该模型的最大上下文窗口（token）。0/空 = 不限制。
-	// relay 转发时估算输入 prompt tokens + 请求 max_tokens 超限则 400 拒绝
-	// （见 service/context_window.go）。渠道内可按模型覆盖（channel_model_settings）。
+	// relay 转发时估算输入 prompt tokens 超限则 400 拒绝（输出预算不参与判定，
+	// 见 service/context_window.go）。渠道内可按模型覆盖（channel_model_settings）。
 	ContextWindow *int `json:"context_window,omitempty"`
 
 	MatchedModels []string `json:"matched_models,omitempty" gorm:"-"`

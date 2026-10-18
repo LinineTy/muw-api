@@ -30,8 +30,9 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// TestContextWindowErrorLimit 保护上下文窗口判定：估算输入 + max_tokens 超过
-// 上限则 400 拒绝，等于上限不拒绝。
+// TestContextWindowErrorLimit 保护上下文窗口判定：只看估算输入是否超过上限，
+// 等于上限不拒绝；请求声明的输出预算（max_tokens）不参与判定。客户端常把模型
+// 声明的 max output 原样填进来（如 384000），若与输入相加会把小输入请求误拦。
 func TestContextWindowErrorLimit(t *testing.T) {
 	info := &relaycommon.RelayInfo{OriginModelName: "gpt-4o"}
 	tests := []struct {
@@ -42,11 +43,13 @@ func TestContextWindowErrorLimit(t *testing.T) {
 		wantErr   bool
 	}{
 		{name: "under limit", prompt: 100, maxTokens: 50, limit: 200, wantErr: false},
-		{name: "exact limit is allowed", prompt: 100, maxTokens: 50, limit: 150, wantErr: false},
-		{name: "over limit", prompt: 100, maxTokens: 50, limit: 140, wantErr: true},
+		{name: "exact limit is allowed", prompt: 150, maxTokens: 50, limit: 150, wantErr: false},
+		{name: "input over limit", prompt: 151, maxTokens: 0, limit: 150, wantErr: true},
+		// 回归：输入 9w 级、max_tokens 填成模型声明的 384000 —— 以前 27074+384000>180000 被拦。
+		{name: "declared output budget does not block small input", prompt: 92808, maxTokens: 384000, limit: 150000, wantErr: false},
 		{name: "no max tokens but input over", prompt: 150, maxTokens: 0, limit: 100, wantErr: true},
 		// limit<=0 由调用方（CheckModelContextWindow / CheckChannelContextWindow）短路，
-		// contextWindowError 本身按 total > limit 判定。
+		// contextWindowError 本身按 prompt > limit 判定。
 		{name: "zero limit treated as over", prompt: 150, maxTokens: 100, limit: 0, wantErr: true},
 	}
 	for _, tt := range tests {

@@ -79,18 +79,20 @@ func resolveContextPromptTokens(c *gin.Context, meta *types.TokenCountMeta, info
 	return ContextWindowPromptEstimate(info.TokenId, info.OriginModelName, local)
 }
 
-// contextWindowError 判定输入 + 输出预留是否超限。prompt 为估算输入，
-// meta.MaxTokens 为请求的输出预算（openai/responses/claude/gemini 各 dto 已归一）。
+// contextWindowError 判定输入是否超出上下文窗口。只判输入：prompt 为估算输入，
+// 请求声明的输出预算（meta.MaxTokens，openai/responses/claude/gemini 各 dto 已归一）
+// 不参与判定。客户端常把模型声明的 max output 原样填进 max_tokens（如 384000），
+// 把它当成本轮实际占用会把输入很小的请求也拦下；实际输出以本轮真实生成为准，
+// 上限交给上游判定；maxTokens 只出现在错误文案里，便于对照客户端声明的预算。
 // skipRetry 用于模型级检查：同一模型的 context_window 对所有渠道一致，超限无需重试。
 // fromBaseline 表示 prompt 里含上游真实上下文（仅用于错误文案区分，便于排查口径问题）。
 func contextWindowError(info *relaycommon.RelayInfo, meta *types.TokenCountMeta, prompt, limit int, skipRetry, fromBaseline bool) *types.NewAPIError {
+	if prompt <= limit {
+		return nil
+	}
 	maxTokens := 0
 	if meta != nil && meta.MaxTokens > 0 {
 		maxTokens = meta.MaxTokens
-	}
-	total := prompt + maxTokens
-	if total <= limit {
-		return nil
 	}
 	opts := []types.NewAPIErrorOptions{types.ErrOptionWithStatusCode(http.StatusBadRequest)}
 	if skipRetry {
@@ -100,8 +102,12 @@ func contextWindowError(info *relaycommon.RelayInfo, meta *types.TokenCountMeta,
 	if fromBaseline {
 		source = "（含上游真实上下文基线）"
 	}
+	outputNote := ""
+	if maxTokens > 0 {
+		outputNote = fmt.Sprintf("（请求声明输出 %d，不计入判定）", maxTokens)
+	}
 	return types.NewError(
-		fmt.Errorf("模型 %s 上下文超限：输入约 %d%s + 输出 %d = %d > %d", info.OriginModelName, prompt, source, maxTokens, total, limit),
+		fmt.Errorf("模型 %s 输入超出上下文窗口：输入约 %d%s > %d%s", info.OriginModelName, prompt, source, limit, outputNote),
 		types.ErrorCodeContextWindowExceeded,
 		opts...,
 	)

@@ -247,7 +247,7 @@ func Relay(c *gin.Context, relayFormat types.RelayFormat) {
 
 	relayInfo.SetEstimatePromptTokens(tokens)
 
-	// 模型级上下文窗口校验：估算输入 + max_tokens 超限则 400 拒绝。
+	// 模型级上下文窗口校验：估算输入超限则 400 拒绝（请求声明的输出预算不参与判定）。
 	// 早于预扣费（零计费），且带 SkipRetry——同一模型的 context_window 对所有渠道一致。
 	if newAPIError = service.CheckModelContextWindow(c, meta, relayInfo); newAPIError != nil {
 		// 模型级校验在选渠道之前 return，走不到循环后的终局日志；这里单独补一条
