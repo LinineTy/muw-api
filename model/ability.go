@@ -3,6 +3,7 @@ package model
 import (
 	"errors"
 	"sort"
+	"strconv"
 	"strings"
 	"sync"
 
@@ -29,6 +30,50 @@ type AbilityWithChannel struct {
 	ChannelType int `json:"channel_type"`
 }
 
+// ServableAbilityKeys 返回"现在真的能被路由到"的 (模型组, 模型, 渠道) 集合：
+// 渠道启用 + 模型组启用 + 该渠道在分配表里为这个组勾着 + 挂载没被关。
+//
+// abilities 只是声明层的物化视图，渠道停用、组里取消勾选、关掉挂载之后它会滞后
+// （渠道保存又会按声明重新点亮），所以给用户看的清单（模型广场、模型列表）一律再过这一层。
+// 返回 nil 表示环境不完整（老库/单测只建了 abilities）——调用方按不过滤处理。
+func ServableAbilityKeys() map[string]bool {
+	if DB == nil || !DB.Migrator().HasTable(&ChannelModelAssignment{}) ||
+		!DB.Migrator().HasTable(&ModelGroup{}) || !DB.Migrator().HasTable(&ModelGroupModel{}) {
+		return nil
+	}
+	// 分配表还是空的（新装/回填未完成）⇒ 不作过滤，避免把整站模型列表清空。
+	var total int64
+	if err := DB.Model(&ChannelModelAssignment{}).Count(&total).Error; err != nil || total == 0 {
+		return nil
+	}
+	var rows []struct {
+		Group     string
+		ModelName string
+		ChannelId int
+	}
+	err := DB.Table("channel_model_assignments AS cma").
+		Select("mg.name AS `group`, cma.model_name AS model_name, cma.channel_id AS channel_id").
+		Joins("JOIN model_groups mg ON mg.id = cma.model_group_id").
+		Joins("JOIN channels c ON c.id = cma.channel_id").
+		Joins("LEFT JOIN model_group_models mgm ON mgm.model_group_id = mg.id AND mgm.model_name = cma.model_name").
+		Where("cma.enabled = ? AND mg.enabled = ? AND c.status = ? AND (mgm.id IS NULL OR mgm.enabled = ?)",
+			true, true, common.ChannelStatusEnabled, true).
+		Scan(&rows).Error
+	if err != nil {
+		common.SysLog(common.LogText("load servable abilities failed: %v", err))
+		return nil
+	}
+	keys := make(map[string]bool, len(rows))
+	for _, r := range rows {
+		keys[r.Group+"\x00"+r.ModelName+"\x00"+strconv.Itoa(r.ChannelId)] = true
+	}
+	return keys
+}
+
+func servableKey(group, modelName string, channelId int) string {
+	return group + "\x00" + modelName + "\x00" + strconv.Itoa(channelId)
+}
+
 func GetAllEnableAbilityWithChannels() ([]AbilityWithChannel, error) {
 	var abilities []AbilityWithChannel
 	err := DB.Table("abilities").
@@ -36,20 +81,68 @@ func GetAllEnableAbilityWithChannels() ([]AbilityWithChannel, error) {
 		Joins("left join channels on abilities.channel_id = channels.id").
 		Where("abilities.enabled = ?", true).
 		Scan(&abilities).Error
-	return abilities, err
+	if err != nil {
+		return nil, err
+	}
+	if keys := ServableAbilityKeys(); keys != nil {
+		kept := abilities[:0]
+		for _, a := range abilities {
+			if keys[servableKey(a.Group, a.Model, a.ChannelId)] {
+				kept = append(kept, a)
+			}
+		}
+		abilities = kept
+	}
+	return abilities, nil
 }
 
 func GetGroupEnabledModels(group string) []string {
-	var models []string
-	// Find distinct models
-	DB.Table("abilities").Where(commonGroupCol+" = ? and enabled = ?", group, true).Distinct("model").Pluck("model", &models)
+	var rows []struct {
+		Group     string
+		ModelName string
+		ChannelId int
+	}
+	if err := DB.Table("abilities").Select("`group`, model AS model_name, channel_id").
+		Where("`group` = ? and enabled = ?", group, true).Scan(&rows).Error; err != nil {
+		return nil
+	}
+	keys := ServableAbilityKeys()
+	seen := map[string]bool{}
+	models := make([]string, 0, len(rows))
+	for _, r := range rows {
+		if keys != nil && !keys[servableKey(r.Group, r.ModelName, r.ChannelId)] {
+			continue
+		}
+		if !seen[r.ModelName] {
+			seen[r.ModelName] = true
+			models = append(models, r.ModelName)
+		}
+	}
 	return models
 }
 
 func GetEnabledModels() []string {
-	var models []string
-	// Find distinct models
-	DB.Table("abilities").Where("enabled = ?", true).Distinct("model").Pluck("model", &models)
+	var rows []struct {
+		Group     string
+		ModelName string
+		ChannelId int
+	}
+	if err := DB.Table("abilities").Select("`group`, model AS model_name, channel_id").
+		Where("enabled = ?", true).Scan(&rows).Error; err != nil {
+		return nil
+	}
+	keys := ServableAbilityKeys()
+	seen := map[string]bool{}
+	models := make([]string, 0, len(rows))
+	for _, r := range rows {
+		if keys != nil && !keys[servableKey(r.Group, r.ModelName, r.ChannelId)] {
+			continue
+		}
+		if !seen[r.ModelName] {
+			seen[r.ModelName] = true
+			models = append(models, r.ModelName)
+		}
+	}
 	return models
 }
 
