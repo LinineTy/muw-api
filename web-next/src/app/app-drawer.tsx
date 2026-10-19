@@ -142,16 +142,18 @@ export function AppDrawer(props: { onOpenApp: (app: AppEntry) => void }) {
             ))}
           </div>
         )}
-        <button
-          type='button'
-          aria-label={t('Settings')}
-          title={t('Settings')}
-          data-testid='app-drawer-settings'
-          onClick={() => osNavigate('/system-settings')}
-          className='text-muted-foreground hover:text-foreground hover:bg-accent ml-auto flex size-8 items-center justify-center rounded-lg'
-        >
-          <Settings className='size-4' aria-hidden='true' />
-        </button>
+        {isAdmin && (
+          <button
+            type='button'
+            aria-label={t('Settings')}
+            title={t('Settings')}
+            data-testid='app-drawer-settings'
+            onClick={() => osNavigate('/system-settings')}
+            className='text-muted-foreground hover:text-foreground hover:bg-accent ml-auto flex size-8 items-center justify-center rounded-lg'
+          >
+            <Settings className='size-4' aria-hidden='true' />
+          </button>
+        )}
       </div>
 
       <div className='relative flex min-h-0 flex-1'>
