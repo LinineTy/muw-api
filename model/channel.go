@@ -133,6 +133,7 @@ const ChannelStatusReasonManualRuleMatched = "matched the manual disable rule"
 // ChannelStatusReasonProxyUnreachable 账户配的代理连不上（含 407/502/503/504）。
 // 与「手动停用规则」分开记原因：恢复路径各认各的，互不打扰。
 const ChannelStatusReasonProxyUnreachable = "proxy unreachable"
+
 // ChannelStatusReasonManualRuleRecovered 探测成功、按手动规则恢复后的标记。
 // 恢复侧只认自己禁的那批，手动禁用与 relay 错误禁用的不动。
 const ChannelStatusReasonManualRuleRecovered = "manual disable rule recovered"
@@ -1029,6 +1030,12 @@ func BatchDeleteChannels(ids []int) (int64, error) {
 		if err := DeleteChannelAccountBindingsForChannels(tx, chunk); err != nil {
 			common.SysLog(fmt.Sprintf("delete channel account bindings failed: %v", err))
 		}
+		for _, id := range chunk {
+			if err := DeleteAssignmentsForChannel(tx, id); err != nil {
+				tx.Rollback()
+				return 0, err
+			}
+		}
 	}
 	if err := tx.Commit().Error; err != nil {
 		return 0, err
@@ -1504,13 +1511,53 @@ func updateChannelUsedQuota(id int, quota int) {
 }
 
 func DeleteChannelByStatus(status int64) (int64, error) {
-	result := DB.Where("status = ?", status).Delete(&Channel{})
-	return result.RowsAffected, result.Error
+	return deleteChannelsWhere("status = ?", status)
 }
 
 func DeleteDisabledChannel() (int64, error) {
-	result := DB.Where("status = ? or status = ?", common.ChannelStatusAutoDisabled, common.ChannelStatusManuallyDisabled).Delete(&Channel{})
-	return result.RowsAffected, result.Error
+	return deleteChannelsWhere("status = ? or status = ?", common.ChannelStatusAutoDisabled, common.ChannelStatusManuallyDisabled)
+}
+
+// deleteChannelsWhere 按条件删渠道，并把 abilities / 账户绑定 / 渠道分配（连带挂载）一起清掉。
+// 以前这里是裸删 channels 行，能力与分配全留在库里 —— 模型看着还有渠道，实际渠道已经没了。
+func deleteChannelsWhere(where string, args ...interface{}) (int64, error) {
+	var ids []int
+	if err := DB.Model(&Channel{}).Where(where, args...).Pluck("id", &ids).Error; err != nil {
+		return 0, err
+	}
+	if len(ids) == 0 {
+		return 0, nil
+	}
+	tx := DB.Begin()
+	if tx.Error != nil {
+		return 0, tx.Error
+	}
+	var deleted int64
+	for _, chunk := range lo.Chunk(ids, 200) {
+		result := tx.Where("id in (?)", chunk).Delete(&Channel{})
+		if result.Error != nil {
+			tx.Rollback()
+			return 0, result.Error
+		}
+		deleted += result.RowsAffected
+		if err := tx.Where("channel_id in (?)", chunk).Delete(&Ability{}).Error; err != nil {
+			tx.Rollback()
+			return 0, err
+		}
+		if err := DeleteChannelAccountBindingsForChannels(tx, chunk); err != nil {
+			common.SysLog(fmt.Sprintf("delete channel account bindings failed: %v", err))
+		}
+		for _, id := range chunk {
+			if err := DeleteAssignmentsForChannel(tx, id); err != nil {
+				tx.Rollback()
+				return 0, err
+			}
+		}
+	}
+	if err := tx.Commit().Error; err != nil {
+		return 0, err
+	}
+	return deleted, nil
 }
 
 func GetPaginatedTags(offset int, limit int) ([]*string, error) {

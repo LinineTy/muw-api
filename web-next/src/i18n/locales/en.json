@@ -8800,6 +8800,9 @@
     "Credit score reset": "Credit score reset",
     "Invite trap grace expiry": "Invite trap grace expiry",
     "Proxy health check": "Proxy health check",
-    "Disabled account probe": "Disabled account probe"
+    "Disabled account probe": "Disabled account probe",
+    "Models appear here as long as a channel serves them; turn one off to stop this group from using it": "Models appear here as long as a channel serves them; turn one off to stop this group from using it",
+    "Click to turn off": "Click to turn off",
+    "Click to turn on": "Click to turn on"
   }
 }

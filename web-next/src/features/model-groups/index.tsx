@@ -1,7 +1,7 @@
 // @muw-owned
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Boxes, Pencil, Plus, Trash2 } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
@@ -20,10 +20,10 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { Textarea } from '@/components/ui/textarea'
 
 import * as api from './api'
 import { ModelChannels } from './model-channels'
+import { MountModels } from './mount-models'
 import { RateLimits } from './rate-limits'
 import type { ModelGroup } from './types'
 import { UserGroupModelGroups } from './user-group-groups'
@@ -36,7 +36,6 @@ export function ModelGroups() {
   const [selectedId, setSelectedId] = useState<number | null>(null)
   const [tab, setTab] = useState('models')
   const [section, setSection] = useState('groups')
-  const [modelsText, setModelsText] = useState('')
   const [pendingDelete, setPendingDelete] = useState<ModelGroup | null>(null)
   const [form, setForm] = useState<{
     id?: number
@@ -59,16 +58,13 @@ export function ModelGroups() {
     enabled: selectedId !== null,
   })
   const mounted = modelsQuery.data?.data ?? []
+  const mountedNames = mounted.map((mount) => mount.model_name)
 
   const userGroupsQuery = useQuery({
     queryKey: ['model-groups', 'user-groups'],
     queryFn: api.listUserGroups,
   })
   const userGroups = userGroupsQuery.data?.data ?? []
-
-  useEffect(() => {
-    setModelsText(mounted.join('\n'))
-  }, [mounted])
 
   const refreshGroups = () => {
     void queryClient.invalidateQueries({ queryKey: ['model-groups'] })
@@ -99,25 +95,6 @@ export function ModelGroups() {
       setPendingDelete(null)
       setSelectedId(null)
       refreshGroups()
-    },
-    onError: () => toast.error(t('Request failed')),
-  })
-
-  const saveModelsMutation = useMutation({
-    mutationFn: (vars: { groupId: number; models: string[] }) =>
-      api.saveModelGroupModels(vars.groupId, vars.models),
-    onSuccess: (res) => {
-      if (res.success === false) {
-        toast.error(res.message ?? t('Request failed'))
-        return
-      }
-      toast.success(t('Saved'))
-      void queryClient.invalidateQueries({
-        queryKey: ['model-groups', 'models'],
-      })
-      void queryClient.invalidateQueries({
-        queryKey: ['model-groups', 'group-channels'],
-      })
     },
     onError: () => toast.error(t('Request failed')),
   })
@@ -256,33 +233,7 @@ export function ModelGroups() {
                   </TabsList>
 
                   <TabsContent value='models' className='space-y-3'>
-                    <p className='text-muted-foreground text-sm'>
-                      {t(
-                        'One model per line; everyone using this group can call these models'
-                      )}
-                    </p>
-                    <Textarea
-                      className='min-h-32 font-mono text-xs'
-                      value={modelsText}
-                      placeholder={t('One model per line')}
-                      onChange={(event) => setModelsText(event.target.value)}
-                    />
-                    <div className='flex justify-end'>
-                      <Button
-                        disabled={saveModelsMutation.isPending}
-                        onClick={() =>
-                          saveModelsMutation.mutate({
-                            groupId: selected.id,
-                            models: modelsText
-                              .split('\n')
-                              .map((line) => line.trim())
-                              .filter((line) => line !== ''),
-                          })
-                        }
-                      >
-                        {t('Save')}
-                      </Button>
-                    </div>
+                    <MountModels group={selected} />
                   </TabsContent>
 
                   <TabsContent value='channels'>
@@ -297,7 +248,7 @@ export function ModelGroups() {
             <RateLimits
               groups={groups}
               userGroups={userGroups}
-              models={mounted}
+              models={mountedNames}
             />
           </TabsContent>
 

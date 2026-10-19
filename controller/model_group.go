@@ -74,12 +74,31 @@ func AdminGetModelGroupModels(c *gin.Context) {
 		common.ApiErrorMsg(c, "参数错误")
 		return
 	}
-	names, err := model.GetModelGroupModelNames(groupId)
+	mounts, err := model.ListModelGroupMounts(groupId)
 	if err != nil {
 		common.ApiError(c, err)
 		return
 	}
-	common.ApiSuccess(c, names)
+	common.ApiSuccess(c, mounts)
+}
+
+// AdminToggleModelGroupModel 单条"这个组还给不给用这个模型"：关掉不动渠道勾选。
+func AdminToggleModelGroupModel(c *gin.Context) {
+	var req struct {
+		GroupId   int    `json:"group_id"`
+		ModelName string `json:"model_name"`
+		Enabled   bool   `json:"enabled"`
+	}
+	if err := c.ShouldBindJSON(&req); err != nil || req.GroupId <= 0 || req.ModelName == "" {
+		common.ApiErrorMsg(c, "参数错误")
+		return
+	}
+	if err := model.SetModelGroupModelEnabled(req.GroupId, req.ModelName, req.Enabled); err != nil {
+		common.ApiError(c, err)
+		return
+	}
+	model.InitChannelCache()
+	common.ApiSuccess(c, nil)
 }
 
 type AdminSaveModelGroupModelsRequest struct {

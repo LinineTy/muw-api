@@ -476,6 +476,10 @@ func migrateDB() error {
 	if err := BackfillModelGroupsFromLegacy(DB); err != nil {
 		return err
 	}
+	// 挂载清单跟分配表对齐：历史遗留的"渠道没了、模型还挂着"在这里一次清掉（幂等）。
+	if err := ReconcileModelGroupMounts(DB); err != nil {
+		common.SysLog(fmt.Sprintf("[model-group] 挂载对账失败: %v", err))
+	}
 	// 旧分组清单（UserUsableGroups + 额外可见的 ± 补丁）一次性复制成「模型组 + 用户组可用分配」：
 	// 只增不减、跑一次封口，多余的行由管理员在界面上自行删除。
 	if err := BackfillUserGroupModelGroupsFromLegacy(DB); err != nil {

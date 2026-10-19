@@ -19,8 +19,11 @@ type ChannelPoolEntry struct {
 
 // ModelChannelsView 一个模型这一行的可选项：全局渠道池 + 本组是否已挑中。
 type ModelChannelsView struct {
-	ModelName string               `json:"model_name"`
-	Channels  []ModelChannelOption `json:"channels"`
+	ModelName string `json:"model_name"`
+	// Enabled 这个组还给不给用这个模型（model_group_models.enabled）。
+	// 关掉不影响下面的渠道勾选：再打开就回到关之前。
+	Enabled  bool                 `json:"enabled"`
+	Channels []ModelChannelOption `json:"channels"`
 }
 
 // ModelChannelOption 池里的一个渠道 + 该组是否选中。
@@ -76,6 +79,10 @@ func ModelGroupChannelMatrix(modelGroupId int) ([]ModelChannelsView, error) {
 			return nil, err
 		}
 	}
+	mountEnabled := make(map[string]bool, len(mounts))
+	for _, m := range mounts {
+		mountEnabled[m.ModelName] = m.Enabled
+	}
 	byModel := make(map[string][]ModelChannelOption, len(mounts))
 	for _, p := range pool {
 		byModel[p.ModelName] = append(byModel[p.ModelName], ModelChannelOption{ChannelId: p.ChannelId, ChannelName: p.ChannelName})
@@ -110,7 +117,7 @@ func ModelGroupChannelMatrix(modelGroupId int) ([]ModelChannelsView, error) {
 		}
 		sort.Slice(options, func(i, j int) bool { return options[i].ChannelId < options[j].ChannelId })
 		byModel[m.ModelName] = options
-		views = append(views, ModelChannelsView{ModelName: m.ModelName, Channels: options})
+		views = append(views, ModelChannelsView{ModelName: m.ModelName, Enabled: mountEnabled[m.ModelName], Channels: options})
 	}
 	return views, nil
 }

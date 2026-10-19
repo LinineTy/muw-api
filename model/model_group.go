@@ -369,16 +369,24 @@ func LoadAssignmentIndex() (map[string]map[string][]int, bool) {
 		ModelName string
 		ChannelId int
 	}
+	// 挂载层是"这个组还给不给用这个模型"的总开关（model_group_models.enabled）：
+	// 关掉的模型不进选路索引；缺挂载行的老数据按可用处理，避免升级瞬间掉模型。
 	if err := DB.Table("channel_model_assignments AS cma").
 		Select("mg.name AS name, cma.model_name AS model_name, cma.channel_id AS channel_id").
 		Joins("JOIN model_groups mg ON mg.id = cma.model_group_id").
-		Where("cma.enabled = ? AND mg.enabled = ?", true, true).
+		Joins("LEFT JOIN model_group_models mgm ON mgm.model_group_id = cma.model_group_id AND mgm.model_name = cma.model_name").
+		Where("cma.enabled = ? AND mg.enabled = ? AND (mgm.id IS NULL OR mgm.enabled = ?)", true, true, true).
 		Scan(&rows).Error; err != nil {
 		common.SysLog(fmt.Sprintf("[model-group] 读分配表失败，选路回退旧路径: %v", err))
 		return nil, false
 	}
 	if len(rows) == 0 {
-		return nil, false
+		// 一条都查不到有两种可能：分配表还没回填（要回退旧路径），
+		// 或者全被挂载开关关掉了（不能回退，否则关掉等于没关）。
+		var total int64
+		if err := DB.Model(&ChannelModelAssignment{}).Count(&total).Error; err != nil || total == 0 {
+			return nil, false
+		}
 	}
 	index := make(map[string]map[string][]int)
 	for _, r := range rows {
@@ -496,11 +504,26 @@ func SyncAssignmentsForChannel(tx *gorm.DB, channel *Channel) error {
 			}
 		}
 	}
+	affected := map[int]bool{}
 	for _, r := range rows {
 		if !want[fmt.Sprintf("%d\x00%s", r.ModelGroupId, r.ModelName)] {
 			if err := useDB.Where("id = ?", r.Id).Delete(&ChannelModelAssignment{}).Error; err != nil {
 				return err
 			}
+			affected[r.ModelGroupId] = true
+		}
+	}
+	for _, mount := range wantedMounts {
+		affected[mount.ModelGroupId] = true
+	}
+	if len(affected) > 0 {
+		ids := make([]int, 0, len(affected))
+		for gid := range affected {
+			ids = append(ids, gid)
+		}
+		// 挂载清单跟分配表双向对齐：一个 (组, 模型) 连一条分配都不剩了，挂载行就没必要留。
+		if err := ReconcileModelGroupMountsForGroups(useDB, ids); err != nil {
+			return err
 		}
 	}
 	return nil
@@ -555,7 +578,128 @@ func DeleteAssignmentsForChannel(tx *gorm.DB, channelId int) error {
 	if useDB == nil || !useDB.Migrator().HasTable(&ChannelModelAssignment{}) {
 		return nil
 	}
-	return useDB.Where("channel_id = ?", channelId).Delete(&ChannelModelAssignment{}).Error
+	var groupIds []int
+	if err := useDB.Model(&ChannelModelAssignment{}).Where("channel_id = ?", channelId).
+		Distinct().Pluck("model_group_id", &groupIds).Error; err != nil {
+		return err
+	}
+	if err := useDB.Where("channel_id = ?", channelId).Delete(&ChannelModelAssignment{}).Error; err != nil {
+		return err
+	}
+	return ReconcileModelGroupMountsForGroups(useDB, groupIds)
+}
+
+// ReconcileModelGroupMountsForGroups 让挂载清单对齐分配表（双向）：
+//   - 某个 (模型组, 模型) 已经没有任何渠道分配行 => 删掉挂载行（"渠道都没了，模型留着干啥"）
+//   - 有分配行但缺挂载行 => 补回来（enabled=true）
+//
+// 只认分配行、不看 enabled：手动关掉的分配行也是"这条渠道还供着它"的证据。
+func ReconcileModelGroupMountsForGroups(tx *gorm.DB, groupIds []int) error {
+	useDB := DB
+	if tx != nil {
+		useDB = tx
+	}
+	if useDB == nil || len(groupIds) == 0 || !useDB.Migrator().HasTable(&ChannelModelAssignment{}) ||
+		!useDB.Migrator().HasTable(&ModelGroupModel{}) {
+		return nil
+	}
+	for _, gid := range groupIds {
+		var mounts []ModelGroupModel
+		if err := useDB.Where("model_group_id = ?", gid).Find(&mounts).Error; err != nil {
+			return err
+		}
+		var served []string
+		if err := useDB.Model(&ChannelModelAssignment{}).Where("model_group_id = ?", gid).
+			Distinct().Pluck("model_name", &served).Error; err != nil {
+			return err
+		}
+		servedSet := make(map[string]bool, len(served))
+		for _, n := range served {
+			servedSet[n] = true
+		}
+		declared := make(map[string]bool, len(mounts))
+		removeIds := make([]int, 0, len(mounts))
+		for _, m := range mounts {
+			declared[m.ModelName] = true
+			if !servedSet[m.ModelName] {
+				removeIds = append(removeIds, m.Id)
+			}
+		}
+		if len(removeIds) > 0 {
+			if err := useDB.Where("id IN ?", removeIds).Delete(&ModelGroupModel{}).Error; err != nil {
+				return err
+			}
+		}
+		add := make([]ModelGroupModel, 0, len(served))
+		for _, n := range served {
+			if !declared[n] {
+				add = append(add, ModelGroupModel{ModelGroupId: gid, ModelName: n, Enabled: true})
+			}
+		}
+		if len(add) > 0 {
+			if err := useDB.CreateInBatches(add, 200).Error; err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+// ReconcileModelGroupMounts 全量对账（启动时跑，幂等）。
+func ReconcileModelGroupMounts(tx *gorm.DB) error {
+	useDB := DB
+	if tx != nil {
+		useDB = tx
+	}
+	if useDB == nil {
+		return nil
+	}
+	var ids []int
+	if err := useDB.Model(&ModelGroup{}).Pluck("id", &ids).Error; err != nil {
+		return err
+	}
+	return ReconcileModelGroupMountsForGroups(useDB, ids)
+}
+
+// SetModelGroupModelEnabled 单条"这个组还给不给用这个模型"。
+// 只改挂载开关，不动渠道勾选（分配行）—— 关掉再打开，回到关之前的样子。
+func SetModelGroupModelEnabled(groupId int, modelName string, enabled bool) error {
+	if DB == nil || groupId <= 0 || modelName == "" {
+		return fmt.Errorf("参数错误")
+	}
+	var count int64
+	if err := DB.Model(&ModelGroupModel{}).
+		Where("model_group_id = ? AND model_name = ?", groupId, modelName).
+		Count(&count).Error; err != nil {
+		return err
+	}
+	if count == 0 {
+		return fmt.Errorf("模型 %q 不在这个组的挂载清单里", modelName)
+	}
+	// 注意：不能拿 UPDATE 的 RowsAffected 判断"行在不在" —— MySQL 对同值更新返回 0，
+	// 前端连点两下或状态已经一致时会误报"不在清单里"。
+	return DB.Model(&ModelGroupModel{}).
+		Where("model_group_id = ? AND model_name = ?", groupId, modelName).
+		Update("enabled", enabled).Error
+}
+
+// ModelGroupMountView 挂载清单的一行：模型名 + 本组是否给它用。
+type ModelGroupMountView struct {
+	ModelName string `json:"model_name"`
+	Enabled   bool   `json:"enabled"`
+}
+
+// ListModelGroupMounts 管理面读挂载清单（带开关状态）。
+func ListModelGroupMounts(groupId int) ([]ModelGroupMountView, error) {
+	var rows []ModelGroupModel
+	if err := DB.Where("model_group_id = ?", groupId).Order("model_name asc").Find(&rows).Error; err != nil {
+		return nil, err
+	}
+	views := make([]ModelGroupMountView, 0, len(rows))
+	for _, r := range rows {
+		views = append(views, ModelGroupMountView{ModelName: r.ModelName, Enabled: r.Enabled})
+	}
+	return views, nil
 }
 
 // ── 管理面用的查询/写入（供 controller 调用）────────────────────

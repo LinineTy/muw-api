@@ -65,7 +65,12 @@ func TestModelGroupAdminHandlers(t *testing.T) {
 	// 挂模型
 	_ = callJSON(t, "POST", `{"group_id":`+strconv.Itoa(groups[0].Id)+`,"models":["m1","m2","m1"]}`, AdminSaveModelGroupModels, nil, "")
 	modelsJSON := callJSON(t, "GET", "", AdminGetModelGroupModels, nil, "group_id="+strconv.Itoa(groups[0].Id))
-	require.Equal(t, `["m1","m2"]`, modelsJSON)
+	require.Equal(t, `[{"model_name":"m1","enabled":true},{"model_name":"m2","enabled":true}]`, modelsJSON)
+
+	// 单条开关：关掉 m2 只改挂载开关，名单还在
+	_ = callJSON(t, "POST", `{"group_id":`+strconv.Itoa(groups[0].Id)+`,"model_name":"m2","enabled":false}`, AdminToggleModelGroupModel, nil, "")
+	modelsJSON = callJSON(t, "GET", "", AdminGetModelGroupModels, nil, "group_id="+strconv.Itoa(groups[0].Id))
+	require.Equal(t, `[{"model_name":"m1","enabled":true},{"model_name":"m2","enabled":false}]`, modelsJSON)
 
 	// 用户组可用模型组
 	_ = callJSON(t, "POST", `{"user_group":"tier0","model_group_ids":[`+strconv.Itoa(groups[0].Id)+`]}`, AdminSaveUserGroupModelGroups, nil, "")

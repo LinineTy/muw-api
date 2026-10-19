@@ -21,9 +21,14 @@ export async function deleteModelGroup(id: number): Promise<ApiResult<null>> {
   return (await api.delete(`/api/model_group/admin/group/${id}`)).data
 }
 
+export interface ModelGroupMount {
+  model_name: string
+  enabled: boolean
+}
+
 export async function getModelGroupModels(
   groupId: number
-): Promise<ApiResult<string[]>> {
+): Promise<ApiResult<ModelGroupMount[]>> {
   return (
     await api.get('/api/model_group/admin/group/models', {
       params: { group_id: groupId },
@@ -31,14 +36,17 @@ export async function getModelGroupModels(
   ).data
 }
 
-export async function saveModelGroupModels(
+/** 单条开关：这个组还给不给用这个模型。关掉不动"服务渠道"的勾选。 */
+export async function toggleModelGroupMount(
   groupId: number,
-  models: string[]
+  modelName: string,
+  enabled: boolean
 ): Promise<ApiResult<null>> {
   return (
-    await api.post('/api/model_group/admin/group/models/save', {
+    await api.post('/api/model_group/admin/group/model/toggle', {
       group_id: groupId,
-      models,
+      model_name: modelName,
+      enabled,
     })
   ).data
 }

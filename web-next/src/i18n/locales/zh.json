@@ -8800,6 +8800,9 @@
     "Credit score reset": "信用分重置",
     "Invite trap grace expiry": "钓鱼邀请码宽限到期处置",
     "Proxy health check": "代理存活检查",
-    "Disabled account probe": "停用账户恢复探测"
+    "Disabled account probe": "停用账户恢复探测",
+    "Models appear here as long as a channel serves them; turn one off to stop this group from using it": "模型只要还有渠道在服务就会出现在这里；关掉即这个组不给用（不删除，也不动服务渠道的勾选）",
+    "Click to turn off": "点一下关掉",
+    "Click to turn on": "点一下打开"
   }
 }
