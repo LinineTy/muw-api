@@ -219,7 +219,7 @@ function SubscriptionItem({
       toast.error(t('Request failed'))
     } finally {
       setUpdating(false)
-      void refresh()
+      void refresh(true)
     }
   }
 
@@ -237,7 +237,7 @@ function SubscriptionItem({
       toast.error(t('Request failed'))
     } finally {
       setUpdating(false)
-      void refresh()
+      void refresh(true)
     }
   }
 

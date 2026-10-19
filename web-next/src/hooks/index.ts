@@ -28,6 +28,7 @@ export { useNotifications } from './use-notifications'
 // Utils
 export { useAppLoadingGate } from './use-app-loading-gate'
 export { useDebounce } from './use-debounce'
+export { useWindowActivated } from './use-window-activated'
 
 // Media Query
 export { useMediaQuery } from './use-media-query'

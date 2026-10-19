@@ -136,7 +136,7 @@ export function SwitchPlanDialog(props: Props) {
         setConfirming(false)
         props.onOpenChange(false)
         void props.onSuccess?.()
-        void refresh()
+        void refresh(true)
       } else {
         toast.error(res.message || t('Payment request failed'))
       }

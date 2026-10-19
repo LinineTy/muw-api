@@ -14,6 +14,7 @@ import {
 import { cn } from '@/lib/utils'
 
 import { AppHost } from './app-host'
+import { AppWindowActiveProvider } from './app-window-active'
 import { useAppInstancesStore, type AppInstance } from './instance-store'
 
 /** 窗口拖动时的最小可见边距（避免整窗拖出视野找不回来） */
@@ -291,7 +292,11 @@ export function AppWindow(props: { instance: AppInstance }) {
 
       <div className='relative min-h-0 flex-1 overflow-hidden'>
         {/* 刷新恢复出来的实例先不挂载内容，唤起（激活）时才挂 */}
-        {instance.mounted ? <AppHost instance={instance} /> : null}
+        {instance.mounted ? (
+          <AppWindowActiveProvider active={isActive}>
+            <AppHost instance={instance} />
+          </AppWindowActiveProvider>
+        ) : null}
       </div>
 
       {!instance.maximized && (

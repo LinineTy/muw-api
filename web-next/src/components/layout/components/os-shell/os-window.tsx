@@ -327,6 +327,7 @@ export function OsWindowFrame({
           url={win.url}
           lazy={win.lazy}
           title={win.title}
+          active={active}
         />
       </div>
 
@@ -391,14 +392,32 @@ function IframePane({
   url,
   lazy,
   title,
+  active,
 }: {
   id: string
   url: string
   lazy?: boolean
   title: string
+  active: boolean
 }) {
   const [src, setSrc] = useState(() => (lazy ? 'about:blank' : url))
   const [ready, setReady] = useState(false)
+  const frameRef = useRef<HTMLIFrameElement | null>(null)
+  const notifiedRef = useRef(false)
+  // 窗口切到前台时通知 iframe 里的页面重新拉一次服务端状态：窗口是保活 iframe，
+  // 切回来不会重挂载，也不会补发 focus/visibilitychange（页面因此停在旧快照）。
+  // 首次加载不通知——那一次页面自己会拉。
+  useEffect(() => {
+    if (!active || !ready) return
+    if (!notifiedRef.current) {
+      notifiedRef.current = true
+      return
+    }
+    frameRef.current?.contentWindow?.postMessage(
+      { type: 'os:window-activated' },
+      '*'
+    )
+  }, [active, ready])
   // 恢复的懒窗被唤起:这一次才把 about:blank 换成真地址(唯一允许的替换)
   useEffect(() => {
     if (lazy) return
@@ -412,6 +431,7 @@ function IframePane({
     // 窗口内的 Passkey/WebAuthn 调用按规范需要显式放行这两个特性
     // oxlint-disable-next-line react/iframe-missing-sandbox
     <iframe
+      ref={frameRef}
       src={src}
       data-os-window-id={id}
       title={title}

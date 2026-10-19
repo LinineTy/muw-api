@@ -23,6 +23,7 @@ import { useNavigate } from '@tanstack/react-router'
 import { SectionPageLayout } from '@/components/layout'
 import { useStatus } from '@/hooks/use-status'
 import { useSystemConfig } from '@/hooks/use-system-config'
+import { useWindowActivated } from '@/hooks/use-window-activated'
 import { getSelf } from '@/lib/api'
 import { MySubscriptionsProvider } from '@/features/my-subscriptions/components/my-subscriptions-provider'
 
@@ -120,6 +121,12 @@ export function Wallet(props: WalletProps) {
   useEffect(() => {
     fetchUser()
   }, [fetchUser])
+
+  // 窗口切到前台时重拉一次：余额/额度可能被别的窗口里的购买改掉了，
+  // 而窗口内容常驻、切回来不会重挂载也不会补发 focus。
+  useWindowActivated(() => {
+    void fetchUser()
+  })
 
   useEffect(() => {
     if (props.initialShowHistory) {

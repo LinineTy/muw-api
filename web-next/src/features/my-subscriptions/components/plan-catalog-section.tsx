@@ -620,14 +620,14 @@ export function PlanCatalogSection({ grouped }: { grouped: boolean }) {
         onOpenChange={(open) => {
           setPurchaseOpen(open)
           if (!open) {
-            refresh()
+            void refresh(true)
           }
         }}
         plan={selectedPlan}
         enableOnlineTopUp={enableOnlineTopUp}
         epayMethods={epayMethods}
         userQuota={userQuota}
-        onPurchaseSuccess={refresh}
+        onPurchaseSuccess={() => refresh(true)}
         purchaseLimit={
           selectedPlan?.plan?.max_purchase_per_user
             ? Number(selectedPlan.plan.max_purchase_per_user)
@@ -689,7 +689,7 @@ export function PlanCatalogSection({ grouped }: { grouped: boolean }) {
           onPayBalance={() => purchaseGroupPinBalance(selectedPin.id)}
           successMessage={t('Fixed group activated')}
           onPurchaseSuccess={async () => {
-            await refresh()
+            await refresh(true)
             // 头像旁的 Pinned 徽标走独立的 react-query 缓存。
             void queryClient.invalidateQueries({ queryKey: ['group-pin'] })
           }}
@@ -704,7 +704,7 @@ export function PlanCatalogSection({ grouped }: { grouped: boolean }) {
         plan={switchTarget?.plan || null}
         oldSub={switchInfo?.sub || null}
         oldPlan={switchInfo?.oldPlan || null}
-        onSuccess={refresh}
+        onSuccess={() => refresh(true)}
       />
     </>
   )

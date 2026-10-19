@@ -24,6 +24,7 @@ import type {
 } from '@/features/subscriptions/types'
 import { useTopupInfo } from '@/features/wallet/hooks'
 import type { TopupInfo } from '@/features/wallet/types'
+import { useWindowActivated } from '@/hooks/use-window-activated'
 import { getSelf } from '@/lib/api'
 
 type MySubscriptionsContextValue = {
@@ -39,7 +40,7 @@ type MySubscriptionsContextValue = {
   userGroup: string
   loading: boolean
   refreshing: boolean
-  refresh: () => Promise<void>
+  refresh: (force?: boolean) => Promise<void>
 }
 
 // 页面可见时的自动刷新间隔：订阅状态（生效/到期/暂停）会在服务端自己变化，
@@ -167,6 +168,12 @@ export function MySubscriptionsProvider({
     },
     [fetchSelfSubscription, fetchSelf, fetchGroupPins]
   )
+
+  // 窗口被切到前台（保活 iframe 不会重挂载）时强制刷一次：用户从别的窗口买完
+  // 订阅切回来，看到的必须是新状态，而不是打开那一刻的快照。
+  useWindowActivated(() => {
+    void refresh(true)
+  })
 
   // 窗口重新聚焦 / 标签页重新可见 / 页面停留时定时刷 —— 订阅状态是服务端随时间变的，
   // 只靠"打开那一刻拉一次"会让用户看到过期状态（到期/恢复都不动）。

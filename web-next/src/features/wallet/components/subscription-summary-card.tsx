@@ -146,7 +146,7 @@ export function SubscriptionSummaryCard() {
       toast.error(t('Request failed'))
     } finally {
       setUpdating(false)
-      void refresh()
+      void refresh(true)
     }
   }
 
@@ -163,7 +163,7 @@ export function SubscriptionSummaryCard() {
       toast.error(t('Request failed'))
     } finally {
       setUpdating(false)
-      void refresh()
+      void refresh(true)
     }
   }
 
@@ -354,7 +354,7 @@ export function SubscriptionSummaryCard() {
           }}
           subscription={renewTarget}
           plan={resolvePlan(renewTarget)}
-          onSuccess={refresh}
+          onSuccess={() => refresh(true)}
         />
         <CancelSubscriptionDialog
           open={!!cancelTarget}
@@ -363,7 +363,7 @@ export function SubscriptionSummaryCard() {
           }}
           subscription={cancelTarget}
           plan={resolvePlan(cancelTarget)}
-          onSuccess={refresh}
+          onSuccess={() => refresh(true)}
         />
       </div>
     </TooltipProvider>
