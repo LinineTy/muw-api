@@ -2,7 +2,9 @@ package middleware
 
 import (
 	"bytes"
+	"fmt"
 	"strconv"
+	"sync"
 
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/constant"
@@ -165,7 +167,24 @@ var auditRouteActions = map[string]string{
 	"DELETE /api/plugin/task/:key/versions/:version":     "plugin.task_version_delete",
 	"POST /api/ip_geo/update":                            "ip_geo.update",
 	"POST /api/account/multi_key/manage":                 "account.multi_key_manage",
-	"POST /api/oauth/admin/applications/:id/review":      "oidc.application_review",
+
+	// 模型组分配/挂载、代理增删、置顶商品删除、插件状态、价格换算、测活开关、厂商预览：
+	// 同样没有手动埋点，未登记时会退化成 "METHOD route"。
+	"POST /api/model_group/admin/assignments/save":   "model_group.assignment_save",
+	"POST /api/model_group/admin/assignment/toggle":  "model_group.assignment_toggle",
+	"POST /api/model_group/admin/group/models/save":  "model_group.models_save",
+	"POST /api/model_group/admin/group/model/toggle": "model_group.model_toggle",
+	"POST /api/proxy/":                              "proxy.create",
+	"DELETE /api/proxy/:id":                         "proxy.delete",
+	"DELETE /api/group_pin/admin/product/:id":       "group_pin.product_delete",
+	"PUT /api/plugin/task":                          "plugin.task_update",
+	"POST /api/plugin/task/:key/status":             "plugin.task_status",
+	"POST /api/plugin/task/:key/dryrun":             "plugin.task_dryrun",
+	"PUT /api/plugin/task/marketplace/sources":      "plugin.task_sources_update",
+	"POST /api/option/model_pricing/convert":        "option.model_pricing_convert",
+	"PUT /api/probe-guard/flags/:id":                "probe_guard.flag_update",
+	"POST /api/vendors/operations/preview":          "vendor.operation_preview",
+	"POST /api/oauth/admin/applications/:id/review": "oidc.application_review",
 }
 
 // beginAdminAudit 在管理/root 写操作进入 handler 前包装 ResponseWriter，
@@ -190,6 +209,19 @@ func beginAdminAudit(c *gin.Context) *auditResponseWriter {
 }
 
 // resolveAuditAction 将「METHOD + 路由模板」解析为审计 action 与 op.params：
+// genericAuditRouteWarned 记录已经报过的未登记路由，避免每个请求刷一行日志。
+var genericAuditRouteWarned sync.Map
+
+// warnUnregisteredAuditRoute 在管理/root 写接口没有登记 action 时告警一次。
+// 这类请求只能以 "METHOD route" 的形式落库，列表里看不出做了什么；先让它可见，
+// 再去 middleware/audit.go 的 auditRouteActions 里补登记。
+func warnUnregisteredAuditRoute(method, route string) {
+	key := method + " " + route
+	if _, loaded := genericAuditRouteWarned.LoadOrStore(key, true); !loaded {
+		common.SysLog(fmt.Sprintf("audit: %s %s has no registered action, falling back to METHOD route", method, route))
+	}
+}
+
 // 命中 auditRouteActions 时返回命名 action 并携带路由参数(如 :id/:node_name)，
 // 供前端模板引用 {{id}} 展示被操作的资源；未命中回退 action="generic"，
 // 此时 op.params 携带 method/route，前端展示 "METHOD route"。
@@ -197,6 +229,7 @@ func resolveAuditAction(method, route string, routeParams map[string]string) (st
 	action := auditRouteActions[method+" "+route]
 	opParams := map[string]interface{}{}
 	if action == "" {
+		warnUnregisteredAuditRoute(method, route)
 		action = "generic"
 		opParams["method"] = method
 		opParams["route"] = route

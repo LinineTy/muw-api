@@ -191,6 +191,22 @@ var auditContentTemplates = map[string]string{
 	"plugin.task_activate":          "Activated task plugin ${key}",
 	"plugin.task_version_delete":    "Deleted version ${version} of task plugin ${key}",
 	"ip_geo.update":                 "Updated the IP geolocation database",
+
+	// 模型组分配/挂载、代理增删、置顶商品删除、插件状态、价格换算、测活开关、厂商预览
+	"model_group.assignment_save":   "Saved channel picks for a model in a model group",
+	"model_group.assignment_toggle": "Toggled a channel pick for a model in a model group",
+	"model_group.models_save":       "Saved the mounted models of a model group",
+	"model_group.model_toggle":      "Toggled a mounted model in a model group",
+	"proxy.create":                  "Created a proxy",
+	"proxy.delete":                  "Deleted proxy (ID: ${id})",
+	"group_pin.product_delete":      "Deleted pinned-group product (ID: ${id})",
+	"plugin.task_update":            "Updated a task plugin",
+	"plugin.task_status":            "Updated the status of task plugin ${key}",
+	"plugin.task_dryrun":            "Dry-ran task plugin ${key}",
+	"plugin.task_sources_update":    "Updated the task plugin marketplace sources",
+	"option.model_pricing_convert":  "Previewed the model pricing conversion",
+	"probe_guard.flag_update":       "Updated probe guard flag (ID: ${id})",
+	"vendor.operation_preview":      "Previewed a vendor operation",
 	"oidc.application_review":       "Reviewed OIDC application (ID: ${id})",
 }
 
@@ -226,4 +242,11 @@ func AuditContentEN(action string, params map[string]interface{}) (string, bool)
 		}
 		return ""
 	}), true
+}
+
+// HasAuditContentTemplate 报告 action 是否登记了英文模板（不看占位符是否齐全）。
+// 供测试与诊断使用：审计兜底表里出现没模板的 action，列表就只能显示 "METHOD route"。
+func HasAuditContentTemplate(action string) bool {
+	_, ok := auditContentTemplates[action]
+	return ok
 }

@@ -492,6 +492,23 @@ export const AUDIT_TEMPLATES: Record<string, string> = {
     'Completed subscription order (trade no: {{trade_no}})',
   'subscription.order_reject':
     'Rejected subscription order (trade no: {{trade_no}})',
+  'redemption.delete_batch': 'Batch deleted {{count}} redemption codes',
+  'model_group.assignment_save':
+    'Saved channel picks for a model in a model group',
+  'model_group.assignment_toggle':
+    'Toggled a channel pick for a model in a model group',
+  'model_group.models_save': 'Saved the mounted models of a model group',
+  'model_group.model_toggle': 'Toggled a mounted model in a model group',
+  'proxy.create': 'Created a proxy',
+  'proxy.delete': 'Deleted proxy ({{id}})',
+  'group_pin.product_delete': 'Deleted pinned-group product ({{id}})',
+  'option.model_pricing_convert': 'Previewed the model pricing conversion',
+  'plugin.task_update': 'Updated a task plugin',
+  'plugin.task_status': 'Updated the status of task plugin {{key}}',
+  'plugin.task_dryrun': 'Dry-ran task plugin {{key}}',
+  'plugin.task_sources_update': 'Updated the task plugin marketplace sources',
+  'probe_guard.flag_update': 'Updated probe guard flag ({{id}})',
+  'vendor.operation_preview': 'Previewed a vendor operation',
   'token.create': 'API token creation',
   'token.update': 'API token configuration update',
   'token.status_update': 'API token status update',
