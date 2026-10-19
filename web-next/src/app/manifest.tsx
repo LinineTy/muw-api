@@ -316,7 +316,9 @@ export const APP_MANIFEST: AppEntry[] = [
     title: 'Audit Logs',
     icon: ClipboardList,
     category: 'console',
-    scope: 'admin',
+    // 普通用户在页面内会自动降级到 /api/audit/self（只看自己的），
+    // 所以这里按「谁能打开」而不是「谁能看全部」来定 scope。
+    scope: 'user',
     visibility: { module: { section: 'console', module: 'audit' } },
     component: UsageLogs,
     entryPath: '/usage-logs/audit',
