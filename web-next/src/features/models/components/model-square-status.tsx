@@ -16,7 +16,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { TriangleAlert } from 'lucide-react'
+import { Check, TriangleAlert, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { StatusBadge, type StatusVariant } from '@/components/status-badge'
@@ -30,6 +30,82 @@ import {
 } from '@/components/ui/popover'
 
 import type { Model } from '../types'
+
+const BLOCKING_LABELS: Record<string, string> = {
+  metadata_disabled: 'Metadata disabled',
+  no_channel: 'No channel declares this model',
+  no_enabled_channel: 'Every declaring channel is disabled',
+  not_mounted: 'Not mounted in any model group',
+  no_assignment: 'No channel is picked for it in its groups',
+  no_account: 'Every bound account is disabled',
+}
+
+/** 逐项体检：元数据 → 渠道声明 → 渠道启用 → 组内挂载 → 组内勾选 → 账户可用。 */
+function AvailabilityChecklist(props: { model: Model }) {
+  const { t } = useTranslation()
+  const av = props.model.availability
+  if (!av) {
+    return null
+  }
+  // 后端老版本可能给 null，别让 .length/.join 把整页打崩
+  const groups = av.mounted_groups ?? []
+  const blocking = av.blocking ?? []
+  const items = [
+    { ok: av.metadata_enabled, label: t('Metadata enabled') },
+    {
+      ok: av.declared_channels > 0,
+      label: t('Channels declared'),
+      detail: String(av.declared_channels),
+    },
+    {
+      ok: av.enabled_channels > 0,
+      label: t('Channels enabled'),
+      detail: String(av.enabled_channels),
+    },
+    {
+      ok: groups.length > 0,
+      label: t('Mounted groups'),
+      detail: groups.join(', ') || '—',
+    },
+    {
+      ok: av.assigned_channels > 0,
+      label: t('Channels picked in groups'),
+      detail: String(av.assigned_channels),
+    },
+    {
+      ok: av.bound_accounts === 0 || av.usable_accounts > 0,
+      label: t('Usable accounts'),
+      detail: `${av.usable_accounts}/${av.bound_accounts}`,
+    },
+  ]
+  return (
+    <div className='space-y-1.5'>
+      {items.map((item) => (
+        <div key={item.label} className='flex items-center gap-2 text-sm'>
+          {item.ok ? (
+            <Check className='size-3.5 shrink-0 text-emerald-600' />
+          ) : (
+            <X className='size-3.5 shrink-0 text-destructive' />
+          )}
+          <span className={item.ok ? '' : 'text-destructive'}>
+            {item.label}
+          </span>
+          {item.detail !== undefined && (
+            <span className='text-muted-foreground ml-auto font-mono text-xs'>
+              {item.detail}
+            </span>
+          )}
+        </div>
+      ))}
+      {blocking.length > 0 && (
+        <div className='border-destructive/30 bg-destructive/5 mt-2 rounded-md border px-2 py-1.5 text-xs'>
+          <span className='font-medium'>{t('Missing:')}</span>{' '}
+          {blocking.map((code) => t(BLOCKING_LABELS[code] ?? code)).join(' / ')}
+        </div>
+      )}
+    </div>
+  )
+}
 
 export function ModelSquareStatus(props: { model: Model; detail?: boolean }) {
   const { t } = useTranslation()
@@ -89,6 +165,7 @@ export function ModelSquareStatus(props: { model: Model; detail?: boolean }) {
       <div className='space-y-2'>
         {badge}
         <p className='text-muted-foreground text-sm'>{description}</p>
+        <AvailabilityChecklist model={props.model} />
       </div>
     )
   }
@@ -109,11 +186,14 @@ export function ModelSquareStatus(props: { model: Model; detail?: boolean }) {
       </PopoverTrigger>
       <PopoverContent
         role='dialog'
-        className='max-w-[calc(100vw-2rem)] break-words whitespace-normal'
+        className='w-80 max-w-[calc(100vw-2rem)] break-words whitespace-normal'
         collisionPadding={16}
       >
         <PopoverTitle>{label}</PopoverTitle>
         <PopoverDescription>{description}</PopoverDescription>
+        <div className='mt-2'>
+          <AvailabilityChecklist model={props.model} />
+        </div>
       </PopoverContent>
     </Popover>
   )

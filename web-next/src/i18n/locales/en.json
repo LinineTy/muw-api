@@ -8803,6 +8803,19 @@
     "Disabled account probe": "Disabled account probe",
     "Models appear here as long as a channel serves them; turn one off to stop this group from using it": "Models appear here as long as a channel serves them; turn one off to stop this group from using it",
     "Click to turn off": "Click to turn off",
-    "Click to turn on": "Click to turn on"
+    "Click to turn on": "Click to turn on",
+    "Metadata enabled": "Metadata enabled",
+    "Metadata disabled": "Metadata disabled",
+    "Channels declared": "Channels declared",
+    "Channels enabled": "Channels enabled",
+    "Mounted groups": "Mounted groups",
+    "Channels picked in groups": "Channels picked in groups",
+    "Usable accounts": "Usable accounts",
+    "Missing:": "Missing:",
+    "No channel declares this model": "No channel declares this model",
+    "Every declaring channel is disabled": "Every declaring channel is disabled",
+    "Not mounted in any model group": "Not mounted in any model group",
+    "No channel is picked for it in its groups": "No channel is picked for it in its groups",
+    "Every bound account is disabled": "Every bound account is disabled"
   }
 }

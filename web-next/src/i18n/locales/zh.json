@@ -8803,6 +8803,19 @@
     "Disabled account probe": "停用账户恢复探测",
     "Models appear here as long as a channel serves them; turn one off to stop this group from using it": "模型只要还有渠道在服务就会出现在这里；关掉即这个组不给用（不删除，也不动服务渠道的勾选）",
     "Click to turn off": "点一下关掉",
-    "Click to turn on": "点一下打开"
+    "Click to turn on": "点一下打开",
+    "Metadata enabled": "元数据启用",
+    "Metadata disabled": "元数据已停用",
+    "Channels declared": "渠道声明",
+    "Channels enabled": "渠道启用",
+    "Mounted groups": "已挂载组",
+    "Channels picked in groups": "组内勾选渠道",
+    "Usable accounts": "可用账户",
+    "Missing:": "缺：",
+    "No channel declares this model": "没有渠道声明这个模型",
+    "Every declaring channel is disabled": "声明它的渠道全部停用",
+    "Not mounted in any model group": "没有挂载到任何模型组",
+    "No channel is picked for it in its groups": "在挂载的组里没有勾选渠道",
+    "Every bound account is disabled": "绑定账户全部停用"
   }
 }

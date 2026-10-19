@@ -62,9 +62,27 @@ type Model struct {
 	MatchedModels []string `json:"matched_models,omitempty" gorm:"-"`
 	MatchedCount  int      `json:"matched_count,omitempty" gorm:"-"`
 
-	HasMetadata            bool             `json:"has_metadata" gorm:"-"`
-	ConfiguredChannelCount int              `json:"configured_channel_count" gorm:"-"`
-	SquareState            ModelSquareState `json:"square_state" gorm:"-"`
+	HasMetadata            bool               `json:"has_metadata" gorm:"-"`
+	ConfiguredChannelCount int                `json:"configured_channel_count" gorm:"-"`
+	SquareState            ModelSquareState   `json:"square_state" gorm:"-"`
+	Availability           *ModelAvailability `json:"availability,omitempty" gorm:"-"`
+}
+
+// ModelAvailability 一个模型"能不能展示/能不能用"的逐项体检结果。
+// 判据与选路/广场一致：元数据启用 → 渠道声明 → 渠道启用 → 组内挂载 → 组内勾选 → 账户可用。
+type ModelAvailability struct {
+	MetadataEnabled  bool     `json:"metadata_enabled"`
+	DeclaredChannels int      `json:"declared_channels"`
+	EnabledChannels  int      `json:"enabled_channels"`
+	MountedGroups    []string `json:"mounted_groups"`
+	AssignedChannels int      `json:"assigned_channels"`
+	BoundAccounts    int      `json:"bound_accounts"`
+	UsableAccounts   int      `json:"usable_accounts"`
+	// Blocking 缺的环节，按顺序：metadata_disabled / no_channel / no_enabled_channel /
+	// not_mounted / no_assignment / no_account。空数组 = 可以正常展示。
+	Blocking     []string `json:"blocking"`
+	MatchedTotal int      `json:"matched_total"`
+	MatchedReady int      `json:"matched_ready"`
 }
 
 // MatchesName applies a metadata rule to a concrete channel model name.
@@ -106,6 +124,142 @@ func resolveModelMetadata(records []Model, names []string) map[string]*Model {
 	return resolved
 }
 
+// normalizeAvailability 保证 JSON 里是 [] 而不是 null（前端会直接 .length/.join）。
+func normalizeAvailability(av *ModelAvailability) {
+	if av.MountedGroups == nil {
+		av.MountedGroups = []string{}
+	}
+	if av.Blocking == nil {
+		av.Blocking = []string{}
+	}
+}
+
+// buildModelAvailability 对一个具体模型名做逐项体检（不含元数据启用，那一项按行判）。
+// 判据与选路一致：渠道启用 + 组启用 + 挂载开 + 组内勾选。
+func buildModelAvailability(configured map[string][]int) map[string]*ModelAvailability {
+	// 模型组三张表不存在或分配还没回填（老库/新装）⇒ 本项体检不适用，调用方回退旧口径。
+	if DB == nil || !DB.Migrator().HasTable(&ModelGroup{}) || !DB.Migrator().HasTable(&ModelGroupModel{}) ||
+		!DB.Migrator().HasTable(&ChannelModelAssignment{}) {
+		return nil
+	}
+	var total int64
+	if err := DB.Model(&ChannelModelAssignment{}).Count(&total).Error; err != nil || total == 0 {
+		return nil
+	}
+	channelStatus := map[int]int{}
+	var channels []Channel
+	if err := DB.Select("id", "status").Find(&channels).Error; err != nil {
+		return nil
+	}
+	for _, c := range channels {
+		channelStatus[c.Id] = c.Status
+	}
+	groupName := map[int]string{}
+	groupEnabled := map[int]bool{}
+	var groups []ModelGroup
+	if err := DB.Select("id", "name", "enabled").Find(&groups).Error; err != nil {
+		return nil
+	}
+	for _, g := range groups {
+		groupName[g.Id] = g.Name
+		groupEnabled[g.Id] = g.Enabled
+	}
+	mountsByModel := map[string][]ModelGroupModel{}
+	var mounts []ModelGroupModel
+	if err := DB.Select("model_group_id", "model_name", "enabled").Find(&mounts).Error; err != nil {
+		return nil
+	}
+	for _, m := range mounts {
+		mountsByModel[m.ModelName] = append(mountsByModel[m.ModelName], m)
+	}
+	assigns := map[string][]int{} // gid|model -> 勾着的渠道
+	var rows []ChannelModelAssignment
+	if err := DB.Select("model_group_id", "model_name", "channel_id", "enabled").Find(&rows).Error; err != nil {
+		return nil
+	}
+	for _, r := range rows {
+		if !r.Enabled {
+			continue
+		}
+		k := strconv.Itoa(r.ModelGroupId) + "|" + r.ModelName
+		assigns[k] = append(assigns[k], r.ChannelId)
+	}
+	accountsByChannel := map[int][]int{}
+	var binds []struct {
+		ChannelId int
+		Status    int
+	}
+	if err := DB.Table("channel_accounts ca").
+		Select("ca.channel_id AS channel_id, a.status AS status").
+		Joins("JOIN accounts a ON a.id = ca.account_id").
+		Scan(&binds).Error; err == nil {
+		for _, b := range binds {
+			accountsByChannel[b.ChannelId] = append(accountsByChannel[b.ChannelId], b.Status)
+		}
+	}
+
+	out := make(map[string]*ModelAvailability, len(configured))
+	for name, ids := range configured {
+		av := &ModelAvailability{MatchedTotal: 1}
+		seen := map[int]bool{}
+		for _, id := range ids {
+			if seen[id] {
+				continue
+			}
+			seen[id] = true
+			av.DeclaredChannels++
+			if channelStatus[id] == common.ChannelStatusEnabled {
+				av.EnabledChannels++
+			}
+		}
+		mountedSet := map[string]bool{}
+		assignedSet := map[int]bool{}
+		for _, m := range mountsByModel[name] {
+			if !m.Enabled || !groupEnabled[m.ModelGroupId] {
+				continue
+			}
+			mountedSet[groupName[m.ModelGroupId]] = true
+			for _, ch := range assigns[strconv.Itoa(m.ModelGroupId)+"|"+name] {
+				if channelStatus[ch] == common.ChannelStatusEnabled {
+					assignedSet[ch] = true
+				}
+			}
+		}
+		for g := range mountedSet {
+			av.MountedGroups = append(av.MountedGroups, g)
+		}
+		sort.Strings(av.MountedGroups)
+		av.AssignedChannels = len(assignedSet)
+		for ch := range assignedSet {
+			for _, st := range accountsByChannel[ch] {
+				av.BoundAccounts++
+				if st == common.ChannelStatusEnabled {
+					av.UsableAccounts++
+				}
+			}
+		}
+		if av.DeclaredChannels == 0 {
+			av.Blocking = append(av.Blocking, "no_channel")
+		} else if av.EnabledChannels == 0 {
+			av.Blocking = append(av.Blocking, "no_enabled_channel")
+		}
+		if len(av.MountedGroups) == 0 {
+			av.Blocking = append(av.Blocking, "not_mounted")
+		} else if av.AssignedChannels == 0 {
+			av.Blocking = append(av.Blocking, "no_assignment")
+		}
+		if av.AssignedChannels > 0 && av.BoundAccounts > 0 && av.UsableAccounts == 0 {
+			av.Blocking = append(av.Blocking, "no_account")
+		}
+		av.MatchedReady = 0
+		if len(av.Blocking) == 0 {
+			av.MatchedReady = 1
+		}
+		out[name] = av
+	}
+	return out
+}
+
 // FillModelSquareStates applies the same metadata policy as the public catalog
 // to live routes, then aggregates concrete models for metadata rule rows.
 func FillModelSquareStates(rows []*Model, configured map[string][]int, connections []ModelConnection) error {
@@ -127,9 +281,25 @@ func FillModelSquareStates(rows []*Model, configured map[string][]int, connectio
 		names = append(names, name)
 	}
 	resolved := resolveModelMetadata(metadata, names)
-	available := make(map[string]bool)
-	for _, connection := range connections {
-		available[connection.Model] = true
+	// "可用"不再只看 abilities（渠道声明）：挂载关掉/组内没勾选同样不可用。
+	// 一个渠道都没有的模型也要有体检结果（缺的就是 no_channel），所以按 names 建输入。
+	availabilityInput := make(map[string][]int, len(names))
+	for _, name := range names {
+		availabilityInput[name] = configured[name]
+	}
+	availability := buildModelAvailability(availabilityInput)
+	available := make(map[string]bool, len(availability))
+	if availability != nil {
+		for name, av := range availability {
+			if len(av.Blocking) == 0 {
+				available[name] = true
+			}
+		}
+	} else {
+		// 没有模型组数据可判（老库/新装）：回退旧口径（有启用的渠道声明即算可见）。
+		for _, connection := range connections {
+			available[connection.Model] = true
+		}
 	}
 	states := make(map[string]ModelSquareState, len(names))
 	for _, name := range names {
@@ -147,6 +317,16 @@ func FillModelSquareStates(rows []*Model, configured map[string][]int, connectio
 		}
 		if row.NameRule == NameRuleExact {
 			row.SquareState = states[row.ModelName]
+			if av := availability[row.ModelName]; av != nil {
+				copied := *av
+				normalizeAvailability(&copied)
+				copied.MetadataEnabled = row.Status == 1
+				if row.Status != 1 {
+					copied.Blocking = append([]string{"metadata_disabled"}, copied.Blocking...)
+					copied.MatchedReady = 0
+				}
+				row.Availability = &copied
+			}
 			continue
 		}
 		total, visible, hidden := 0, 0, 0
@@ -162,6 +342,52 @@ func FillModelSquareStates(rows []*Model, configured map[string][]int, connectio
 				hidden++
 			}
 		}
+		agg := &ModelAvailability{MatchedTotal: total}
+		blockers := map[string]bool{}
+		seenGroup := map[string]bool{}
+		for name := range configured {
+			if !row.MatchesName(name) {
+				continue
+			}
+			av := availability[name]
+			if av == nil {
+				continue
+			}
+			agg.DeclaredChannels += av.DeclaredChannels
+			agg.EnabledChannels += av.EnabledChannels
+			agg.AssignedChannels += av.AssignedChannels
+			agg.BoundAccounts += av.BoundAccounts
+			agg.UsableAccounts += av.UsableAccounts
+			if len(av.Blocking) == 0 {
+				agg.MatchedReady++
+			} else {
+				for _, b := range av.Blocking {
+					blockers[b] = true
+				}
+			}
+			for _, g := range av.MountedGroups {
+				if !seenGroup[g] {
+					seenGroup[g] = true
+					agg.MountedGroups = append(agg.MountedGroups, g)
+				}
+			}
+		}
+		sort.Strings(agg.MountedGroups)
+		agg.MetadataEnabled = row.Status == 1
+		if row.Status != 1 {
+			blockers["metadata_disabled"] = true
+			agg.MatchedReady = 0
+		}
+		if agg.MatchedReady > 0 {
+			blockers = map[string]bool{} // 只要有一个具体模型能展示，就不算"缺条件"
+		}
+		for _, k := range []string{"metadata_disabled", "no_channel", "no_enabled_channel", "not_mounted", "no_assignment", "no_account"} {
+			if blockers[k] {
+				agg.Blocking = append(agg.Blocking, k)
+			}
+		}
+		normalizeAvailability(agg)
+		row.Availability = agg
 		row.SquareState = ModelSquareUnavailable
 		switch {
 		case total == 0:

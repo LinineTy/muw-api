@@ -35,8 +35,23 @@ export interface BoundChannel {
  */
 export type ModelSquareState = 'visible' | 'unavailable' | 'hidden' | 'partial'
 
+export interface ModelAvailability {
+  metadata_enabled: boolean
+  declared_channels: number
+  enabled_channels: number
+  mounted_groups: string[]
+  assigned_channels: number
+  bound_accounts: number
+  usable_accounts: number
+  /** 缺的环节：metadata_disabled / no_channel / no_enabled_channel / not_mounted / no_assignment / no_account */
+  blocking: string[]
+  matched_total: number
+  matched_ready: number
+}
+
 export interface Model {
   square_state?: ModelSquareState
+  availability?: ModelAvailability
   has_metadata?: boolean
   configured_channel_count?: number
   id: number
