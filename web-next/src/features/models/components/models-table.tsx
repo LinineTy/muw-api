@@ -168,7 +168,12 @@ export function ModelsTable({ batchMode }: { batchMode: boolean }) {
   else if (pricingQuery.isLoading) pricingState = 'loading'
 
   // Columns configuration
-  const columns = useModelsColumns(vendors, pricingQuery.data, pricingState)
+  const columns = useModelsColumns(
+    vendors,
+    pricingQuery.data,
+    pricingState,
+    batchMode
+  )
 
   // React Table instance
   const { table } = useDataTable({

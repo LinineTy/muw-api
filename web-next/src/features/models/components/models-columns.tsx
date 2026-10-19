@@ -16,7 +16,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import type { ColumnDef } from '@tanstack/react-table'
+import type { ColumnDef, Row, Table } from '@tanstack/react-table'
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -64,7 +64,8 @@ function nameRuleVariant(color: string): StatusVariant {
 export function useModelsColumns(
   vendors: Vendor[] = [],
   pricing?: ModelPricingConfig,
-  pricingState?: 'loading' | 'error'
+  pricingState?: 'loading' | 'error',
+  enableSelection = false
 ): ColumnDef<Model>[] {
   const { t } = useTranslation()
   const canPrice = useCanEditModelPricing()
@@ -81,29 +82,38 @@ export function useModelsColumns(
   const rules = getNameRuleConfig(t)
   const MODEL_STATUS_CONFIG = getModelStatusConfig(t)
   return [
-    {
-      id: 'select',
-      header: ({ table }) => (
-        <Checkbox
-          checked={table.getIsAllPageRowsSelected()}
-          indeterminate={table.getIsSomePageRowsSelected()}
-          onCheckedChange={(value) =>
-            table.toggleAllPageRowsSelected(Boolean(value))
-          }
-          aria-label={t('Select all')}
-        />
-      ),
-      cell: ({ row }) => (
-        <Checkbox
-          checked={row.getIsSelected()}
-          onCheckedChange={(value) => row.toggleSelected(Boolean(value))}
-          aria-label={t('Select {{name}}', { name: row.original.model_name })}
-        />
-      ),
-      size: 40,
-      enableSorting: false,
-      enableHiding: false,
-    },
+    // 勾选列只在批量模式打开时存在，否则会留下一个孤零零的表头复选框。
+    ...(enableSelection
+      ? [
+          {
+            id: 'select',
+            header: ({ table }: { table: Table<Model> }) => (
+              <Checkbox
+                checked={table.getIsAllPageRowsSelected()}
+                indeterminate={table.getIsSomePageRowsSelected()}
+                onCheckedChange={(value) =>
+                  table.toggleAllPageRowsSelected(Boolean(value))
+                }
+                aria-label={t('Select all')}
+              />
+            ),
+            cell: ({ row }: { row: Row<Model> }) => (
+              <Checkbox
+                checked={row.getIsSelected()}
+                onCheckedChange={(value) =>
+                  row.toggleSelected(Boolean(value))
+                }
+                aria-label={t('Select {{name}}', {
+                  name: row.original.model_name,
+                })}
+              />
+            ),
+            size: 40,
+            enableSorting: false,
+            enableHiding: false,
+          } satisfies ColumnDef<Model>,
+        ]
+      : []),
     {
       accessorKey: 'model_name',
       header: t('Model'),
