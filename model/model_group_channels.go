@@ -4,6 +4,7 @@ package model
 import (
 	"fmt"
 	"sort"
+	"strings"
 
 	"gorm.io/gorm"
 )
@@ -31,6 +32,8 @@ type ModelChannelOption struct {
 	ChannelId   int    `json:"channel_id"`
 	ChannelName string `json:"channel_name"`
 	Enabled     bool   `json:"enabled"`
+	// Status 渠道状态（1 启用 / 2 手动停用 / 3 自动停用），界面上给停用的打标志。
+	Status int `json:"status"`
 }
 
 // ModelGroupChannelMatrix 某个模型组的"模型 × 渠道"矩阵：一次拿全，供界面平铺勾选。
@@ -59,14 +62,20 @@ func ModelGroupChannelMatrix(modelGroupId int) ([]ModelChannelsView, error) {
 		names = append(names, m.ModelName)
 	}
 	type poolRow struct {
-		ModelName   string
-		ChannelId   int
-		ChannelName string
+		ModelName     string
+		ChannelId     int
+		ChannelName   string
+		ChannelGroup  string
+		ChannelStatus int
 	}
 	var pool []poolRow
+	// 池 = 声明了本组的渠道（channels.group 含本组名），按模型列出。
+	// 没声明本组的渠道不许出现在这里 —— 否则"内部组渠道"会被公开组挑走。
 	if err := DB.Table("abilities").
-		Select("DISTINCT abilities.model AS model_name, abilities.channel_id AS channel_id, COALESCE(channels.name, '') AS channel_name").
-		Joins("LEFT JOIN channels ON channels.id = abilities.channel_id").
+		Select("DISTINCT abilities.model AS model_name, abilities.channel_id AS channel_id, "+
+			"COALESCE(channels.name, '') AS channel_name, COALESCE(channels.`group`, '') AS channel_group, "+
+			"COALESCE(channels.status, 0) AS channel_status").
+		Joins("JOIN channels ON channels.id = abilities.channel_id").
 		Where("abilities.model IN ?", names).
 		Order("abilities.model, abilities.channel_id").
 		Scan(&pool).Error; err != nil {
@@ -83,9 +92,47 @@ func ModelGroupChannelMatrix(modelGroupId int) ([]ModelChannelsView, error) {
 	for _, m := range mounts {
 		mountEnabled[m.ModelName] = m.Enabled
 	}
+	groupName := groups[0].Name
 	byModel := make(map[string][]ModelChannelOption, len(mounts))
 	for _, p := range pool {
-		byModel[p.ModelName] = append(byModel[p.ModelName], ModelChannelOption{ChannelId: p.ChannelId, ChannelName: p.ChannelName})
+		if !channelDeclaresGroup(p.ChannelGroup, groupName) {
+			continue
+		}
+		byModel[p.ModelName] = append(byModel[p.ModelName], ModelChannelOption{
+			ChannelId: p.ChannelId, ChannelName: p.ChannelName, Status: p.ChannelStatus,
+		})
+	}
+	channelMeta := make(map[int]struct {
+		Name   string
+		Group  string
+		Status int
+	}, len(rows))
+	if len(rows) > 0 {
+		ids := make([]int, 0, len(rows))
+		seenId := map[int]bool{}
+		for _, r := range rows {
+			if !seenId[r.ChannelId] {
+				seenId[r.ChannelId] = true
+				ids = append(ids, r.ChannelId)
+			}
+		}
+		var chRows []struct {
+			Id     int
+			Name   string
+			Group  string
+			Status int
+		}
+		if err := DB.Table("channels").Select("id, name, `group`, status").
+			Where("id IN ?", ids).Scan(&chRows).Error; err != nil {
+			return nil, err
+		}
+		for _, c := range chRows {
+			channelMeta[c.Id] = struct {
+				Name   string
+				Group  string
+				Status int
+			}{Name: c.Name, Group: c.Group, Status: c.Status}
+		}
 	}
 	selected := make(map[string]map[int]bool)
 	for _, r := range rows {
@@ -108,12 +155,19 @@ func ModelGroupChannelMatrix(modelGroupId int) ([]ModelChannelsView, error) {
 			seen[options[i].ChannelId] = true
 			options[i].Enabled = selected[m.ModelName][options[i].ChannelId]
 		}
-		// 池里没有但这组已经挑中的渠道也列出来（渠道改过声明时不留死角）
+		// abilities 缺行但分配行还在（物化视图滞后）：只要渠道真的声明了本组，也要列出来，
+		// 否则会出现"勾着但界面上看不见"的黑箱。
 		for id := range selected[m.ModelName] {
 			if seen[id] {
 				continue
 			}
-			options = append(options, ModelChannelOption{ChannelId: id, Enabled: true})
+			meta, ok := channelMeta[id]
+			if !ok || !channelDeclaresGroup(meta.Group, groupName) {
+				continue
+			}
+			options = append(options, ModelChannelOption{
+				ChannelId: id, ChannelName: meta.Name, Enabled: true, Status: meta.Status,
+			})
 		}
 		sort.Slice(options, func(i, j int) bool { return options[i].ChannelId < options[j].ChannelId })
 		byModel[m.ModelName] = options
@@ -133,8 +187,24 @@ func SetModelGroupModelChannels(modelGroupId int, modelName string, channelIds [
 		return fmt.Errorf("model group %d not found", modelGroupId)
 	}
 	want := make(map[int]bool, len(channelIds))
-	for _, id := range channelIds {
-		if id > 0 {
+	if len(channelIds) > 0 {
+		var chRows []Channel
+		if err := DB.Select("id", "`group`").Where("id IN ?", channelIds).Find(&chRows).Error; err != nil {
+			return err
+		}
+		declared := make(map[int]bool, len(chRows))
+		for _, c := range chRows {
+			if channelDeclaresGroup(c.Group, group.Name) {
+				declared[c.Id] = true
+			}
+		}
+		for _, id := range channelIds {
+			if id <= 0 {
+				continue
+			}
+			if !declared[id] {
+				return fmt.Errorf("渠道 #%d 没有声明模型组 %q，不能为它服务", id, group.Name)
+			}
 			want[id] = true
 		}
 	}
@@ -201,4 +271,15 @@ func syncAbilityRowsForModelGroupChannels(tx *gorm.DB, groupName, modelName stri
 		}
 	}
 	return nil
+}
+
+// channelDeclaresGroup 渠道的 group 字段（逗号分隔）里是否包含该模型组。
+// 这是"声明即授权"的判据：没声明的组，渠道不许为它服务。
+func channelDeclaresGroup(groupList, group string) bool {
+	for _, g := range strings.Split(groupList, ",") {
+		if strings.EqualFold(strings.TrimSpace(g), group) {
+			return true
+		}
+	}
+	return false
 }

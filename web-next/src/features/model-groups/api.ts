@@ -164,6 +164,8 @@ export type ModelChannelOption = {
   channel_id: number
   channel_name: string
   enabled: boolean
+  /** 1 启用 / 2 手动停用 / 3 自动停用 —— 停用的在界面上打标志 */
+  status: number
 }
 
 export type ModelChannelsView = {

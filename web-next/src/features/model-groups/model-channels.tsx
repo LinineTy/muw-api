@@ -141,6 +141,11 @@ export function ModelChannels({ group }: { group: ModelGroup }) {
                         {on && <Check className='size-3' />}
                         #{channel.channel_id}
                         {channel.channel_name ? ` ${channel.channel_name}` : ''}
+                        {channel.status !== 1 && (
+                          <span className='ml-1 rounded bg-destructive/15 px-1 text-[10px] text-destructive'>
+                            {t('Disabled')}
+                          </span>
+                        )}
                       </button>
                     )
                   })}

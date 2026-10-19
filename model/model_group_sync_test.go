@@ -46,7 +46,9 @@ func TestSyncAssignmentsForChannelKeepsManualToggle(t *testing.T) {
 
 // 单条开关：分配表 + abilities 一起改；分配表为空时选路索引要报"不可用"（走回退）。
 func TestSetAssignmentEnabledUpdatesAbilitiesAndIndex(t *testing.T) {
-	db := setupModelGroupDB(t, false)
+	db := setupModelGroupDB(t, true)
+	require.NoError(t, db.Create(&Channel{Id: 1, Name: "c1", Key: "k1", Group: "high", Models: "m1"}).Error)
+	require.NoError(t, db.Create(&Channel{Id: 2, Name: "c2", Key: "k2", Group: "high", Models: "m1"}).Error)
 	require.NoError(t, db.Create(&Ability{Group: "high", Model: "m1", ChannelId: 1, Enabled: true}).Error)
 	require.NoError(t, db.Create(&Ability{Group: "high", Model: "m1", ChannelId: 2, Enabled: true}).Error)
 	require.NoError(t, ensureModelGroupTables(db))
@@ -80,7 +82,8 @@ func TestSetAssignmentEnabledUpdatesAbilitiesAndIndex(t *testing.T) {
 // 取消挂载 = 真的不再服务：分配表与 abilities 一起关；回勾 = 重新服务；
 // 清单没变的那条模型，手工关掉的单条分配不受影响。
 func TestSetModelGroupModelNamesDrivesServing(t *testing.T) {
-	db := setupModelGroupDB(t, false)
+	db := setupModelGroupDB(t, true)
+	require.NoError(t, db.Create(&Channel{Id: 1, Name: "c1", Key: "k1", Group: "high", Models: "m1,m2"}).Error)
 	require.NoError(t, db.Create(&Ability{Group: "high", Model: "m1", ChannelId: 1, Enabled: true}).Error)
 	require.NoError(t, db.Create(&Ability{Group: "high", Model: "m2", ChannelId: 1, Enabled: true}).Error)
 	require.NoError(t, ensureModelGroupTables(db))

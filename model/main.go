@@ -476,6 +476,10 @@ func migrateDB() error {
 	if err := BackfillModelGroupsFromLegacy(DB); err != nil {
 		return err
 	}
+	// 越权/残留绑定：渠道删了还留着的 abilities/分配、渠道没声明该组却挂在该组上的分配。
+	if err := ReconcileAuthorizedBindings(DB); err != nil {
+		common.SysLog(fmt.Sprintf("[model-group] 越权绑定清理失败: %v", err))
+	}
 	// 挂载清单跟分配表对齐：历史遗留的"渠道没了、模型还挂着"在这里一次清掉（幂等）。
 	if err := ReconcileModelGroupMounts(DB); err != nil {
 		common.SysLog(fmt.Sprintf("[model-group] 挂载对账失败: %v", err))

@@ -52,16 +52,15 @@ func TestModelGroupChannelMatrixAndSet(t *testing.T) {
 	require.NoError(t, session().Where("channel_id = ? AND `group` = ? AND model = ?", 1, "g1", "m1").First(&on).Error)
 	require.True(t, on.Enabled)
 
-	// 挑一个池里原本没有的渠道 ⇒ 两边都建出来
-	require.NoError(t, SetModelGroupModelChannels(group.Id, "m1", []int{1, 5}))
+	// 挑一个没声明这个组的渠道：写入侧直接拒绝，不落库成"看不见的分配"
+	require.Error(t, SetModelGroupModelChannels(group.Id, "m1", []int{1, 5}))
 	views, err = ModelGroupChannelMatrix(group.Id)
 	require.NoError(t, err)
-	require.Len(t, views[0].Channels, 3)
-	require.Equal(t, 5, views[0].Channels[2].ChannelId)
-	require.True(t, views[0].Channels[2].Enabled)
-	var extra Ability
-	require.NoError(t, session().Where("channel_id = ? AND `group` = ? AND model = ?", 5, "g1", "m1").First(&extra).Error)
-	require.True(t, extra.Enabled)
+	require.Len(t, views[0].Channels, 2)
+	var extraCount int64
+	require.NoError(t, session().Model(&Ability{}).
+		Where("channel_id = ? AND `group` = ? AND model = ?", 5, "g1", "m1").Count(&extraCount).Error)
+	require.Equal(t, int64(0), extraCount, "被拒绝的渠道不该留下能力行")
 }
 
 // 挂载了但全局池里没有任何渠道：矩阵必须给空切片而不是 nil。

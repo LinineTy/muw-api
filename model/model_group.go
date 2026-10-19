@@ -365,15 +365,18 @@ func LoadAssignmentIndex() (map[string]map[string][]int, bool) {
 		return nil, false
 	}
 	var rows []struct {
-		Name      string
-		ModelName string
-		ChannelId int
+		Name         string
+		ModelName    string
+		ChannelId    int
+		ChannelGroup string
 	}
 	// 挂载层是"这个组还给不给用这个模型"的总开关（model_group_models.enabled）：
 	// 关掉的模型不进选路索引；缺挂载行的老数据按可用处理，避免升级瞬间掉模型。
 	if err := DB.Table("channel_model_assignments AS cma").
-		Select("mg.name AS name, cma.model_name AS model_name, cma.channel_id AS channel_id").
+		Select("mg.name AS name, cma.model_name AS model_name, cma.channel_id AS channel_id, "+
+			"COALESCE(c.`group`, '') AS channel_group").
 		Joins("JOIN model_groups mg ON mg.id = cma.model_group_id").
+		Joins("JOIN channels c ON c.id = cma.channel_id").
 		Joins("LEFT JOIN model_group_models mgm ON mgm.model_group_id = cma.model_group_id AND mgm.model_name = cma.model_name").
 		Where("cma.enabled = ? AND mg.enabled = ? AND (mgm.id IS NULL OR mgm.enabled = ?)", true, true, true).
 		Scan(&rows).Error; err != nil {
@@ -390,6 +393,10 @@ func LoadAssignmentIndex() (map[string]map[string][]int, bool) {
 	}
 	index := make(map[string]map[string][]int)
 	for _, r := range rows {
+		// 声明即授权：渠道没声明这个组，就算分配表里有行也不许服务（历史越权行不再生效）。
+		if !channelDeclaresGroup(r.ChannelGroup, r.Name) {
+			continue
+		}
 		if index[r.Name] == nil {
 			index[r.Name] = make(map[string][]int)
 		}
@@ -659,6 +666,95 @@ func ReconcileModelGroupMounts(tx *gorm.DB) error {
 		return err
 	}
 	return ReconcileModelGroupMountsForGroups(useDB, ids)
+}
+
+// ReconcileAuthorizedBindings 清掉越权与残留的绑定：
+//   - 渠道已不存在的 abilities / 分配行（历史删除路径漏清的）
+//   - 渠道并没有声明该模型组，却在该组留下的分配行（"内部组渠道"被公开组用掉的那种）
+//
+// 声明即授权：没声明就不许服务。清完分配后会连带回收失去最后一条分配的挂载行。
+func ReconcileAuthorizedBindings(tx *gorm.DB) error {
+	useDB := DB
+	if tx != nil {
+		useDB = tx
+	}
+	if useDB == nil {
+		return nil
+	}
+	if useDB.Migrator().HasTable(&Ability{}) {
+		if err := useDB.Where("channel_id NOT IN (?)", useDB.Model(&Channel{}).Select("id")).
+			Delete(&Ability{}).Error; err != nil {
+			return err
+		}
+	}
+	if !useDB.Migrator().HasTable(&ChannelModelAssignment{}) {
+		return nil
+	}
+	if err := useDB.Where("channel_id NOT IN (?)", useDB.Model(&Channel{}).Select("id")).
+		Delete(&ChannelModelAssignment{}).Error; err != nil {
+		return err
+	}
+
+	var groups []ModelGroup
+	if err := useDB.Find(&groups).Error; err != nil {
+		return err
+	}
+	groupNames := make(map[int]string, len(groups))
+	for _, g := range groups {
+		groupNames[g.Id] = g.Name
+	}
+	var channels []Channel
+	if err := useDB.Select("id", "`group`").Find(&channels).Error; err != nil {
+		return err
+	}
+	channelGroups := make(map[int]string, len(channels))
+	for _, c := range channels {
+		channelGroups[c.Id] = c.Group
+	}
+
+	var assigns []ChannelModelAssignment
+	if err := useDB.Select("id", "model_group_id", "channel_id").Find(&assigns).Error; err != nil {
+		return err
+	}
+	affected := map[int]bool{}
+	var dropAssign []int
+	for _, r := range assigns {
+		name, ok := groupNames[r.ModelGroupId]
+		if !ok || !channelDeclaresGroup(channelGroups[r.ChannelId], name) {
+			dropAssign = append(dropAssign, r.Id)
+			affected[r.ModelGroupId] = true
+		}
+	}
+	if len(dropAssign) > 0 {
+		if err := useDB.Where("id IN ?", dropAssign).Delete(&ChannelModelAssignment{}).Error; err != nil {
+			return err
+		}
+	}
+	if len(affected) > 0 {
+		ids := make([]int, 0, len(affected))
+		for gid := range affected {
+			ids = append(ids, gid)
+		}
+		if err := ReconcileModelGroupMountsForGroups(useDB, ids); err != nil {
+			return err
+		}
+	}
+
+	var abilities []Ability
+	if err := useDB.Select("`group`", "model", "channel_id").Find(&abilities).Error; err != nil {
+		return err
+	}
+	// abilities 是 (group, model, channel_id) 复合主键，没有自增 id，只能按三元组删。
+	for _, a := range abilities {
+		if channelDeclaresGroup(channelGroups[a.ChannelId], a.Group) {
+			continue
+		}
+		if err := useDB.Where("`group` = ? AND model = ? AND channel_id = ?", a.Group, a.Model, a.ChannelId).
+			Delete(&Ability{}).Error; err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // SetModelGroupModelEnabled 单条"这个组还给不给用这个模型"。
