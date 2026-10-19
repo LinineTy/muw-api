@@ -63,3 +63,20 @@ func TestModelGroupChannelMatrixAndSet(t *testing.T) {
 	require.NoError(t, session().Where("channel_id = ? AND `group` = ? AND model = ?", 5, "g1", "m1").First(&extra).Error)
 	require.True(t, extra.Enabled)
 }
+
+// 挂载了但全局池里没有任何渠道：矩阵必须给空切片而不是 nil。
+// JSON 里 nil 会变成 null，前端 row.channels.filter 直接抛错把整页打崩。
+func TestModelGroupChannelMatrixEmptyPoolIsEmptySlice(t *testing.T) {
+	db := setupModelGroupDB(t, true)
+	require.NoError(t, ensureModelGroupTables(db))
+
+	group := ModelGroup{Name: "g2", DisplayName: "g2", Enabled: true}
+	require.NoError(t, db.Create(&group).Error)
+	require.NoError(t, db.Create(&ModelGroupModel{ModelGroupId: group.Id, ModelName: "orphan", Enabled: true}).Error)
+
+	views, err := ModelGroupChannelMatrix(group.Id)
+	require.NoError(t, err)
+	require.Len(t, views, 1)
+	require.NotNil(t, views[0].Channels)
+	require.Empty(t, views[0].Channels)
+}

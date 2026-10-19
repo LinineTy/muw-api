@@ -25,7 +25,12 @@ export function ModelChannels({ group }: { group: ModelGroup }) {
     queryKey: ['model-groups', 'group-channels', group.id],
     queryFn: () => api.listModelGroupChannels(group.id),
   })
-  const rows = query.data?.data ?? []
+  // 挂载了但没有任何渠道服务的模型，后端历史版本会给出 null；
+  // 这里统一兜成空数组，否则下面的 filter/map 会整页崩。
+  const rows = (query.data?.data ?? []).map((row) => ({
+    ...row,
+    channels: row.channels ?? [],
+  }))
 
   const save = useMutation({
     mutationFn: (vars: { model: string; ids: number[] }) =>

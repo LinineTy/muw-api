@@ -91,6 +91,11 @@ func ModelGroupChannelMatrix(modelGroupId int) ([]ModelChannelsView, error) {
 	}
 	for _, m := range mounts {
 		options := byModel[m.ModelName]
+		// 挂载了但全局池里没有任何渠道时，这里必须给出空切片而不是 nil：
+		// nil 会被 JSON 序列化成 null，前端 row.channels.filter 直接抛错整页崩。
+		if options == nil {
+			options = make([]ModelChannelOption, 0)
+		}
 		seen := make(map[int]bool, len(options))
 		for i := range options {
 			seen[options[i].ChannelId] = true
