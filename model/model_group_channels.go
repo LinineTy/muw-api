@@ -6,6 +6,8 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/QuantumNous/new-api/common"
+
 	"gorm.io/gorm"
 )
 
@@ -247,10 +249,26 @@ func syncAbilityRowsForModelGroupChannels(tx *gorm.DB, groupName, modelName stri
 	if err := tx.Where("`group` = ? AND model = ?", groupName, modelName).Find(&rows).Error; err != nil {
 		return err
 	}
+	// abilities 的语义是"现在是否为这个组服务"：勾了但渠道本身停用的，不能点亮
+	//（否则模型广场/模型列表又会把打不了的模型列出来 —— 停用渠道被组页面保存一次就复活过）。
+	ids := make([]int, 0, len(want))
+	for id := range want {
+		ids = append(ids, id)
+	}
+	channelEnabled := make(map[int]bool, len(ids))
+	if len(ids) > 0 {
+		var chs []Channel
+		if err := tx.Select("id", "status").Where("id IN ?", ids).Find(&chs).Error; err != nil {
+			return err
+		}
+		for _, c := range chs {
+			channelEnabled[c.Id] = c.Status == common.ChannelStatusEnabled
+		}
+	}
 	existing := make(map[int]bool, len(rows))
 	for _, r := range rows {
 		existing[r.ChannelId] = true
-		enabled := want[r.ChannelId]
+		enabled := want[r.ChannelId] && channelEnabled[r.ChannelId]
 		if r.Enabled == enabled {
 			continue
 		}
@@ -265,7 +283,7 @@ func syncAbilityRowsForModelGroupChannels(tx *gorm.DB, groupName, modelName stri
 			continue
 		}
 		if err := tx.Create(&Ability{
-			Group: groupName, Model: modelName, ChannelId: id, Enabled: true,
+			Group: groupName, Model: modelName, ChannelId: id, Enabled: channelEnabled[id],
 		}).Error; err != nil {
 			return err
 		}

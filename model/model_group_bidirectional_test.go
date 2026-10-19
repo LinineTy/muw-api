@@ -4,6 +4,7 @@ package model
 import (
 	"testing"
 
+	"github.com/QuantumNous/new-api/common"
 	"github.com/stretchr/testify/require"
 	"gorm.io/gorm"
 )
@@ -146,4 +147,25 @@ func TestReconcileAuthorizedBindings(t *testing.T) {
 	require.NoError(t, db.Order("model_name").Find(&mounts).Error)
 	require.Len(t, mounts, 1)
 	require.Equal(t, "m1", mounts[0].ModelName)
+}
+
+// 保存组内渠道勾选时，渠道本身停用的不能被 abilities 点亮：
+// 否则模型广场会把这个"打不了"的组合又列出来（历史上就这么复活过）。
+func TestAssignmentSaveDoesNotLightDisabledChannel(t *testing.T) {
+	db := newBidirectionalGroup(t)
+	g := ModelGroup{Name: "g1", DisplayName: "g1", Enabled: true}
+	require.NoError(t, db.Create(&g).Error)
+	require.NoError(t, db.Create(&Channel{Id: 1, Name: "off", Key: "k1", Group: "g1", Models: "m1",
+		Status: common.ChannelStatusManuallyDisabled}).Error)
+	require.NoError(t, db.Create(&ModelGroupModel{ModelGroupId: g.Id, ModelName: "m1", Enabled: true}).Error)
+
+	require.NoError(t, SetModelGroupModelChannels(g.Id, "m1", []int{1}))
+
+	var ab Ability
+	require.NoError(t, db.Where("channel_id = ? AND `group` = ? AND model = ?", 1, "g1", "m1").First(&ab).Error)
+	require.False(t, ab.Enabled, "停用渠道不该被点亮")
+
+	var cma ChannelModelAssignment
+	require.NoError(t, db.Where("channel_id = ? AND model_group_id = ? AND model_name = ?", 1, g.Id, "m1").First(&cma).Error)
+	require.True(t, cma.Enabled, "勾选本身要保留，渠道恢复后能直接生效")
 }
