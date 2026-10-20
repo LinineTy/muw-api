@@ -1,5 +1,8 @@
 # 订阅配额模型：动态窗口模型（唯一模型）
 
+> `web/` 目录已从仓库移除：下文出现的 `web/src/…` 等路径均指上游旧前端，移植时请对照上游仓库查看。
+
+
 > 状态：**仅动态窗口模型**。legacy（经典周期/周/月上限）已移除——v16 schema 迁移删除
 > 了 `subscription_plans` 的 `total_amount`/`quota_reset_period`/`quota_reset_custom_seconds`/
 > `reset_amount_limit`/`weekly_amount_limit`/`monthly_amount_limit` 六列与

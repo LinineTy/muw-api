@@ -13,8 +13,6 @@ build
 *.db-wal
 *.db-shm
 logs
-web/dist
-web/node_modules
 .env
 .env.*
 !.env.example
@@ -55,7 +53,6 @@ service/openaicompat/chat_responses_live_local_test.go
 go.work
 go.work.sum
 # i18n sync 生成的孤儿键归档(无运行时作用,不跟踪)
-web/src/i18n/locales/_extras/
 HEALTH_COLOR_TODO.md
 STATUS_DOT_TODO.md
 TRAP_CODE_TODO.md
@@ -87,7 +84,7 @@ UPSTREAM_SYNC_TODO.md
 # 会话本地笔记（不做提交）
 OIDC_TODO.md
 
-# 新一代前端（，与上游 web/ 隔离）
+# 新一代前端（）
 web-next/dist
 web-next/node_modules
 ACCOUNT_DISABLE_TODO.md

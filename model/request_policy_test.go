@@ -126,7 +126,7 @@ func TestRequestPolicyDatabaseMatrix(t *testing.T) {
 // 两个 muw 开关合并进该表单时漏加白名单）。同时在快照里必须能读到这些键，
 // 否则页面上显示的是前端兜底默认值而不是库里的当前值。
 //
-// 键来源：web/src/features/system-settings/request-policies/channel-health-section.tsx
+// 键来源：web-next/src/features/system-settings/request-policies/channel-health-section.tsx
 // 该表单新增 monitor_setting.* 键时，本测试与 model/request_policy.go 的白名单要同步。
 func TestChannelHealthFormOptionsAreAllowed(t *testing.T) {
 	formKeys := []string{

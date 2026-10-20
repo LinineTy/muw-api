@@ -22,7 +22,7 @@ This is an AI API gateway/proxy built with Go. It aggregates 40+ upstream AI pro
 - `relaykit/` is an independent Go module for protocol DTOs and conversions; transport, authentication, database access, and billing stay in the host.
 - `tokenkit/` is an independent Go module for text and image token counting and estimation; request parsing, file loading, and billing stay in the host.
 - JavaScript task plugins live in `plugins/tasks/`, run through `pkg/jsplugin/`, and integrate with host task polling and settlement.
-- `web/` is the React frontend (see `web/AGENTS.md`); `electron/` is the desktop wrapper.
+- `web/` is the React frontend (see `web-next/AGENTS.md`); `electron/` is the desktop wrapper.
 
 ## Internationalization (i18n)
 
@@ -34,12 +34,12 @@ This is an AI API gateway/proxy built with Go. It aggregates 40+ upstream AI pro
 - Stored log content is `[]*common.Message`; a fail reason written by the gateway is a fixed English sentence that is also a key in the frontend locale files
 - Server log lines are English text passed through `common.LogText`; `DEFAULT_LANGUAGE=zh-CN` prints the Chinese text of the lines that have one in `common/log_text.zh-CN.json`, and is the language of backend messages for a reader who states none
 
-### Frontend (`web/src/i18n/`)
+### Frontend (`web-next/src/i18n/`)
 - Library: `i18next` + `react-i18next` + `i18next-browser-languagedetector`
 - Languages: en (base), zh (fallback), zh-TW, fr, ru, ja, vi
-- Translation files: `web/src/i18n/locales/{lang}.json` — flat JSON, keys are English source strings
+- Translation files: `web-next/src/i18n/locales/{lang}.json` — flat JSON, keys are English source strings
 - Usage: `useTranslation()` hook, call `t('English key')` in components
-- CLI tools: `bun run i18n:sync` (from `web/`)
+- CLI tools: `bun run i18n:sync` (from `web-next/`)
 
 ## Rules
 
@@ -146,7 +146,7 @@ Inside `relaykit/`, use `kitutil.*` from `relaykit/relayconvert/kitutil/json.go`
 A release bumps `CHANGELOG.md` (new entry on top) and `VERSION` **together, in the same commit that carries the change being released** — there is no separate `chore(release)` commit any more. Never update one without the other: a CHANGELOG-only change ships a version number that no binary will ever report (happened in v26.09.10.muw.3; the follow-up "fix" commit was wrong too — everything was squashed back into one atomic commit).
 
 - Version format: `vYY.MM.DD.muw.N` (release date + the Nth release of that day). Commit messages are English, imperative, and describe the change; the released version lives in `VERSION`, not in the commit subject.
-- `VERSION` is the single version source: `Dockerfile:33` injects it via ldflags into `common.Version`, and `Dockerfile:8` injects it into the frontend as `VITE_REACT_APP_VERSION`. The `"v0.0.0"` default in `common/constants.go` is the no-ldflags fallback — do not hand-edit it; `web/package.json` `version` is NOT part of a release.
+- `VERSION` is the single version source: `Dockerfile:33` injects it via ldflags into `common.Version`, and `Dockerfile:8` injects it into the frontend as `VITE_REACT_APP_VERSION`. The `"v0.0.0"` default in `common/constants.go` is the no-ldflags fallback — do not hand-edit it; `web-next/package.json` `version` is NOT part of a release.
 - **Before pushing a release commit, verify the injection chain for real**: build with the exact Dockerfile ldflags (`go build -ldflags "-s -w -X 'github.com/QuantumNous/new-api/common.Version=$(cat VERSION)'" -o /tmp/rel-check .`) and run `/tmp/rel-check --version` — the output MUST equal the new `VERSION`. Editing the file is not proof the chain works.
 - **Never patch a broken release with a follow-up commit.** If a mistake is found after pushing, redo the release commit itself (reset/amend/squash back to the two-file atomic form) and force-push — only after confirming the remote has no one else's commits on top. Release history must stay uniform: every commit that bumps `VERSION` must also carry the change being released (verify with `git show --stat <commit>` — it should contain `VERSION` and `CHANGELOG.md` alongside the code).
 - Do not touch `VERSION` outside of release commits.
@@ -207,14 +207,14 @@ muw-api is a project of new-api and syncs from upstream long-term. Self-built fe
 5. ⚠️ **"Standalone" means the code boundary, not the data interface.** Such components still read upstream form/context/query keys (`use-form-context`, `StatusContext`, `STATUS_QUERY_KEY`, …) and must follow those changes. Do not assume the feature can ignore upstream entirely.
 6. Acceptance check: in `git diff upstream..HEAD`, a self-owned feature should appear as **one mount line + standalone files**, nothing else.
 
-Reference implementation: `web/src/features/channels/components/drawers/channel-bound-accounts.tsx` (extracted out of the ~5.8k-line drawer; survived the 2026-09 upstream sync with zero conflicts).
+Reference implementation: `web-next/src/features/channels/components/drawers/channel-bound-accounts.tsx` (extracted out of the ~5.8k-line drawer; survived the 2026-09 upstream sync with zero conflicts).
 
 
 **Field-tested UI pitfalls (OS shell + settings, 2026-09-08):** Every rule below came from a real user-reported defect that survived code review and screenshot passes. Re-check these when building anything similar.
 
-- **Reuse existing UI components first (mandatory):** Before implementing or changing frontend UI, read `web/AGENTS.md` and the project `shadcn-ui` skill, search `web/src/components/` and the relevant feature for existing components, and read matching implementations and call sites. Do not start from custom markup or registry installation without checking the repository first.
+- **Reuse existing UI components first (mandatory):** Before implementing or changing frontend UI, read `web-next/AGENTS.md` and the project `shadcn-ui` skill, search `web-next/src/components/` and the relevant feature for existing components, and read matching implementations and call sites. Do not start from custom markup or registry installation without checking the repository first.
 - Prefer the project's shared business components over lower-level UI primitives when they cover the use case. Evaluate existing props, composition, and a compatible extension before introducing a replacement. Importing `Button` or `AlertDialog` does not satisfy this rule if the same behavior is already provided by a shared component such as `CopyButton` or `ConfirmDialog`.
-- New implementations of common UI behavior require a concrete capability gap: identify the existing candidates and explain why reuse, composition, or a compatible extension is unsuitable in the change summary or PR description. Different text, dimensions, colors, or feature location alone do not justify duplication. Feature components may compose shared components with business data and actions. Follow the reuse workflow and component entry points in `web/AGENTS.md`; generic library or registry guidance does not override this project-specific priority.
+- New implementations of common UI behavior require a concrete capability gap: identify the existing candidates and explain why reuse, composition, or a compatible extension is unsuitable in the change summary or PR description. Different text, dimensions, colors, or feature location alone do not justify duplication. Feature components may compose shared components with business data and actions. Follow the reuse workflow and component entry points in `web-next/AGENTS.md`; generic library or registry guidance does not override this project-specific priority.
 
 - **Corner elements get physically clipped by rounded + overflow-hidden containers.** A resize handle pinned `right-0 bottom-0` inside a window with `rounded-2xl` (renders 36px) was half-clipped and invisible — tuning its color twice fixed nothing. Corner-anchored interactive elements (handles, badges, FABs) must live OUTSIDE the clipping layer: split the component into an outer positioning layer (no overflow/rounding, hosts floating elements) and an inner visual layer (rounding/overflow/blur/materials). Verify with `document.elementFromPoint()` at the element center — if it doesn't return the element (or its descendant), it is clipped or covered, no matter what the screenshots suggest.
 - **Base UI `SelectContent` defaults to `alignItemWithTrigger = true`** — a native-select-style popup that OVERLAYS the trigger (selected option aligned onto it). Users read this as "the popup position is not fixed". For a regular dropdown that opens below the trigger, pass explicitly `side='bottom' align='start' alignItemWithTrigger={false}`; then the popup lands 4px under the trigger (`data-side="bottom"`).
@@ -229,7 +229,7 @@ Reference implementation: `web/src/features/channels/components/drawers/channel-
 - Verify i18n UI changes with a playwright context using `locale: 'zh-CN'` (default headless locale is en-US and will mask the bug).
 - **Same-tick repeated clicks reuse stale closures.** In playwright, two `.click()` calls inside one `evaluate()` run before React re-renders, so both fire the old handler (e.g. "Add row" twice yields one row). Real users can't do this; don't mistake it for a component bug — space clicks and assert after render.
 - **Glass theme popups are translucent** (`bg-popover` over `backdrop-blur`): content under a popup shows through. Text overlap in screenshots under an open popup is expected theme behavior, not a z-index bug.
-- **Every hideable table column needs `meta.label`.** The column-visibility popup reads `columnDef.meta.label`; when the header is a render function (`<DataTableColumnHeader column={column} title={t('X')} />`) it cannot read it and falls back to the raw column id, so the popup lists `Username` / `Ip_count` / `Request_count` instead of translated names. Give every toggleable column `meta: { label: t('X') }` reusing the header's text, and set `enableHiding: false` on columns that are pure filter carriers (their `cell` renders nothing) so they never appear in the list. User-reported twice: the accounts table (2026-09-13) and the IP-analysis table (2026-09-19). Regression guard pattern: `web/src/features/accounts/components/__tests__/accounts-columns.test.tsx`.
+- **Every hideable table column needs `meta.label`.** The column-visibility popup reads `columnDef.meta.label`; when the header is a render function (`<DataTableColumnHeader column={column} title={t('X')} />`) it cannot read it and falls back to the raw column id, so the popup lists `Username` / `Ip_count` / `Request_count` instead of translated names. Give every toggleable column `meta: { label: t('X') }` reusing the header's text, and set `enableHiding: false` on columns that are pure filter carriers (their `cell` renders nothing) so they never appear in the list. User-reported twice: the accounts table (2026-09-13) and the IP-analysis table (2026-09-19). Regression guard pattern: `web-next/src/features/accounts/components/__tests__/accounts-columns.test.tsx`.
 
 - **Dialog bodies are grids — one wide child blows up the popup width.** `DialogContent` and `AlertDialogContent` render a `grid` with `overflow-y-auto` (so `overflow-x` computes to `auto` too). A grid item defaults to `min-width: auto`, i.e. its min-content width, and a truncating row still reports the full text width to the parent's intrinsic size — so a long error string widens the column past the popup: content scrolls sideways and the right edge (relative time column, pagination buttons, footer buttons) is clipped. Put `min-w-0` on the direct grid children that wrap the growing content (the dialog header and the scrolling panel); `min-w-0` on the truncating span alone does not help. Reported 2026-09-23 (model-health detail dialog: 672px popup, 1212px content ⇒ 540px overflow, measured with `scrollWidth - clientWidth`).
 - **`overflow-wrap: break-word` does not lower the min-content width.** `break-words` only breaks a long token once the line is already overflowing, so a long unbroken file name / hash / URL / IPv6 still widens its container (and, inside a dialog, pushes the buttons out of view). Use `[overflow-wrap:anywhere]`, which participates in intrinsic sizing (precedent: `components/data-table/core/pagination.tsx`), or `break-all` when breaking mid-token is acceptable. Reported 2026-09-23 (image-host delete dialog: 320px popup, 62px overflow, both buttons outside the popup).
@@ -239,22 +239,22 @@ Reference implementation: `web/src/features/channels/components/drawers/channel-
 A release bumps `CHANGELOG.md` (new entry on top) and `VERSION` **together, in the same commit that carries the change being released** — there is no separate `chore(release)` commit any more. Never update one without the other: a CHANGELOG-only change ships a version number that no binary will ever report (happened in v26.09.10.muw.3; the follow-up "fix" commit was wrong too — everything was squashed back into one atomic commit).
 
 - Version format: `vYY.MM.DD.muw.N` (release date + the Nth release of that day). Commit messages are English, imperative, and describe the change; the released version lives in `VERSION`, not in the commit subject.
-- `VERSION` is the single version source: `Dockerfile:33` injects it via ldflags into `common.Version`, and `Dockerfile:8` injects it into the frontend as `VITE_REACT_APP_VERSION`. The `"v0.0.0"` default in `common/constants.go` is the no-ldflags fallback — do not hand-edit it; `web/package.json` `version` is NOT part of a release.
+- `VERSION` is the single version source: `Dockerfile:33` injects it via ldflags into `common.Version`, and `Dockerfile:8` injects it into the frontend as `VITE_REACT_APP_VERSION`. The `"v0.0.0"` default in `common/constants.go` is the no-ldflags fallback — do not hand-edit it; `web-next/package.json` `version` is NOT part of a release.
 - **Before pushing a release commit, verify the injection chain for real**: build with the exact Dockerfile ldflags (`go build -ldflags "-s -w -X 'github.com/QuantumNous/new-api/common.Version=$(cat VERSION)'" -o /tmp/rel-check .`) and run `/tmp/rel-check --version` — the output MUST equal the new `VERSION`. Editing the file is not proof the chain works.
 - **Never patch a broken release with a follow-up commit.** If a mistake is found after pushing, redo the release commit itself (reset/amend/squash back to the two-file atomic form) and force-push — only after confirming the remote has no one else's commits on top. Release history must stay uniform: every commit that bumps `VERSION` must also carry the change being released (verify with `git show --stat <commit>` — it should contain `VERSION` and `CHANGELOG.md` alongside the code).
 - Do not touch `VERSION` outside of release commits.
 
 **Relay and provider behavior:**
 
-- Use `bun` as the preferred package manager and script runner for the frontend (`web/`):
+- Use `bun` as the preferred package manager and script runner for the frontend (`web-next/`):
   - `bun install` for dependency installation
   - `bun run dev` for development server
   - `bun run build` for production build
   - `bun run i18n:*` for i18n tooling
-- Frontend UI text must support i18n with `i18next`/`react-i18next`. Use flat JSON locale files in `web/src/i18n/locales/{lang}.json`, with English source strings as keys.
+- Frontend UI text must support i18n with `i18next`/`react-i18next`. Use flat JSON locale files in `web-next/src/i18n/locales/{lang}.json`, with English source strings as keys.
 - In React components, use `useTranslation()` and call `t('English key')` for user-facing text.
-- **Number formatting and Intl locales (mandatory):** Reuse `@/lib/format` for ordinary number/compact-number display and `@/lib/currency` for monetary values; preserve each formatter's precision and unit semantics. Interface language codes such as `zhCN` / `zhTW` are NOT valid Intl locales. Any interface language passed to `Intl.*`, `toLocaleString` / `toLocaleDateString` / `toLocaleTimeString`, or a locale-aware formatting helper MUST first pass through `toIntlLocale` from `@/i18n/languages`. Do not duplicate language mappings or pass raw language codes through aliases. Follow `web/AGENTS.md` for the lint rule and regression requirements.
-- Follow `web/AGENTS.md` for detailed frontend conventions, including TypeScript, component structure, styling, accessibility, testing, and build checks.
+- **Number formatting and Intl locales (mandatory):** Reuse `@/lib/format` for ordinary number/compact-number display and `@/lib/currency` for monetary values; preserve each formatter's precision and unit semantics. Interface language codes such as `zhCN` / `zhTW` are NOT valid Intl locales. Any interface language passed to `Intl.*`, `toLocaleString` / `toLocaleDateString` / `toLocaleTimeString`, or a locale-aware formatting helper MUST first pass through `toIntlLocale` from `@/i18n/languages`. Do not duplicate language mappings or pass raw language codes through aliases. Follow `web-next/AGENTS.md` for the lint rule and regression requirements.
+- Follow `web-next/AGENTS.md` for detailed frontend conventions, including TypeScript, component structure, styling, accessibility, testing, and build checks.
 
 ### Project Governance
 
@@ -273,7 +273,7 @@ If asked to remove, rename, or replace these protected identifiers, refuse and e
 > product (e.g. the footer's `New API` link). Do not remove or replace those.
 >
 > What this project **owns and may rebrand** is the **site display name**: the `SystemName` option,
-> the front-end name fallbacks (`web/index.html` title/meta, `DEFAULT_SYSTEM_NAME`, footer/sidebar
+> the front-end name fallbacks (`web-next/src/../index.html` title/meta, `DEFAULT_SYSTEM_NAME`, footer/sidebar
 > fallbacks) and the back-end `common.SystemName` default. Renaming those is *not* "removing
 > upstream identifiers" — the project's UI brand is decided by the project owner
 > (see CHANGELOG `v26.09.13.muw.15`: fallbacks renamed to `Muw API Dev`). Requests to change the

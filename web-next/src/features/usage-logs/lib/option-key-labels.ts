@@ -10,7 +10,7 @@
  * tokens, frontend maps them to i18n labels at render time). Unknown/dynamic
  * keys (model names, group names, ...) simply fall back to the raw key.
  *
- * Keep this in sync with `web/src/features/system-settings/` form labels.
+ * Keep this in sync with `web-next/src/features/system-settings/` form labels.
  */
 export const OPTION_KEY_LABELS: Record<string, string> = {
   // ---- 安全 · 风控（security/risk-control-section.tsx）----

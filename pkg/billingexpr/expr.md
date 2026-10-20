@@ -1,5 +1,8 @@
 # Billing Expression System (billingexpr)
 
+> `web/` 目录已从仓库移除：下文出现的 `web/src/…` 等路径均指上游旧前端，移植时请对照上游仓库查看。
+
+
 ## Design Philosophy
 
 **One expression, one truth.** A single expression string completely defines a model's billing logic — pricing, tier conditions, cache/image/audio differentiation, time-based discounts, request-aware multipliers — all in one line. No scattered configuration, no implicit rules, no magic numbers.
