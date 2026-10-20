@@ -232,6 +232,8 @@ var migrations = []Migration{
 	// accounts.disable_rule_threshold 列（手动停用规则的连续命中次数阈值）：已有表上的新列，
 	// 存量库走"跳过 AutoMigrate"路径，由 ensureAccountDisableRuleThresholdColumn 幂等补齐。
 	{Name: "261018-account-disable-rule-threshold", Up: func(db *gorm.DB) error { return nil }},
+	// 删除 AutoMigrate 永远不会清掉的历史残列（清单与依据见 schema_cleanup.go）。
+	{Name: "261021-drop-dead-columns", Up: migrationDropDeadColumns},
 }
 
 // ensureSchemaMigrationsTable 用纯 SQL 建 schema_migrations（主键 name，自带日期前缀），

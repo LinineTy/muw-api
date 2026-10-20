@@ -43,13 +43,13 @@ func TestChannelAccountBackfillIdempotentAndComplete(t *testing.T) {
 	setupAccountTestDB(t)
 
 	ch := &Channel{
-		Type:                  1,
-		Name:                  "backfill-source",
-		Key:                   "sk-legacy-key",
-		Models:                "gpt-4o",
-		Group:                 "default",
-		Status:                common.ChannelStatusEnabled,
-		Balance:               12.5,
+		Type:    1,
+		Name:    "backfill-source",
+		Key:     "sk-legacy-key",
+		Models:  "gpt-4o",
+		Group:   "default",
+		Status:  common.ChannelStatusEnabled,
+		Balance: 12.5,
 	}
 	ch.ChannelInfo.IsMultiKey = true
 	ch.ChannelInfo.MultiKeyMode = "polling"
