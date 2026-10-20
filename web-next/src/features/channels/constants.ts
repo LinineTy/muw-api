@@ -158,6 +158,22 @@ export const CODING_PLAN_PROVIDER_OPTIONS: {
   // Command Code（commandcode.ai）：GOAT/Pro/Max 等订阅套餐按 credits 计费，
   // 三档窗口 = 任意 5 小时 / 任意 7 天 / 每月；推理端点与余量查询共用同一把 API key。
   { value: 'commandcode', label: 'Command Code' },
+  // 第二批。窗口类直接把 key 当 Bearer 用；OAuth 类（anthropic / codex / copilot）
+  // 的 key 填 JSON：{"access_token":"…","account_id":"…","refresh_token":"…"}。
+  { value: 'ollama', label: 'Ollama Cloud' },
+  { value: 'cline', label: 'ClinePass' },
+  { value: 'synthetic', label: 'Synthetic' },
+  { value: 'anthropic', label: 'Claude subscription (OAuth)' },
+  { value: 'codex', label: 'ChatGPT (Codex) subscription' },
+  { value: 'copilot', label: 'GitHub Copilot' },
+  // 余额类：按量付费账户，只报剩余金额
+  { value: 'moonshot', label: 'Moonshot (balance)' },
+  { value: 'deepseek', label: 'DeepSeek (balance)' },
+  { value: 'siliconflow', label: 'SiliconFlow (balance)' },
+  { value: 'stepfun', label: 'StepFun (balance)' },
+  { value: 'xai', label: 'xAI (balance)' },
+  { value: 'deepinfra', label: 'DeepInfra (balance)' },
+  { value: 'vercel', label: 'Vercel AI Gateway (balance)' },
 ]
 
 // 手动/自定义渠道显式关闭余量监控的厂商值:即使 base_url 是套餐端点也不再自动绑定。
@@ -237,6 +253,11 @@ export function detectCodingPlanProvider(
   // Command Code 的推理端点在 api.commandcode.ai/provider[/v1]（OpenAI 与 Anthropic
   // 两套同 host），base_url 里认域名即可。
   if (url.includes('commandcode.ai')) return 'commandcode'
+  // 只自动识别「窗口类 + base_url 唯一」的厂商；余额类（deepseek/moonshot…）与
+  // OAuth 类（anthropic/codex/copilot）必须手动选，否则会给所有按量渠道平白加轮询。
+  if (url.includes('ollama.com')) return 'ollama'
+  if (url.includes('cline.bot')) return 'cline'
+  if (url.includes('synthetic.new')) return 'synthetic'
   return undefined
 }
 

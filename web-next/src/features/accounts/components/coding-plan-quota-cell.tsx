@@ -84,6 +84,12 @@ function formatAmount(value: number | null | undefined): string {
   return Number.isInteger(value) ? String(value) : value.toFixed(2)
 }
 
+// 余额类厂商只报一个剩余金额：CNY 用 ¥，其余按 $ 处理。
+function formatBalance(balance: { amount: number; currency: string }): string {
+  const symbol = balance.currency === 'CNY' ? '¥' : '$'
+  return `${symbol}${balance.amount.toFixed(2)}`
+}
+
 // 厂商给的是 ISO 字符串；统一走全局日期写法（YYYY-MM-DD HH:mm:ss），
 // 别用 toLocaleString —— 那会跟着浏览器默认语言变（中文界面里出现 9/13/2026, 3:00:00 PM）。
 function formatResetsAt(resetsAt: string | null | undefined): string {
@@ -298,6 +304,15 @@ export function CodingPlanQuotaCell({
     body = (
       <span className='text-destructive text-xs' title={failureReason}>
         {t('Query failed')}
+      </span>
+    )
+  } else if (tiers.length === 0 && data?.balance) {
+    body = (
+      <span
+        className='font-mono text-xs tabular-nums'
+        title={t('Balance')}
+      >
+        {formatBalance(data.balance)}
       </span>
     )
   } else if (tiers.length === 0) {

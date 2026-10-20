@@ -84,11 +84,21 @@ export interface AccountCodingPlanExtra {
   free?: number
 }
 
+/** 余额类厂商（按量付费，如 DeepSeek / Moonshot / SiliconFlow）的剩余金额 */
+export interface AccountCodingPlanBalance {
+  amount: number
+  currency: string
+  /** 充值总额；厂商不给时省略 */
+  total?: number
+}
+
 export interface AccountCodingPlanQuota {
   success: boolean
   error?: string
   level?: string
   tiers: AccountCodingPlanTier[]
+  /** 余额类厂商的剩余金额；窗口类厂商没有这个字段 */
+  balance?: AccountCodingPlanBalance
   /** 额外额度；厂商没这个概念或额度为 0 时不返回 */
   extra?: AccountCodingPlanExtra
   queried_at: number

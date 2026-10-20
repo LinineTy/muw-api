@@ -37,6 +37,22 @@ const (
 	// CodingPlanProviderCommandCode Command Code(commandcode.ai)。GOAT/Pro/Max 等订阅套餐
 	// 按 credits 计费,三档窗口 = 任意 5 小时 / 任意 7 天 / 每月。
 	CodingPlanProviderCommandCode CodingPlanProvider = "commandcode"
+	// ── 第二批(对齐 CLIProxyAPI / pi-cloud-quota 那一族的覆盖面) ──
+	// 窗口类:厂商返回 5h / 周 / 月 等滚动窗口。
+	CodingPlanProviderOllama    CodingPlanProvider = "ollama"    // Ollama Cloud(官方文档接口)
+	CodingPlanProviderCline     CodingPlanProvider = "cline"     // ClinePass(dashboard 私有接口)
+	CodingPlanProviderSynthetic CodingPlanProvider = "synthetic" // Synthetic(5h 请求数)
+	CodingPlanProviderAnthropic CodingPlanProvider = "anthropic" // Claude 订阅,要 OAuth token
+	CodingPlanProviderCodex     CodingPlanProvider = "codex"     // ChatGPT 订阅(Codex),要 OAuth token
+	CodingPlanProviderCopilot   CodingPlanProvider = "copilot"   // GitHub Copilot(GitHub token)
+	// 余额类:按量付费账户,没有窗口,只报剩余金额(填进 key 的仍是该站的 API key)。
+	CodingPlanProviderMoonshot    CodingPlanProvider = "moonshot"
+	CodingPlanProviderDeepSeek    CodingPlanProvider = "deepseek"
+	CodingPlanProviderSiliconFlow CodingPlanProvider = "siliconflow"
+	CodingPlanProviderStepFun     CodingPlanProvider = "stepfun"
+	CodingPlanProviderXAI         CodingPlanProvider = "xai"
+	CodingPlanProviderDeepInfra   CodingPlanProvider = "deepinfra"
+	CodingPlanProviderVercel      CodingPlanProvider = "vercel"
 	// CodingPlanProviderDisabled 显式关闭余量监控的自定义渠道(手动/自定义模式默认值):
 	// 即使 base_url 是套餐端点也不再自动绑定/探测,彻底不做监控。
 	CodingPlanProviderDisabled CodingPlanProvider = "none"
@@ -60,6 +76,19 @@ var knownCodingPlanProviders = map[CodingPlanProvider]struct{}{
 	CodingPlanProviderOpenRouter:  {},
 	CodingPlanProviderVolcengine:  {},
 	CodingPlanProviderCommandCode: {},
+	CodingPlanProviderOllama:      {},
+	CodingPlanProviderCline:       {},
+	CodingPlanProviderSynthetic:   {},
+	CodingPlanProviderAnthropic:   {},
+	CodingPlanProviderCodex:       {},
+	CodingPlanProviderCopilot:     {},
+	CodingPlanProviderMoonshot:    {},
+	CodingPlanProviderDeepSeek:    {},
+	CodingPlanProviderSiliconFlow: {},
+	CodingPlanProviderStepFun:     {},
+	CodingPlanProviderXAI:         {},
+	CodingPlanProviderDeepInfra:   {},
+	CodingPlanProviderVercel:      {},
 }
 
 // IsKnownCodingPlanProvider 判断 provider 是否在已知厂商集合内。
@@ -106,6 +135,15 @@ func DetectCodingPlanProvider(baseUrl string) (CodingPlanProvider, bool) {
 	// 两套都在同一 host 下),base_url 里认域名即可。
 	case strings.Contains(url, "commandcode.ai"):
 		return CodingPlanProviderCommandCode, true
+	// 只自动识别"窗口类且 base_url 唯一"的厂商。余额类(deepseek/moonshot/…)与
+	// OAuth 类(anthropic/codex/copilot)一律不自动绑定 —— 前者会让所有按量渠道都开始
+	// 轮询余额接口,后者用 API key 根本查不到,只能由用户显式选。
+	case strings.Contains(url, "ollama.com"):
+		return CodingPlanProviderOllama, true
+	case strings.Contains(url, "cline.bot"):
+		return CodingPlanProviderCline, true
+	case strings.Contains(url, "synthetic.new"):
+		return CodingPlanProviderSynthetic, true
 	default:
 		return "", false
 	}
@@ -287,6 +325,32 @@ func QueryCodingPlanQuota(ctx context.Context, provider CodingPlanProvider, apiK
 		return queryCodingPlanMiniMax(ctx, provider, apiKey)
 	case CodingPlanProviderCommandCode:
 		return queryCodingPlanCommandCode(ctx, apiKey)
+	case CodingPlanProviderOllama:
+		return queryCodingPlanOllama(ctx, apiKey)
+	case CodingPlanProviderCline:
+		return queryCodingPlanCline(ctx, apiKey)
+	case CodingPlanProviderSynthetic:
+		return queryCodingPlanSynthetic(ctx, apiKey)
+	case CodingPlanProviderAnthropic:
+		return queryCodingPlanAnthropic(ctx, apiKey)
+	case CodingPlanProviderCodex:
+		return queryCodingPlanCodex(ctx, apiKey)
+	case CodingPlanProviderCopilot:
+		return queryCodingPlanCopilot(ctx, apiKey)
+	case CodingPlanProviderMoonshot:
+		return queryCodingPlanMoonshot(ctx, apiKey)
+	case CodingPlanProviderDeepSeek:
+		return queryCodingPlanDeepSeek(ctx, apiKey)
+	case CodingPlanProviderSiliconFlow:
+		return queryCodingPlanSiliconFlow(ctx, apiKey)
+	case CodingPlanProviderStepFun:
+		return queryCodingPlanStepFun(ctx, apiKey)
+	case CodingPlanProviderXAI:
+		return queryCodingPlanXAI(ctx, apiKey)
+	case CodingPlanProviderDeepInfra:
+		return queryCodingPlanDeepInfra(ctx, apiKey)
+	case CodingPlanProviderVercel:
+		return queryCodingPlanVercel(ctx, apiKey)
 	case CodingPlanProviderVolcengine:
 		return failedCodingPlanQuota("Volcengine coding plan quota is not implemented yet"), nil
 	case CodingPlanProviderZenMux:
