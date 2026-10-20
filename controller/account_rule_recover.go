@@ -104,29 +104,15 @@ func runAccountRuleRecoverOnce(ctx context.Context) (map[string]int, error) {
 			logger.LogWarn(ctx, "account rule recover: load bound accounts failed: "+err.Error())
 			continue
 		}
-		// 探测必须打在被停的那个账户自己身上：账户一停，选路就会跳过它
-		//（getNextKeyAcrossAccounts 只认启用账户），拿渠道原样探只会拿到「没有可用账户」。
-		// 这里给账户/渠道做一份内存副本（不落库）：副本置为可用、且只挂它这一条，
-		// 探测用的便是它自己的凭证与出口。
 		// 记下本次探测时间（失败也算探过），避免同账户被节拍反复打。
 		markAccountProbed(ctx, account, now)
-		probeAccount := *account
-		probeAccount.Status = common.ChannelStatusEnabled
-		probeChannel := *members[0]
-		probeChannel.Account = &probeAccount
-		probeChannel.BoundAccounts = []*model.Account{&probeAccount}
-		res := testChannel(ctx, &probeChannel, probeUserID, resolveChannelTestModel(&probeChannel, ""), "",
-			shouldUseStreamForAutomaticChannelTest(&probeChannel))
-		if res.newAPIError != nil || res.localErr != nil {
+		ok, failures := probeBoundChannels(ctx, account, members, probeUserID, accountRecoverProbe)
+		if !ok {
 			// 留痕：以前这里静默 continue，线上只看到 probe_at 在动却永远不恢复，
 			// 无法判断是探不通还是恢复写库失败（2026-10-17 排查账户 43 时踩到）。
-			reason := ""
-			if res.localErr != nil {
-				reason = res.localErr.Error()
-			} else if res.newAPIError != nil {
-				reason = res.newAPIError.Error()
-			}
-			logger.LogWarn(ctx, common.LogText("account rule recover: probe failed: account_id=%d channel_id=%d err=%s", account.Id, probeChannel.Id, reason))
+			// 现在逐条列出失败原因，能一眼看出是某条渠道的模型被上游下架了。
+			logger.LogWarn(ctx, common.LogText("account rule recover: probe failed on all bound channels: account_id=%d attempts=%d %s",
+				account.Id, len(failures), strings.Join(failures, " | ")))
 			continue
 		}
 		if service.EnableAccountWithChannels(ctx, account, members,
@@ -141,6 +127,58 @@ func runAccountRuleRecoverOnce(ctx context.Context) (map[string]int, error) {
 		model.InitChannelCache()
 	}
 	return stats, nil
+}
+
+// accountRuleRecoverMaxProbeChannels 单轮恢复探测最多试几条绑定渠道。
+// 只探第一条会出事：渠道自己绑的模型被上游下架时，探测每次都拿 400 回来，账户就永远
+// 等不到那次成功（2026-10-21 账户 38 卡死：渠道 10 的 deepseek-ai/DeepSeek-V4-Flash-0731
+// 已下线，探测每 30 分钟打它一次 400）。改成依次试，任意一条通过即恢复；带上限是为了
+// 账户挂几十条渠道时不要把上游打满。
+const accountRuleRecoverMaxProbeChannels = 8
+
+// accountRecoverProbe 探测单条渠道，返回 (失败原因, 是否通过)。抽成变量便于单测替换。
+var accountRecoverProbe = func(ctx context.Context, probeChannel *model.Channel, userID int) (string, bool) {
+	res := testChannel(ctx, probeChannel, userID, resolveChannelTestModel(probeChannel, ""), "",
+		shouldUseStreamForAutomaticChannelTest(probeChannel))
+	if res.localErr != nil {
+		return res.localErr.Error(), false
+	}
+	if res.newAPIError != nil {
+		return res.newAPIError.Error(), false
+	}
+	return "", true
+}
+
+// probeBoundChannels 依次探测账户绑定的渠道，任意一条通过即视为账户健康。
+// 返回失败原因列表（按尝试顺序、含渠道号），供日志定位是哪几条渠道挂了。
+func probeBoundChannels(
+	ctx context.Context,
+	account *model.Account,
+	members []*model.Channel,
+	userID int,
+	probe func(context.Context, *model.Channel, int) (string, bool),
+) (bool, []string) {
+	// 账户一停，选路就会跳过它（getNextKeyAcrossAccounts 只认启用账户），所以给渠道挂
+	// 一份「已启用」的账户内存副本（不落库），探的是这个账户自己的凭证与出口。
+	probeAccount := *account
+	probeAccount.Status = common.ChannelStatusEnabled
+	failures := make([]string, 0, len(members))
+	attempts := 0
+	for _, member := range members {
+		if attempts >= accountRuleRecoverMaxProbeChannels {
+			break
+		}
+		attempts++
+		probeChannel := *member
+		probeChannel.Account = &probeAccount
+		probeChannel.BoundAccounts = []*model.Account{&probeAccount}
+		reason, ok := probe(ctx, &probeChannel, userID)
+		if ok {
+			return true, failures
+		}
+		failures = append(failures, common.LogText("channel_id=%d err=%s", member.Id, reason))
+	}
+	return false, failures
 }
 
 // accountProbeDefaultIntervalMin 全局默认探测间隔（分钟）。
