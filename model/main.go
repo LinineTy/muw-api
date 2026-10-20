@@ -364,13 +364,7 @@ func migrateDB() error {
 	if err := ensureChannelAccountModeColumn(DB); err != nil {
 		return err
 	}
-	if err := ensureChannelCodingPlanQuotaColumns(DB); err != nil {
-		return err
-	}
 	// channels.coding_plan_auto_control / *_threshold 列:幂等加列,理由同上面。
-	if err := ensureChannelCodingPlanAutoControlColumns(DB); err != nil {
-		return err
-	}
 	// channel_model_settings 表 + models.context_window 列:幂等,每次启动执行,
 	// 新装(升版本路径走 AutoMigrate)与已最新版本库(跳过路径)都补齐。
 	if err := ensureChannelModelSettingsTable(DB); err != nil {
@@ -1308,54 +1302,6 @@ func ensureChannelAccountModeColumn(db *gorm.DB) error {
 	return db.Migrator().AddColumn(&Channel{}, "AccountMode")
 }
 
-// ensureChannelCodingPlanQuotaColumns 幂等加列:channels.coding_plan_provider /
-// coding_plan_key 是已有表上的新列,已到最新 schema 版本(跳过 autoMigrateAll)的库
-// 同样需要补上。HasTable/HasColumn 守卫 + AddColumn,SQLite/MySQL/PG 通用;
-// 全新安装时 channels 表尚不存在,直接返回交给 autoMigrateAll 全量建。
-func ensureChannelCodingPlanQuotaColumns(db *gorm.DB) error {
-	if !db.Migrator().HasTable(&Channel{}) {
-		return nil
-	}
-	if !db.Migrator().HasColumn(&Channel{}, "coding_plan_provider") {
-		if err := db.Migrator().AddColumn(&Channel{}, "coding_plan_provider"); err != nil {
-			return err
-		}
-	}
-	if !db.Migrator().HasColumn(&Channel{}, "coding_plan_key") {
-		if err := db.Migrator().AddColumn(&Channel{}, "coding_plan_key"); err != nil {
-			return err
-		}
-	}
-	return nil
-}
-
-// ensureChannelCodingPlanAutoControlColumns 幂等加列:channels.coding_plan_auto_control /
-// coding_plan_disable_threshold / coding_plan_enable_threshold。理由与
-// ensureChannelCodingPlanQuotaColumns 相同:已有表上的新列,已最新版本库也要补。
-// 无 gorm default 标签,存量行为 NULL,由 service 回退默认阈值(98/90)。
-func ensureChannelCodingPlanAutoControlColumns(db *gorm.DB) error {
-	if !db.Migrator().HasTable(&Channel{}) {
-		return nil
-	}
-	columns := []string{
-		"coding_plan_auto_control",
-		"coding_plan_disable_threshold",
-		"coding_plan_enable_threshold",
-	}
-	for _, column := range columns {
-		if !db.Migrator().HasColumn(&Channel{}, column) {
-			if err := db.Migrator().AddColumn(&Channel{}, column); err != nil {
-				return err
-			}
-		}
-	}
-	return nil
-}
-
-// ensureUpstreamSyncSchema 幂等补齐上游同步引入的 schema：task_plugins /
-// login_encryption_keys 两张新表，以及 users.access_token_created_at 新列。
-// 它们都在 autoMigrateAll 的模型列表里，但已到最新迁移戳的库会跳过 AutoMigrate，
-// 因此这里显式补，保证升级库与全新建库的 schema 一致。
 func ensureUpstreamSyncSchema(db *gorm.DB) error {
 	if err := db.AutoMigrate(&LoginEncryptionKey{}, &TaskPlugin{}); err != nil {
 		return err

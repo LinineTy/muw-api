@@ -15,7 +15,6 @@ import (
 	"time"
 
 	"github.com/QuantumNous/new-api/common"
-	"github.com/QuantumNous/new-api/constant"
 	"github.com/QuantumNous/new-api/dto"
 	"github.com/QuantumNous/new-api/model"
 )
@@ -31,8 +30,6 @@ const (
 	CodingPlanProviderKimi       CodingPlanProvider = "kimi"       // Kimi For Coding
 	CodingPlanProviderMiniMax    CodingPlanProvider = "minimax"    // MiniMax 国内 api.minimaxi.com
 	CodingPlanProviderMiniMaxEn  CodingPlanProvider = "minimax_en" // MiniMax 国际 api.minimax.io
-	CodingPlanProviderZenMux     CodingPlanProvider = "zenmux"
-	CodingPlanProviderVolcengine CodingPlanProvider = "volcengine"
 	CodingPlanProviderOpenRouter CodingPlanProvider = "openrouter" // 火山方舟(需 AK/SK 签名,暂未实现)
 	// CodingPlanProviderCommandCode Command Code(commandcode.ai)。GOAT/Pro/Max 等订阅套餐
 	// 按 credits 计费,三档窗口 = 任意 5 小时 / 任意 7 天 / 每月。
@@ -72,9 +69,7 @@ var knownCodingPlanProviders = map[CodingPlanProvider]struct{}{
 	CodingPlanProviderKimi:        {},
 	CodingPlanProviderMiniMax:     {},
 	CodingPlanProviderMiniMaxEn:   {},
-	CodingPlanProviderZenMux:      {},
 	CodingPlanProviderOpenRouter:  {},
-	CodingPlanProviderVolcengine:  {},
 	CodingPlanProviderCommandCode: {},
 	CodingPlanProviderOllama:      {},
 	CodingPlanProviderCline:       {},
@@ -95,100 +90,6 @@ var knownCodingPlanProviders = map[CodingPlanProvider]struct{}{
 func IsKnownCodingPlanProvider(provider string) bool {
 	_, ok := knownCodingPlanProviders[CodingPlanProvider(strings.TrimSpace(provider))]
 	return ok
-}
-
-// DetectCodingPlanProvider 按 base_url 探测厂商(对齐 cc-switch detect_provider)。
-// 除真实 host 外,也识别上游 ChannelSpecialBases 的符号键(glm-coding-plan 等),
-// 这些是编码套餐渠道在 base_url 里填的专用端点标识。
-func DetectCodingPlanProvider(baseUrl string) (CodingPlanProvider, bool) {
-	url := strings.ToLower(strings.TrimSpace(baseUrl))
-	switch url {
-	case "glm-coding-plan":
-		return CodingPlanProviderZhipu, true
-	case "glm-coding-plan-international":
-		return CodingPlanProviderZhipuEn, true
-	case "kimi-coding-plan":
-		return CodingPlanProviderKimi, true
-	case "minimax-coding-plan":
-		return CodingPlanProviderMiniMax, true
-	case "minimax-coding-plan-international":
-		return CodingPlanProviderMiniMaxEn, true
-	case "doubao-coding-plan":
-		return CodingPlanProviderVolcengine, true
-	}
-	switch {
-	case strings.Contains(url, "api.kimi.com/coding"):
-		return CodingPlanProviderKimi, true
-	case strings.Contains(url, "bigmodel.cn"):
-		return CodingPlanProviderZhipu, true
-	case strings.Contains(url, "api.z.ai"):
-		return CodingPlanProviderZhipuEn, true
-	case strings.Contains(url, "api.minimaxi.com"):
-		return CodingPlanProviderMiniMax, true
-	case strings.Contains(url, "api.minimax.io"):
-		return CodingPlanProviderMiniMaxEn, true
-	case strings.Contains(url, "zenmux"):
-		return CodingPlanProviderZenMux, true
-	case strings.Contains(url, "volces.com/api/coding"):
-		return CodingPlanProviderVolcengine, true
-	// commandcode.ai 的推理端点是 api.commandcode.ai/provider[/v1](OpenAI 与 Anthropic
-	// 两套都在同一 host 下),base_url 里认域名即可。
-	case strings.Contains(url, "commandcode.ai"):
-		return CodingPlanProviderCommandCode, true
-	// 只自动识别"窗口类且 base_url 唯一"的厂商。余额类(deepseek/moonshot/…)与
-	// OAuth 类(anthropic/codex/copilot)一律不自动绑定 —— 前者会让所有按量渠道都开始
-	// 轮询余额接口,后者用 API key 根本查不到,只能由用户显式选。
-	case strings.Contains(url, "ollama.com"):
-		return CodingPlanProviderOllama, true
-	case strings.Contains(url, "cline.bot"):
-		return CodingPlanProviderCline, true
-	case strings.Contains(url, "synthetic.new"):
-		return CodingPlanProviderSynthetic, true
-	default:
-		return "", false
-	}
-}
-
-// CodingPlanProviderFromChannelType 按渠道类型给出对应的套餐厂商(渠道未显式配置
-// 厂商时的默认建议)。只映射当前有效的类型:智谱v4→zhipu、Moonshot→kimi、
-// MiniMax→minimax、火山→volcengine。
-func CodingPlanProviderFromChannelType(channelType int) (CodingPlanProvider, bool) {
-	switch channelType {
-	case constant.ChannelTypeZhipu_v4:
-		return CodingPlanProviderZhipu, true
-	case constant.ChannelTypeMoonshot:
-		return CodingPlanProviderKimi, true
-	case constant.ChannelTypeMiniMax:
-		return CodingPlanProviderMiniMax, true
-	case constant.ChannelTypeVolcEngine:
-		return CodingPlanProviderVolcengine, true
-	default:
-		return "", false
-	}
-}
-
-// ResolveChannelCodingPlanProvider 解析渠道的编码套餐厂商,优先级:
-//  1. 渠道显式配置的 CodingPlanProvider(权威,覆盖聚合前置场景);"none" 表示显式
-//     关闭余量监控(手动/自定义渠道),即使 base_url 是套餐端点也不再自动绑定。
-//  2. 按 base_url 探测(含上游 ChannelSpecialBases 符号键,如 glm-coding-plan)
-//  3. 按渠道类型给出默认(智谱v4→zhipu、Moonshot→kimi、MiniMax→minimax、火山→volcengine)
-func ResolveChannelCodingPlanProvider(channel *model.Channel) (CodingPlanProvider, error) {
-	if channel.CodingPlanProvider != nil {
-		p := strings.TrimSpace(*channel.CodingPlanProvider)
-		if p == string(CodingPlanProviderDisabled) {
-			return "", errors.New("coding plan monitoring is disabled for this channel")
-		}
-		if p != "" {
-			if IsKnownCodingPlanProvider(p) {
-				return CodingPlanProvider(p), nil
-			}
-			return "", fmt.Errorf("unsupported coding plan provider: %s", p)
-		}
-	}
-	// 2026-09-10 定：监控开关只认显式配置（渠道/账户上的「开监控 + 厂商」），
-	// base_url 探测与渠道类型映射不再替用户做决定——探测结果只用于表单预填
-	// （前端 detectCodingPlanProvider 与 DetectCodingPlanProvider 同源）。
-	return "", errors.New("coding plan quota is not enabled for this channel (set coding_plan_provider)")
 }
 
 // ResolveAccountCodingPlanProvider 账户版套餐厂商解析（凭证与渠道解耦后配置在
@@ -351,10 +252,6 @@ func QueryCodingPlanQuota(ctx context.Context, provider CodingPlanProvider, apiK
 		return queryCodingPlanDeepInfra(ctx, apiKey)
 	case CodingPlanProviderVercel:
 		return queryCodingPlanVercel(ctx, apiKey)
-	case CodingPlanProviderVolcengine:
-		return failedCodingPlanQuota("Volcengine coding plan quota is not implemented yet"), nil
-	case CodingPlanProviderZenMux:
-		return failedCodingPlanQuota("ZenMux coding plan quota is not implemented yet"), nil
 	}
 	return failedCodingPlanQuota("Unsupported coding plan provider"), nil
 }

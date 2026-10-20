@@ -7,7 +7,6 @@ import (
 	"testing"
 
 	"github.com/QuantumNous/new-api/common"
-	"github.com/QuantumNous/new-api/constant"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -421,63 +420,6 @@ func TestParseMiniMaxTiersNegativePercentPassesThrough(t *testing.T) {
 	require.Len(t, tiers, 2)
 	assert.Equal(t, 105.0, tiers[0].Utilization)
 	assert.Equal(t, -50.0, tiers[1].Utilization)
-}
-
-// ── 厂商探测 ─────────────────────────────────────────────────
-
-func TestDetectCodingPlanProvider(t *testing.T) {
-	cases := []struct {
-		baseURL  string
-		expected CodingPlanProvider
-		ok       bool
-	}{
-		{"https://open.bigmodel.cn/api/paas/v4", CodingPlanProviderZhipu, true},
-		{"https://open.bigmodel.cn/api/anthropic", CodingPlanProviderZhipu, true},
-		{"https://api.z.ai/api/paas/v4", CodingPlanProviderZhipuEn, true},
-		{"https://api.kimi.com/coding/v1", CodingPlanProviderKimi, true},
-		{"https://api.minimaxi.com/v1", CodingPlanProviderMiniMax, true},
-		{"https://api.minimax.io/v1", CodingPlanProviderMiniMaxEn, true},
-		{"https://zenmux.com/proxy", CodingPlanProviderZenMux, true},
-		{"https://ark.cn-beijing.volces.com/api/coding", CodingPlanProviderVolcengine, true},
-		// 上游 ChannelSpecialBases 的符号键(base_url 直接填这些)。
-		{"glm-coding-plan", CodingPlanProviderZhipu, true},
-		{"glm-coding-plan-international", CodingPlanProviderZhipuEn, true},
-		{"kimi-coding-plan", CodingPlanProviderKimi, true},
-		{"minimax-coding-plan", CodingPlanProviderMiniMax, true},
-		{"minimax-coding-plan-international", CodingPlanProviderMiniMaxEn, true},
-		{"doubao-coding-plan", CodingPlanProviderVolcengine, true},
-		{"https://example.com/some-proxy", "", false},
-		{"", "", false},
-	}
-	for _, tc := range cases {
-		got, ok := DetectCodingPlanProvider(tc.baseURL)
-		assert.Equal(t, tc.ok, ok, "url=%s", tc.baseURL)
-		if tc.ok {
-			assert.Equal(t, tc.expected, got, "url=%s", tc.baseURL)
-		}
-	}
-}
-
-func TestCodingPlanProviderFromChannelType(t *testing.T) {
-	cases := []struct {
-		channelType int
-		expected    CodingPlanProvider
-		ok          bool
-	}{
-		{constant.ChannelTypeZhipu_v4, CodingPlanProviderZhipu, true},
-		{constant.ChannelTypeMoonshot, CodingPlanProviderKimi, true},
-		{constant.ChannelTypeMiniMax, CodingPlanProviderMiniMax, true},
-		{constant.ChannelTypeVolcEngine, CodingPlanProviderVolcengine, true},
-		{constant.ChannelTypeOpenAI, "", false},
-		{0, "", false},
-	}
-	for _, tc := range cases {
-		got, ok := CodingPlanProviderFromChannelType(tc.channelType)
-		assert.Equal(t, tc.ok, ok, "type=%d", tc.channelType)
-		if tc.ok {
-			assert.Equal(t, tc.expected, got, "type=%d", tc.channelType)
-		}
-	}
 }
 
 func TestIsKnownCodingPlanProvider(t *testing.T) {

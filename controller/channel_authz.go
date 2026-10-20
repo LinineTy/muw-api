@@ -33,10 +33,6 @@ func channelHasSensitiveChanges(channel *PatchChannel, origin *model.Channel, re
 	if _, ok := requestData["key_mode"]; ok && channel.KeyMode != nil {
 		return true
 	}
-	// 套餐专用密钥属于敏感凭据:显式携带(设置/清除)即视为敏感变更。
-	if _, ok := requestData["coding_plan_key"]; ok && channel.CodingPlanKeyInput != nil {
-		return true
-	}
 	// Fail closed: any field present in the request that is neither a known
 	// sensitive field (gated above) nor an explicitly classified non-sensitive
 	// field must be treated as sensitive. This keeps a newly added channel field

@@ -295,45 +295,6 @@ func GetAllChannels(c *gin.Context) {
 		clearChannelInfo(datum)
 	}
 
-	// 编码套餐余量分组:列表对 key 用了 Omit 不下发,额外按 id 拉一次密钥算不可逆指纹,
-	// 供前端把同 key 的多个渠道合并成一张余量卡。非套餐渠道该字段为空;查询失败仅记日志,
-	// 不阻断列表返回。
-	if len(channelData) > 0 {
-		ids := make([]int, len(channelData))
-		for i := range channelData {
-			ids[i] = channelData[i].Id
-		}
-		var keyRows []struct {
-			Id  int
-			Key string
-		}
-		if err := model.DB.Model(&model.Channel{}).
-			Where("id IN ?", ids).
-			Select("id", "key").
-			Find(&keyRows).Error; err != nil {
-			common.SysError("failed to load channel keys for coding plan grouping: " + err.Error())
-		} else {
-			mainKeyByID := make(map[int]string, len(keyRows))
-			for _, r := range keyRows {
-				mainKeyByID[r.Id] = r.Key
-			}
-			for i := range channelData {
-				ch := channelData[i]
-				// 余量是账户级数据：挂了账户的渠道按账户分组（同一账户被多渠道引用时合并成
-				// 一张余量卡）；未挂账户的渠道回退旧的「同厂商 + 同 key」指纹（迁移过渡期）。
-				if len(ch.BoundAccounts) > 0 {
-					ch.CodingPlanQuotaGroup = fmt.Sprintf("a:%d", ch.BoundAccounts[0].Id)
-					continue
-				}
-				effective := ch.CodingPlanKey
-				if effective == "" {
-					effective = mainKeyByID[ch.Id]
-				}
-				ch.CodingPlanQuotaGroup = codingPlanQuotaGroupID(ch, effective)
-			}
-		}
-	}
-
 	countQuery := buildChannelListQuery(groupFilter, statusFilter, -1)
 	var results []struct {
 		Type  int64
@@ -573,7 +534,6 @@ func GetChannel(c *gin.Context) {
 	}
 	if channel != nil {
 		clearChannelInfo(channel)
-		channel.CodingPlanKeyMasked = maskCodingPlanKey(channel.CodingPlanKey)
 	}
 	c.JSON(http.StatusOK, gin.H{
 		"success": true,
@@ -759,23 +719,6 @@ func validateChannel(channel *model.Channel, isAdd bool, boundToAccounts bool) e
 			if v, ok := keyMap["account_id"]; !ok || v == nil || strings.TrimSpace(fmt.Sprintf("%v", v)) == "" {
 				return fmt.Errorf("Codex key JSON must include account_id")
 			}
-		}
-	}
-
-	// 编码套餐自动启停阈值校验:禁用阈值 1-100,恢复阈值 0-100 且必须严格小于禁用阈值
-	// (保证滞回,避免边界抖动)。
-	if channel.CodingPlanDisableThreshold != nil {
-		d := *channel.CodingPlanDisableThreshold
-		if d < 1 || d > 100 {
-			return fmt.Errorf("编码套餐禁用阈值必须在 1-100 之间")
-		}
-		if channel.CodingPlanEnableThreshold != nil && *channel.CodingPlanEnableThreshold >= d {
-			return fmt.Errorf("编码套餐恢复阈值必须小于禁用阈值")
-		}
-	}
-	if channel.CodingPlanEnableThreshold != nil {
-		if e := *channel.CodingPlanEnableThreshold; e < 0 || e > 100 {
-			return fmt.Errorf("编码套餐恢复阈值必须在 0-100 之间")
 		}
 	}
 
@@ -967,7 +910,6 @@ func AddChannel(c *gin.Context) {
 	}
 	// 编码套餐配置（provider / 套餐专用密钥 / 自动启停阈值）在账户改造后由账户承载，
 	// 渠道创建同样忽略这些 legacy 字段。
-	stripLegacyCodingPlanFields(addChannelRequest.Channel)
 
 	addChannelRequest.Channel.CreatedTime = common.GetTimestamp()
 
@@ -1349,9 +1291,6 @@ type PatchChannel struct {
 	model.Channel
 	MultiKeyMode *string `json:"multi_key_mode"`
 	KeyMode      *string `json:"key_mode"` // 多key模式下密钥覆盖或者追加
-	// 套餐专用密钥(可选,敏感):显式携带 = 设置/清除,不携带 = 保持原值。
-	// 内嵌 model.Channel.CodingPlanKey 是 json:"-",此处用独立字段接收客户端输入。
-	CodingPlanKeyInput *string `json:"coding_plan_key"`
 }
 
 type ChannelStatusRequest struct {
@@ -1387,7 +1326,6 @@ func UpdateChannel(c *gin.Context) {
 
 	// 编码套餐配置（provider / 套餐专用密钥 / 自动启停阈值）在账户改造后由账户承载，
 	// 渠道保存一律忽略这些 legacy 字段。
-	stripLegacyCodingPlanFields(&channel.Channel)
 
 	if channel.Type == constant.ChannelTypeTaskPlugin &&
 		!authz.Can(c.GetInt("id"), c.GetInt("role"), authz.TaskPluginBind) {
@@ -1572,12 +1510,6 @@ func UpdateChannel(c *gin.Context) {
 		channel.BaseURL = nil
 		channel.Setting = nil
 		channel.OpenAIOrganization = nil
-		channel.CodingPlanProvider = nil
-		channel.CodingPlanKey = ""
-		channel.CodingPlanKeyInput = nil
-		channel.CodingPlanAutoControl = nil
-		channel.CodingPlanDisableThreshold = nil
-		channel.CodingPlanEnableThreshold = nil
 		channel.ChannelInfo = model.ChannelInfo{}
 	}
 
@@ -1703,7 +1635,7 @@ func UpdateChannel(c *gin.Context) {
 	// 只清请求未显式携带的字段:同一保存里用户为新类型重新配了套餐(选套餐端点/厂商/
 	// 填套餐密钥)则保留新值,避免保存一次就把刚配的套餐清掉(需二次保存)。
 	if channel.Type != originChannel.Type {
-		if err := clearCodingPlanOnTypeChange(channel.Id, &channel.Channel, originChannel, requestData); err != nil {
+		if err := clearCodingPlanBaseURLOnTypeChange(channel.Id, &channel.Channel, originChannel, requestData); err != nil {
 			common.ApiError(c, err)
 			return
 		}
@@ -1763,7 +1695,6 @@ func UpdateChannel(c *gin.Context) {
 	}
 	recordManageAudit(c, "channel.update", updateAudit)
 	channel.Key = ""
-	channel.CodingPlanKeyInput = nil
 	clearChannelInfo(&channel.Channel)
 	c.JSON(http.StatusOK, gin.H{
 		"success": true,
@@ -1852,9 +1783,9 @@ func equalStringPtr(a, b *string) bool {
 	return *a == *b
 }
 
-// isCodingPlanEndpoint 判断 base_url 是否为编码套餐专用端点:符号键(ChannelSpecialBases)
-// 或套餐专用真实地址。只认套餐专用路径,避免把普通厂商 host(如 open.bigmodel.cn 本体、
-// api.anthropic.com)误判成套餐端点。与前端 detectCodingPlanProvider 保持一致。
+// isCodingPlanEndpoint 判断 base_url 是否为编码套餐专用端点：符号键（ChannelSpecialBases）
+// 或套餐专用真实路径。只认套餐专用路径，避免把普通厂商 host（如 open.bigmodel.cn 本体、
+// api.anthropic.com）误判成套餐端点。
 func isCodingPlanEndpoint(baseURL string) bool {
 	if _, ok := constant.ChannelSpecialBases[baseURL]; ok {
 		return true
@@ -1867,66 +1798,29 @@ func isCodingPlanEndpoint(baseURL string) bool {
 		strings.Contains(url, "open.bigmodel.cn/api/coding") ||
 		strings.Contains(url, "open.bigmodel.cn/api/anthropic") ||
 		strings.Contains(url, "api.z.ai/api/coding") ||
-		strings.Contains(url, "api.z.ai/api/anthropic") ||
-		strings.Contains(url, "zenmux")
+		strings.Contains(url, "api.z.ai/api/anthropic")
 }
 
-// codingPlanFieldsToClear 决定换类型时哪些编码套餐字段需要清掉:只清请求未显式携带的
-// 字段。请求带了新值(含显式清空)就尊重表单;完全没带才清旧类型的残留绑定
-// (套餐厂商、专用密钥,以及仍是套餐端点的旧 base_url)。
-// codingPlanFieldsToClear 渠道换类型时要清掉的 legacy 编码套餐列。厂商与套餐专用密钥已由
-// 账户承载，这里无条件清空渠道侧的过渡副本；套餐端点 base_url 只清请求未显式重设的那次。
-func codingPlanFieldsToClear(requestData map[string]any, originBaseURL string) map[string]any {
-	updates := map[string]any{
-		"coding_plan_provider": "",
-		"coding_plan_key":      "",
+// clearCodingPlanBaseURLOnTypeChange 渠道换类型后清掉套餐专用端点地址：新类型转发不了它。
+// 请求显式带了 base_url 就尊重表单；同步内存对象，保证响应与库内一致。
+func clearCodingPlanBaseURLOnTypeChange(id int, channel *model.Channel, origin *model.Channel, requestData map[string]any) error {
+	if _, ok := requestData["base_url"]; ok {
+		return nil
 	}
-	if _, ok := requestData["base_url"]; !ok && isCodingPlanEndpoint(originBaseURL) {
-		updates["base_url"] = ""
-	}
-	return updates
-}
-
-// clearCodingPlanOnTypeChange 渠道换类型后清除编码套餐绑定(独立渠道适配):
-// 套餐厂商、套餐专用密钥、套餐端点 base_url 一起清。GORM Updates(struct) 会跳过空值
-// 字段,这里显式按列更新;成功后同步内存对象,保证响应返回一致状态。
-// 套餐端点 base_url 只清请求未显式携带的那次(用户为新类型选了新端点则保留)。
-// stripLegacyCodingPlanFields 渠道保存时忽略编码套餐配置（厂商 / 套餐专用密钥 / 自动启停
-// 阈值）。账户改造后这些配置由账户承载（见 model.Account.CodingPlan*），渠道侧列只作迁移
-// 过渡；继续接受写入会让渠道上留一份不生效的副本，浏览器缓存里的旧前端也会发这些字段，
-// 因此统一静默忽略。
-func stripLegacyCodingPlanFields(ch *model.Channel) {
-	if ch == nil {
-		return
-	}
-	ch.CodingPlanProvider = nil
-	ch.CodingPlanKey = ""
-	ch.CodingPlanAutoControl = nil
-	ch.CodingPlanDisableThreshold = nil
-	ch.CodingPlanEnableThreshold = nil
-}
-
-func clearCodingPlanOnTypeChange(id int, channel *model.Channel, origin *model.Channel, requestData map[string]any) error {
 	var originBaseURL string
 	if origin.BaseURL != nil {
 		originBaseURL = *origin.BaseURL
 	}
-	updates := codingPlanFieldsToClear(requestData, originBaseURL)
-	if len(updates) == 0 {
+	if !isCodingPlanEndpoint(originBaseURL) {
 		return nil
 	}
 	if err := model.DB.Model(&model.Channel{}).
 		Where("id = ?", id).
-		Updates(updates).Error; err != nil {
+		Update("base_url", "").Error; err != nil {
 		return err
 	}
-	// 同步内存对象
-	channel.CodingPlanProvider = common.GetPointer[string]("")
-	channel.CodingPlanKey = ""
-	if _, ok := requestData["base_url"]; !ok && isCodingPlanEndpoint(originBaseURL) {
-		empty := ""
-		channel.BaseURL = &empty
-	}
+	empty := ""
+	channel.BaseURL = &empty
 	return nil
 }
 

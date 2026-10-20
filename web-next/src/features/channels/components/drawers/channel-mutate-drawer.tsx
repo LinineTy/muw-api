@@ -153,7 +153,6 @@ import {
   CHANNEL_TYPE_OLLAMA,
   CHANNEL_TYPE_BASE_URL_TIPS,
   CHANNEL_TYPE_OPTIONS,
-  CODING_PLAN_SYMBOL_KEYS,
   CHANNEL_TYPE_OPENCODE_ZEN,
   CHANNEL_TYPE_TASK_PLUGIN,
   CHANNEL_TYPE_VLLM,
@@ -164,7 +163,7 @@ import {
   FIELD_DESCRIPTIONS,
   FIELD_PLACEHOLDERS,
   MODEL_FETCHABLE_TYPES,
-  detectCodingPlanProvider,
+  isCodingPlanEndpointURL,
   OPENAI_FIELD_PASSTHROUGH_TYPES,
 } from '../../constants'
 import { useChannelKeyDisclosure } from '../../hooks/use-channel-key-disclosure'
@@ -893,15 +892,10 @@ export function ChannelMutateDrawer({
         ) {
           return
         }
-        // 用户主动换类型:清掉旧类型的套餐端点 base_url。
-        // 套餐符号键或套餐专用地址(如 /api/anthropic 完整端点)只对特定类型有意义,
-        // 换类型后既无法转发也导致渠道仍出现在余量卡里。手动填的聚合代理地址(非套餐端点)不动,
-        // 避免误伤用户精心配的自定义路径。
+        // 用户主动换类型:清掉旧类型的套餐端点 base_url。套餐符号键或套餐专用地址
+        // (如 /api/anthropic 完整端点)只对特定类型有意义;手动填的聚合代理地址不动。
         const prevBaseUrl = form.getValues('base_url') ?? ''
-        if (
-          CODING_PLAN_SYMBOL_KEYS.includes(prevBaseUrl) ||
-          detectCodingPlanProvider(prevBaseUrl)
-        ) {
+        if (isCodingPlanEndpointURL(prevBaseUrl)) {
           form.setValue('base_url', '', {
             shouldDirty: true,
             shouldValidate: true,

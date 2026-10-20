@@ -139,7 +139,7 @@ export function channelTypeOptionsForTaskPluginBind(
 }
 
 // ============================================================================
-// Coding-Plan Quota (余量监控挂在渠道上,仅查询,不影响转发)
+// Coding-Plan Quota (余量监控挂在账户上,仅查询,不影响转发)
 // ============================================================================
 
 // 编码套餐厂商下拉选项(label 是 i18n key)。
@@ -152,8 +152,6 @@ export const CODING_PLAN_PROVIDER_OPTIONS: {
   { value: 'kimi', label: 'Kimi For Coding' },
   { value: 'minimax', label: 'MiniMax · China' },
   { value: 'minimax_en', label: 'MiniMax · International' },
-  { value: 'volcengine', label: 'Volcengine Ark' },
-  { value: 'zenmux', label: 'ZenMux' },
   { value: 'openrouter', label: 'OpenRouter · Free tier' },
   // Command Code（commandcode.ai）：GOAT/Pro/Max 等订阅套餐按 credits 计费，
   // 三档窗口 = 任意 5 小时 / 任意 7 天 / 每月；推理端点与余量查询共用同一把 API key。
@@ -180,15 +178,6 @@ export const CODING_PLAN_PROVIDER_OPTIONS: {
 // 与后端 service.CodingPlanProviderDisabled("none") 保持一致。
 export const CODING_PLAN_PROVIDER_DISABLED = 'none'
 
-// 渠道类型 → 建议套餐厂商(仅表单自动建议,用户可改;与后端
-// service.CodingPlanProviderFromChannelType 保持一致)。
-export const CHANNEL_TYPE_CODING_PLAN_SUGGEST: Record<number, string> = {
-  26: 'zhipu', // Zhipu V4
-  25: 'kimi', // Moonshot
-  35: 'minimax', // MiniMax
-  45: 'volcengine', // VolcEngine
-}
-
 // 编码套餐专用端点符号键(label 是 i18n key),对齐后端 constant.ChannelSpecialBases。
 // base_url 填这些符号键 → 渠道自动识别为对应编码套餐,转发走专用端点、余量自动可查。
 export const CODING_PLAN_SYMBOL_OPTIONS: { value: string; label: string }[] = [
@@ -210,56 +199,24 @@ export const CODING_PLAN_SYMBOL_KEYS: string[] = CODING_PLAN_SYMBOL_OPTIONS.map(
   (option) => option.value
 )
 
-// 轻量前端探测:镜像后端 service.DetectCodingPlanProvider,供余量卡/琥珀标签在未显式
-// 配置 coding_plan_provider 时,从 base_url 判断套餐厂商(符号键或套餐专用真实地址)。
-// 只认套餐专用路径(如 /api/coding、/api/anthropic、kimi 的 /coding),避免把普通厂商
-// host(如 open.bigmodel.cn 本体、api.anthropic.com)误判成套餐渠道。
-export function detectCodingPlanProvider(
+// 是否编码套餐专用端点:符号键或套餐专用真实路径。与后端 controller.isCodingPlanEndpoint
+// 保持一致,用于换渠道类型时判断旧 base_url 要不要清掉。只认套餐专用路径(如 /api/coding、
+// /api/anthropic、kimi 的 /coding),普通厂商 host 不误判。
+export function isCodingPlanEndpointURL(
   baseUrl: string | null | undefined
-): string | undefined {
+): boolean {
   const url = (baseUrl ?? '').trim().toLowerCase()
-  switch (url) {
-    case 'glm-coding-plan':
-      return 'zhipu'
-    case 'glm-coding-plan-international':
-      return 'zhipu_en'
-    case 'kimi-coding-plan':
-      return 'kimi'
-    case 'minimax-coding-plan':
-      return 'minimax'
-    case 'minimax-coding-plan-international':
-      return 'minimax_en'
-    case 'doubao-coding-plan':
-      return 'volcengine'
-  }
-  if (url.includes('api.kimi.com/coding')) return 'kimi'
-  if (url.includes('volces.com/api/coding')) return 'volcengine'
-  // MiniMax 套餐域就是 api.minimaxi.com / api.minimax.io(标准端点是 api.minimax.chat)。
-  if (url.includes('api.minimaxi.com')) return 'minimax'
-  if (url.includes('api.minimax.io')) return 'minimax_en'
-  if (
+  if (CODING_PLAN_SYMBOL_KEYS.includes(url)) return true
+  return (
+    url.includes('api.kimi.com/coding') ||
+    url.includes('volces.com/api/coding') ||
+    url.includes('api.minimaxi.com') ||
+    url.includes('api.minimax.io') ||
     url.includes('open.bigmodel.cn/api/coding') ||
-    url.includes('open.bigmodel.cn/api/anthropic')
-  ) {
-    return 'zhipu'
-  }
-  if (
+    url.includes('open.bigmodel.cn/api/anthropic') ||
     url.includes('api.z.ai/api/coding') ||
     url.includes('api.z.ai/api/anthropic')
-  ) {
-    return 'zhipu_en'
-  }
-  if (url.includes('zenmux')) return 'zenmux'
-  // Command Code 的推理端点在 api.commandcode.ai/provider[/v1]（OpenAI 与 Anthropic
-  // 两套同 host），base_url 里认域名即可。
-  if (url.includes('commandcode.ai')) return 'commandcode'
-  // 只认「窗口类 + base_url 唯一」的厂商。识别结果只有两处用途：换渠道类型时判断旧地址
-  // 是不是套餐专用端点（是则清空），以及未绑账户的 legacy 渠道手动查余量时确定厂商。
-  // 账户侧的套餐厂商一律手选（下拉），不走这里。
-  if (url.includes('ollama.com')) return 'ollama'
-  if (url.includes('cline.bot')) return 'cline'
-  if (url.includes('synthetic.new')) return 'synthetic'
-  return undefined
+  )
 }
 
 // 编码套餐可用的渠道类型 → base_url 预设(与火山渠道的地址选择器同款)。

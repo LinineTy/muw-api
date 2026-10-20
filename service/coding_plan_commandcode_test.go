@@ -60,22 +60,6 @@ func TestCommandCodeProviderRegistered(t *testing.T) {
 	assert.True(t, IsKnownCodingPlanProvider(" commandcode "), "两端空白应被 trim")
 }
 
-// base_url 探测：推理端点在 api.commandcode.ai 下（OpenAI 与 Anthropic 两套同 host）。
-func TestDetectCodingPlanProviderCommandCode(t *testing.T) {
-	for _, baseURL := range []string{
-		"https://api.commandcode.ai/provider",
-		"https://api.commandcode.ai/provider/v1",
-		"https://api.commandcode.ai/provider/v1/messages",
-		"https://API.CommandCode.ai/provider",
-	} {
-		provider, ok := DetectCodingPlanProvider(baseURL)
-		require.True(t, ok, baseURL)
-		assert.Equal(t, CodingPlanProviderCommandCode, provider, baseURL)
-	}
-	_, ok := DetectCodingPlanProvider("https://api.example.com/v1")
-	assert.False(t, ok, "普通 OpenAI 兼容中转不该被认成 Command Code")
-}
-
 // 实测样本：三档窗口齐全（5 小时 / 每周 / 每月），月度由套餐表 + remaining 反推。
 func TestParseCommandCodeTiersRealGoatShape(t *testing.T) {
 	body := commandCodeBody(t, commandCodeCreditsSample)

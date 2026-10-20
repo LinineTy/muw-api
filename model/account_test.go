@@ -42,8 +42,6 @@ func setupAccountTestDB(t *testing.T) {
 func TestChannelAccountBackfillIdempotentAndComplete(t *testing.T) {
 	setupAccountTestDB(t)
 
-	provider := "zhipu"
-	autoControl := true
 	ch := &Channel{
 		Type:                  1,
 		Name:                  "backfill-source",
@@ -52,9 +50,6 @@ func TestChannelAccountBackfillIdempotentAndComplete(t *testing.T) {
 		Group:                 "default",
 		Status:                common.ChannelStatusEnabled,
 		Balance:               12.5,
-		CodingPlanProvider:    &provider,
-		CodingPlanKey:         "cp-key",
-		CodingPlanAutoControl: &autoControl,
 	}
 	ch.ChannelInfo.IsMultiKey = true
 	ch.ChannelInfo.MultiKeyMode = "polling"
@@ -71,10 +66,7 @@ func TestChannelAccountBackfillIdempotentAndComplete(t *testing.T) {
 	assert.Equal(t, ch.Key, acc.Key, "key 应搬运")
 	assert.Equal(t, ch.Type, acc.Type, "type 应搬运")
 	assert.Equal(t, ch.Balance, acc.Balance, "余额应搬运")
-	assert.Equal(t, ch.CodingPlanProvider, acc.CodingPlanProvider, "套餐厂商应搬运")
-	assert.Equal(t, ch.CodingPlanKey, acc.CodingPlanKey, "套餐密钥应搬运")
 	assert.True(t, acc.ChannelInfo.IsMultiKey, "多 key 状态应搬运")
-	assert.Equal(t, ch.CodingPlanAutoControl, acc.CodingPlanAutoControl, "自动启停配置应搬运")
 
 	// 渠道已绑定
 	var bound Channel
