@@ -236,6 +236,8 @@ var migrations = []Migration{
 	{Name: "261021-drop-dead-columns", Up: migrationDropDeadColumns},
 	// 整体丢弃的历史表（清单与依据见 schema_cleanup.go 的 deadTables）。
 	{Name: "261021-drop-dead-tables", Up: migrationDropDeadTables},
+	// 删除已下线功能残留的配置项（清单见 schema_cleanup_options.go）。
+	{Name: "261021-drop-dead-options", Up: migrationDropDeadOptions},
 }
 
 // ensureSchemaMigrationsTable 用纯 SQL 建 schema_migrations（主键 name，自带日期前缀），
