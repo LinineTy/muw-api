@@ -253,8 +253,9 @@ export function detectCodingPlanProvider(
   // Command Code 的推理端点在 api.commandcode.ai/provider[/v1]（OpenAI 与 Anthropic
   // 两套同 host），base_url 里认域名即可。
   if (url.includes('commandcode.ai')) return 'commandcode'
-  // 只自动识别「窗口类 + base_url 唯一」的厂商；余额类（deepseek/moonshot…）与
-  // OAuth 类（anthropic/codex/copilot）必须手动选，否则会给所有按量渠道平白加轮询。
+  // 只对「窗口类 + base_url 唯一」的厂商给出预填值；余额类（deepseek/moonshot…）与
+  // OAuth 类（anthropic/codex/copilot）不猜 —— 前者没有套餐端点、后者 API key 查不到，
+  // 猜错只会让手动查询多失败一次。账户侧的套餐厂商一律手选，不走这里。
   if (url.includes('ollama.com')) return 'ollama'
   if (url.includes('cline.bot')) return 'cline'
   if (url.includes('synthetic.new')) return 'synthetic'
