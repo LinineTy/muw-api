@@ -379,6 +379,7 @@ var accessTokenRouteRules = map[string]accessTokenRouteRule{
 	"POST /api/group_pin/epay/pay":                              accessTokenScopeRule("wallet:write"),
 	"POST /api/model_group/admin/assignment/toggle":             accessTokenScopeRule("group:write"),
 	"POST /api/model_group/admin/group/models/save":             accessTokenScopeRule("group:write"),
+	"POST /api/model_group/admin/group/model/toggle":            accessTokenScopeRule("group:write"),
 	"POST /api/model_group/admin/group/save":                    accessTokenScopeRule("group:write"),
 	"POST /api/model_group/admin/rate_limit/save":               accessTokenScopeRule("group:write"),
 	"POST /api/model_group/admin/assignments/save":              accessTokenScopeRule("group:write"),
