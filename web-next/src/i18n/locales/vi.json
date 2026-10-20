@@ -1,7 +1,7 @@
 {
   "translation": {
     "Tested proxy {{id}}": "Đã kiểm tra proxy {{id}}",
-    "Batch deleted {{count}} redemption codes": "Đã xóa hàng loạt {{count}} mã đổi thưởng",
+    "Batch deleted {{count}} redemption codes": "Đã xóa hàng loạt {{count}} mã quy đổi",
     "Saved channel picks for a model in a model group": "Đã lưu lựa chọn kênh cho một mô hình trong nhóm mô hình",
     "Toggled a channel pick for a model in a model group": "Đã chuyển lựa chọn kênh cho một mô hình trong nhóm mô hình",
     "Saved the mounted models of a model group": "Đã lưu các mô hình được gắn trong nhóm mô hình",
@@ -989,7 +989,6 @@
     "Batch delete failed": "Xóa hàng loạt thất bại",
     "Batch deleted redemption codes (count not recorded)": "Đã xóa hàng loạt mã quy đổi (không ghi lại số lượng)",
     "Batch deleted {{count}} channels": "Đã xóa hàng loạt {{count}} kênh",
-    "Batch deleted {{count}} redemption codes": "Đã xóa hàng loạt {{count}} mã quy đổi",
     "Batch detection complete: {{channels}} channels, {{add}} to add, {{remove}} to remove, {{fails}} failed": "Phát hiện hàng loạt hoàn tất: {{channels}} kênh, {{add}} để thêm, {{remove}} để xóa, {{fails}} thất bại",
     "Batch detection failed": "Phát hiện hàng loạt thất bại",
     "Batch disable failed": "Vô hiệu hóa hàng loạt thất bại",
@@ -8456,7 +8455,7 @@
     "footer.columns.related.links.oneApi": "One API",
     "footer.columns.related.title": "Các Dự Án Liên Quan",
     "footer.defaultCopyright": "Bản quyền được bảo lưu.",
-    "footer.new\u0061pi.projectAttributionSuffix": "Bản quyền được bảo lưu. Được thiết kế và phát triển bởi các cộng tác viên dự án.",
+    "footer.newapi.projectAttributionSuffix": "Bản quyền được bảo lưu. Được thiết kế và phát triển bởi các cộng tác viên dự án.",
     "gpt-3.5-turbo": "gpt-3.5-turbo",
     "gpt-3.5-turbo-0125": "gpt-3.5-turbo-0125",
     "gpt-4": "gpt-4",
@@ -8759,6 +8758,8 @@
     "Used for this account’s requests; channels bound to this account follow it.": "Used for this account’s requests; channels bound to this account follow it.",
     "This channel is bound to an account; the account’s proxy is used instead.": "This channel is bound to an account; the account’s proxy is used instead.",
     "Send the group claim": "Send the group claim",
-    "When off, this application never receives the user’s group, even if it requested the group scope.": "When off, this application never receives the user’s group, even if it requested the group scope."
+    "When off, this application never receives the user’s group, even if it requested the group scope.": "When off, this application never receives the user’s group, even if it requested the group scope.",
+    "Channel Test": "Kiểm tra kênh",
+    "Account Probe": "Dò tài khoản"
   }
 }

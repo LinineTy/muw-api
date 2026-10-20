@@ -13,7 +13,6 @@ import {
   NotificationsDialog,
   useUserNotifications,
 } from '@/features/notifications/components/notifications-dialog'
-import { useIsAdmin } from '@/hooks/use-admin'
 import { useIsMobile } from '@/hooks/use-mobile'
 import { useTopNavLinks } from '@/hooks/use-top-nav-links'
 import { cn } from '@/lib/utils'
@@ -99,7 +98,6 @@ function GlobalEntriesSection({
   onOpenSub: (next: Exclude<SubPanel, null>) => void
 }) {
   const { t } = useTranslation()
-  const isAdmin = useIsAdmin()
   const links = useTopNavLinks()
   const { chatPresets } = useChatPresets()
   const { data } = useUserNotifications()
@@ -151,7 +149,7 @@ function GlobalEntriesSection({
           </EntryRow>
         ) : null}
 
-        {isAdmin ? (
+        {(
           <EntryRow label={t('Notifications')}>
             <button
               type='button'
@@ -168,7 +166,7 @@ function GlobalEntriesSection({
               ) : null}
             </button>
           </EntryRow>
-        ) : null}
+        )}
 
         {hasThirdParty ? (
           <EntryRow label={t('Third-party Integration')}>

@@ -11,6 +11,7 @@ import (
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/logger"
 	"github.com/QuantumNous/new-api/model"
+	"github.com/QuantumNous/new-api/relaykit/dto"
 	"github.com/QuantumNous/new-api/service"
 )
 
@@ -113,6 +114,8 @@ func runAccountRuleRecoverOnce(ctx context.Context) (map[string]int, error) {
 			// 现在逐条列出失败原因，能一眼看出是某条渠道的模型被上游下架了。
 			logger.LogWarn(ctx, common.LogText("account rule recover: probe failed on all bound channels: account_id=%d attempts=%d %s",
 				account.Id, len(failures), strings.Join(failures, " | ")))
+			// 只写日志等于没人看得见（2026-10-21 账户 38 卡了 18 小时）：再推一条站内消息给管理员。
+			notifyAccountProbeFailure(ctx, account, failures)
 			continue
 		}
 		if service.EnableAccountWithChannels(ctx, account, members,
@@ -179,6 +182,50 @@ func probeBoundChannels(
 		failures = append(failures, common.LogText("channel_id=%d err=%s", member.Id, reason))
 	}
 	return false, failures
+}
+
+// accountProbeNotifyInterval 同一账户的"探测恢复失败"最多多久提醒一次。
+// 探测每 30 分钟一轮，不去重会把消息窗刷爆。
+const accountProbeNotifyInterval = 24 * time.Hour
+
+// notifyAccountProbeFailure 把"全部绑定渠道都探不通"推给管理员（站内消息必达）。
+// 去重键写在 account.other_info.probe_notified_at：同一个账户 24 小时内只提醒一次，
+// 期间日志照常每轮记录，细节不丢。
+func notifyAccountProbeFailure(ctx context.Context, account *model.Account, failures []string) {
+	info := account.GetOtherInfo()
+	if raw, ok := info["probe_notified_at"]; ok {
+		if at, ok := toUnixSeconds(raw); ok && time.Since(time.Unix(at, 0)) < accountProbeNotifyInterval {
+			return
+		}
+	}
+	subject := common.LogText("账户恢复探测失败：%s (#%d)", account.Name, account.Id)
+	body := common.LogText("账户 %s (#%d) 已停用，恢复探测把所有绑定渠道都试过了，没有一条通过：\n%s\n\n账户会按各自间隔继续重试；请检查第一条渠道的模型是否已被上游下架，或账户凭证/额度是否需要更新。",
+		account.Name, account.Id, strings.Join(failures, "\n"))
+	if sent := service.NotifyAdmins(dto.NotifyTypeAccountProbe, subject, body); sent > 0 {
+		info["probe_notified_at"] = time.Now().Unix()
+		account.SetOtherInfo(info)
+		if err := model.DB.Model(account).Select("other_info").
+			Update("other_info", account.OtherInfo).Error; err != nil {
+			logger.LogWarn(ctx, "account rule recover: mark probe_notified_at failed: "+err.Error())
+		}
+	}
+}
+
+// toUnixSeconds 把 other_info 里可能为 float64 / int64 / int / string 的时间戳统一成秒。
+func toUnixSeconds(raw interface{}) (int64, bool) {
+	switch v := raw.(type) {
+	case float64:
+		return int64(v), true
+	case int64:
+		return v, true
+	case int:
+		return int64(v), true
+	case string:
+		if n, err := strconv.ParseInt(strings.TrimSpace(v), 10, 64); err == nil {
+			return n, true
+		}
+	}
+	return 0, false
 }
 
 // accountProbeDefaultIntervalMin 全局默认探测间隔（分钟）。

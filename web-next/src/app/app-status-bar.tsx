@@ -22,7 +22,6 @@ import {
   NotificationsDialog,
   useUserNotifications,
 } from '@/features/notifications/components/notifications-dialog'
-import { useIsAdmin } from '@/hooks/use-admin'
 import { useTopNavLinks } from '@/hooks/use-top-nav-links'
 import { cn } from '@/lib/utils'
 
@@ -145,12 +144,9 @@ function QuickLinksBall() {
 /** 消息：站内消息弹窗（带未读角标；仅管理员会收到，非管理员不渲染） */
 function NotificationsBall() {
   const { t } = useTranslation()
-  const isAdmin = useIsAdmin()
   const [open, setOpen] = useState(false)
   const { data } = useUserNotifications()
   const unread = data?.unread ?? 0
-
-  if (!isAdmin) return null
 
   return (
     <>

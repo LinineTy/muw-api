@@ -43,16 +43,26 @@ func CreateUserNotification(userId int, notifyType string, title string, content
 	return DB.Create(notification).Error
 }
 
-// UserNotificationPage 列表 + 未读数一次返回：消息窗口同时要两者，别让前端发两个请求。
-type UserNotificationPage struct {
-	Items    []UserNotification `json:"items"`
-	Total    int64              `json:"total"`
-	Unread   int64              `json:"unread"`
-	Page     int                `json:"page"`
-	PageSize int                `json:"page_size"`
+// UserNotificationTypeCount 某一类消息的条数与未读数（消息窗口按类型分栏用）。
+type UserNotificationTypeCount struct {
+	Type   string `json:"type"`
+	Total  int64  `json:"total"`
+	Unread int64  `json:"unread"`
 }
 
-func GetUserNotifications(userId int, page int, pageSize int, unreadOnly bool) (*UserNotificationPage, error) {
+// UserNotificationPage 列表 + 未读数一次返回：消息窗口同时要两者，别让前端发两个请求。
+type UserNotificationPage struct {
+	Items  []UserNotification `json:"items"`
+	Total  int64              `json:"total"`
+	Unread int64              `json:"unread"`
+	// Counts 各类型分项统计（不受当前 type 过滤影响，前端据此渲染分栏角标）
+	Counts   []UserNotificationTypeCount `json:"counts"`
+	Page     int                         `json:"page"`
+	PageSize int                         `json:"page_size"`
+}
+
+// notifyType 为空表示不过滤；否则只返回该类型（与 unread/counts 无关 —— 那两个始终是全量口径）。
+func GetUserNotifications(userId int, page int, pageSize int, unreadOnly bool, notifyType string) (*UserNotificationPage, error) {
 	if userId <= 0 {
 		return nil, errors.New("invalid user id")
 	}
@@ -76,7 +86,20 @@ func GetUserNotifications(userId int, page int, pageSize int, unreadOnly bool) (
 		return nil, err
 	}
 
+	// 分栏角标：每类条数与未读（CASE WHEN 兼容 MySQL / SQLite）
+	rows := make([]UserNotificationTypeCount, 0, 4)
+	if err := DB.Model(&UserNotification{}).
+		Select("type, COUNT(*) AS total, SUM(CASE WHEN read_at = 0 THEN 1 ELSE 0 END) AS unread").
+		Where("user_id = ?", userId).
+		Group("type").
+		Scan(&rows).Error; err != nil {
+		return nil, err
+	}
+
 	query := DB.Model(&UserNotification{}).Where("user_id = ?", userId)
+	if notifyType != "" {
+		query = query.Where("type = ?", notifyType)
+	}
 	if unreadOnly {
 		query = query.Where("read_at = 0")
 	}
@@ -93,6 +116,7 @@ func GetUserNotifications(userId int, page int, pageSize int, unreadOnly bool) (
 		Items:    items,
 		Total:    total,
 		Unread:   unread,
+		Counts:   rows,
 		Page:     page,
 		PageSize: pageSize,
 	}, nil

@@ -12,7 +12,6 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '@/components/ui/tooltip'
-import { useIsAdmin } from '@/hooks/use-admin'
 import { formatTimestampToDate } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
@@ -30,16 +29,30 @@ export const USER_NOTIFICATIONS_QUERY_KEY = ['user-notifications']
 /** 未读轮询间隔：上游巡检 30 分钟一轮，1 分钟拉一次已足够及时，也不压服务器。 */
 const UNREAD_POLL_MS = 60 * 1000
 
+/** 消息类型分栏：顺序即展示顺序，label 是 i18n key。 */
+const NOTIFICATION_TABS: { value: string; label: string }[] = [
+  { value: '', label: 'All' },
+  { value: 'quota_exceed', label: 'Quota' },
+  { value: 'channel_update', label: 'Upstream Updates' },
+  { value: 'channel_test', label: 'Channel Test' },
+  { value: 'account_probe', label: 'Account Probe' },
+]
+
 /**
  * 站内消息查询：边栏角标与消息弹窗**共用一份缓存**。
- * 只有管理员会收到上游巡检通知（后端就是这么筛人的），所以普通用户不轮询。
+ *
+ * 所有登录用户都会收站内消息（额度告警、账户探测失败等），入口对所有人开放；
+ * `unread` 与 `counts` 始终是全量口径，所以切分栏不会把角标算少。
  */
-export function useUserNotifications() {
-  const isAdmin = useIsAdmin()
+export function useUserNotifications(notifyType = '') {
   return useQuery({
-    queryKey: USER_NOTIFICATIONS_QUERY_KEY,
-    queryFn: () => getUserNotifications({ page: 1, page_size: 20 }),
-    enabled: isAdmin,
+    queryKey: [...USER_NOTIFICATIONS_QUERY_KEY, notifyType],
+    queryFn: () =>
+      getUserNotifications({
+        page: 1,
+        page_size: 20,
+        type: notifyType || undefined,
+      }),
     refetchInterval: UNREAD_POLL_MS,
     staleTime: 30 * 1000,
   })
@@ -175,7 +188,9 @@ export function NotificationsDialog({
 }) {
   const { t } = useTranslation()
   const queryClient = useQueryClient()
-  const { data, isLoading } = useUserNotifications()
+  const [activeType, setActiveType] = useState('')
+  const queryKey = [...USER_NOTIFICATIONS_QUERY_KEY, activeType]
+  const { data, isLoading } = useUserNotifications(activeType)
   const [clearAllOpen, setClearAllOpen] = useState(false)
   const items = data?.items ?? []
   const unread = data?.unread ?? 0
@@ -186,12 +201,23 @@ export function NotificationsDialog({
   // 也不能少算了却没人知道
   const resync = () =>
     queryClient.invalidateQueries({ queryKey: USER_NOTIFICATIONS_QUERY_KEY })
+  const counts = data?.counts ?? []
+  // 只有一种类型时不必分栏；有几种就显示几种（加上「全部」）
+  const tabs = NOTIFICATION_TABS.filter(
+    (tab) =>
+      tab.value === '' ||
+      counts.some((c) => c.type === tab.value && c.total > 0)
+  )
+  const typeUnread = (value: string) =>
+    value === ''
+      ? unread
+      : (counts.find((c) => c.type === value)?.unread ?? 0)
 
   const markRead = useMutation({
     mutationFn: (ids: number[]) => markNotificationsRead(ids),
     onMutate: (ids) => {
       queryClient.setQueryData<UserNotificationPage>(
-        USER_NOTIFICATIONS_QUERY_KEY,
+        queryKey,
         (old) => applyMarkedRead(old, ids)
       )
     },
@@ -202,7 +228,7 @@ export function NotificationsDialog({
     mutationFn: markAllNotificationsRead,
     onMutate: () => {
       queryClient.setQueryData<UserNotificationPage>(
-        USER_NOTIFICATIONS_QUERY_KEY,
+        queryKey,
         (old) => {
           if (!old) return old
           const marked =
@@ -245,6 +271,39 @@ export function NotificationsDialog({
         contentClassName='sm:max-w-xl'
         contentHeight='min(60vh, 32rem)'
       >
+        {counts.length > 1 && (
+          <div
+            className='mb-2 flex flex-wrap items-center gap-1'
+            data-testid='notifications-tabs'
+          >
+            {tabs.map((tab) => {
+              const badge = typeUnread(tab.value)
+              const active = activeType === tab.value
+              return (
+                <button
+                  key={tab.value || 'all'}
+                  type='button'
+                  onClick={() => setActiveType(tab.value)}
+                  data-testid={`notifications-tab-${tab.value || 'all'}`}
+                  data-active={active}
+                  className={cn(
+                    'rounded-md px-2 py-1 text-xs transition-colors',
+                    active
+                      ? 'bg-accent text-foreground'
+                      : 'text-muted-foreground hover:text-foreground'
+                  )}
+                >
+                  {t(tab.label)}
+                  {badge > 0 && (
+                    <span className='bg-destructive/90 ml-1 rounded-full px-1 text-[9px] leading-4 text-white tabular-nums'>
+                      {badge > 99 ? '99+' : badge}
+                    </span>
+                  )}
+                </button>
+              )
+            })}
+          </div>
+        )}
         {isLoading && items.length === 0 ? (
           <p className='text-muted-foreground p-3 text-sm'>{t('Loading...')}</p>
         ) : items.length === 0 ? (

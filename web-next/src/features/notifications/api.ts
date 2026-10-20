@@ -14,6 +14,8 @@ export async function getUserNotifications(params: {
   page?: number
   page_size?: number
   unread_only?: boolean
+  /** 只取某一类（quota_exceed / channel_update / channel_test / account_probe），空=全部 */
+  type?: string
 }): Promise<UserNotificationPage> {
   const res = await api.get('/api/user/notifications', { params })
   return requireServerSuccess(res.data).data as UserNotificationPage

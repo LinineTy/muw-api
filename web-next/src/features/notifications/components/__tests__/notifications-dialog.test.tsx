@@ -30,9 +30,6 @@ vi.mock('../../api', () => ({
   markNotificationsRead: vi.fn(),
 }))
 
-// 站内消息目前只发给管理员，入口对普通用户不渲染 —— 这里直接当作管理员
-vi.mock('@/hooks/use-admin', () => ({ useIsAdmin: () => true }))
-
 const page: UserNotificationPage = {
   items: [
     {
@@ -56,6 +53,7 @@ const page: UserNotificationPage = {
   ],
   total: 2,
   unread: 1,
+  counts: [{ type: 'channel_update', total: 2, unread: 1 }],
   page: 1,
   page_size: 20,
 }
@@ -74,7 +72,10 @@ function renderDialog() {
 
 const unreadRows = () => document.querySelectorAll('[data-unread="true"]')
 const cachedPage = (queryClient: QueryClient) =>
-  queryClient.getQueryData<UserNotificationPage>(USER_NOTIFICATIONS_QUERY_KEY)
+  queryClient.getQueryData<UserNotificationPage>([
+    ...USER_NOTIFICATIONS_QUERY_KEY,
+    '',
+  ])
 
 describe('NotificationsDialog', () => {
   beforeEach(() => {
@@ -158,6 +159,7 @@ describe('NotificationsDialog', () => {
       items: [],
       total: 0,
       unread: 0,
+      counts: [],
       page: 1,
       page_size: 20,
     })
@@ -257,5 +259,41 @@ describe('NotificationsDialog', () => {
     fireEvent.click(await screen.findByTestId('notification-delete-2'))
 
     await waitFor(() => expect(getUserNotifications).toHaveBeenCalledTimes(2))
+  })
+
+  // 分栏：库里有两类以上的消息时才出现分栏，点击按类型重新拉取（全类型角标不受影响）。
+  it('有两类以上消息时出现分栏，点某一类按 type 重新拉取', async () => {
+    vi.mocked(getUserNotifications).mockResolvedValue({
+      ...page,
+      counts: [
+        { type: 'channel_update', total: 2, unread: 1 },
+        { type: 'quota_exceed', total: 1, unread: 1 },
+      ],
+    })
+
+    renderDialog()
+
+    // 两类都过 `counts.length > 1` 的阈值 → 分栏出现
+    const tabs = await screen.findByTestId('notifications-tabs')
+    expect(tabs).toBeInTheDocument()
+    expect(screen.getByTestId('notifications-tab-all')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByTestId('notifications-tab-quota_exceed'))
+
+    await waitFor(() =>
+      expect(getUserNotifications).toHaveBeenLastCalledWith(
+        expect.objectContaining({ type: 'quota_exceed' })
+      )
+    )
+  })
+
+  // 只有一类消息时不显示分栏：一个「全部」加一个同名分类只会让人困惑
+  it('只有一类消息时不出现分栏', async () => {
+    vi.mocked(getUserNotifications).mockResolvedValue(page)
+
+    renderDialog()
+
+    await screen.findByText('旧的一条（已读）')
+    expect(screen.queryByTestId('notifications-tabs')).not.toBeInTheDocument()
   })
 })

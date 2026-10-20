@@ -85,3 +85,27 @@ func TestProbeBoundChannelsStopsAtCap(t *testing.T) {
 		t.Fatalf("失败原因条数应与尝试次数一致，实际 %d vs %d", len(failures), attempts)
 	}
 }
+
+// other_info 存回来的时间戳类型不固定（JSON 反序列化是 float64，内存里可能 int64/string），
+// 去重判断必须都认。
+func TestToUnixSeconds(t *testing.T) {
+	cases := []struct {
+		raw  interface{}
+		want int64
+		ok   bool
+	}{
+		{float64(1700000000), 1700000000, true},
+		{int64(1700000001), 1700000001, true},
+		{1700000002, 1700000002, true},
+		{"1700000003", 1700000003, true},
+		{" 1700000004 ", 1700000004, true},
+		{"nope", 0, false},
+		{nil, 0, false},
+	}
+	for _, c := range cases {
+		got, ok := toUnixSeconds(c.raw)
+		if ok != c.ok || got != c.want {
+			t.Fatalf("toUnixSeconds(%v) = (%d,%v)，期望 (%d,%v)", c.raw, got, ok, c.want, c.ok)
+		}
+	}
+}

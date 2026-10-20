@@ -53,6 +53,30 @@ func NotifyUpstreamModelUpdateWatchers(render func(lang string) (subject string,
 	common.SysLog(common.LogText("upstream model update notifications sent: %d", sentCount))
 }
 
+// NotifyAdmins 给所有启用中的管理员各发一条。站内消息由 NotifyUser 无条件落库，
+// 外部通道按各自设置走 —— 用于"账户恢复探测持续失败"这类运维告警。
+// 返回成功投递的人数（含被个人频控挡下的，那些人站内消息仍在库）。
+func NotifyAdmins(notifyType string, subject string, content string) int {
+	var users []model.User
+	if err := model.DB.
+		Select("id", "email", "role", "status", "setting").
+		Where("status = ? AND role >= ?", common.UserStatusEnabled, common.RoleAdminUser).
+		Find(&users).Error; err != nil {
+		common.SysLog(common.LogText("failed to query admin users for notification: %s", err.Error()))
+		return 0
+	}
+	sent := 0
+	for _, user := range users {
+		if err := NotifyUser(user.Id, user.Email, user.GetSetting(),
+			dto.NewNotify(notifyType, subject, content, nil)); err != nil {
+			common.SysLog(common.LogText("failed to notify admin %d: %s", user.Id, err.Error()))
+			continue
+		}
+		sent++
+	}
+	return sent
+}
+
 func NotifyUser(userId int, userEmail string, userSetting dto.UserSetting, data dto.Notify) error {
 	notifyType := userSetting.NotifyType
 	if notifyType == "" {
@@ -67,6 +91,13 @@ func NotifyUser(userId int, userEmail string, userSetting dto.UserSetting, data 
 	}
 	if !canSend {
 		return fmt.Errorf("notification limit exceeded for user %d with type %s", userId, notifyType)
+	}
+
+	// 站内消息**无条件落库**：网页「消息」窗口是零配置通道，不该被"外部通道六选一"挡住
+	//（2026-10-21 之前选了邮件就永远收不到站内消息，库表一条数据都没有）。
+	// 落库失败只记日志，不能连累外部通道。
+	if err := model.CreateUserNotification(userId, data.Type, data.Title, renderPlainTextNotify(data)); err != nil {
+		common.SysLog(common.LogText("failed to store in-app notification for user %d: %s", userId, err.Error()))
 	}
 
 	switch notifyType {
@@ -107,8 +138,8 @@ func NotifyUser(userId int, userEmail string, userSetting dto.UserSetting, data 
 		}
 		return sendGotifyNotify(gotifyUrl, gotifyToken, userSetting.GotifyPriority, data)
 	case dto.NotifyTypeWeb:
-		// 站内消息：落库即可，网页端「消息」窗口会拉取 —— 没有「缺什么配置」的失败场景
-		return model.CreateUserNotification(userId, data.Type, data.Title, renderPlainTextNotify(data))
+		// 站内消息已在上面统一落库，这里不再写第二条
+		return nil
 	}
 	return nil
 }

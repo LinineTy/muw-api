@@ -1,7 +1,7 @@
 {
   "translation": {
     "Tested proxy {{id}}": "Proxy {{id}} testé",
-    "Batch deleted {{count}} redemption codes": "{{count}} codes d'échange supprimés par lot",
+    "Batch deleted {{count}} redemption codes": "{{count}} codes d’échange supprimés en lot",
     "Saved channel picks for a model in a model group": "Choix de canaux enregistrés pour un modèle d'un groupe de modèles",
     "Toggled a channel pick for a model in a model group": "Choix de canal basculé pour un modèle d'un groupe de modèles",
     "Saved the mounted models of a model group": "Modèles montés d'un groupe de modèles enregistrés",
@@ -989,7 +989,6 @@
     "Batch delete failed": "Échec de la suppression par lots",
     "Batch deleted redemption codes (count not recorded)": "Codes d’échange supprimés en lot (nombre non enregistré)",
     "Batch deleted {{count}} channels": "{{count}} canaux supprimés par lot",
-    "Batch deleted {{count}} redemption codes": "{{count}} codes d’échange supprimés en lot",
     "Batch detection complete: {{channels}} channels, {{add}} to add, {{remove}} to remove, {{fails}} failed": "Détection par lots terminée : {{channels}} canaux, {{add}} à ajouter, {{remove}} à supprimer, {{fails}} échoués",
     "Batch detection failed": "Échec de la détection par lot",
     "Batch disable failed": "Échec de la désactivation par lots",
@@ -8456,7 +8455,7 @@
     "footer.columns.related.links.oneApi": "One API",
     "footer.columns.related.title": "Projets liés",
     "footer.defaultCopyright": "Tous droits réservés.",
-    "footer.new\u0061pi.projectAttributionSuffix": "Tous droits réservés. Conçu et développé par les contributeurs du projet.",
+    "footer.newapi.projectAttributionSuffix": "Tous droits réservés. Conçu et développé par les contributeurs du projet.",
     "gpt-3.5-turbo": "gpt-3.5-turbo",
     "gpt-3.5-turbo-0125": "gpt-3.5-turbo-0125",
     "gpt-4": "gpt-4",
@@ -8759,6 +8758,8 @@
     "Used for this account’s requests; channels bound to this account follow it.": "Used for this account’s requests; channels bound to this account follow it.",
     "This channel is bound to an account; the account’s proxy is used instead.": "This channel is bound to an account; the account’s proxy is used instead.",
     "Send the group claim": "Send the group claim",
-    "When off, this application never receives the user’s group, even if it requested the group scope.": "When off, this application never receives the user’s group, even if it requested the group scope."
+    "When off, this application never receives the user’s group, even if it requested the group scope.": "When off, this application never receives the user’s group, even if it requested the group scope.",
+    "Channel Test": "Test de canal",
+    "Account Probe": "Sonde de compte"
   }
 }

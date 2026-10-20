@@ -3,6 +3,7 @@ package controller
 
 import (
 	"strconv"
+	"strings"
 
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/model"
@@ -22,8 +23,9 @@ func GetUserNotifications(c *gin.Context) {
 	page, _ := strconv.Atoi(c.DefaultQuery("page", "1"))
 	pageSize, _ := strconv.Atoi(c.DefaultQuery("page_size", "20"))
 	unreadOnly := c.Query("unread_only") == "1" || c.Query("unread_only") == "true"
+	notifyType := strings.TrimSpace(c.Query("type"))
 
-	result, err := model.GetUserNotifications(userId, page, pageSize, unreadOnly)
+	result, err := model.GetUserNotifications(userId, page, pageSize, unreadOnly, notifyType)
 	if err != nil {
 		common.ApiError(c, err)
 		return

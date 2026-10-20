@@ -12,7 +12,6 @@ import {
   NotificationsDialog,
   useUserNotifications,
 } from '@/features/notifications/components/notifications-dialog'
-import { useIsAdmin } from '@/hooks/use-admin'
 import { useTopNavLinks } from '@/hooks/use-top-nav-links'
 import { cn } from '@/lib/utils'
 
@@ -175,12 +174,9 @@ function RailToolsGroup() {
  */
 function OsNotificationsBall() {
   const { t } = useTranslation()
-  const isAdmin = useIsAdmin()
   const [open, setOpen] = useState(false)
   const { data } = useUserNotifications()
   const unread = data?.unread ?? 0
-
-  if (!isAdmin) return null
 
   return (
     <>

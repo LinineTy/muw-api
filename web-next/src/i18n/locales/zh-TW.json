@@ -1,7 +1,7 @@
 {
   "translation": {
     "Tested proxy {{id}}": "測試代理 {{id}}",
-    "Batch deleted {{count}} redemption codes": "批次刪除 {{count}} 個兌換碼",
+    "Batch deleted {{count}} redemption codes": "批次刪除了 {{count}} 個兌換碼",
     "Saved channel picks for a model in a model group": "儲存模型組中某模型的渠道選擇",
     "Toggled a channel pick for a model in a model group": "切換模型組中某模型的渠道選擇",
     "Saved the mounted models of a model group": "儲存模型組掛載的模型",
@@ -1029,7 +1029,6 @@
     "Batch delete failed": "大量刪除失敗",
     "Batch deleted redemption codes (count not recorded)": "批次刪除兌換碼（數量未記錄）",
     "Batch deleted {{count}} channels": "大量刪除 {{count}} 個渠道",
-    "Batch deleted {{count}} redemption codes": "批次刪除了 {{count}} 個兌換碼",
     "Batch detection complete: {{channels}} channels, {{add}} to add, {{remove}} to remove, {{fails}} failed": "大量檢測完成：渠道 {{channels}} 個，新增 {{add}} 個，刪除 {{remove}} 個，失敗 {{fails}} 個",
     "Batch detection failed": "大量檢測失敗",
     "Batch disable failed": "大量停用失敗",
@@ -8815,6 +8814,8 @@
     "Credit score reset": "信用分重置",
     "Invite trap grace expiry": "钓鱼邀请码宽限到期处置",
     "Proxy health check": "代理存活检查",
-    "Disabled account probe": "停用账户恢复探测"
+    "Disabled account probe": "停用账户恢复探测",
+    "Channel Test": "渠道測試",
+    "Account Probe": "帳戶探測"
   }
 }

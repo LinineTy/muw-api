@@ -1029,7 +1029,6 @@
     "Batch delete failed": "Batch delete failed",
     "Batch deleted redemption codes (count not recorded)": "Batch deleted redemption codes (count not recorded)",
     "Batch deleted {{count}} channels": "Batch deleted {{count}} channels",
-    "Batch deleted {{count}} redemption codes": "Batch deleted {{count}} redemption codes",
     "Batch detection complete: {{channels}} channels, {{add}} to add, {{remove}} to remove, {{fails}} failed": "Batch detection complete: {{channels}} channels, {{add}} to add, {{remove}} to remove, {{fails}} failed",
     "Batch detection failed": "Batch detection failed",
     "Batch disable failed": "Batch disable failed",
@@ -8831,6 +8830,8 @@
     "Every declaring channel is disabled": "Every declaring channel is disabled",
     "Not mounted in any model group": "Not mounted in any model group",
     "No channel is picked for it in its groups": "No channel is picked for it in its groups",
-    "Every bound account is disabled": "Every bound account is disabled"
+    "Every bound account is disabled": "Every bound account is disabled",
+    "Channel Test": "Channel Test",
+    "Account Probe": "Account Probe"
   }
 }

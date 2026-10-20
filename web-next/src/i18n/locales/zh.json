@@ -1,7 +1,7 @@
 {
   "translation": {
     "Tested proxy {{id}}": "测试代理 {{id}}",
-    "Batch deleted {{count}} redemption codes": "批量删除 {{count}} 个兑换码",
+    "Batch deleted {{count}} redemption codes": "批量删除了 {{count}} 个兑换码",
     "Saved channel picks for a model in a model group": "保存模型组中某模型的渠道选择",
     "Toggled a channel pick for a model in a model group": "切换模型组中某模型的渠道选择",
     "Saved the mounted models of a model group": "保存模型组挂载的模型",
@@ -1029,7 +1029,6 @@
     "Batch delete failed": "批量删除失败",
     "Batch deleted redemption codes (count not recorded)": "批量删除兑换码（数量未记录）",
     "Batch deleted {{count}} channels": "批量删除 {{count}} 个渠道",
-    "Batch deleted {{count}} redemption codes": "批量删除了 {{count}} 个兑换码",
     "Batch detection complete: {{channels}} channels, {{add}} to add, {{remove}} to remove, {{fails}} failed": "批量检测完成：渠道 {{channels}} 个，新增 {{add}} 个，删除 {{remove}} 个，失败 {{fails}} 个",
     "Batch detection failed": "批量检测失败",
     "Batch disable failed": "批量禁用失败",
@@ -8831,6 +8830,8 @@
     "Every declaring channel is disabled": "声明它的渠道全部停用",
     "Not mounted in any model group": "没有挂载到任何模型组",
     "No channel is picked for it in its groups": "在挂载的组里没有勾选渠道",
-    "Every bound account is disabled": "绑定账户全部停用"
+    "Every bound account is disabled": "绑定账户全部停用",
+    "Channel Test": "渠道测试",
+    "Account Probe": "账户探测"
   }
 }
