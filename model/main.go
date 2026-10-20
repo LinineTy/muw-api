@@ -360,11 +360,10 @@ func migrateDB() error {
 	if err := ensureUserCountLockSeeded(DB); err != nil {
 		return err
 	}
-	// channels.coding_plan_provider / coding_plan_key 列:幂等加列,已最新版本库也补上。
+	// channels.account_mode 列:幂等加列,已最新版本库也补上。
 	if err := ensureChannelAccountModeColumn(DB); err != nil {
 		return err
 	}
-	// channels.coding_plan_auto_control / *_threshold 列:幂等加列,理由同上面。
 	// channel_model_settings 表 + models.context_window 列:幂等,每次启动执行,
 	// 新装(升版本路径走 AutoMigrate)与已最新版本库(跳过路径)都补齐。
 	if err := ensureChannelModelSettingsTable(DB); err != nil {
