@@ -316,9 +316,6 @@ func Apply(next Config) Status {
 	return st
 }
 
-// ApplyDefault 用内置默认配置初始化（启动时若数据库没有相关选项）。
-func ApplyDefault() Status { return Apply(DefaultConfig()) }
-
 // loadIfExists 文件存在就打开，不存在返回 nil（不联网、不报错）。
 func loadIfExists(path string, logErr bool) *xdb {
 	db, err := openXdb(path)

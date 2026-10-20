@@ -59,19 +59,6 @@ func GetChannelAccountBindings(channelId int) ([]*ChannelAccount, error) {
 	return getChannelAccountBindingsWithDB(DB, channelId)
 }
 
-// GetBoundAccountIdsByChannel 渠道绑定的账户 id（含停用的，按轮询顺序）。
-func GetBoundAccountIdsByChannel(channelId int) ([]int, error) {
-	bindings, err := GetChannelAccountBindings(channelId)
-	if err != nil {
-		return nil, err
-	}
-	ids := make([]int, 0, len(bindings))
-	for _, b := range bindings {
-		ids = append(ids, b.AccountId)
-	}
-	return ids, nil
-}
-
 // GetEnabledBoundAccountIdsByChannel 渠道可轮询的账户 id（enabled 且账户未被全局禁用）。
 // Phase B 的选路入口，Phase A 只用于取"主账户"。
 func GetEnabledBoundAccountIdsByChannel(channelId int) ([]int, error) {
