@@ -234,6 +234,8 @@ var migrations = []Migration{
 	{Name: "261018-account-disable-rule-threshold", Up: func(db *gorm.DB) error { return nil }},
 	// 删除 AutoMigrate 永远不会清掉的历史残列（清单与依据见 schema_cleanup.go）。
 	{Name: "261021-drop-dead-columns", Up: migrationDropDeadColumns},
+	// 整体丢弃的历史表（清单与依据见 schema_cleanup.go 的 deadTables）。
+	{Name: "261021-drop-dead-tables", Up: migrationDropDeadTables},
 }
 
 // ensureSchemaMigrationsTable 用纯 SQL 建 schema_migrations（主键 name，自带日期前缀），
