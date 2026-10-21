@@ -17,6 +17,16 @@ type CodingPlanTier struct {
 	Limit     float64 `json:"limit,omitempty"`     // 窗口额度
 	Remaining float64 `json:"remaining,omitempty"` // 剩余
 	Used      float64 `json:"used,omitempty"`      // 已用 = Limit - Remaining(下限 0)
+
+	// 自有站(muw-api)专用的附加信息,厂商类不填:
+	//
+	// WindowUnit / WindowValue 是窗口的「时长」本身(hour/day/week/month × value)。自家站套餐的
+	// 窗口个数与时长都不固定,名字没法在 adapter 里拼死,交给前端按语言渲染("6 小时")。
+	WindowUnit  string `json:"window_unit,omitempty"`
+	WindowValue int    `json:"window_value,omitempty"`
+	// QuotaUnits = Limit/Remaining/Used 是站点原始 quota 计数,展示前要按 QuotaPerUnit
+	// 折算成金额(厂商类的额度本来就是钱/credits,不带这个标记)。
+	QuotaUnits bool `json:"quota_units,omitempty"`
 }
 
 // CodingPlanExtraCredits 窗口外额度(不受任何滚动窗口限制)的剩余量。

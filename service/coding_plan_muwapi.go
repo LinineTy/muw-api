@@ -149,6 +149,8 @@ func muwAPIQuotaFromBody(body []byte) *dto.CodingPlanQuota {
 		if utilization > 100 {
 			utilization = 100
 		}
+		// 数值保持原始 quota 计数:站点按 QuotaPerUnit + 显示币种换算(前端 formatQuota),
+		// 这里自己算汇率只会跟站点设置对不上。窗口时长也一起带出去给前端做本地化名字。
 		tiers = append(tiers, dto.CodingPlanTier{
 			Name:        muwAPIWindowName(w),
 			Utilization: utilization,
@@ -156,6 +158,9 @@ func muwAPIQuotaFromBody(body []byte) *dto.CodingPlanQuota {
 			Limit:       float64(w.Limit),
 			Remaining:   float64(remaining),
 			Used:        float64(used),
+			WindowUnit:  strings.ToLower(strings.TrimSpace(w.Unit)),
+			WindowValue: w.Value,
+			QuotaUnits:  true,
 		})
 	}
 

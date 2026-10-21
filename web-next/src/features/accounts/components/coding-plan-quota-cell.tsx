@@ -19,6 +19,7 @@ For commercial licensing, please contact support@quantumnous.com
 import { useQuery } from '@tanstack/react-query'
 import { RefreshCw } from 'lucide-react'
 import { useState } from 'react'
+import type { TFunction } from 'i18next'
 import { useTranslation } from 'react-i18next'
 
 import { Dialog } from '@/components/dialog'
@@ -33,7 +34,12 @@ import {
 import { codingPlanProviderText } from '@/features/channels/constants'
 
 import { CodingPlanProviderLabel } from './coding-plan-provider-label'
-import { formatPercent, formatTimestampToDate } from '@/lib/format'
+import { formatWindowDuration } from '@/features/subscriptions/lib/format'
+import {
+  formatPercent,
+  formatQuota,
+  formatTimestampToDate,
+} from '@/lib/format'
 import { cn } from '@/lib/utils'
 
 import { getAccountCodingPlanQuota } from '../api'
@@ -56,13 +62,40 @@ function providerLabel(
   return codingPlanProviderText(provider, t)
 }
 
-/** 窗口短名：5h / Weekly / Monthly / Daily，其余厂商窗口（xx_limit 等）转成可读文本。 */
-function tierLabel(name: string, t: (key: string) => string): string {
+/**
+ * 窗口短名：5h / Weekly / Monthly / Daily；自家站的窗口个数与时长由套餐自定义，
+ * 名字按时长现拼并按语言渲染（6 小时 / 1 周 / 12 个月），不把 6h 这种缩写丢给用户。
+ */
+function tierLabel(
+  name: string,
+  t: TFunction,
+  window?: AccountCodingPlanTier
+): string {
   if (name === 'five_hour') return t('5h')
   if (name === 'weekly_limit') return t('Weekly')
   if (name === 'monthly_limit') return t('Monthly')
   if (name === 'daily_limit') return t('Daily')
+  if (window?.window_unit) {
+    const label = formatWindowDuration(
+      { unit: window.window_unit, value: window.window_value },
+      t
+    )
+    if (label) return label
+  }
   return name.replaceAll('_', ' ').replaceAll(/\b\w/g, (ch) => ch.toUpperCase())
+}
+
+/**
+ * 额度数值：厂商给的本来就是钱/credits，原样显示；自有站给的是站点原始 quota 计数
+ * （10000000 这种），必须按站点口径折成金额 —— 否则和站内余额、订单金额对不上。
+ */
+function formatTierAmount(
+  value: number | null | undefined,
+  tier: AccountCodingPlanTier
+): string {
+  if (value == null || Number.isNaN(value)) return '—'
+  if (tier.quota_units) return formatQuota(value)
+  return Number.isInteger(value) ? String(value) : value.toFixed(2)
 }
 
 /** 余量越低越红：≤10% 红、≤30% 琥珀，其余绿。 */
@@ -132,7 +165,7 @@ function QuotaTierRow({
   const { t } = useTranslation()
   const used = Math.max(0, Math.min(100, tier.utilization))
   const remaining = 100 - used
-  const label = tierLabel(tier.name, t)
+  const label = tierLabel(tier.name, t, tier)
   const title = tier.resets_at
     ? `${t('Used {{pct}}%', { pct: formatPercent(used) })} · ${t('Reset')} ${formatResetsAt(tier.resets_at)}`
     : t('Used {{pct}}%', { pct: formatPercent(used) })
@@ -174,7 +207,7 @@ function QuotaTierDetail({ tier }: { tier: AccountCodingPlanTier }) {
   return (
     <div className='flex flex-col gap-1.5'>
       <div className='flex items-center justify-between gap-3'>
-        <span className='text-sm font-medium'>{tierLabel(tier.name, t)}</span>
+        <span className='text-sm font-medium'>{tierLabel(tier.name, t, tier)}</span>
         <span
           className={cn(
             'font-mono text-sm tabular-nums',
@@ -193,8 +226,8 @@ function QuotaTierDetail({ tier }: { tier: AccountCodingPlanTier }) {
       </div>
       {hasRawValues ? (
         <div className='text-muted-foreground text-xs'>
-          {t('Total')} {formatAmount(tier.limit)} · {t('Remaining')}{' '}
-          {formatAmount(tier.remaining)}
+          {t('Total')} {formatTierAmount(tier.limit, tier)} ·{' '}
+          {t('Remaining')} {formatTierAmount(tier.remaining, tier)}
         </div>
       ) : null}
     </div>

@@ -46,6 +46,10 @@ func TestMuwAPIQuotaFromBodyWindows(t *testing.T) {
 
 	day := quota.Tiers[0]
 	assert.Equal(t, "1d", day.Name)
+	// 窗口时长与「数值是原始 quota」的标记要带出去:前端据此渲染「1 天」并按站点口径折金额。
+	assert.Equal(t, "day", day.WindowUnit)
+	assert.Equal(t, 1, day.WindowValue)
+	assert.True(t, day.QuotaUnits)
 	assert.InDelta(t, 5000000, day.Limit, 0.001)
 	assert.InDelta(t, 1200000, day.Used, 0.001)
 	assert.InDelta(t, 3800000, day.Remaining, 0.001)
@@ -55,6 +59,8 @@ func TestMuwAPIQuotaFromBodyWindows(t *testing.T) {
 
 	month := quota.Tiers[1]
 	assert.Equal(t, "12mo", month.Name)
+	assert.Equal(t, "month", month.WindowUnit)
+	assert.Equal(t, 12, month.WindowValue)
 	assert.InDelta(t, 50000000, month.Limit, 0.001)
 	assert.InDelta(t, 3000000, month.Used, 0.001)
 	assert.InDelta(t, 6, month.Utilization, 0.001)

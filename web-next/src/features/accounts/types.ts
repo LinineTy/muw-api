@@ -76,6 +76,11 @@ export interface AccountCodingPlanTier {
   limit?: number
   remaining?: number
   used?: number
+  /** 自有站：窗口时长，前端按语言渲染成「6 小时」 */
+  window_unit?: string
+  window_value?: number
+  /** 自有站：上面三个数值是原始 quota 计数，展示前要按 QuotaPerUnit 折成金额 */
+  quota_units?: boolean
 }
 
 /** 窗口外的额外额度（如 Command Code 的额外购买/赠送 credits，不受窗口限制） */
