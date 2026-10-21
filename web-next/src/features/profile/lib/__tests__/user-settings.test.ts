@@ -8,13 +8,13 @@ describe('normalizeUserSettings 通知方式', () => {
     const form = normalizeUserSettings(
       JSON.stringify({ notify_types: ['bark', 'email'], notify_type: 'email' })
     )
-    expect(form.notify_types).toEqual(['bark', 'email', 'web'])
+    expect(form.notify_types).toEqual(['bark', 'email'])
     expect(form.notify_type).toBe('bark')
   })
 
   it('旧数据只有 notify_type：兜底成单元素列表', () => {
     const form = normalizeUserSettings(JSON.stringify({ notify_type: 'gotify' }))
-    expect(form.notify_types).toEqual(['gotify', 'web'])
+    expect(form.notify_types).toEqual(['gotify'])
   })
 
   it('都没配：默认 email', () => {

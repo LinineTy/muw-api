@@ -271,7 +271,7 @@ export function NotificationsDialog({
         contentClassName='sm:max-w-xl'
         contentHeight='min(60vh, 32rem)'
       >
-        {counts.length > 1 && (
+        {counts.length > 0 && (
           <div
             className='mb-2 flex flex-wrap items-center gap-1'
             data-testid='notifications-tabs'

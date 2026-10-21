@@ -47,7 +47,8 @@ func (s UserSetting) EffectiveNotifyTypes() []string {
 	if IsValidNotifyType(s.NotifyType) {
 		return []string{s.NotifyType}
 	}
-	return []string{NotifyTypeEmail}
+	// 新用户/老数据都没配：邮件 + 站内（站内零配置、能在网页消息窗口看到）
+	return []string{NotifyTypeEmail, NotifyTypeWeb}
 }
 
 // IsValidNotifyType 报告 typ 是否为受支持的额度预警/通知方式。

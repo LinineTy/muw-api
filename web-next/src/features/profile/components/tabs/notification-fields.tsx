@@ -22,6 +22,7 @@ import { useTranslation } from 'react-i18next'
 
 import { PasswordInput } from '@/components/password-input'
 import { Input } from '@/components/ui/input'
+import { cn } from '@/lib/utils'
 import { Label } from '@/components/ui/label'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 
@@ -80,17 +81,40 @@ export function NotificationFields(props: NotificationFieldsProps) {
         >
           {NOTIFICATION_METHODS.map((method) => {
             const Icon = NOTIFICATION_ICONS[method.value]
+            // 该通道的地址/令牌是否已经填了：邮箱留空表示用账户邮箱，算已配置
+            const configured =
+              method.value === 'email'
+                ? true
+                : method.value === 'webhook'
+                  ? settings.webhook_url.trim() !== ''
+                  : method.value === 'bark'
+                    ? settings.bark_url.trim() !== ''
+                    : method.value === 'gotify'
+                      ? settings.gotify_url.trim() !== '' &&
+                        settings.gotify_token.trim() !== ''
+                      : true
+            const missing = has(method.value) && !configured
             return (
               <ToggleGroupItem
                 key={method.value}
                 value={method.value}
-                // 站内消息是底座：始终开启，不可取消（后端也无条件落库）
-                disabled={method.value === 'web'}
                 className='h-auto min-h-14 w-full flex-col gap-1.5 px-3 py-3 @md/content:min-h-16'
               >
                 <Icon className='h-4 w-4 @md/content:h-5 @md/content:w-5' />
                 <span className='max-w-full truncate text-xs font-medium @md/content:text-sm'>
                   {t(method.label)}
+                </span>
+                <span
+                  className={cn(
+                    'text-[10px] leading-none',
+                    missing
+                      ? 'text-amber-500'
+                      : configured
+                        ? 'text-muted-foreground/70'
+                        : 'text-muted-foreground/50'
+                  )}
+                >
+                  {configured ? t('Configured') : t('Not configured')}
                 </span>
               </ToggleGroupItem>
             )

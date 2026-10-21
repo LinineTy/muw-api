@@ -10,9 +10,8 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// 站内消息必须与外部通道解耦：用户选了 email（甚至没配邮箱）时，网页「消息」窗口
-// 仍然要有这条记录（2026-10-21 之前选了邮件就永远收不到站内消息）。
-func TestNotifyUserStoresInAppEvenWhenExternalChannelChosen(t *testing.T) {
+// 站内消息是普通通道：没勾就不落库（用户可以在设置里关掉）。
+func TestNotifyUserSkipsInAppWhenWebNotSelected(t *testing.T) {
 	previousNotifyLimit := constant.NotifyLimitCount
 	constant.NotifyLimitCount = 10
 	t.Cleanup(func() { constant.NotifyLimitCount = previousNotifyLimit })
@@ -25,10 +24,9 @@ func TestNotifyUserStoresInAppEvenWhenExternalChannelChosen(t *testing.T) {
 		dto.NewNotify(dto.NotifyTypeQuotaExceed, "额度用尽", "已用尽", nil))
 	require.NoError(t, err)
 
-	var items []model.UserNotification
-	require.NoError(t, model.DB.Where("user_id = ?", userId).Find(&items).Error)
-	require.Len(t, items, 1, "选了 email 也必须落一条站内消息")
-	require.Equal(t, dto.NotifyTypeQuotaExceed, items[0].Type)
+	var n int64
+	require.NoError(t, model.DB.Model(&model.UserNotification{}).Where("user_id = ?", userId).Count(&n).Error)
+	require.EqualValues(t, 0, n, "没勾站内消息就不该落库")
 }
 
 // 选 web 时只能落一条，不能因为"统一落库"再写第二条。

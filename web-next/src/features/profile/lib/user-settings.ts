@@ -41,18 +41,16 @@ export function normalizeUserSettings(setting?: string): UserSettingsForm {
         knownTypes.has(v)
       ) as NotifyType[])
     : []
-  const picked: NotifyType[] =
+  const legacyType = NOTIFICATION_METHODS.find(
+    (method) => method.value === parsed.notify_type
+  )?.value
+  // 什么都没配：邮件 + 站内（与后端 EffectiveNotifyTypes 的默认保持一致）
+  const notifyTypes: NotifyType[] =
     parsedTypes.length > 0
       ? parsedTypes
-      : [
-          NOTIFICATION_METHODS.find(
-            (method) => method.value === parsed.notify_type
-          )?.value ?? 'email',
-        ]
-  // 站内消息是零配置底座：后端无条件落库，界面上按「固定开启」渲染，这里保证它始终在列表里
-  const notifyTypes: NotifyType[] = picked.includes('web')
-    ? picked
-    : [...picked, 'web']
+      : legacyType
+        ? [legacyType]
+        : ['email', 'web']
   const notifyType = notifyTypes[0]
   return {
     notify_type: notifyType,

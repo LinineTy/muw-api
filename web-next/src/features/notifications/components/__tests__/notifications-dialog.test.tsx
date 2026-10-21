@@ -287,13 +287,16 @@ describe('NotificationsDialog', () => {
     )
   })
 
-  // 只有一类消息时不显示分栏：一个「全部」加一个同名分类只会让人困惑
-  it('只有一类消息时不出现分栏', async () => {
+  // 只有一类消息也显示分栏：至少能看到「全部 / 该类」，而不是一整条混在一起的流水
+  it('只有一类消息时也显示分栏', async () => {
     vi.mocked(getUserNotifications).mockResolvedValue(page)
 
     renderDialog()
 
     await screen.findByText('旧的一条（已读）')
-    expect(screen.queryByTestId('notifications-tabs')).not.toBeInTheDocument()
+    expect(screen.getByTestId('notifications-tabs')).toBeInTheDocument()
+    expect(
+      screen.getByTestId('notifications-tab-channel_update')
+    ).toBeInTheDocument()
   })
 })

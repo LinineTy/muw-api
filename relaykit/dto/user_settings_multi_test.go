@@ -17,8 +17,8 @@ func TestEffectiveNotifyTypes(t *testing.T) {
 		{"多选：去重保序", UserSetting{NotifyTypes: []string{NotifyTypeBark, NotifyTypeEmail, NotifyTypeBark}}, []string{NotifyTypeBark, NotifyTypeEmail}},
 		{"多选：丢弃非法值", UserSetting{NotifyTypes: []string{"nope", NotifyTypeWeb}}, []string{NotifyTypeWeb}},
 		{"多选为空 → 回落单选", UserSetting{NotifyType: NotifyTypeGotify}, []string{NotifyTypeGotify}},
-		{"全空 → 历史默认 email", UserSetting{}, []string{NotifyTypeEmail}},
-		{"单选非法 → 历史默认 email", UserSetting{NotifyType: "nope"}, []string{NotifyTypeEmail}},
+		{"全空 → 默认邮件 + 站内", UserSetting{}, []string{NotifyTypeEmail, NotifyTypeWeb}},
+		{"单选非法 → 默认邮件 + 站内", UserSetting{NotifyType: "nope"}, []string{NotifyTypeEmail, NotifyTypeWeb}},
 	}
 	for _, c := range cases {
 		if got := c.in.EffectiveNotifyTypes(); !reflect.DeepEqual(got, c.want) {

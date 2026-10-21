@@ -67,7 +67,20 @@ func NotifyAdmins(notifyType string, subject string, content string) int {
 	}
 	sent := 0
 	for _, user := range users {
-		if err := NotifyUser(user.Id, user.Email, user.GetSetting(),
+		setting := user.GetSetting()
+		// 运维告警必须能在网页消息窗口看到：管理员就算没勾「站内消息」也强制带上
+		effective := setting.EffectiveNotifyTypes()
+		hasWeb := false
+		for _, typ := range effective {
+			if typ == dto.NotifyTypeWeb {
+				hasWeb = true
+				break
+			}
+		}
+		if !hasWeb {
+			setting.NotifyTypes = append(append([]string{}, effective...), dto.NotifyTypeWeb)
+		}
+		if err := NotifyUser(user.Id, user.Email, setting,
 			dto.NewNotify(notifyType, subject, content, nil)); err != nil {
 			common.SysLog(common.LogText("failed to notify admin %d: %s", user.Id, err.Error()))
 			continue
@@ -90,18 +103,18 @@ func NotifyUser(userId int, userEmail string, userSetting dto.UserSetting, data 
 		return fmt.Errorf("notification limit exceeded for user %d with types %v", userId, notifyTypes)
 	}
 
-	// 站内消息**无条件落库**：网页「消息」窗口是零配置通道，不该被"外部通道六选一"挡住
-	//（2026-10-21 之前选了邮件就永远收不到站内消息，库表一条数据都没有）。
-	// 落库失败只记日志，不能连累外部通道。
-	if err := model.CreateUserNotification(userId, data.Type, data.Title, renderPlainTextNotify(data)); err != nil {
-		common.SysLog(common.LogText("failed to store in-app notification for user %d: %s", userId, err.Error()))
-	}
-
 	// 外部通道逐个投递（可多选累加）：站内消息已在上面统一落库，这里跳过 web。
 	// 单个通道失败不影响其它通道，返回第一个错误供调用方记日志。
 	var firstErr error
 	for _, notifyType := range notifyTypes {
 		if notifyType == dto.NotifyTypeWeb {
+			// 站内消息和外部通道一样，勾了才落库（用户可以在设置里关掉）；落库失败不连累其它通道
+			if err := model.CreateUserNotification(userId, data.Type, data.Title, renderPlainTextNotify(data)); err != nil {
+				common.SysLog(common.LogText("failed to store in-app notification for user %d: %s", userId, err.Error()))
+				if firstErr == nil {
+					firstErr = err
+				}
+			}
 			continue
 		}
 		if err := sendNotifyViaChannel(notifyType, userId, userEmail, userSetting, data); err != nil {
