@@ -288,7 +288,23 @@ test.each([false, true])(
   }
 )
 
-// [未搬] 上游 content_parts 本地化用例：该能力属 i18n #7712 的业务部分，web-next 按「吸收基建、业务保」未搬 ⇒ 不适用。
+test('structured log content renders in the viewer language', async () => {
+  i18n.addResourceBundle('zh', 'translation', zh.translation)
+  await i18n.changeLanguage('zh')
+  const preview = renderPreview(
+    {
+      content_parts: [
+        {
+          key: 'New user sign-up bonus {{quota}}',
+          params: { quota: '$10.000000' },
+        },
+      ],
+    },
+    false,
+    1
+  )
+  expect(preview.textContent).toBe('新用户注册奖励 $10.000000')
+})
 
 test('quota saturation remains first and only billing adds to the counter', () => {
   const preview = renderPreview({

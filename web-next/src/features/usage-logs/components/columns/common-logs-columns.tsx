@@ -63,6 +63,7 @@ import {
   parseLogOther,
   isViolationFeeLog,
   renderAuditContent,
+  renderLogContent,
 } from '../../lib/format'
 import {
   isDisplayableLogType,
@@ -809,6 +810,7 @@ export function useCommonLogsColumns(
           const [dialogOpen, setDialogOpen] = useState(false)
           const log = row.original
           const other = parseLogOther(log.other)
+          const contentText = renderLogContent(other, t) ?? log.content
 
           const pricingData = usePricingData(
             log.type === 2 &&
@@ -856,10 +858,10 @@ export function useCommonLogsColumns(
                 )}
               </span>
             )
-          } else if (log.content) {
+          } else if (contentText) {
             detailPreview = (
               <span className='text-muted-foreground truncate group-hover:underline'>
-                {log.content}
+                {contentText}
               </span>
             )
           }

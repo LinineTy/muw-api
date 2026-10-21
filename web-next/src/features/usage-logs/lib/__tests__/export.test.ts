@@ -115,7 +115,27 @@ describe('usage log CSV export', () => {
     ])
   })
 
-  // [未搬] 该用例依赖 content_parts 本地化（i18n #7712 的业务部分），此构建回退原始 content ⇒ 不适用。
+  test('top-up row renders the structured content in the viewer language', async () => {
+    const t = await chineseTranslator()
+    const topup: UsageLog = {
+      ...consumeLog,
+      type: 1,
+      content: 'Recharged $5',
+      other: JSON.stringify({
+        content_parts: [
+          { key: 'Recharged {{amount}}', params: { amount: '$5' } },
+        ],
+      }),
+    }
+
+    const row = getLogCsvRow(topup, false, t)
+
+    expect(row[1]).toBe('充值')
+    // 充值行没有用量与计时列，IP 之后才是详情。
+    expect(row.slice(5, 12)).toEqual(['', '', '', '', '', '', ''])
+    expect(row[12]).toBe('203.0.113.9')
+    expect(row.at(-1)).toBe('充值 $5')
+  })
 
   test('cells are quoted and text that starts a formula stays text', () => {
     expect(
