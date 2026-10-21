@@ -570,12 +570,20 @@ func GetAccountCodingPlanQuota(c *gin.Context) {
 		common.ApiErrorMsg(c, err.Error())
 		return
 	}
-	quota, err := service.QueryCodingPlanQuota(c.Request.Context(), provider, key)
+	quota, err := service.QueryCodingPlanQuota(c.Request.Context(), provider, key, accountBaseURL(account))
 	if err != nil {
 		common.ApiErrorMsg(c, fmt.Sprintf("Failed to query coding plan quota: %s", err.Error()))
 		return
 	}
 	common.ApiSuccess(c, quota)
+}
+
+// accountBaseURL 账户配置的上游地址(muwapi 用它定位自家站);未配置返回空串。
+func accountBaseURL(account *model.Account) string {
+	if account == nil || account.BaseURL == nil {
+		return ""
+	}
+	return strings.TrimSpace(*account.BaseURL)
 }
 
 // ── 账户余额 ────────────────────────────────────────────────

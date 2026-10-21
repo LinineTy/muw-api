@@ -666,6 +666,13 @@ export function AccountMutateDrawer({
                       placeholder={t('Leave empty to use this account key')}
                       className='font-mono text-xs'
                     />
+                    {planProvider === 'muwapi' ? (
+                      <p className='text-muted-foreground text-xs'>
+                        {t(
+                          'muw-api needs a user access token (Settings → Access tokens), not an sk- API key'
+                        )}
+                      </p>
+                    ) : null}
                   </div>
                   <div className='flex items-center justify-between'>
                     <div className='space-y-0.5'>

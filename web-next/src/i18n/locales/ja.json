@@ -8521,6 +8521,7 @@
     "months": "ヶ月",
     "more mapping": "さらにマッピング",
     "ms": "ms",
+    "muw-api needs a user access token (Settings → Access tokens), not an sk- API key": "muw-api はユーザーアクセストークン（設定 → アクセストークン）が必要です。sk- の API キーではサブスクリプション残量を取得できません",
     "my-status": "my-status",
     "name@example.com": "name@example.com",
     "noreply@example.com": "noreply@example.com",

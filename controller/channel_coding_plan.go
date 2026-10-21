@@ -26,12 +26,12 @@ func ChannelCodingPlanQuota(c *gin.Context) {
 		common.ApiError(c, err)
 		return
 	}
-	provider, apiKey, err := codingPlanTargetOfChannel(channel)
+	provider, apiKey, baseURL, err := codingPlanTargetOfChannel(channel)
 	if err != nil {
 		common.ApiErrorMsg(c, err.Error())
 		return
 	}
-	quota, err := service.QueryCodingPlanQuota(c.Request.Context(), provider, apiKey)
+	quota, err := service.QueryCodingPlanQuota(c.Request.Context(), provider, apiKey, baseURL)
 	if err != nil {
 		common.ApiErrorMsg(c, fmt.Sprintf("Failed to query coding plan quota: %s", err.Error()))
 		return
@@ -40,19 +40,19 @@ func ChannelCodingPlanQuota(c *gin.Context) {
 }
 
 // codingPlanTargetOfChannel 渠道视角的余量查询目标：凭证真相源是渠道绑定的账户。
-func codingPlanTargetOfChannel(channel *model.Channel) (service.CodingPlanProvider, string, error) {
+func codingPlanTargetOfChannel(channel *model.Channel) (service.CodingPlanProvider, string, string, error) {
 	if channel.Account == nil {
-		return "", "", errors.New("channel has no bound account to query coding plan quota")
+		return "", "", "", errors.New("channel has no bound account to query coding plan quota")
 	}
 	provider, err := service.ResolveAccountCodingPlanProvider(channel.Account)
 	if err != nil {
-		return "", "", err
+		return "", "", "", err
 	}
 	key, err := CodingPlanQueryKeyOfAccount(channel.Account)
 	if err != nil {
-		return "", "", err
+		return "", "", "", err
 	}
-	return provider, key, nil
+	return provider, key, accountBaseURL(channel.Account), nil
 }
 
 // CodingPlanQueryKeyOfAccount 账户的余量查询 key：套餐专用 key 优先；留空用账户自身 key

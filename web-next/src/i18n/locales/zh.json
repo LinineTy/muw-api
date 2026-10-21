@@ -8823,6 +8823,7 @@
     "Channels picked in groups": "组内勾选渠道",
     "Usable accounts": "可用账户",
     "Missing:": "缺：",
+    "muw-api needs a user access token (Settings → Access tokens), not an sk- API key": "muw-api 要填用户访问令牌（设置 → 访问令牌），sk- 开头的 API 密钥读不到订阅余量",
     "No channel declares this model": "没有渠道声明这个模型",
     "Every declaring channel is disabled": "声明它的渠道全部停用",
     "Not mounted in any model group": "没有挂载到任何模型组",

@@ -90,7 +90,11 @@ func RunCodingPlanAutoControlOnce() {
 		if key == "" {
 			continue
 		}
-		quota, err := QueryCodingPlanQuota(ctx, provider, key)
+		baseURL := ""
+		if account.BaseURL != nil {
+			baseURL = strings.TrimSpace(*account.BaseURL)
+		}
+		quota, err := QueryCodingPlanQuota(ctx, provider, key, baseURL)
 		if err != nil {
 			// 瞬时传输失败(超时/断连),本轮跳过,等下一轮。
 			logger.LogWarn(ctx, fmt.Sprintf("coding plan auto-control: quota query failed: account_id=%d provider=%s err=%v", account.Id, provider, err))

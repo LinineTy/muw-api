@@ -8521,6 +8521,7 @@
     "months": "tháng",
     "more mapping": "thêm lập bản đồ",
     "ms": "ms",
+    "muw-api needs a user access token (Settings → Access tokens), not an sk- API key": "muw-api cần token truy cập người dùng (Cài đặt → Token truy cập), không phải khóa API sk-",
     "my-status": "trạng thái của tôi",
     "name@example.com": "name@example.com",
     "noreply@example.com": "noreply@example.com",

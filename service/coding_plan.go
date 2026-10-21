@@ -43,6 +43,9 @@ const (
 	CodingPlanProviderAnthropic CodingPlanProvider = "anthropic" // Claude 订阅,要 OAuth token
 	CodingPlanProviderCodex     CodingPlanProvider = "codex"     // ChatGPT 订阅(Codex),要 OAuth token
 	CodingPlanProviderCopilot   CodingPlanProvider = "copilot"   // GitHub Copilot(GitHub token)
+	// CodingPlanProviderMuwAPI = 自家站(muw-api)。唯一的「非厂商」provider:域名随部署而变,
+	// 由调用方把账户的 base_url 传进来;额度来自订阅的动态窗口(/api/subscription/self)。
+	CodingPlanProviderMuwAPI CodingPlanProvider = "muwapi"
 	// CodingPlanProviderDisabled 显式关闭余量监控的自定义渠道(手动/自定义模式默认值):
 	// 即使 base_url 是套餐端点也不再自动绑定/探测,彻底不做监控。
 	CodingPlanProviderDisabled CodingPlanProvider = "none"
@@ -70,6 +73,7 @@ var knownCodingPlanProviders = map[CodingPlanProvider]struct{}{
 	CodingPlanProviderAnthropic:   {},
 	CodingPlanProviderCodex:       {},
 	CodingPlanProviderCopilot:     {},
+	CodingPlanProviderMuwAPI:      {},
 }
 
 // IsKnownCodingPlanProvider 判断 provider 是否在已知厂商集合内。
@@ -202,7 +206,10 @@ const codingPlanHTTPTimeout = 15 * time.Second
 // QueryCodingPlanQuota 查询编码套餐余量。
 // 确定性失败(未知厂商/鉴权失败/非 2xx/业务错误/解析失败)返回 success=false 的 quota;
 // 瞬时传输失败(网络/超时/读体中断)返回 error,调用方按瞬时处理。
-func QueryCodingPlanQuota(ctx context.Context, provider CodingPlanProvider, apiKey string) (*dto.CodingPlanQuota, error) {
+//
+// baseURL 只给 muwapi(自家站)用:那家的域名就是部署地址,不可能内置;其余厂商的官方
+// 域名写在各自 adapter 里,这个参数被忽略。
+func QueryCodingPlanQuota(ctx context.Context, provider CodingPlanProvider, apiKey, baseURL string) (*dto.CodingPlanQuota, error) {
 	if !IsKnownCodingPlanProvider(string(provider)) {
 		return failedCodingPlanQuota("Unknown coding plan provider"), nil
 	}
@@ -229,6 +236,8 @@ func QueryCodingPlanQuota(ctx context.Context, provider CodingPlanProvider, apiK
 		return queryCodingPlanCodex(ctx, apiKey)
 	case CodingPlanProviderCopilot:
 		return queryCodingPlanCopilot(ctx, apiKey)
+	case CodingPlanProviderMuwAPI:
+		return queryCodingPlanMuwAPI(ctx, apiKey, baseURL)
 	}
 	return failedCodingPlanQuota("Unsupported coding plan provider"), nil
 }
