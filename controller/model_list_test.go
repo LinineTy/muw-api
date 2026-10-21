@@ -526,3 +526,48 @@ func TestSetupLoginDoesNotTouchPasswordWhenPasswordFieldOmitted(t *testing.T) {
 	require.NoError(t, db.First(&stored, user.Id).Error)
 	assert.Equal(t, hashedPassword, stored.Password)
 }
+
+func TestGetUserModelsFiltersByCapability(t *testing.T) {
+	db := setupModelListControllerTestDB(t)
+	require.NoError(t, db.Create(&model.User{
+		Id:       1004,
+		Username: "playground-image-user",
+		Password: "password",
+		Group:    "default",
+		Status:   common.UserStatusEnabled,
+	}).Error)
+	require.NoError(t, model.ReplaceUserGroupModelGroups("default", "default"))
+	// 能力表要能 JOIN 到渠道，定价缓存才会把端点展开到模型上。
+	require.NoError(t, db.Create(&model.Channel{
+		Id:     1,
+		Name:   "zz-capability-channel",
+		Type:   1,
+		Key:    "sk-test",
+		Status: common.ChannelStatusEnabled,
+		Models: "zz-chat-only-model,zz-image-generation-model",
+		Group:  "default",
+	}).Error)
+	require.NoError(t, db.Create(&[]model.Ability{
+		{Group: "default", Model: "zz-chat-only-model", ChannelId: 1, Enabled: true},
+		{Group: "default", Model: "zz-image-generation-model", ChannelId: 1, Enabled: true},
+	}).Error)
+	// 图片能力来自 models 表声明的端点；对话模型只有渠道推断出的 OpenAI 端点。
+	require.NoError(t, db.Create(&model.Model{
+		ModelName: "zz-image-generation-model",
+		Endpoints: `{"image-generation":{"path":"/v1/images/generations","method":"POST"}}`,
+	}).Error)
+	model.RefreshPricing()
+
+	call := func(query string) []string {
+		recorder := httptest.NewRecorder()
+		ctx, _ := gin.CreateTestContext(recorder)
+		ctx.Request = httptest.NewRequest(http.MethodGet, "/api/user/models"+query, nil)
+		ctx.Set("id", 1004)
+		GetUserModels(ctx)
+		return decodeUserModelsResponse(t, recorder)
+	}
+
+	require.ElementsMatch(t, []string{"zz-image-generation-model"}, call("?group=default&capability=image-generation"))
+	require.ElementsMatch(t, []string{"zz-chat-only-model", "zz-image-generation-model"}, call("?group=default"))
+	require.Empty(t, call("?group=default&capability=not-a-real-endpoint"))
+}

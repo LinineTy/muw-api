@@ -39,7 +39,8 @@ import type { ImageGenerationRequest, ModelOption } from '../../types'
 
 type PlaygroundImageGenerationProps = {
   group: string
-  models: ModelOption[]
+  /** 只有声明了 image-generation 端点的模型；对话模型进不来。 */
+  imageModels: ModelOption[]
 }
 
 type GeneratedImage = {
@@ -93,14 +94,14 @@ function isAbortError(error: unknown): boolean {
  */
 export function PlaygroundImageGeneration({
   group,
-  models,
+  imageModels,
 }: PlaygroundImageGenerationProps) {
   const { t } = useTranslation()
 
   const [prompt, setPrompt] = useState('')
   const [model, setModel] = useState(() => {
     const stored = localStorage.getItem(userScopedKey(STORAGE_KEYS.IMAGE_MODEL))
-    return stored || DEFAULT_IMAGE_GENERATION_MODEL
+    return stored || ''
   })
   const [n, setN] = useState('1')
   const [size, setSize] = useState('')
@@ -113,12 +114,23 @@ export function PlaygroundImageGeneration({
   const abortRef = useRef<AbortController | null>(null)
 
   useEffect(() => {
+    if (!model) return
     try {
       localStorage.setItem(userScopedKey(STORAGE_KEYS.IMAGE_MODEL), model)
     } catch {
       // ignore storage quota errors
     }
   }, [model])
+
+  // 图片模型列表是异步到的：首次拿到列表时，把历史值（旧默认 dall-e-3，或已经不
+  // 能出图的对话模型）收敛到第一个可用图片模型；之后就听用户的，不覆盖手填值。
+  const modelSettled = useRef(false)
+  useEffect(() => {
+    if (modelSettled.current || imageModels.length === 0) return
+    modelSettled.current = true
+    if (imageModels.some((option) => option.value === model)) return
+    setModel(imageModels[0].value)
+  }, [imageModels, model])
 
   const refreshGallery = useCallback(async () => {
     setGalleryLoading(true)
@@ -153,7 +165,7 @@ export function PlaygroundImageGeneration({
     try {
       const parsedN = Math.min(4, Math.max(1, Number(n) || 1))
       const payload: ImageGenerationRequest = {
-        model: model.trim() || DEFAULT_IMAGE_GENERATION_MODEL,
+        model: model.trim() || imageModels[0]?.value || DEFAULT_IMAGE_GENERATION_MODEL,
         prompt: trimmedPrompt,
         group,
         n: parsedN,
@@ -309,11 +321,11 @@ export function PlaygroundImageGeneration({
               allowCustomValue
               id='image-model'
               onValueChange={setModel}
-              options={models.map((option) => ({
+              options={imageModels.map((option) => ({
                 value: option.value,
                 label: option.label,
               }))}
-              placeholder={DEFAULT_IMAGE_GENERATION_MODEL}
+              placeholder={imageModels[0]?.value ?? DEFAULT_IMAGE_GENERATION_MODEL}
               value={model}
             />
           </div>

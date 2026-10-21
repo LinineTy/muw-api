@@ -391,6 +391,7 @@ const (
 	MsgQuotaSubscriptionInsufficient = "quota.subscription_insufficient"
 	MsgQuotaUserInsufficient = "quota.user_insufficient"
 	MsgRelayAccessTokenUnsupported = "relay.access_token_unsupported"
+	MsgRelayModelNotImageModel   = "relay.model_not_image_model"
 	MsgRelayGroupSaturated = "relay.group_saturated"
 	MsgRelayGroupUpstreamSaturated = "relay.group_upstream_saturated"
 	MsgRelayModelPriceNotConfigured = "relay.model_price_not_configured"

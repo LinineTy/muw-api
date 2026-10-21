@@ -167,9 +167,12 @@ export async function generatePlaygroundImage(
 /**
  * Get user available models
  */
-export async function getUserModels(group: string): Promise<ModelOption[]> {
+export async function getUserModels(
+  group: string,
+  capability?: string
+): Promise<ModelOption[]> {
   const res = await api.get(API_ENDPOINTS.USER_MODELS, {
-    params: { group },
+    params: capability ? { group, capability } : { group },
   })
   const { data } = res
   requireServerSuccess(data)

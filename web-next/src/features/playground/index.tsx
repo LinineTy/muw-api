@@ -120,7 +120,7 @@ export function Playground() {
     [activeConversation, handleSendMessage, renameConversation, t]
   )
 
-  const { isLoadingModels } = usePlaygroundOptions({
+  const { isLoadingModels, imageModels } = usePlaygroundOptions({
     currentGroup: config.group,
     currentModel: config.model,
     setGroups,
@@ -249,7 +249,10 @@ export function Playground() {
         </div>
       </div>
       <div className={mode === 'chat' ? 'hidden' : 'flex min-h-0 flex-1 flex-col overflow-hidden'}>
-        <PlaygroundImageGeneration group={config.group} models={models} />
+        <PlaygroundImageGeneration
+          group={config.group}
+          imageModels={imageModels}
+        />
       </div>
 
       <PlaygroundSystemPromptDialog

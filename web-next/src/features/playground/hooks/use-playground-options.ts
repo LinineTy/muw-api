@@ -82,6 +82,20 @@ export function usePlaygroundOptions({
     enabled: currentGroup !== '',
   })
 
+  // 绘图 tab 只该看到图片模型：同一个接口带 capability 过滤，免得下拉里塞满对话模型。
+  const {
+    data: imageModelsData,
+    error: imageModelsError,
+    isError: isImageModelsError,
+  } = useQuery({
+    queryKey: ['playground-image-models', currentGroup],
+    queryFn: async () =>
+      requireServerSuccess(
+        await getUserModels(currentGroup, 'image-generation')
+      ),
+    enabled: currentGroup !== '',
+  })
+
   const {
     data: groupsData,
     error: groupsError,
@@ -102,6 +116,19 @@ export function usePlaygroundOptions({
       )
     )
   }, [isModelsError, modelsError, t])
+
+  // 同一个接口同一个失败原因，模型列表已经报过就不再重复弹窗。
+  useEffect(() => {
+    if (!isImageModelsError || isModelsError) return
+
+    handleServerError(
+      imageModelsError,
+      getOptionLoadErrorMessage(
+        imageModelsError,
+        t('Failed to load playground models')
+      )
+    )
+  }, [isImageModelsError, isModelsError, imageModelsError, t])
 
   useEffect(() => {
     if (!isGroupsError) return
@@ -144,5 +171,6 @@ export function usePlaygroundOptions({
 
   return {
     isLoadingModels,
+    imageModels: imageModelsData ?? [],
   }
 }

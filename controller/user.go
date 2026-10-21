@@ -919,10 +919,16 @@ func GetUserModels(c *gin.Context) {
 			groupsToQuery = []string{group}
 		}
 	}
+	enabledModels := service.GetGroupsEnabledModels(groupsToQuery)
+	// capability=<endpoint> 只保留声明该端点的模型（游乐场绘图 tab 用它取图片模型列表）；
+	// 缺省时不做过滤，老调用方拿到的列表与以前一致。
+	if capability := strings.TrimSpace(c.Query("capability")); capability != "" {
+		enabledModels = service.FilterModelsByEndpoint(enabledModels, constant.EndpointType(capability))
+	}
 	c.JSON(http.StatusOK, gin.H{
 		"success": true,
 		"message": "",
-		"data":    service.GetGroupsEnabledModels(groupsToQuery),
+		"data":    enabledModels,
 	})
 }
 

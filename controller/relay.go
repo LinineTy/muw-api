@@ -175,6 +175,13 @@ func Relay(c *gin.Context, relayFormat types.RelayFormat) {
 		relayInfo.FreeBilling = true
 	}
 
+	// 图片端点只接受声明了 image-generation 能力的模型：对话模型打进来只会被上游 404，
+	// 既污染使用日志，也可能让便宜的对话模型顶替绘图模型计费。能力判定早于预扣费，
+	// 带 SkipRetry —— 模型能力与渠道无关。
+	if newAPIError = service.CheckImageGenerationModel(c, relayInfo); newAPIError != nil {
+		return
+	}
+
 	// 对话记录留存：仅对可留存的 chat 类请求安装响应捕获 writer（流式/非流式都能拿到
 	// 响应体）。embeddings/图片等不落库的请求不装，避免为每条请求白分配大 buffer。
 	var conversationCapture *captureResponseWriter

@@ -317,6 +317,7 @@ relay.group_upstream_saturated: "当前分组上游负载已饱和，请稍后�
 relay.retry_get_channel_failed: "获取分组 {{.Group}} 下模型 {{.Model}} 的可用渠道失败（retry）: {{.Error}}"
 relay.retry_no_available_channel: "分组 {{.Group}} 下模型 {{.Model}} 的可用渠道不存在（retry）"
 relay.access_token_unsupported: "暂不支持使用 access token"
+relay.model_not_image_model: "模型 {{.Model}} 不是图片模型，请选择支持图片生成的模型"
 user.default_token_name: "{{.Username}}的初始令牌"
 email.verification.subject: "{{.SystemName}}邮箱验证邮件"
 email.verification.greeting: "您好，你正在进行{{.SystemName}}邮箱验证。"
