@@ -8760,6 +8760,7 @@
     "Send the group claim": "Send the group claim",
     "When off, this application never receives the user’s group, even if it requested the group scope.": "When off, this application never receives the user’s group, even if it requested the group scope.",
     "Channel Test": "Тест канала",
-    "Account Probe": "Проверка аккаунта"
+    "Account Probe": "Проверка аккаунта",
+    "Select one or more channels; every selected channel receives the same message": "Можно выбрать несколько каналов: каждый выбранный получит одно и то же сообщение"
   }
 }

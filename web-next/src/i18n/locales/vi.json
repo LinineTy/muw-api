@@ -8760,6 +8760,7 @@
     "Send the group claim": "Send the group claim",
     "When off, this application never receives the user’s group, even if it requested the group scope.": "When off, this application never receives the user’s group, even if it requested the group scope.",
     "Channel Test": "Kiểm tra kênh",
-    "Account Probe": "Dò tài khoản"
+    "Account Probe": "Dò tài khoản",
+    "Select one or more channels; every selected channel receives the same message": "Có thể chọn nhiều kênh: mỗi kênh được chọn đều nhận cùng một thông báo"
   }
 }

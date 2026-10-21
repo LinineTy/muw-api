@@ -8832,6 +8832,7 @@
     "No channel is picked for it in its groups": "No channel is picked for it in its groups",
     "Every bound account is disabled": "Every bound account is disabled",
     "Channel Test": "Channel Test",
-    "Account Probe": "Account Probe"
+    "Account Probe": "Account Probe",
+    "Select one or more channels; every selected channel receives the same message": "Select one or more channels; every selected channel receives the same message"
   }
 }

@@ -78,10 +78,7 @@ func NotifyAdmins(notifyType string, subject string, content string) int {
 }
 
 func NotifyUser(userId int, userEmail string, userSetting dto.UserSetting, data dto.Notify) error {
-	notifyType := userSetting.NotifyType
-	if notifyType == "" {
-		notifyType = dto.NotifyTypeEmail
-	}
+	notifyTypes := userSetting.EffectiveNotifyTypes()
 
 	// Check notification limit
 	canSend, err := CheckNotificationLimit(userId, data.Type)
@@ -90,7 +87,7 @@ func NotifyUser(userId int, userEmail string, userSetting dto.UserSetting, data 
 		return err
 	}
 	if !canSend {
-		return fmt.Errorf("notification limit exceeded for user %d with type %s", userId, notifyType)
+		return fmt.Errorf("notification limit exceeded for user %d with types %v", userId, notifyTypes)
 	}
 
 	// 站内消息**无条件落库**：网页「消息」窗口是零配置通道，不该被"外部通道六选一"挡住
@@ -100,6 +97,26 @@ func NotifyUser(userId int, userEmail string, userSetting dto.UserSetting, data 
 		common.SysLog(common.LogText("failed to store in-app notification for user %d: %s", userId, err.Error()))
 	}
 
+	// 外部通道逐个投递（可多选累加）：站内消息已在上面统一落库，这里跳过 web。
+	// 单个通道失败不影响其它通道，返回第一个错误供调用方记日志。
+	var firstErr error
+	for _, notifyType := range notifyTypes {
+		if notifyType == dto.NotifyTypeWeb {
+			continue
+		}
+		if err := sendNotifyViaChannel(notifyType, userId, userEmail, userSetting, data); err != nil {
+			common.SysLog(common.LogText("notify user %d via %s failed: %s", userId, notifyType, err.Error()))
+			if firstErr == nil {
+				firstErr = err
+			}
+		}
+	}
+	return firstErr
+}
+
+// sendNotifyViaChannel 按单个外部通道投递（email / webhook / bark / gotify）。
+// 缺配置不算错误：用户可能刚勾上还没填，记日志后跳过。
+func sendNotifyViaChannel(notifyType string, userId int, userEmail string, userSetting dto.UserSetting, data dto.Notify) error {
 	switch notifyType {
 	case dto.NotifyTypeEmail:
 		// 优先使用设置中的通知邮箱，如果为空则使用用户的默认邮箱
@@ -118,10 +135,7 @@ func NotifyUser(userId int, userEmail string, userSetting dto.UserSetting, data 
 			common.SysLog(common.LogText("user %d has no webhook url, skip sending webhook", userId))
 			return nil
 		}
-
-		// 获取 webhook secret
-		webhookSecret := userSetting.WebhookSecret
-		return SendWebhookNotify(webhookURLStr, webhookSecret, data)
+		return SendWebhookNotify(webhookURLStr, userSetting.WebhookSecret, data)
 	case dto.NotifyTypeBark:
 		barkURL := userSetting.BarkUrl
 		if barkURL == "" {
@@ -137,9 +151,6 @@ func NotifyUser(userId int, userEmail string, userSetting dto.UserSetting, data 
 			return nil
 		}
 		return sendGotifyNotify(gotifyUrl, gotifyToken, userSetting.GotifyPriority, data)
-	case dto.NotifyTypeWeb:
-		// 站内消息已在上面统一落库，这里不再写第二条
-		return nil
 	}
 	return nil
 }

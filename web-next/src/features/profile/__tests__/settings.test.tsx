@@ -42,6 +42,7 @@ const profile: UserProfile = {
 }
 const settings = {
   notify_type: 'webhook',
+  notify_types: ['webhook', 'web'],
   quota_warning_threshold: 1200,
   notification_email: '',
   webhook_url: 'https://example.com/notify',
@@ -86,6 +87,7 @@ describe('user settings saves across profile and security', () => {
     await updateUserSettings({ record_ip_log: true })
     expect(put).toHaveBeenCalledWith('/api/user/setting', {
       notify_type: 'email',
+      notify_types: ['email', 'web'],
       quota_warning_threshold: 500000,
       notification_email: '',
       webhook_url: '',

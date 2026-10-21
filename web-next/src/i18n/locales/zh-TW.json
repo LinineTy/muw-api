@@ -8816,6 +8816,7 @@
     "Proxy health check": "代理存活检查",
     "Disabled account probe": "停用账户恢复探测",
     "Channel Test": "渠道測試",
-    "Account Probe": "帳戶探測"
+    "Account Probe": "帳戶探測",
+    "Select one or more channels; every selected channel receives the same message": "可多選：勾選幾個通道，同一則通知就同時發幾個"
   }
 }

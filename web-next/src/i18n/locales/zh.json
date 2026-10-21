@@ -8832,6 +8832,7 @@
     "No channel is picked for it in its groups": "在挂载的组里没有勾选渠道",
     "Every bound account is disabled": "绑定账户全部停用",
     "Channel Test": "渠道测试",
-    "Account Probe": "账户探测"
+    "Account Probe": "账户探测",
+    "Select one or more channels; every selected channel receives the same message": "可多选：勾选几个通道，同一条通知就同时发几个"
   }
 }

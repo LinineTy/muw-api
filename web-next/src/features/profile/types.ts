@@ -107,8 +107,10 @@ export type NotifyType = 'email' | 'webhook' | 'bark' | 'gotify' | 'web'
  * Parsed user settings
  */
 export interface UserSettings {
-  /** Notification type */
+  /** Notification type（历史单选，保留兼容） */
   notify_type?: NotifyType
+  /** 通知方式（可多选累加） */
+  notify_types?: NotifyType[]
   /** Quota warning threshold */
   quota_warning_threshold?: number
   /** Webhook URL */
@@ -162,6 +164,8 @@ export interface EmailBindingFlow extends AccountSecurityResult {
  */
 export interface UpdateUserSettingsRequest {
   notify_type?: string
+  /** 通知方式（可多选累加）；后端优先用它，缺失时回落 notify_type */
+  notify_types?: string[]
   quota_warning_threshold?: number
   webhook_url?: string
   webhook_secret?: string

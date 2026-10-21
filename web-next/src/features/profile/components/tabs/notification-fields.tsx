@@ -51,20 +51,26 @@ type NotificationFieldsProps = {
 export function NotificationFields(props: NotificationFieldsProps) {
   const { t } = useTranslation()
   const { settings, onFieldChange } = props
-  const notifyType = settings.notify_type
+  const notifyTypes = settings.notify_types
+  const has = (type: NotifyType) => notifyTypes.includes(type)
 
   return (
     <div className='space-y-4 @md/content:space-y-6'>
       {/* Notification Type */}
       <div className='space-y-2.5'>
         <Label>{t('Notification Method')}</Label>
+        <p className='text-muted-foreground text-xs'>
+          {t('Select one or more channels; every selected channel receives the same message')}
+        </p>
         <ToggleGroup
-          value={[notifyType]}
+          value={notifyTypes}
           onValueChange={(value) => {
-            const nextValue = value.find((item) => item !== notifyType)
-            if (nextValue) {
-              onFieldChange('notify_type', nextValue as NotifyType)
-            }
+            const next = value as NotifyType[]
+            // 至少保留一条通道（后端要求非空）：全取消时维持原选择
+            if (next.length === 0) return
+            onFieldChange('notify_types', next)
+            // 历史单选字段跟着第一项走，旧前端/旧接口仍能读到合理值
+            onFieldChange('notify_type', next[0])
           }}
           aria-label={t('Notification Method')}
           variant='outline'
@@ -78,6 +84,8 @@ export function NotificationFields(props: NotificationFieldsProps) {
               <ToggleGroupItem
                 key={method.value}
                 value={method.value}
+                // 站内消息是底座：始终开启，不可取消（后端也无条件落库）
+                disabled={method.value === 'web'}
                 className='h-auto min-h-14 w-full flex-col gap-1.5 px-3 py-3 @md/content:min-h-16'
               >
                 <Icon className='h-4 w-4 @md/content:h-5 @md/content:w-5' />
@@ -109,7 +117,7 @@ export function NotificationFields(props: NotificationFieldsProps) {
       </div>
 
       {/* Email Settings */}
-      {notifyType === 'email' && (
+      {has('email') && (
         <div className='space-y-1.5'>
           <Label htmlFor='notifyEmail'>{t('Notification Email')}</Label>
           <Input
@@ -126,7 +134,7 @@ export function NotificationFields(props: NotificationFieldsProps) {
       )}
 
       {/* Webhook Settings */}
-      {notifyType === 'webhook' && (
+      {has('webhook') && (
         <>
           <div className='space-y-1.5'>
             <Label htmlFor='webhookUrl'>{t('Webhook URL')}</Label>
@@ -152,7 +160,7 @@ export function NotificationFields(props: NotificationFieldsProps) {
       )}
 
       {/* Bark Settings */}
-      {notifyType === 'bark' && (
+      {has('bark') && (
         <div className='space-y-1.5'>
           <Label htmlFor='barkUrl'>{t('Bark Push URL')}</Label>
           <Input
@@ -170,7 +178,7 @@ export function NotificationFields(props: NotificationFieldsProps) {
       )}
 
       {/* Gotify Settings */}
-      {notifyType === 'gotify' && (
+      {has('gotify') && (
         <>
           <div className='space-y-1.5'>
             <Label htmlFor='gotifyUrl'>{t('Gotify Server URL')}</Label>
