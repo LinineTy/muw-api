@@ -48,7 +48,9 @@ func TestCodingPlanEffectiveUtilization(t *testing.T) {
 		quota *dto.CodingPlanQuota
 		want  float64
 	}{
-		{"empty tiers", &dto.CodingPlanQuota{Success: true}, 0},
+		// 没有窗口 = 不可信:余额类厂商只报余额,当 0% 已用会误恢复被停用的渠道
+		{"empty tiers", &dto.CodingPlanQuota{Success: true}, -1},
+		{"balance only", &dto.CodingPlanQuota{Success: true, Balance: &dto.CodingPlanBalance{Amount: 12.5, Currency: "USD"}}, -1},
 		{"max of tiers", &dto.CodingPlanQuota{Success: true, Tiers: []dto.CodingPlanTier{
 			{Name: CodingPlanTierFiveHour, Utilization: 12.5},
 			{Name: CodingPlanTierWeeklyLimit, Utilization: 97.8},

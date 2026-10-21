@@ -135,10 +135,12 @@ const (
 )
 
 // CodingPlanEffectiveUtilization 计算编码套餐的有效已用百分比 = 各窗口 tier 的最大值
-// (任一窗口近耗尽即计划不可用),clamp 到 [0,100]。查询确定性失败(Success=false)或
-// quota 为空时返回负值,调用方应视为不可信、本轮不做任何处置。
+// (任一窗口近耗尽即计划不可用),clamp 到 [0,100]。以下情况返回负值,调用方应视为不可信、
+// 本轮不做任何处置:quota 为空、查询确定性失败(Success=false)、或**一个窗口都没有**。
+// 最后一条不能省:余额类厂商(DeepSeek / Moonshot / SiliconFlow 等)只报剩余金额、不报窗口,
+// 把它当成「0% 已用」会让自动启停任务去"恢复"被额度停用过的渠道。
 func CodingPlanEffectiveUtilization(quota *dto.CodingPlanQuota) float64 {
-	if quota == nil || !quota.Success {
+	if quota == nil || !quota.Success || len(quota.Tiers) == 0 {
 		return -1
 	}
 	var max float64
