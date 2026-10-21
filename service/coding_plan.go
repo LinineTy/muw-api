@@ -136,9 +136,12 @@ const (
 
 // CodingPlanEffectiveUtilization 计算编码套餐的有效已用百分比 = 各窗口 tier 的最大值
 // (任一窗口近耗尽即计划不可用),clamp 到 [0,100]。以下情况返回负值,调用方应视为不可信、
-// 本轮不做任何处置:quota 为空、查询确定性失败(Success=false)、或**一个窗口都没有**。
-// 最后一条不能省:余额类厂商(DeepSeek / Moonshot / SiliconFlow 等)只报剩余金额、不报窗口,
-// 把它当成「0% 已用」会让自动启停任务去"恢复"被额度停用过的渠道。
+// 本轮不做任何处置:quota 为空、查询确定性失败(Success=false)、或**本次没产出任何窗口**。
+// 判据是「有没有窗口」,不是「厂商是不是余额型」:CommandCode 同样按 credits 计费,但它在
+// adapter 里拿套餐月额度当分母换算出 5h / 周 / 月三档(parseCommandCodeTiers),照常参与计算。
+// 只有「上游只给余额、我们手里没有分母」的厂商(DeepSeek / Moonshot / SiliconFlow 等)
+// 才会落到这个分支 —— 把它们当「0% 已用」会让自动启停去"恢复"被额度停用过的渠道。
+// 要让这类厂商也参与自动启停,应在各自 adapter 里补分母换算(像 CommandCode 那样),不要在这里猜。
 func CodingPlanEffectiveUtilization(quota *dto.CodingPlanQuota) float64 {
 	if quota == nil || !quota.Success || len(quota.Tiers) == 0 {
 		return -1
