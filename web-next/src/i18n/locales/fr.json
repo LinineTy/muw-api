@@ -8763,6 +8763,7 @@
     "Account Probe": "Sonde de compte",
     "Select one or more channels; every selected channel receives the same message": "Sélection multiple : chaque canal sélectionné reçoit le même message",
     "Falls back to your account email": "Utilise l'email du compte si vide",
-    "Your account has no email bound; add one here or the email channel cannot send": "Aucun email associé au compte : renseignez-en un ici, sinon le canal email ne peut rien envoyer"
+    "Your account has no email bound; add one here or the email channel cannot send": "Aucun email associé au compte : renseignez-en un ici, sinon le canal email ne peut rien envoyer",
+    "The server has no mail sender configured, so email notifications cannot be delivered": "Le serveur n'a pas d'expéditeur configuré : les notifications par e-mail ne peuvent pas partir"
   }
 }

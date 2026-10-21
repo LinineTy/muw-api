@@ -51,6 +51,8 @@ func GetStatus(c *gin.Context) {
 		"version":                        common.Version,
 		"start_time":                     common.StartTime,
 		"email_verification":             common.EmailVerificationEnabled,
+		// 系统是否配了发信服务器：用户在个人设置里判断「邮件通知」是否真的发得出去
+		"smtp_configured": common.SMTPServer != "" || common.SMTPAccount != "",
 		"github_oauth":                   common.GitHubOAuthEnabled,
 		"github_client_id":               common.GitHubClientId,
 		"discord_oauth":                  system_setting.GetDiscordSettings().Enabled,

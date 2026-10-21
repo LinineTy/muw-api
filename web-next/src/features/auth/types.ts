@@ -126,6 +126,8 @@ export interface SystemStatus {
     turnstile_check?: boolean
     turnstile_site_key?: string
     email_verification?: boolean
+    /** 系统是否配置了发信服务器（没配则邮件通知发不出去） */
+    smtp_configured?: boolean
     self_use_mode_enabled?: boolean
     affiliate_program_enabled?: boolean
     display_in_currency?: boolean

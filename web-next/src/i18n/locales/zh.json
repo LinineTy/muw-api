@@ -8835,6 +8835,7 @@
     "Account Probe": "账户探测",
     "Select one or more channels; every selected channel receives the same message": "可多选：勾选几个通道，同一条通知就同时发几个",
     "Falls back to your account email": "留空时使用账户邮箱",
-    "Your account has no email bound; add one here or the email channel cannot send": "账户未绑定邮箱；这里填一个，否则邮件通道发不出去"
+    "Your account has no email bound; add one here or the email channel cannot send": "账户未绑定邮箱；这里填一个，否则邮件通道发不出去",
+    "The server has no mail sender configured, so email notifications cannot be delivered": "系统未配置发信服务器，邮件通知发不出去"
   }
 }

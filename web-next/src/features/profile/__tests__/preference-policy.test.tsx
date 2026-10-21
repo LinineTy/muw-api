@@ -1,4 +1,5 @@
 // @muw-owned
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 
@@ -33,12 +34,17 @@ const baseProfile: UserProfile = {
 }
 
 function renderCard(profile: UserProfile) {
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  })
   return render(
-    <ProfileSettingsCard
-      profile={profile}
-      loading={false}
-      onProfileUpdate={() => undefined}
-    />
+    <QueryClientProvider client={queryClient}>
+      <ProfileSettingsCard
+        profile={profile}
+        loading={false}
+        onProfileUpdate={() => undefined}
+      />
+    </QueryClientProvider>
   )
 }
 

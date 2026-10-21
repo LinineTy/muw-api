@@ -16,6 +16,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -172,12 +173,17 @@ describe('user settings saves across profile and security', () => {
     const put = vi
       .spyOn(api, 'put')
       .mockResolvedValue({ data: { success: true } })
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    })
     render(
-      <ProfileSettingsCard
-        profile={{ ...profile, setting: JSON.stringify(settings) }}
-        loading={false}
-        onProfileUpdate={onUpdate}
-      />
+      <QueryClientProvider client={queryClient}>
+        <ProfileSettingsCard
+          profile={{ ...profile, setting: JSON.stringify(settings) }}
+          loading={false}
+          onProfileUpdate={onUpdate}
+        />
+      </QueryClientProvider>
     )
     expect(
       screen.queryByRole('switch', { name: 'Record IP Address' })

@@ -21,6 +21,7 @@ import { Bell, Mail, MessageSquareText, Server, Webhook } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { PasswordInput } from '@/components/password-input'
+import { useStatus } from '@/hooks/use-status'
 import { useAuthStore } from '@/stores/auth-store'
 import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
@@ -57,6 +58,10 @@ export function NotificationFields(props: NotificationFieldsProps) {
   const has = (type: NotifyType) => notifyTypes.includes(type)
   // 「通知邮箱」留空时回落到账户邮箱；账户本身没绑邮箱，这条通道就是发不出去的
   const accountEmail = useAuthStore((state) => state.auth.user?.email) ?? ''
+  // 系统没配发信服务器时，邮件通道对任何人都是发不出去的（后端 SendEmail 直接返回
+  // "SMTP server is not configured"）。status 未返回该字段时按可用处理，避免误报。
+  const { status } = useStatus()
+  const smtpConfigured = status?.smtp_configured !== false
 
   return (
     <div className='space-y-4 @md/content:space-y-6'>
@@ -87,8 +92,9 @@ export function NotificationFields(props: NotificationFieldsProps) {
             // 该通道的地址/令牌是否已经填了：邮箱留空表示用账户邮箱，算已配置
             const configured =
               method.value === 'email'
-                ? settings.notification_email.trim() !== '' ||
-                  accountEmail.trim() !== ''
+                ? smtpConfigured &&
+                  (settings.notification_email.trim() !== '' ||
+                    accountEmail.trim() !== '')
                 : method.value === 'webhook'
                   ? settings.webhook_url.trim() !== ''
                   : method.value === 'bark'
@@ -158,7 +164,11 @@ export function NotificationFields(props: NotificationFieldsProps) {
             }
             placeholder={t('Leave empty to use account email')}
           />
-          {accountEmail.trim() !== '' ? (
+          {!smtpConfigured ? (
+            <p className='text-xs text-amber-500'>
+              {t('The server has no mail sender configured, so email notifications cannot be delivered')}
+            </p>
+          ) : accountEmail.trim() !== '' ? (
             <p className='text-muted-foreground text-xs'>
               {t('Falls back to your account email')}: {accountEmail}
             </p>

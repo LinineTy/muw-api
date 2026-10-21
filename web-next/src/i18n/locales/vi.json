@@ -8763,6 +8763,7 @@
     "Account Probe": "Dò tài khoản",
     "Select one or more channels; every selected channel receives the same message": "Có thể chọn nhiều kênh: mỗi kênh được chọn đều nhận cùng một thông báo",
     "Falls back to your account email": "Để trống sẽ dùng email tài khoản",
-    "Your account has no email bound; add one here or the email channel cannot send": "Tài khoản chưa có email: hãy nhập tại đây, nếu không kênh email sẽ không gửi được"
+    "Your account has no email bound; add one here or the email channel cannot send": "Tài khoản chưa có email: hãy nhập tại đây, nếu không kênh email sẽ không gửi được",
+    "The server has no mail sender configured, so email notifications cannot be delivered": "Máy chủ chưa cấu hình gửi thư nên thông báo email không gửi được"
   }
 }
