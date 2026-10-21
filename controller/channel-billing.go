@@ -255,25 +255,56 @@ func updateChannelAPI2GPTBalance(channel *model.Channel) (float64, error) {
 }
 
 func updateChannelSiliconFlowBalance(channel *model.Channel) (float64, error) {
-	url := "https://api.siliconflow.cn/v1/user/info"
-	body, err := GetResponseBody("GET", url, channel, GetAuthHeader(channel.Key))
+	// 国内站与海外站是两套站点、两套计价：.cn 人民币、.com 美元。先按配置的地址选站，
+	// 失败再试另一个（账户可能没填 base_url，或 key 只属于另一站）。
+	hosts := []struct {
+		host     string
+		currency string
+	}{
+		{"https://api.siliconflow.cn", "CNY"},
+		{"https://api.siliconflow.com", "USD"},
+	}
+	if strings.Contains(strings.ToLower(channel.GetBaseURL()), "siliconflow.com") {
+		hosts[0], hosts[1] = hosts[1], hosts[0]
+	}
+	var firstErr error
+	for _, item := range hosts {
+		balance, err := fetchSiliconFlowBalance(channel, item.host)
+		if err != nil {
+			if firstErr == nil {
+				firstErr = err
+			}
+			continue
+		}
+		if item.currency == "CNY" {
+			// 账户余额列与渠道余额列都按 USD 渲染（formatCurrencyUSD / formatCurrencyFromUSD），
+			// 人民币金额必须按汇率折成美元再落库，否则 ¥88.88 会显示成 $88.88。
+			rate := operation_setting.Price
+			if math.IsNaN(rate) || math.IsInf(rate, 0) || rate <= 0 {
+				return 0, errors.New("SiliconFlow: invalid USD exchange rate")
+			}
+			balance = decimal.NewFromFloat(balance).Div(decimal.NewFromFloat(rate)).InexactFloat64()
+		}
+		channel.UpdateBalance(balance)
+		return balance, nil
+	}
+	return 0, firstErr
+}
+
+// fetchSiliconFlowBalance 打单个站点，返回该站计价币种的余额（未折算）。
+func fetchSiliconFlowBalance(channel *model.Channel, host string) (float64, error) {
+	body, err := GetResponseBody("GET", host+"/v1/user/info", channel, GetAuthHeader(channel.Key))
 	if err != nil {
 		return 0, err
 	}
 	response := SiliconFlowUsageResponse{}
-	err = common.Unmarshal(body, &response)
-	if err != nil {
+	if err := common.Unmarshal(body, &response); err != nil {
 		return 0, err
 	}
 	if response.Code != 20000 {
 		return 0, fmt.Errorf("code: %d, message: %s", response.Code, response.Message)
 	}
-	balance, err := strconv.ParseFloat(response.Data.TotalBalance, 64)
-	if err != nil {
-		return 0, err
-	}
-	channel.UpdateBalance(balance)
-	return balance, nil
+	return strconv.ParseFloat(response.Data.TotalBalance, 64)
 }
 
 func getDeepSeekBalanceUSD(response DeepSeekUsageResponse, usdExchangeRate float64) (float64, error) {
@@ -388,40 +419,59 @@ func updateChannelOpenRouterBalance(channel *model.Channel) (float64, error) {
 }
 
 func updateChannelMoonshotBalance(channel *model.Channel) (float64, error) {
-	url := "https://api.moonshot.cn/v1/users/me/balance"
-	body, err := GetResponseBody("GET", url, channel, GetAuthHeader(channel.Key))
+	// 国内站人民币、国际站美元：先按配置的地址选站，失败再试另一个站。
+	hosts := []string{"https://api.moonshot.cn", "https://api.moonshot.ai"}
+	if strings.Contains(strings.ToLower(channel.GetBaseURL()), "moonshot.ai") {
+		hosts[0], hosts[1] = hosts[1], hosts[0]
+	}
+	var firstErr error
+	for _, host := range hosts {
+		amount, err := fetchMoonshotBalance(channel, host)
+		if err != nil {
+			if firstErr == nil {
+				firstErr = err
+			}
+			continue
+		}
+		usd := amount
+		if host == "https://api.moonshot.cn" {
+			rate := operation_setting.Price
+			if math.IsNaN(rate) || math.IsInf(rate, 0) || rate <= 0 {
+				return 0, errors.New("Moonshot: invalid USD exchange rate")
+			}
+			usd = decimal.NewFromFloat(amount).Div(decimal.NewFromFloat(rate)).InexactFloat64()
+		}
+		channel.UpdateBalance(usd)
+		return usd, nil
+	}
+	return 0, firstErr
+}
+
+// fetchMoonshotBalance 打单个站点，返回该站计价币种的余额（未折算）。
+func fetchMoonshotBalance(channel *model.Channel, host string) (float64, error) {
+	body, err := GetResponseBody("GET", host+"/v1/users/me/balance", channel, GetAuthHeader(channel.Key))
 	if err != nil {
 		return 0, err
 	}
-
-	type MoonshotBalanceData struct {
-		AvailableBalance float64 `json:"available_balance"`
-		VoucherBalance   float64 `json:"voucher_balance"`
-		CashBalance      float64 `json:"cash_balance"`
+	var response struct {
+		Code   int    `json:"code"`
+		Scode  string `json:"scode"`
+		Status bool   `json:"status"`
+		Data   struct {
+			AvailableBalance float64 `json:"available_balance"`
+		} `json:"data"`
 	}
-
-	type MoonshotBalanceResponse struct {
-		Code   int                 `json:"code"`
-		Data   MoonshotBalanceData `json:"data"`
-		Scode  string              `json:"scode"`
-		Status bool                `json:"status"`
-	}
-
-	response := MoonshotBalanceResponse{}
-	err = common.Unmarshal(body, &response)
-	if err != nil {
+	if err := common.Unmarshal(body, &response); err != nil {
 		return 0, err
 	}
 	if !response.Status || response.Code != 0 {
 		return 0, fmt.Errorf("failed to update moonshot balance, status: %v, code: %d, scode: %s", response.Status, response.Code, response.Scode)
 	}
-	availableBalanceCny := response.Data.AvailableBalance
-	availableBalanceUsd := decimal.NewFromFloat(availableBalanceCny).Div(decimal.NewFromFloat(operation_setting.Price)).InexactFloat64()
-	channel.UpdateBalance(availableBalanceUsd)
-	return availableBalanceUsd, nil
+	return response.Data.AvailableBalance, nil
 }
 
-// balanceUpdaterByBaseURL 按「显式配置的 base_url」选余额查询实现。
+// balanceUpdaterByBaseURL 按「显式配置的 base_url」选余额查询实现（站点级，不是厂商级：
+// SiliconFlow / Moonshot 的国内外站是两套计价）。
 // xAI 有渠道类型（48），但也常见以 OpenAI 类型 + api.x.ai 地址接入，所以一并认地址；
 // StepFun / DeepInfra / Vercel AI Gateway 在本项目没有渠道类型，只有这条路。
 func balanceUpdaterByBaseURL(rawBaseURL string) func(*model.Channel) (float64, error) {
@@ -435,6 +485,14 @@ func balanceUpdaterByBaseURL(rawBaseURL string) func(*model.Channel) (float64, e
 		return updateChannelDeepInfraBalance
 	case strings.Contains(u, "ai-gateway.vercel.sh"):
 		return updateChannelVercelBalance
+	// 下面三家本来就有实现，只按渠道类型分发；挂上地址后，用 OpenAI/custom 类型接入
+	// 这些厂商的账户也能查余额（否则会掉回 OpenAI 的 billing 接口）。
+	case strings.Contains(u, "api.siliconflow.cn"), strings.Contains(u, "api.siliconflow.com"):
+		return updateChannelSiliconFlowBalance
+	case strings.Contains(u, "api.deepseek.com"):
+		return updateChannelDeepSeekBalance
+	case strings.Contains(u, "api.moonshot.cn"), strings.Contains(u, "api.moonshot.ai"):
+		return updateChannelMoonshotBalance
 	}
 	return nil
 }

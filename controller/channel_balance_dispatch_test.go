@@ -22,6 +22,12 @@ func TestBalanceUpdaterByBaseURL(t *testing.T) {
 		{"stepfun", "https://api.stepfun.com/v1", true},
 		{"deepinfra", "https://api.deepinfra.com/v1/openai", true},
 		{"vercel gateway", "https://ai-gateway.vercel.sh/v1", true},
+		// 本来只有渠道类型的 3 家：挂地址后，用 OpenAI/custom 类型接入也能查余额。
+		{"siliconflow cn", "https://api.siliconflow.cn/v1", true},
+		{"siliconflow com", "https://api.siliconflow.com/v1", true},
+		{"deepseek", "https://api.deepseek.com", true},
+		{"moonshot cn", "https://api.moonshot.cn/v1", true},
+		{"moonshot ai", "https://api.moonshot.ai/v1", true},
 		{"case insensitive", "https://API.X.AI/v1", true},
 		{"openai default", "https://api.openai.com", false},
 		{"empty", "", false},
