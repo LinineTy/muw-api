@@ -131,11 +131,17 @@ func muwAPIQuotaFromBody(body []byte) *dto.CodingPlanQuota {
 		}
 		used := int64(0)
 		var resetsAt *string
+		isCap := false
 		if st, ok := states[idx]; ok {
 			used = st.CycleUsed
-			if st.NextResetAt > 0 {
+			switch {
+			case st.NextResetAt > 0:
 				s := millisToRFC3339(st.NextResetAt * 1000)
 				resetsAt = &s
+			case st.CycleStartAt > 0:
+				// 封顶态(模型注释:next_reset_at=0 且 cycle_start_at>0):窗口长于剩余有效期,
+				// 订阅内不再重置,limit 即本订阅总上限。从未武装(start/next 都是 0)不算封顶。
+				isCap = true
 			}
 		}
 		if used < 0 {
@@ -161,6 +167,7 @@ func muwAPIQuotaFromBody(body []byte) *dto.CodingPlanQuota {
 			WindowUnit:  strings.ToLower(strings.TrimSpace(w.Unit)),
 			WindowValue: w.Value,
 			QuotaUnits:  true,
+			IsCap:       isCap,
 		})
 	}
 

@@ -27,6 +27,9 @@ type CodingPlanTier struct {
 	// QuotaUnits = Limit/Remaining/Used 是站点原始 quota 计数,展示前要按 QuotaPerUnit
 	// 折算成金额(厂商类的额度本来就是钱/credits,不带这个标记)。
 	QuotaUnits bool `json:"quota_units,omitempty"`
+	// IsCap = 封顶窗口:窗口时长超过订阅剩余期,订阅内不再重置,limit 就是本订阅的总上限
+	// (下一期续费才重新开始)。前端据此显示「总上限」,而不是「12 个月 + 重置 —」。
+	IsCap bool `json:"is_cap,omitempty"`
 }
 
 // CodingPlanExtraCredits 窗口外额度(不受任何滚动窗口限制)的剩余量。

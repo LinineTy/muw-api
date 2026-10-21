@@ -81,6 +81,8 @@ export interface AccountCodingPlanTier {
   window_value?: number
   /** 自有站：上面三个数值是原始 quota 计数，展示前要按 QuotaPerUnit 折成金额 */
   quota_units?: boolean
+  /** 自有站：封顶窗口（窗口长于剩余期，订阅内不重置，这一份就是总上限） */
+  is_cap?: boolean
 }
 
 /** 窗口外的额外额度（如 Command Code 的额外购买/赠送 credits，不受窗口限制） */

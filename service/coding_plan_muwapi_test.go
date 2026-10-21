@@ -102,6 +102,27 @@ func TestMuwAPIQuotaOverLimit(t *testing.T) {
 	assert.InDelta(t, 100, quota.Tiers[0].Utilization, 0.001)
 }
 
+// 封顶窗口:next_reset_at=0 且 cycle_start_at>0(窗口长于剩余有效期,订阅内不再重置)。
+// 这种窗口要给 is_cap,前端据此显示「总上限」而不是「12 个月 + 重置 —」;
+// 从未武装(start/next 都是 0)的窗口不算封顶。
+func TestMuwAPIQuotaCapWindow(t *testing.T) {
+	body := `{"success":true,"data":{"subscriptions":[{"subscription":{"status":"active","window_state":"[{\"idx\":0,\"cycle_used\":96621689,\"cycle_start_at\":1792500000,\"next_reset_at\":0},{\"idx\":1,\"cycle_used\":0}]"},"plan":{"title":"Nebula","reset_windows":"[{\"unit\":\"month\",\"value\":12,\"limit\":120000000},{\"unit\":\"day\",\"value\":1,\"limit\":100}]"}}]}}`
+	quota := muwAPIQuotaFromBody([]byte(body))
+	require.True(t, quota.Success, quota.Error)
+	require.Len(t, quota.Tiers, 2)
+
+	cap := quota.Tiers[0]
+	assert.True(t, cap.IsCap, "next_reset_at=0 且已武装应为封顶窗口")
+	assert.Nil(t, cap.ResetsAt)
+	assert.InDelta(t, 120000000, cap.Limit, 0.001)
+	assert.InDelta(t, 96621689, cap.Used, 0.001)
+	assert.InDelta(t, 80.518, cap.Utilization, 0.01)
+
+	never := quota.Tiers[1]
+	assert.False(t, never.IsCap, "从未武装的窗口不是封顶")
+	assert.Nil(t, never.ResetsAt)
+}
+
 // base_url 允许带 /v1 之类的路径,只取 origin;空值/非法值给明确错误。
 func TestMuwAPIOrigin(t *testing.T) {
 	origin, err := muwAPIOrigin("https://api.example.com/v1/")

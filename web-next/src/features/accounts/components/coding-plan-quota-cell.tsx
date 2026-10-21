@@ -75,6 +75,7 @@ function tierLabel(
   if (name === 'weekly_limit') return t('Weekly')
   if (name === 'monthly_limit') return t('Monthly')
   if (name === 'daily_limit') return t('Daily')
+  if (window?.is_cap) return t('Total cap')
   if (window?.window_unit) {
     const label = formatWindowDuration(
       { unit: window.window_unit, value: window.window_value },
@@ -166,9 +167,12 @@ function QuotaTierRow({
   const used = Math.max(0, Math.min(100, tier.utilization))
   const remaining = 100 - used
   const label = tierLabel(tier.name, t, tier)
-  const title = tier.resets_at
-    ? `${t('Used {{pct}}%', { pct: formatPercent(used) })} · ${t('Reset')} ${formatResetsAt(tier.resets_at)}`
-    : t('Used {{pct}}%', { pct: formatPercent(used) })
+  let title = t('Used {{pct}}%', { pct: formatPercent(used) })
+  if (tier.is_cap) {
+    title = `${title} · ${t('Total cap')}`
+  } else if (tier.resets_at) {
+    title = `${title} · ${t('Reset')} ${formatResetsAt(tier.resets_at)}`
+  }
 
   return (
     <button
@@ -221,9 +225,11 @@ function QuotaTierDetail({ tier }: { tier: AccountCodingPlanTier }) {
       <div className='text-muted-foreground text-xs'>
         {t('Used')} {formatPercent(used)}
       </div>
-      <div className='text-muted-foreground text-xs'>
-        {t('Reset')} {formatResetsAt(tier.resets_at)}
-      </div>
+      {tier.is_cap ? null : (
+        <div className='text-muted-foreground text-xs'>
+          {t('Reset')} {formatResetsAt(tier.resets_at)}
+        </div>
+      )}
       {hasRawValues ? (
         <div className='text-muted-foreground text-xs'>
           {t('Total')} {formatTierAmount(tier.limit, tier)} ·{' '}
