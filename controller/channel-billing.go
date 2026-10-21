@@ -421,6 +421,139 @@ func updateChannelMoonshotBalance(channel *model.Channel) (float64, error) {
 	return availableBalanceUsd, nil
 }
 
+// balanceUpdaterByBaseURL 按「显式配置的 base_url」选余额查询实现。
+// xAI 有渠道类型（48），但也常见以 OpenAI 类型 + api.x.ai 地址接入，所以一并认地址；
+// StepFun / DeepInfra / Vercel AI Gateway 在本项目没有渠道类型，只有这条路。
+func balanceUpdaterByBaseURL(rawBaseURL string) func(*model.Channel) (float64, error) {
+	u := strings.ToLower(strings.TrimSpace(rawBaseURL))
+	switch {
+	case strings.Contains(u, "api.x.ai"):
+		return updateChannelXaiBalance
+	case strings.Contains(u, "api.stepfun.com"):
+		return updateChannelStepFunBalance
+	case strings.Contains(u, "api.deepinfra.com"):
+		return updateChannelDeepInfraBalance
+	case strings.Contains(u, "ai-gateway.vercel.sh"):
+		return updateChannelVercelBalance
+	}
+	return nil
+}
+
+// updateChannelXaiBalance xAI：GET /v1/api-key，credit_grants.remaining（旧形态回落
+// credit_remaining），美元计价。
+func updateChannelXaiBalance(channel *model.Channel) (float64, error) {
+	body, err := GetResponseBody("GET", "https://api.x.ai/v1/api-key", channel, GetAuthHeader(channel.Key))
+	if err != nil {
+		return 0, err
+	}
+	var response struct {
+		APIKey struct {
+			CreditGrants struct {
+				Remaining *float64 `json:"remaining"`
+			} `json:"credit_grants"`
+			CreditRemaining *float64 `json:"credit_remaining"`
+		} `json:"api_key"`
+	}
+	if err := common.Unmarshal(body, &response); err != nil {
+		return 0, err
+	}
+	remaining := response.APIKey.CreditGrants.Remaining
+	if remaining == nil {
+		remaining = response.APIKey.CreditRemaining
+	}
+	if remaining == nil {
+		return 0, errors.New("xAI: missing credit_grants.remaining in response")
+	}
+	channel.UpdateBalance(*remaining)
+	return *remaining, nil
+}
+
+// updateChannelStepFunBalance StepFun（阶跃星辰）：GET /v1/accounts，取第一个账户的余额；
+// 上游可能按人民币计价，折成美元后落库（与 Moonshot 同一口径）。
+func updateChannelStepFunBalance(channel *model.Channel) (float64, error) {
+	body, err := GetResponseBody("GET", "https://api.stepfun.com/v1/accounts", channel, GetAuthHeader(channel.Key))
+	if err != nil {
+		return 0, err
+	}
+	var response struct {
+		Accounts []struct {
+			Balance  *float64 `json:"balance"`
+			Remain   *float64 `json:"remain"`
+			Currency string   `json:"currency"`
+		} `json:"accounts"`
+		Balance *float64 `json:"balance"`
+	}
+	if err := common.Unmarshal(body, &response); err != nil {
+		return 0, err
+	}
+	amount := 0.0
+	currency := ""
+	found := false
+	if len(response.Accounts) > 0 {
+		account := response.Accounts[0]
+		if account.Balance != nil {
+			amount, currency, found = *account.Balance, account.Currency, true
+		} else if account.Remain != nil {
+			amount, currency, found = *account.Remain, account.Currency, true
+		}
+	}
+	if !found && response.Balance != nil {
+		amount, found = *response.Balance, true
+	}
+	if !found {
+		return 0, errors.New("StepFun: missing balance in response")
+	}
+	if strings.EqualFold(currency, "CNY") {
+		rate := operation_setting.Price
+		if math.IsNaN(rate) || math.IsInf(rate, 0) || rate <= 0 {
+			return 0, errors.New("StepFun: invalid USD exchange rate")
+		}
+		amount = decimal.NewFromFloat(amount).Div(decimal.NewFromFloat(rate)).InexactFloat64()
+	}
+	channel.UpdateBalance(amount)
+	return amount, nil
+}
+
+// updateChannelDeepInfraBalance DeepInfra：GET /payment/checklist?compute_owed=true，
+// stripe_balance 为正表示欠费、预付款为负数；余额取反，欠费会如实落成负数。
+func updateChannelDeepInfraBalance(channel *model.Channel) (float64, error) {
+	body, err := GetResponseBody("GET", "https://api.deepinfra.com/payment/checklist?compute_owed=true", channel, GetAuthHeader(channel.Key))
+	if err != nil {
+		return 0, err
+	}
+	var response struct {
+		StripeBalance *float64 `json:"stripe_balance"`
+	}
+	if err := common.Unmarshal(body, &response); err != nil {
+		return 0, err
+	}
+	if response.StripeBalance == nil {
+		return 0, errors.New("DeepInfra: missing stripe_balance in response")
+	}
+	balance := -*response.StripeBalance
+	channel.UpdateBalance(balance)
+	return balance, nil
+}
+
+// updateChannelVercelBalance Vercel AI Gateway：GET /v1/credits 的 balance（美元）。
+func updateChannelVercelBalance(channel *model.Channel) (float64, error) {
+	body, err := GetResponseBody("GET", "https://ai-gateway.vercel.sh/v1/credits", channel, GetAuthHeader(channel.Key))
+	if err != nil {
+		return 0, err
+	}
+	var response struct {
+		Balance *float64 `json:"balance"`
+	}
+	if err := common.Unmarshal(body, &response); err != nil {
+		return 0, err
+	}
+	if response.Balance == nil {
+		return 0, errors.New("Vercel AI Gateway: missing balance in response")
+	}
+	channel.UpdateBalance(*response.Balance)
+	return *response.Balance, nil
+}
+
 func updateChannelSub2APIBalance(channel *model.Channel) (float64, error) {
 	baseURL := channel.GetBaseURL()
 	if baseURL == "" {
@@ -624,6 +757,9 @@ func updateChannelBalance(channel *model.Channel) (channelBalanceResult, error) 
 
 func updateStandardChannelBalance(channel *model.Channel) (float64, error) {
 	baseURL := constant.GetChannelBaseURL(channel.Type)
+	// 先留住「显式配置的 base_url」：下面会给空值填默认地址，填完就分不清用户配的是哪家了。
+	// StepFun / DeepInfra / Vercel AI Gateway 在本项目没有渠道类型，只能靠这个地址识别。
+	configuredBaseURL := channel.GetBaseURL()
 	if channel.GetBaseURL() == "" {
 		channel.BaseURL = &baseURL
 	}
@@ -652,12 +788,19 @@ func updateStandardChannelBalance(channel *model.Channel) (float64, error) {
 		return updateChannelOpenRouterBalance(channel)
 	case constant.ChannelTypeMoonshot:
 		return updateChannelMoonshotBalance(channel)
+	case constant.ChannelTypeXai:
+		return updateChannelXaiBalance(channel)
 	case constant.ChannelTypeSub2API:
 		return updateChannelSub2APIBalance(channel)
 	case constant.ChannelTypeNewAPI:
 		return updateChannelNewAPIBalance(channel)
 	default:
 		return 0, common.NewMessage("Not implemented yet")
+	}
+	// 没有独立渠道类型的按量厂商：按配置的 base_url 认。放在类型分发之后，已有类型的
+	// 渠道行为不变（类型永远优先）。
+	if updater := balanceUpdaterByBaseURL(configuredBaseURL); updater != nil {
+		return updater(channel)
 	}
 	url := fmt.Sprintf("%s/v1/dashboard/billing/subscription", baseURL)
 
