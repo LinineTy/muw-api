@@ -52,6 +52,7 @@ import {
   CODING_PLAN_PROVIDER_OPTIONS,
 } from '@/features/channels/constants'
 import { getKeyPromptForType } from '@/features/channels/lib/channel-utils'
+import { CodingPlanProviderLabel } from './coding-plan-provider-label'
 import { createProxy, listProxies } from '@/features/proxies/api'
 
 import {
@@ -629,18 +630,24 @@ export function AccountMutateDrawer({
                     <Select
                       items={CODING_PLAN_PROVIDER_OPTIONS.map((option) => ({
                         value: option.value,
-                        label: option.label,
+                        label: t(option.label),
                       }))}
                       value={planProvider}
                       onValueChange={(v) => v && setPlanProvider(v)}
                     >
                       <SelectTrigger size='sm' className='w-full'>
-                        <SelectValue />
+                        <SelectValue>
+                          {(value) => (
+                            <CodingPlanProviderLabel
+                              provider={String(value ?? '')}
+                            />
+                          )}
+                        </SelectValue>
                       </SelectTrigger>
                       <SelectContent alignItemWithTrigger={false}>
                         {CODING_PLAN_PROVIDER_OPTIONS.map((option) => (
                           <SelectItem key={option.value} value={option.value}>
-                            {option.label}
+                            <CodingPlanProviderLabel provider={option.value} />
                           </SelectItem>
                         ))}
                       </SelectContent>

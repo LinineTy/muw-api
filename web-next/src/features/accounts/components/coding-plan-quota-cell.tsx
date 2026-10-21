@@ -30,7 +30,9 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from '@/components/ui/tooltip'
-import { CODING_PLAN_PROVIDER_OPTIONS } from '@/features/channels/constants'
+import { codingPlanProviderText } from '@/features/channels/constants'
+
+import { CodingPlanProviderLabel } from './coding-plan-provider-label'
 import { formatPercent, formatTimestampToDate } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
@@ -47,12 +49,11 @@ const TIER_ROW_CLASS = 'flex items-center gap-1.5'
 const TIER_GRID_CLASS =
   'grid grid-cols-[repeat(auto-fit,minmax(8rem,1fr))] gap-x-4 gap-y-1.5'
 
-function providerLabel(provider: string | null | undefined): string {
-  if (!provider) return ''
-  return (
-    CODING_PLAN_PROVIDER_OPTIONS.find((o) => o.value === provider)?.label ??
-    provider
-  )
+function providerLabel(
+  provider: string | null | undefined,
+  t: (key: string) => string
+): string {
+  return codingPlanProviderText(provider, t)
 }
 
 /** 窗口短名：5h / Weekly / Monthly / Daily，其余厂商窗口（xx_limit 等）转成可读文本。 */
@@ -326,9 +327,10 @@ export function CodingPlanQuotaCell({
   return (
     <div className='flex flex-col gap-1'>
       <div className='flex items-center gap-1'>
-        <span className='text-xs'>
-          {providerLabel(account.coding_plan_provider)}
-        </span>
+        <CodingPlanProviderLabel
+          provider={account.coding_plan_provider}
+          className='text-xs'
+        />
         {data?.level ? (
           <span className='surface-tint-60 text-muted-foreground shrink-0 rounded px-1 py-0.5 text-[10px] font-medium'>
             {data.level}
@@ -361,9 +363,12 @@ export function CodingPlanQuotaCell({
         open={detailsOpen}
         onOpenChange={setDetailsOpen}
         title={t('Coding plan quota')}
-        description={[providerLabel(account.coding_plan_provider), data?.level]
+        description={[
+          providerLabel(account.coding_plan_provider, t),
+          data?.level,
+        ]
           .filter(Boolean)
-          .join(' · ')}
+          .join(' ')}
         contentClassName='sm:max-w-md'
       >
         <div className='flex flex-col gap-5'>

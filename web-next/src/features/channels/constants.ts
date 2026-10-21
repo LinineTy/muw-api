@@ -143,16 +143,21 @@ export function channelTypeOptionsForTaskPluginBind(
 // ============================================================================
 
 // 编码套餐厂商下拉选项(label 是 i18n key)。
-export const CODING_PLAN_PROVIDER_OPTIONS: {
+// 版别不拼进名字:label 只放厂商名,站点/档位放 tag,由 CodingPlanProviderLabel 渲染成小标签。
+// 同一厂商的国内外站是两个 provider 值,除名字外只靠 tag 区分。
+export type CodingPlanProviderOption = {
   value: string
   label: string
-}[] = [
-  { value: 'zhipu', label: 'Zhipu (GLM) · China' },
-  { value: 'zhipu_en', label: 'Zhipu (GLM) · International' },
+  tag?: string
+}
+
+export const CODING_PLAN_PROVIDER_OPTIONS: CodingPlanProviderOption[] = [
+  { value: 'zhipu', label: 'Zhipu (GLM)', tag: 'China' },
+  { value: 'zhipu_en', label: 'Zhipu (GLM)', tag: 'International' },
   { value: 'kimi', label: 'Kimi For Coding' },
-  { value: 'minimax', label: 'MiniMax · China' },
-  { value: 'minimax_en', label: 'MiniMax · International' },
-  { value: 'openrouter', label: 'OpenRouter · Free tier' },
+  { value: 'minimax', label: 'MiniMax', tag: 'China' },
+  { value: 'minimax_en', label: 'MiniMax', tag: 'International' },
+  { value: 'openrouter', label: 'OpenRouter', tag: 'Free tier' },
   // Command Code（commandcode.ai）：GOAT/Pro/Max 等订阅套餐按 credits 计费，
   // 三档窗口 = 任意 5 小时 / 任意 7 天 / 每月；推理端点与余量查询共用同一把 API key。
   { value: 'commandcode', label: 'Command Code' },
@@ -166,23 +171,44 @@ export const CODING_PLAN_PROVIDER_OPTIONS: {
   { value: 'copilot', label: 'GitHub Copilot' },
 ]
 
+export function codingPlanProviderOption(
+  value: string | null | undefined
+): CodingPlanProviderOption | undefined {
+  if (!value) return undefined
+  return CODING_PLAN_PROVIDER_OPTIONS.find((option) => option.value === value)
+}
+
+/** 纯文本形态（对话框描述、title 这类只能放字符串的地方）：厂商名 + 版别，空格分隔。 */
+export function codingPlanProviderText(
+  provider: string | null | undefined,
+  t: (key: string) => string
+): string {
+  const option = codingPlanProviderOption(provider)
+  if (!option) return provider ?? ''
+  return [t(option.label), option.tag ? t(option.tag) : '']
+    .filter(Boolean)
+    .join(' ')
+}
+
 // 手动/自定义渠道显式关闭余量监控的厂商值:即使 base_url 是套餐端点也不再自动绑定。
 // 与后端 service.CodingPlanProviderDisabled("none") 保持一致。
 export const CODING_PLAN_PROVIDER_DISABLED = 'none'
 
 // 编码套餐专用端点符号键(label 是 i18n key),对齐后端 constant.ChannelSpecialBases。
 // base_url 填这些符号键 → 渠道自动识别为对应编码套餐,转发走专用端点、余量自动可查。
-export const CODING_PLAN_SYMBOL_OPTIONS: { value: string; label: string }[] = [
-  { value: 'glm-coding-plan', label: 'Zhipu (GLM) · China' },
+export const CODING_PLAN_SYMBOL_OPTIONS: CodingPlanProviderOption[] = [
+  { value: 'glm-coding-plan', label: 'Zhipu (GLM)', tag: 'China' },
   {
     value: 'glm-coding-plan-international',
-    label: 'Zhipu (GLM) · International',
+    label: 'Zhipu (GLM)',
+    tag: 'International',
   },
   { value: 'kimi-coding-plan', label: 'Kimi For Coding' },
-  { value: 'minimax-coding-plan', label: 'MiniMax · China' },
+  { value: 'minimax-coding-plan', label: 'MiniMax', tag: 'China' },
   {
     value: 'minimax-coding-plan-international',
-    label: 'MiniMax · International',
+    label: 'MiniMax',
+    tag: 'International',
   },
   { value: 'doubao-coding-plan', label: 'Volcengine Ark' },
 ]
