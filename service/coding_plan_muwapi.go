@@ -67,11 +67,11 @@ type muwAPIWindowState struct {
 func muwAPIOrigin(baseURL string) (string, error) {
 	raw := strings.TrimSpace(baseURL)
 	if raw == "" {
-		return "", fmt.Errorf("muw-api: account base_url is required (e.g. https://api.example.com)")
+		return "", fmt.Errorf("MuwAPI: account base_url is required (e.g. https://api.example.com)")
 	}
 	u, err := url.Parse(raw)
 	if err != nil || u.Scheme == "" || u.Host == "" {
-		return "", fmt.Errorf("muw-api: invalid account base_url: %s", raw)
+		return "", fmt.Errorf("MuwAPI: invalid account base_url: %s", raw)
 	}
 	return u.Scheme + "://" + u.Host, nil
 }
@@ -89,9 +89,9 @@ func queryCodingPlanMuwAPI(ctx context.Context, apiKey, baseURL string) (*dto.Co
 	}
 	switch {
 	case status == http.StatusUnauthorized || status == http.StatusForbidden:
-		return failedCodingPlanQuota("muw-api: authentication failed (HTTP " + fmt.Sprint(status) + "); use a user access token, not an sk- API key"), nil
+		return failedCodingPlanQuota("MuwAPI: authentication failed (HTTP " + fmt.Sprint(status) + "); use a user access token, not an sk- API key"), nil
 	case status < 200 || status >= 300:
-		return failedCodingPlanQuota(fmt.Sprintf("muw-api: API error (HTTP %d): %s", status, truncateStr(string(body), 300))), nil
+		return failedCodingPlanQuota(fmt.Sprintf("MuwAPI: API error (HTTP %d): %s", status, truncateStr(string(body), 300))), nil
 	}
 	return muwAPIQuotaFromBody(body), nil
 }
@@ -101,13 +101,13 @@ func queryCodingPlanMuwAPI(ctx context.Context, apiKey, baseURL string) (*dto.Co
 func muwAPIQuotaFromBody(body []byte) *dto.CodingPlanQuota {
 	var resp muwAPISelfResponse
 	if err := json.Unmarshal(body, &resp); err != nil {
-		return failedCodingPlanQuota(fmt.Sprintf("muw-api: failed to parse response: %s (body: %s)", err.Error(), truncateStr(string(body), 200)))
+		return failedCodingPlanQuota(fmt.Sprintf("MuwAPI: failed to parse response: %s (body: %s)", err.Error(), truncateStr(string(body), 200)))
 	}
 	if !resp.Success {
-		return failedCodingPlanQuota("muw-api: " + orDefault(strings.TrimSpace(resp.Message), "request failed"))
+		return failedCodingPlanQuota("MuwAPI: " + orDefault(strings.TrimSpace(resp.Message), "request failed"))
 	}
 	if len(resp.Data.Subscriptions) == 0 {
-		return failedCodingPlanQuota("muw-api: no active subscription for this account")
+		return failedCodingPlanQuota("MuwAPI: no active subscription for this account")
 	}
 	// 一般只有一个生效中的订阅;多个时优先取 active 的那条。
 	sub := resp.Data.Subscriptions[0]
@@ -118,7 +118,7 @@ func muwAPIQuotaFromBody(body []byte) *dto.CodingPlanQuota {
 		}
 	}
 	if sub.Plan == nil {
-		return failedCodingPlanQuota("muw-api: subscription has no plan snapshot (plan may be deleted)")
+		return failedCodingPlanQuota("MuwAPI: subscription has no plan snapshot (plan may be deleted)")
 	}
 
 	windows := muwAPIWindowsOf(sub.Plan.ResetWindows)

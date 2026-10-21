@@ -8823,7 +8823,7 @@
     "Channels picked in groups": "Channels picked in groups",
     "Usable accounts": "Usable accounts",
     "Missing:": "Missing:",
-    "muw-api needs a user access token (Settings → Access tokens), not an sk- API key": "muw-api needs a user access token (Settings → Access tokens), not an sk- API key",
+    "MuwAPI needs a user access token (Settings → Access tokens), not an sk- API key": "muw-api needs a user access token (Settings → Access tokens), not an sk- API key",
     "No channel declares this model": "No channel declares this model",
     "Every declaring channel is disabled": "Every declaring channel is disabled",
     "Not mounted in any model group": "Not mounted in any model group",

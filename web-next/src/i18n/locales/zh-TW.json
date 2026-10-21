@@ -8564,7 +8564,7 @@
     "months": "個月",
     "more mapping": "更多映射",
     "ms": "毫秒",
-    "muw-api needs a user access token (Settings → Access tokens), not an sk- API key": "muw-api 要填使用者存取權杖（設定 → 存取權杖），sk- 開頭的 API 金鑰讀不到訂閱餘量",
+    "MuwAPI needs a user access token (Settings → Access tokens), not an sk- API key": "MuwAPI 要填使用者存取權杖（設定 → 存取權杖），sk- 開頭的 API 金鑰讀不到訂閱餘量",
     "my-status": "我的狀態",
     "name@example.com": "name@example.com",
     "noreply@example.com": "noreply@example.com",

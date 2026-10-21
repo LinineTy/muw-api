@@ -171,7 +171,7 @@ export const CODING_PLAN_PROVIDER_OPTIONS: CodingPlanProviderOption[] = [
   { value: 'copilot', label: 'GitHub Copilot' },
   // 自家站:额度来自订阅的动态窗口(/api/subscription/self),域名取账户的 base_url;
   // 认证要用户访问令牌,sk- 的 API key 打不通。窗口个数/时长/封顶全由套餐自定义。
-  { value: 'muwapi', label: 'muw-api' },
+  { value: 'muwapi', label: 'MuwAPI' },
 ]
 
 export function codingPlanProviderOption(

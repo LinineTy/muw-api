@@ -669,7 +669,7 @@ export function AccountMutateDrawer({
                     {planProvider === 'muwapi' ? (
                       <p className='text-muted-foreground text-xs'>
                         {t(
-                          'muw-api needs a user access token (Settings → Access tokens), not an sk- API key'
+                          'MuwAPI needs a user access token (Settings → Access tokens), not an sk- API key'
                         )}
                       </p>
                     ) : null}
