@@ -8761,6 +8761,8 @@
     "When off, this application never receives the user’s group, even if it requested the group scope.": "When off, this application never receives the user’s group, even if it requested the group scope.",
     "Channel Test": "Test de canal",
     "Account Probe": "Sonde de compte",
-    "Select one or more channels; every selected channel receives the same message": "Sélection multiple : chaque canal sélectionné reçoit le même message"
+    "Select one or more channels; every selected channel receives the same message": "Sélection multiple : chaque canal sélectionné reçoit le même message",
+    "Falls back to your account email": "Utilise l'email du compte si vide",
+    "Your account has no email bound; add one here or the email channel cannot send": "Aucun email associé au compte : renseignez-en un ici, sinon le canal email ne peut rien envoyer"
   }
 }

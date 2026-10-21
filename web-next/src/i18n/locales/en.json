@@ -8833,6 +8833,8 @@
     "Every bound account is disabled": "Every bound account is disabled",
     "Channel Test": "Channel Test",
     "Account Probe": "Account Probe",
-    "Select one or more channels; every selected channel receives the same message": "Select one or more channels; every selected channel receives the same message"
+    "Select one or more channels; every selected channel receives the same message": "Select one or more channels; every selected channel receives the same message",
+    "Falls back to your account email": "Falls back to your account email",
+    "Your account has no email bound; add one here or the email channel cannot send": "Your account has no email bound; add one here or the email channel cannot send"
   }
 }

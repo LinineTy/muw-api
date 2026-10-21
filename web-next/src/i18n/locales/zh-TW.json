@@ -8817,6 +8817,8 @@
     "Disabled account probe": "停用账户恢复探测",
     "Channel Test": "渠道測試",
     "Account Probe": "帳戶探測",
-    "Select one or more channels; every selected channel receives the same message": "可多選：勾選幾個通道，同一則通知就同時發幾個"
+    "Select one or more channels; every selected channel receives the same message": "可多選：勾選幾個通道，同一則通知就同時發幾個",
+    "Falls back to your account email": "留空時使用帳戶信箱",
+    "Your account has no email bound; add one here or the email channel cannot send": "帳戶未綁定信箱；這裡填一個，否則郵件通道發不出去"
   }
 }

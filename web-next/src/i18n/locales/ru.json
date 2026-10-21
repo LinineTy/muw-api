@@ -8761,6 +8761,8 @@
     "When off, this application never receives the user’s group, even if it requested the group scope.": "When off, this application never receives the user’s group, even if it requested the group scope.",
     "Channel Test": "Тест канала",
     "Account Probe": "Проверка аккаунта",
-    "Select one or more channels; every selected channel receives the same message": "Можно выбрать несколько каналов: каждый выбранный получит одно и то же сообщение"
+    "Select one or more channels; every selected channel receives the same message": "Можно выбрать несколько каналов: каждый выбранный получит одно и то же сообщение",
+    "Falls back to your account email": "Пусто — используется email аккаунта",
+    "Your account has no email bound; add one here or the email channel cannot send": "К аккаунту не привязан email: укажите его здесь, иначе письма не отправятся"
   }
 }
