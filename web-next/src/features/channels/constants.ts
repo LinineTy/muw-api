@@ -164,14 +164,6 @@ export const CODING_PLAN_PROVIDER_OPTIONS: {
   { value: 'anthropic', label: 'Claude subscription (OAuth)' },
   { value: 'codex', label: 'ChatGPT (Codex) subscription' },
   { value: 'copilot', label: 'GitHub Copilot' },
-  // 余额类：按量付费账户，只报剩余金额
-  { value: 'moonshot', label: 'Moonshot (balance)' },
-  { value: 'deepseek', label: 'DeepSeek (balance)' },
-  { value: 'siliconflow', label: 'SiliconFlow (balance)' },
-  { value: 'stepfun', label: 'StepFun (balance)' },
-  { value: 'xai', label: 'xAI (balance)' },
-  { value: 'deepinfra', label: 'DeepInfra (balance)' },
-  { value: 'vercel', label: 'Vercel AI Gateway (balance)' },
 ]
 
 // 手动/自定义渠道显式关闭余量监控的厂商值:即使 base_url 是套餐端点也不再自动绑定。

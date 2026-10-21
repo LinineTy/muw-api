@@ -28,15 +28,6 @@ type CodingPlanExtraCredits struct {
 	Free float64 `json:"free,omitempty"`
 }
 
-// CodingPlanBalance 余额类厂商(按量付费)的剩余金额。
-// 这类厂商没有滚动窗口,只报一个数:Amount 剩余、Currency 币种(CNY/USD)、
-// Total 充值总额(厂商不给时省略,前端只显示剩余)。
-type CodingPlanBalance struct {
-	Amount   float64 `json:"amount"`
-	Currency string  `json:"currency"`
-	Total    float64 `json:"total,omitempty"`
-}
-
 // CodingPlanQuota 编码套餐余量查询结果。
 type CodingPlanQuota struct {
 	Success bool   `json:"success"`
@@ -44,8 +35,6 @@ type CodingPlanQuota struct {
 	// Level 套餐等级(如智谱的 max / Command Code 的 GOAT);部分厂商无此概念
 	Level string           `json:"level,omitempty"`
 	Tiers []CodingPlanTier `json:"tiers"`
-	// Balance 余额类厂商的剩余金额;窗口类厂商省略
-	Balance *CodingPlanBalance `json:"balance,omitempty"`
 	// Extra 窗口外剩余额度;厂商没有这个概念(或没有)时省略
 	Extra *CodingPlanExtraCredits `json:"extra,omitempty"`
 	// QueriedAt 查询时间(Unix 毫秒)

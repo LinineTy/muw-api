@@ -35,21 +35,14 @@ const (
 	// 按 credits 计费,三档窗口 = 任意 5 小时 / 任意 7 天 / 每月。
 	CodingPlanProviderCommandCode CodingPlanProvider = "commandcode"
 	// ── 第二批(对齐 CLIProxyAPI / pi-cloud-quota 那一族的覆盖面) ──
-	// 窗口类:厂商返回 5h / 周 / 月 等滚动窗口。
+	// 窗口类:厂商返回 5h / 周 / 月 等滚动窗口。余额类不在这里 —— 余额统一走
+	// 「账户更新余额」通道（accounts.balance / 账户列表余额列，见 controller/channel-billing.go）。
 	CodingPlanProviderOllama    CodingPlanProvider = "ollama"    // Ollama Cloud(官方文档接口)
 	CodingPlanProviderCline     CodingPlanProvider = "cline"     // ClinePass(dashboard 私有接口)
 	CodingPlanProviderSynthetic CodingPlanProvider = "synthetic" // Synthetic(5h 请求数)
 	CodingPlanProviderAnthropic CodingPlanProvider = "anthropic" // Claude 订阅,要 OAuth token
 	CodingPlanProviderCodex     CodingPlanProvider = "codex"     // ChatGPT 订阅(Codex),要 OAuth token
 	CodingPlanProviderCopilot   CodingPlanProvider = "copilot"   // GitHub Copilot(GitHub token)
-	// 余额类:按量付费账户,没有窗口,只报剩余金额(填进 key 的仍是该站的 API key)。
-	CodingPlanProviderMoonshot    CodingPlanProvider = "moonshot"
-	CodingPlanProviderDeepSeek    CodingPlanProvider = "deepseek"
-	CodingPlanProviderSiliconFlow CodingPlanProvider = "siliconflow"
-	CodingPlanProviderStepFun     CodingPlanProvider = "stepfun"
-	CodingPlanProviderXAI         CodingPlanProvider = "xai"
-	CodingPlanProviderDeepInfra   CodingPlanProvider = "deepinfra"
-	CodingPlanProviderVercel      CodingPlanProvider = "vercel"
 	// CodingPlanProviderDisabled 显式关闭余量监控的自定义渠道(手动/自定义模式默认值):
 	// 即使 base_url 是套餐端点也不再自动绑定/探测,彻底不做监控。
 	CodingPlanProviderDisabled CodingPlanProvider = "none"
@@ -77,13 +70,6 @@ var knownCodingPlanProviders = map[CodingPlanProvider]struct{}{
 	CodingPlanProviderAnthropic:   {},
 	CodingPlanProviderCodex:       {},
 	CodingPlanProviderCopilot:     {},
-	CodingPlanProviderMoonshot:    {},
-	CodingPlanProviderDeepSeek:    {},
-	CodingPlanProviderSiliconFlow: {},
-	CodingPlanProviderStepFun:     {},
-	CodingPlanProviderXAI:         {},
-	CodingPlanProviderDeepInfra:   {},
-	CodingPlanProviderVercel:      {},
 }
 
 // IsKnownCodingPlanProvider 判断 provider 是否在已知厂商集合内。
@@ -243,20 +229,6 @@ func QueryCodingPlanQuota(ctx context.Context, provider CodingPlanProvider, apiK
 		return queryCodingPlanCodex(ctx, apiKey)
 	case CodingPlanProviderCopilot:
 		return queryCodingPlanCopilot(ctx, apiKey)
-	case CodingPlanProviderMoonshot:
-		return queryCodingPlanMoonshot(ctx, apiKey)
-	case CodingPlanProviderDeepSeek:
-		return queryCodingPlanDeepSeek(ctx, apiKey)
-	case CodingPlanProviderSiliconFlow:
-		return queryCodingPlanSiliconFlow(ctx, apiKey)
-	case CodingPlanProviderStepFun:
-		return queryCodingPlanStepFun(ctx, apiKey)
-	case CodingPlanProviderXAI:
-		return queryCodingPlanXAI(ctx, apiKey)
-	case CodingPlanProviderDeepInfra:
-		return queryCodingPlanDeepInfra(ctx, apiKey)
-	case CodingPlanProviderVercel:
-		return queryCodingPlanVercel(ctx, apiKey)
 	}
 	return failedCodingPlanQuota("Unsupported coding plan provider"), nil
 }

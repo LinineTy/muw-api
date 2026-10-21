@@ -3,11 +3,12 @@ package service
 
 // 编码套餐余量：第二批厂商（对齐 CLIProxyAPI / pi-cloud-quota 那一族的覆盖面）。
 //
-// 分两类：
-//   - 窗口类：ollama / cline / synthetic / anthropic（Claude 订阅）/ codex（ChatGPT 订阅）/ copilot
-//     —— 返回 5h / 周 / 月 之类的滚动窗口，直接映射成 dto.CodingPlanTier。
-//   - 余额类：moonshot / deepseek / siliconflow / stepfun / xai / deepinfra / vercel
-//     —— 按量付费的账户余额，没有窗口概念，只报一个剩余金额（dto.CodingPlanQuota.Balance）。
+// 这里只做「窗口类」：厂商返回 5h / 周 / 月 之类的滚动窗口，直接映射成 dto.CodingPlanTier。
+// ollama / cline / synthetic / anthropic（Claude 订阅）/ codex（ChatGPT 订阅）/ copilot。
+//
+// 余额类（按量付费那些）不在这里：余额只有一个落点 —— 「账户更新余额」通道
+// （controller/channel-billing.go 的 updateStandardChannelBalance → accounts.balance，
+// 显示在账户列表「余额」列）。再在余量卡里报一份原币种金额，会出现同一账户两个数。
 //
 // 鉴权：默认把账户 key 当 Bearer token 用；OAuth 类厂商（codex / anthropic / copilot）
 // 支持把 JSON 填进 key，形如 {"access_token":"…","account_id":"…","refresh_token":"…"}。
@@ -103,19 +104,6 @@ func stringPtrOrNil(s string) *string {
 		return nil
 	}
 	return &s
-}
-
-// codingPlanBalanceQuota 余额类厂商的统一出口。
-func codingPlanBalanceQuota(amount float64, currency string, total float64) *dto.CodingPlanQuota {
-	if currency == "" {
-		currency = "USD"
-	}
-	return &dto.CodingPlanQuota{
-		Success:   true,
-		Balance:   &dto.CodingPlanBalance{Amount: amount, Currency: currency, Total: total},
-		Tiers:     []dto.CodingPlanTier{},
-		QueriedAt: nowMillis(),
-	}
 }
 
 // ── Ollama Cloud ────────────────────────────────────────────
@@ -802,211 +790,4 @@ func copilotExchangeToken(ctx context.Context, githubToken string) (string, erro
 		return "", fmt.Errorf("empty copilot token")
 	}
 	return body.Token, nil
-}
-
-// ── 余额类厂商（按量付费，没有窗口） ────────────────────────
-
-// 每个厂商一个端点 + 一个字段路径；金额单位随账户币种（DeepSeek 会给 CNY/USD）。
-
-type moonshotBalanceResponse struct {
-	Data struct {
-		AvailableBalance *float64 `json:"available_balance"`
-	} `json:"data"`
-}
-
-func queryCodingPlanMoonshot(ctx context.Context, apiKey string) (*dto.CodingPlanQuota, error) {
-	// 国内站优先，未开通再试国际站。
-	for _, host := range []string{"https://api.moonshot.cn", "https://api.moonshot.ai"} {
-		var body moonshotBalanceResponse
-		failed, err := codingPlanGetObject(ctx, host+"/v1/users/me/balance", map[string]string{
-			"Authorization": "Bearer " + strings.TrimSpace(apiKey),
-		}, &body)
-		if err != nil {
-			return nil, err
-		}
-		if failed != nil {
-			if strings.HasPrefix(failed.Error, "Authentication failed") {
-				return failed, nil
-			}
-			continue
-		}
-		if body.Data.AvailableBalance == nil {
-			continue
-		}
-		currency := "CNY"
-		if strings.Contains(host, ".ai") {
-			currency = "USD"
-		}
-		return codingPlanBalanceQuota(*body.Data.AvailableBalance, currency, 0), nil
-	}
-	return failedCodingPlanQuota("Moonshot: unexpected balance response"), nil
-}
-
-type deepseekBalanceResponse struct {
-	BalanceInfos []struct {
-		Currency     string   `json:"currency"`
-		TotalBalance *float64 `json:"total_balance"`
-	} `json:"balance_infos"`
-}
-
-func queryCodingPlanDeepSeek(ctx context.Context, apiKey string) (*dto.CodingPlanQuota, error) {
-	var body deepseekBalanceResponse
-	if failed, err := codingPlanGetObject(ctx, "https://api.deepseek.com/user/balance", map[string]string{
-		"Authorization": "Bearer " + strings.TrimSpace(apiKey),
-	}, &body); err != nil {
-		return nil, err
-	} else if failed != nil {
-		return failed, nil
-	}
-	if len(body.BalanceInfos) == 0 || body.BalanceInfos[0].TotalBalance == nil {
-		return failedCodingPlanQuota("DeepSeek: unexpected balance response"), nil
-	}
-	info := body.BalanceInfos[0]
-	return codingPlanBalanceQuota(*info.TotalBalance, info.Currency, 0), nil
-}
-
-type siliconflowUserInfoResponse struct {
-	Data struct {
-		TotalBalance *float64 `json:"totalBalance"`
-		Balance      *float64 `json:"balance"`
-	} `json:"data"`
-}
-
-func queryCodingPlanSiliconFlow(ctx context.Context, apiKey string) (*dto.CodingPlanQuota, error) {
-	for _, item := range []struct {
-		host     string
-		currency string
-	}{
-		{"https://api.siliconflow.cn", "CNY"},
-		{"https://api.siliconflow.com", "USD"},
-	} {
-		var body siliconflowUserInfoResponse
-		failed, err := codingPlanGetObject(ctx, item.host+"/v1/user/info", map[string]string{
-			"Authorization": "Bearer " + strings.TrimSpace(apiKey),
-		}, &body)
-		if err != nil {
-			return nil, err
-		}
-		if failed != nil {
-			if strings.HasPrefix(failed.Error, "Authentication failed") {
-				return failed, nil
-			}
-			continue
-		}
-		amount := body.Data.TotalBalance
-		if amount == nil {
-			amount = body.Data.Balance
-		}
-		if amount == nil {
-			continue
-		}
-		return codingPlanBalanceQuota(*amount, item.currency, 0), nil
-	}
-	return failedCodingPlanQuota("SiliconFlow: unexpected balance response"), nil
-}
-
-type stepfunAccountsResponse struct {
-	Accounts []struct {
-		Balance  *float64 `json:"balance"`
-		Remain   *float64 `json:"remain"`
-		Currency string   `json:"currency"`
-	} `json:"accounts"`
-	Balance *float64 `json:"balance"`
-}
-
-func queryCodingPlanStepFun(ctx context.Context, apiKey string) (*dto.CodingPlanQuota, error) {
-	var body stepfunAccountsResponse
-	if failed, err := codingPlanGetObject(ctx, "https://api.stepfun.com/v1/accounts", map[string]string{
-		"Authorization": "Bearer " + strings.TrimSpace(apiKey),
-	}, &body); err != nil {
-		return nil, err
-	} else if failed != nil {
-		return failed, nil
-	}
-	if len(body.Accounts) > 0 {
-		account := body.Accounts[0]
-		amount := account.Balance
-		if amount == nil {
-			amount = account.Remain
-		}
-		if amount != nil {
-			return codingPlanBalanceQuota(*amount, account.Currency, 0), nil
-		}
-	}
-	if body.Balance != nil {
-		return codingPlanBalanceQuota(*body.Balance, "USD", 0), nil
-	}
-	return failedCodingPlanQuota("StepFun: unexpected balance response"), nil
-}
-
-type xaiCreditsResponse struct {
-	APIKey struct {
-		CreditGrants struct {
-			Remaining *float64 `json:"remaining"`
-			Granted   *float64 `json:"granted"`
-		} `json:"credit_grants"`
-		CreditRemaining *float64 `json:"credit_remaining"`
-	} `json:"api_key"`
-}
-
-func queryCodingPlanXAI(ctx context.Context, apiKey string) (*dto.CodingPlanQuota, error) {
-	var body xaiCreditsResponse
-	if failed, err := codingPlanGetObject(ctx, "https://api.x.ai/v1/api-key", map[string]string{
-		"Authorization": "Bearer " + strings.TrimSpace(apiKey),
-	}, &body); err != nil {
-		return nil, err
-	} else if failed != nil {
-		return failed, nil
-	}
-	remaining := body.APIKey.CreditGrants.Remaining
-	if remaining == nil {
-		remaining = body.APIKey.CreditRemaining
-	}
-	if remaining == nil {
-		return failedCodingPlanQuota("xAI: unexpected credits response"), nil
-	}
-	total := 0.0
-	if body.APIKey.CreditGrants.Granted != nil {
-		total = *body.APIKey.CreditGrants.Granted
-	}
-	return codingPlanBalanceQuota(*remaining, "USD", total), nil
-}
-
-type deepinfraChecklistResponse struct {
-	StripeBalance *float64 `json:"stripe_balance"`
-}
-
-func queryCodingPlanDeepInfra(ctx context.Context, apiKey string) (*dto.CodingPlanQuota, error) {
-	var body deepinfraChecklistResponse
-	if failed, err := codingPlanGetObject(ctx, "https://api.deepinfra.com/payment/checklist?compute_owed=true", map[string]string{
-		"Authorization": "Bearer " + strings.TrimSpace(apiKey),
-	}, &body); err != nil {
-		return nil, err
-	} else if failed != nil {
-		return failed, nil
-	}
-	if body.StripeBalance == nil {
-		return failedCodingPlanQuota("DeepInfra: unexpected balance response"), nil
-	}
-	// stripe_balance 为正表示欠费，预付款是负数。
-	return codingPlanBalanceQuota(-*body.StripeBalance, "USD", 0), nil
-}
-
-type vercelCreditsResponse struct {
-	Balance *float64 `json:"balance"`
-}
-
-func queryCodingPlanVercel(ctx context.Context, apiKey string) (*dto.CodingPlanQuota, error) {
-	var body vercelCreditsResponse
-	if failed, err := codingPlanGetObject(ctx, "https://ai-gateway.vercel.sh/v1/credits", map[string]string{
-		"Authorization": "Bearer " + strings.TrimSpace(apiKey),
-	}, &body); err != nil {
-		return nil, err
-	} else if failed != nil {
-		return failed, nil
-	}
-	if body.Balance == nil {
-		return failedCodingPlanQuota("Vercel AI Gateway: unexpected credits response"), nil
-	}
-	return codingPlanBalanceQuota(*body.Balance, "USD", 0), nil
 }
