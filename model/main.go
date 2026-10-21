@@ -1301,6 +1301,10 @@ func ensureChannelAccountModeColumn(db *gorm.DB) error {
 	return db.Migrator().AddColumn(&Channel{}, "AccountMode")
 }
 
+// ensureUpstreamSyncSchema 幂等补齐上游同步引入的 schema：task_plugins /
+// login_encryption_keys 两张新表，以及 users.access_token_created_at 新列。
+// 它们都在 autoMigrateAll 的模型列表里，但已到最新迁移戳的库会跳过 AutoMigrate，
+// 因此这里显式补，保证升级库与全新建库的 schema 一致。
 func ensureUpstreamSyncSchema(db *gorm.DB) error {
 	if err := db.AutoMigrate(&LoginEncryptionKey{}, &TaskPlugin{}); err != nil {
 		return err

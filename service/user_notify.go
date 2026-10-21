@@ -103,7 +103,7 @@ func NotifyUser(userId int, userEmail string, userSetting dto.UserSetting, data 
 		return fmt.Errorf("notification limit exceeded for user %d with types %v", userId, notifyTypes)
 	}
 
-	// 外部通道逐个投递（可多选累加）：站内消息已在上面统一落库，这里跳过 web。
+	// 逐通道投递（可多选累加）：站内消息也是普通通道，勾了才落库；缺配置的通道记日志跳过。
 	// 单个通道失败不影响其它通道，返回第一个错误供调用方记日志。
 	var firstErr error
 	for _, notifyType := range notifyTypes {

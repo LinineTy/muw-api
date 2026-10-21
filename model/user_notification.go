@@ -9,9 +9,9 @@ import (
 
 // UserNotification 站内消息（）：只服务网页端的「消息」窗口。
 //
-// 与站外推送（email / webhook / bark / gotify）**互不影响**：站外推送按用户个人偏好走
-// （见 service.NotifyUser），站内消息一律落库 —— 管理员今天没配邮箱、没开推送开关，
-// 打开网页也应该能看到「上游模型巡检」这类历史。
+// 与站外推送（email / webhook / bark / gotify）同属「通知方式」：用户在个人设置里勾了才
+// 落库（见 service.NotifyUser）。运维告警是唯一例外——service.NotifyAdmins 会给管理员
+// 强制带上站内通道，免得「邮箱没配、推送没开」时这类消息谁也看不见。
 type UserNotification struct {
 	Id     int    `json:"id" gorm:"primaryKey"`
 	UserId int    `json:"user_id" gorm:"index:idx_user_notification_owner,priority:1"`

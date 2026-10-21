@@ -87,6 +87,8 @@ OIDC_TODO.md
 # 新一代前端（）
 web-next/dist
 web-next/node_modules
+# 根目录下的 node_modules（直接跑 vitest 时的缓存，不入库）
+node_modules/
 ACCOUNT_DISABLE_TODO.md
 # git apply 的冲突残留
 *.rej
