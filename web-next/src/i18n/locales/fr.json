@@ -8761,6 +8761,7 @@
     "China": "Chine",
     "Account Probe": "Sonde de compte",
     "Select one or more channels; every selected channel receives the same message": "Sélection multiple : chaque canal sélectionné reçoit le même message",
+    "Self-hosted": "Auto-hébergé",
     "Falls back to your account email": "Utilise l'email du compte si vide",
     "Free tier": "Offre gratuite",
     "Your account has no email bound; add one here or the email channel cannot send": "Aucun email associé au compte : renseignez-en un ici, sinon le canal email ne peut rien envoyer",

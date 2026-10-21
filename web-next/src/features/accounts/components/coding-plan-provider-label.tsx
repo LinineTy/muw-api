@@ -19,8 +19,40 @@ For commercial licensing, please contact support@quantumnous.com
 import { useTranslation } from 'react-i18next'
 
 import { Badge } from '@/components/ui/badge'
-import { codingPlanProviderOption } from '@/features/channels/constants'
+import {
+  codingPlanProviderOption,
+  type CodingPlanProviderOption,
+} from '@/features/channels/constants'
 import { cn } from '@/lib/utils'
+
+/**
+ * 版别/来源标签。默认是静态徽标；flow 的那一档（自家站）套一层流动描边 ——
+ * 与渠道类型卡上「灵活接入」同款（`.auto-group-flow-border`，conic-gradient 绕圈，
+ * reduced-motion 下自动退化成静态底色）。
+ */
+function ProviderTag({ option }: { option: CodingPlanProviderOption }) {
+  const { t } = useTranslation()
+  const label = t(option.tag ?? '')
+  if (!option.flow) {
+    return (
+      <Badge
+        variant='secondary'
+        className='h-4 shrink-0 px-1.5 text-[10px] font-normal'
+      >
+        {label}
+      </Badge>
+    )
+  }
+  return (
+    <span className='bg-primary/10 text-primary relative inline-flex h-4 shrink-0 items-center rounded-full px-1.5 text-[10px] font-normal whitespace-nowrap'>
+      {label}
+      <span
+        aria-hidden='true'
+        className='auto-group-flow-border pointer-events-none absolute -inset-px rounded-full'
+      />
+    </span>
+  )
+}
 
 /**
  * 编码套餐厂商名 + 版别标签。
@@ -43,14 +75,7 @@ export function CodingPlanProviderLabel({
   return (
     <span className={cn('flex min-w-0 items-center gap-1.5', className)}>
       <span className='truncate'>{t(option.label)}</span>
-      {option.tag ? (
-        <Badge
-          variant='secondary'
-          className='h-4 shrink-0 px-1.5 text-[10px] font-normal'
-        >
-          {t(option.tag)}
-        </Badge>
-      ) : null}
+      {option.tag ? <ProviderTag option={option} /> : null}
     </span>
   )
 }

@@ -8761,6 +8761,7 @@
     "China": "Trung Quốc",
     "Account Probe": "Dò tài khoản",
     "Select one or more channels; every selected channel receives the same message": "Có thể chọn nhiều kênh: mỗi kênh được chọn đều nhận cùng một thông báo",
+    "Self-hosted": "Tự vận hành",
     "Falls back to your account email": "Để trống sẽ dùng email tài khoản",
     "Free tier": "Gói miễn phí",
     "Your account has no email bound; add one here or the email channel cannot send": "Tài khoản chưa có email: hãy nhập tại đây, nếu không kênh email sẽ không gửi được",
