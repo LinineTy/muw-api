@@ -132,7 +132,7 @@ export function ModelOverview({
       : t('{{n}} samples', { n: samples })
 
   return (
-    <div className='flex flex-col gap-3'>
+    <div className='flex select-none flex-col gap-3'>
       {enough ? (
         <div
           className={cn(

@@ -2,11 +2,6 @@ package perfmetrics
 
 import "sync/atomic"
 
-type Store interface {
-	Record(sample Sample)
-	Query(params QueryParams) (QueryResult, error)
-}
-
 type Sample struct {
 	Model        string
 	Group        string
@@ -18,47 +13,11 @@ type Sample struct {
 	GenerationMs int64
 }
 
-type QueryParams struct {
-	Model string
-	Group string
-	Hours int
-	// AllowedGroups restricts both the per-group results and the model summary;
-	// nil allows every group.
-	AllowedGroups []string
-}
-
 // Summary is the request-weighted aggregate over every bucket in the window.
 type Summary struct {
 	AvgLatencyMs int64   `json:"avg_latency_ms"`
 	SuccessRate  float64 `json:"success_rate"`
 	AvgTps       float64 `json:"avg_tps"`
-}
-
-type BucketPoint struct {
-	Ts           int64   `json:"ts"`
-	AvgTtftMs    int64   `json:"avg_ttft_ms"`
-	AvgLatencyMs int64   `json:"avg_latency_ms"`
-	SuccessRate  float64 `json:"success_rate"`
-	AvgTps       float64 `json:"avg_tps"`
-}
-
-type GroupResult struct {
-	Group        string        `json:"group"`
-	AvgTtftMs    int64         `json:"avg_ttft_ms"`
-	AvgLatencyMs int64         `json:"avg_latency_ms"`
-	SuccessRate  float64       `json:"success_rate"`
-	AvgTps       float64       `json:"avg_tps"`
-	Series       []BucketPoint `json:"series"`
-}
-
-type QueryResult struct {
-	ModelName    string        `json:"model_name"`
-	SeriesSchema string        `json:"series_schema"`
-	Summary      *Summary      `json:"summary"`
-	Series       []BucketPoint `json:"series"`
-	WindowStart  int64         `json:"window_start"`
-	WindowEnd    int64         `json:"window_end"`
-	Groups       []GroupResult `json:"groups"`
 }
 
 type SuccessRatePoint struct {
