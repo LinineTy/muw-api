@@ -31,6 +31,20 @@ import { getModelHealthOverview } from '../api'
 /** 少于此数不显示指标：一两次请求算出来的 100%/0% 只会误导。 */
 export const MIN_SAMPLES = 20
 
+/**
+ * 折线横轴标签按窗口粒度选：一天看时分，一周看到「日 时」，更长的窗口只看日期。
+ * 只用 HH:mm 的话，7/30 天窗口里每一格都叫「03:00」，读不出是哪天。
+ */
+function formatBucketLabel(start: number, days: number): string {
+  const date = new Date(start * 1000)
+  const hh = String(date.getHours()).padStart(2, '0')
+  const mm = String(date.getMinutes()).padStart(2, '0')
+  if (days <= 1) return `${hh}:${mm}`
+  const day = `${date.getMonth() + 1}/${date.getDate()}`
+  if (days <= 7) return `${day} ${hh}:${mm}`
+  return day
+}
+
 function formatMs(value: number): string {
   if (!value) return '—'
   if (value < 1000) return `${value}ms`
@@ -99,16 +113,15 @@ export function ModelOverview({
   const chartData = useMemo(() => {
     if (!overview) return []
     return overview.series.map((point) => {
-      const date = new Date(point.start * 1000)
       return {
-        label: `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`,
+        label: formatBucketLabel(point.start, days),
         // 空桶不画点：这里没人用，不代表延迟是 0、成功率是 0
         latency: point.request_count > 0 ? point.latency_p50 : null,
         latencyP95: point.request_count > 0 ? point.latency_p95 : null,
         success: point.request_count > 0 ? point.success_rate : null,
       }
     })
-  }, [overview])
+  }, [overview, days])
 
   if (query.isLoading) {
     return (

@@ -9041,7 +9041,7 @@
     "At least {{n}} samples required": "At least {{n}} samples required",
     "Streaming only": "Streaming only",
     "Latency trend": "Latency trend",
-    "Median": "Median",
+    "Median": " (median)",
     "95th percentile": "95th percentile",
     "{{n}} samples": "{{n}} samples",
     "Not enough samples": "Not enough samples"
