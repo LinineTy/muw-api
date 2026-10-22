@@ -338,6 +338,8 @@ const (
 	MsgDistributorNoAvailableChannel           = "distributor.no_available_channel"
 	MsgDistributorNoAvailableChannelTaskPlugin = "distributor.no_available_channel_task_plugin"
 	MsgDistributorInvalidParseModel            = "distributor.invalid_request_parse_model"
+	MsgRelayTaskUsagePriceUnsupported          = "relay.task_usage_price_unsupported"
+	MsgRelaySharedTaskPriceNeedsOverride       = "relay.shared_task_price_needs_override"
 )
 
 // Emails and the name of the token created at registration, in the
