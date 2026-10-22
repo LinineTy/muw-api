@@ -238,6 +238,10 @@ var migrations = []Migration{
 	{Name: "261021-drop-dead-tables", Up: migrationDropDeadTables},
 	// 删除已下线功能残留的配置项（清单见 schema_cleanup_options.go）。
 	{Name: "261021-drop-dead-options", Up: migrationDropDeadOptions},
+	// channel_test_records.ttft_ms / output_tokens 列（健康页算 TTFT 与生成速度）：
+	// 已有表上的新列，存量库走"跳过 AutoMigrate"路径，由
+	// ensureChannelTestRecordPerfColumns 幂等补齐；存量行为 NULL（=没有样本）。
+	{Name: "261023-health-perf-columns", Up: func(db *gorm.DB) error { return nil }},
 }
 
 // ensureSchemaMigrationsTable 用纯 SQL 建 schema_migrations（主键 name，自带日期前缀），

@@ -27,9 +27,11 @@ import { HealthBlocks } from './health-blocks'
 export function ModelHealthCard({
   modelName,
   rows,
+  days,
 }: {
   modelName: string
   rows: ModelHealthRow[]
+  days: number
 }) {
   const { t, i18n } = useTranslation()
   const userRole = useAuthStore((s) => s.auth.user?.role)
@@ -125,6 +127,7 @@ export function ModelHealthCard({
         rows={rows}
         open={open}
         onOpenChange={setOpen}
+        days={days}
       />
     </>
   )

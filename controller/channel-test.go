@@ -68,7 +68,7 @@ func resolveChannelTestModel(channel *model.Channel, testModel string) string {
 // (ChannelTestSourceUser). errorKind classifies the failure by responsible
 // party (client/moderation/upstream) so the health page can color failures
 // instead of painting every error red; empty on success.
-func recordChannelTest(source string, channel *model.Channel, modelName string, success bool, responseTime int, errMsg, errorKind string) {
+func recordChannelTest(source string, channel *model.Channel, modelName string, success bool, responseTime int, errMsg, errorKind string, ttftMs *int, outputTokens *int) {
 	record := &model.ChannelTestRecord{
 		ChannelId:    channel.Id,
 		ChannelName:  channel.Name,
@@ -78,6 +78,8 @@ func recordChannelTest(source string, channel *model.Channel, modelName string, 
 		ErrorReason:  errMsg,
 		ErrorKind:    errorKind,
 		Source:       source,
+		TtftMs:       ttftMs,
+		OutputTokens: outputTokens,
 	}
 	if err := model.DB.Create(record).Error; err != nil {
 		common.SysError(fmt.Sprintf("failed to record channel test for channel %d: %s", channel.Id, err.Error()))
@@ -114,7 +116,7 @@ func runAndRecordChannelTest(ctx context.Context, channel *model.Channel, testUs
 		errMsg = result.localErr.Error()
 	}
 	success := result.newAPIError == nil && result.localErr == nil
-	recordChannelTest(model.ChannelTestSourceTest, channel, resolveChannelTestModel(channel, testModel), success, int(milliseconds), errMsg, classifyProbeError(result.newAPIError, result.localErr))
+	recordChannelTest(model.ChannelTestSourceTest, channel, resolveChannelTestModel(channel, testModel), success, int(milliseconds), errMsg, classifyProbeError(result.newAPIError, result.localErr), nil, nil)
 	return result, milliseconds
 }
 
@@ -970,7 +972,7 @@ func TestChannel(c *gin.Context) {
 		} else if result.localErr != nil {
 			errMsg = result.localErr.Error()
 		}
-		recordChannelTest(model.ChannelTestSourceTest, channel, resolveChannelTestModel(channel, testModel), result.newAPIError == nil && result.localErr == nil, int(milliseconds), errMsg, classifyProbeError(result.newAPIError, result.localErr))
+		recordChannelTest(model.ChannelTestSourceTest, channel, resolveChannelTestModel(channel, testModel), result.newAPIError == nil && result.localErr == nil, int(milliseconds), errMsg, classifyProbeError(result.newAPIError, result.localErr), nil, nil)
 	}
 	// 手动测试也遵守账户的手动停用规则：测试虽只是探测，但命中规则说明该账户
 	// 已不可用；只走真实流量才触发停用的话，手工测出来的 429 会被漏掉。

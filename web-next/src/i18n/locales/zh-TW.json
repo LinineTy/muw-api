@@ -9020,7 +9020,11 @@
     "Credential verified": "憑證有效",
     "Credential rejected": "憑證無效",
     "Authorized as {{account}}": "已授權：{{account}}",
-    "Authorized {{account}} · session expires {{date}}": "已授權 {{account}} · 工作階段有效期至 {{date}}"
+    "Authorized {{account}} · session expires {{date}}": "已授權 {{account}} · 工作階段有效期至 {{date}}",
+    "Not enough samples (n={{n}})": "樣本不足（n={{n}}）",
+    "At least {{n}} samples required": "至少需要 {{n}} 筆樣本",
+    "Streaming only": "僅串流",
+    "Latency trend": "延遲走勢"
 
   }
 }

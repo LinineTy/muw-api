@@ -93,8 +93,9 @@ func recordUserTraffic(relayInfo *relaycommon.RelayInfo, channel *model.Channel,
 		return
 	}
 	modelName := relayInfo.OriginModelName
+	ttftMs, outputTokens := userTrafficPerfSamples(relayInfo)
 	gopool.Go(func() {
-		recordChannelTest(model.ChannelTestSourceUser, channel, modelName, success, responseTime, errMsg, errorKind)
+		recordChannelTest(model.ChannelTestSourceUser, channel, modelName, success, responseTime, errMsg, errorKind, ttftMs, outputTokens)
 	})
 }
 
@@ -1178,4 +1179,25 @@ func decideTaskRetry(c *gin.Context, taskErr *taskdto.TaskError, retryTimes int)
 		return retry
 	}
 	return stop
+}
+
+// userTrafficPerfSamples 从请求终态的 relayInfo 里取健康页要的两个性能样本：
+// 流式首字耗时（只对真的发过流式响应的请求有意义）与输出 token 数（结算时回填）。
+// 拿不到就返回 nil——聚合侧把 NULL 当"没有样本"，不能用 0 冒充。
+func userTrafficPerfSamples(info *relaycommon.RelayInfo) (*int, *int) {
+	if info == nil {
+		return nil, nil
+	}
+	var ttftMs *int
+	if info.IsStream && info.HasSendResponse() {
+		value := int(info.FirstResponseTime.Sub(info.StartTime).Milliseconds())
+		if value > 0 {
+			ttftMs = &value
+		}
+	}
+	var outputTokens *int
+	if tokens := int(info.PerformanceOutputTokens); tokens > 0 {
+		outputTokens = &tokens
+	}
+	return ttftMs, outputTokens
 }

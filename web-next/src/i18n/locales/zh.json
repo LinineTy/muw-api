@@ -9036,7 +9036,11 @@
     "Credential verified": "凭证有效",
     "Credential rejected": "凭证无效",
     "Authorized as {{account}}": "已授权：{{account}}",
-    "Authorized {{account}} · session expires {{date}}": "已授权 {{account}} · 会话有效期至 {{date}}"
+    "Authorized {{account}} · session expires {{date}}": "已授权 {{account}} · 会话有效期至 {{date}}",
+    "Not enough samples (n={{n}})": "样本不足（n={{n}}）",
+    "At least {{n}} samples required": "至少需要 {{n}} 次样本",
+    "Streaming only": "仅流式",
+    "Latency trend": "延迟走势"
 
   }
 }

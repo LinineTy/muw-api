@@ -173,7 +173,13 @@ type ChannelTestRecord struct {
 	// NULL/空 = 旧数据(未分类),展示侧按 upstream 红色保守渲染。
 	ErrorKind string `json:"error_kind" gorm:"type:varchar(16);index"`
 	Source    string `json:"source"` // ChannelTestSourceTest | ChannelTestSourceUser
-	CreatedAt int64  `json:"created_at" gorm:"autoCreateTime;index"`
+	// TtftMs 流式请求的首字耗时(ms)。探活、非流式请求与存量老数据都是 NULL
+	// （用指针表示"没有这个样本"），健康页只对非 NULL 的样本算 TTFT。
+	TtftMs *int `json:"ttft_ms,omitempty"`
+	// OutputTokens 本次实际输出的 token 数（上游/计费口径）。NULL = 没拿到，
+	// 这类样本不参与生成速度(t/s)计算。
+	OutputTokens *int  `json:"output_tokens,omitempty"`
+	CreatedAt    int64 `json:"created_at" gorm:"autoCreateTime;index"`
 }
 
 // TrendBucket 是心跳条上的一格：一段固定时长内该 (渠道, 模型) 的全部探测结果。

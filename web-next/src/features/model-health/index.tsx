@@ -134,6 +134,7 @@ export function ModelHealth() {
               key={name}
               modelName={name}
               rows={groups.get(name) ?? []}
+              days={days}
             />
           ))}
         </div>

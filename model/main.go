@@ -421,6 +421,11 @@ func migrateDB() error {
 	if err := ensureAccountDisableRuleThresholdColumn(DB); err != nil {
 		return err
 	}
+	// channel_test_records.ttft_ms / output_tokens 列（健康页性能指标）：已有表上的
+	// 新列，已最新版本库走"跳过 AutoMigrate"路径，必须在这里幂等补齐。
+	if err := ensureChannelTestRecordPerfColumns(DB); err != nil {
+		return err
+	}
 	// oidc_* 表（对外提供 OAuth2/OIDC 身份验证，）：新表，存量库走"跳过
 	// AutoMigrate"路径，必须在这里幂等建表，否则 OIDC 端点报 no such table。
 	if err := ensureOIDCProviderTables(DB); err != nil {
@@ -1889,6 +1894,23 @@ func ensureAccountDisableRuleColumns(db *gorm.DB) error {
 			continue
 		}
 		if err := db.Migrator().AddColumn(&Account{}, field); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// ensureChannelTestRecordPerfColumns 幂等补 channel_test_records 的性能列
+// （流式首字耗时、输出 token 数）。存量行为 NULL，聚合侧按"没有样本"跳过。
+func ensureChannelTestRecordPerfColumns(db *gorm.DB) error {
+	if !db.Migrator().HasTable(&ChannelTestRecord{}) {
+		return nil
+	}
+	for _, column := range []string{"ttft_ms", "output_tokens"} {
+		if db.Migrator().HasColumn(&ChannelTestRecord{}, column) {
+			continue
+		}
+		if err := db.Migrator().AddColumn(&ChannelTestRecord{}, column); err != nil {
 			return err
 		}
 	}

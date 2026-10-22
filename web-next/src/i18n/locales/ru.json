@@ -8964,7 +8964,11 @@
     "Credential verified": "Учётные данные действительны",
     "Credential rejected": "Учётные данные отклонены",
     "Authorized as {{account}}": "Авторизовано как {{account}}",
-    "Authorized {{account}} · session expires {{date}}": "Авторизовано {{account}} · сеанс до {{date}}"
+    "Authorized {{account}} · session expires {{date}}": "Авторизовано {{account}} · сеанс до {{date}}",
+    "Not enough samples (n={{n}})": "Недостаточно выборки (n={{n}})",
+    "At least {{n}} samples required": "Нужно минимум {{n}} выборок",
+    "Streaming only": "Только стриминг",
+    "Latency trend": "Динамика задержки"
 
   }
 }

@@ -58,6 +58,7 @@ func registerChannelRoutes(apiRouter *gin.RouterGroup) {
 	healthRoute := apiRouter.Group("/channel/health")
 	healthRoute.Use(middleware.UserAuth())
 	healthRoute.GET("/models", controller.GetModelHealth)
+	healthRoute.GET("/overview", controller.GetModelHealthOverview)
 	healthRoute.GET("/records", middleware.AdminAuth(), controller.GetChannelTestRecords)
 }
 

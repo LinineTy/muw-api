@@ -115,6 +115,41 @@ func GetModelHealth(c *gin.Context) {
 	common.ApiSuccess(c, rows)
 }
 
+// GetModelHealthOverview 返回单个模型的性能概览（弹窗顶部）：模型级成功率、
+// 成功请求的延迟分位数、流式首字中位数、生成速度，以及按 days 选桶宽的走势。
+//
+// 数据源与健康页其余部分同一张表（channel_test_records，含探测与真实流量），
+// 不引入第二套统计——同一页上不会出现两个互相矛盾的成功率。
+func GetModelHealthOverview(c *gin.Context) {
+	modelName := strings.TrimSpace(c.Query("model"))
+	if modelName == "" {
+		common.ApiErrorMsg(c, "model is required")
+		return
+	}
+	days, _ := strconv.Atoi(c.DefaultQuery("days", "1"))
+	if days <= 0 {
+		days = 1
+	}
+	if days > 90 {
+		days = 90
+	}
+	now := time.Now().Unix()
+	cutoff := now - int64(days)*24*3600
+	bucketSeconds := healthTrendBucketSeconds(days)
+	windowStart := cutoff - cutoff%bucketSeconds
+
+	var records []model.ChannelTestRecord
+	err := model.DB.Model(&model.ChannelTestRecord{}).
+		Where("model_name = ? AND created_at >= ?", modelName, cutoff).
+		Find(&records).Error
+	if err != nil {
+		common.ApiError(c, err)
+		return
+	}
+	overview := model.BuildModelHealthOverview(modelName, records, windowStart, now, bucketSeconds)
+	common.ApiSuccess(c, overview)
+}
+
 // GetChannelTestRecords returns the raw paginated test history for a channel
 // (and optional model), newest first, for the detail drawer.
 func GetChannelTestRecords(c *gin.Context) {

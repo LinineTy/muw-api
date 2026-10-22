@@ -8964,7 +8964,11 @@
     "Credential verified": "認証情報は有効です",
     "Credential rejected": "認証情報が無効です",
     "Authorized as {{account}}": "認可済み：{{account}}",
-    "Authorized {{account}} · session expires {{date}}": "認可済み {{account}} · セッション期限 {{date}}"
+    "Authorized {{account}} · session expires {{date}}": "認可済み {{account}} · セッション期限 {{date}}",
+    "Not enough samples (n={{n}})": "サンプル不足（n={{n}}）",
+    "At least {{n}} samples required": "{{n}} 件以上のサンプルが必要です",
+    "Streaming only": "ストリーミングのみ",
+    "Latency trend": "レイテンシ推移"
 
   }
 }

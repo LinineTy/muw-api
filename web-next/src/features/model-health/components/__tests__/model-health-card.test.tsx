@@ -47,7 +47,7 @@ function renderCard(node: React.ReactNode) {
 
 describe('ModelHealthCard', () => {
   it('卡片只放结论：模型名 + 渠道入口 + 成功率 + 错误分类', () => {
-    renderCard(<ModelHealthCard modelName='gpt-x' rows={[row()]} />)
+    renderCard(<ModelHealthCard modelName='gpt-x' rows={[row()]} days={1} />)
 
     expect(screen.getByText('gpt-x')).toBeInTheDocument()
     // 「N 个渠道 ›」入口
@@ -61,7 +61,7 @@ describe('ModelHealthCard', () => {
   })
 
   it('点卡片打开渠道弹窗（弹窗里是渠道明细）', async () => {
-    renderCard(<ModelHealthCard modelName='gpt-x' rows={[row()]} />)
+    renderCard(<ModelHealthCard modelName='gpt-x' rows={[row()]} days={1} />)
 
     expect(screen.queryByText('OpenAI')).toBeNull()
     await userEvent.click(screen.getByText('gpt-x'))

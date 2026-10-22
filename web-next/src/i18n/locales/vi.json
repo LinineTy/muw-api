@@ -8964,7 +8964,11 @@
     "Credential verified": "Thông tin xác thực hợp lệ",
     "Credential rejected": "Thông tin xác thực bị từ chối",
     "Authorized as {{account}}": "Đã cấp quyền: {{account}}",
-    "Authorized {{account}} · session expires {{date}}": "Đã cấp quyền {{account}} · phiên hết hạn {{date}}"
+    "Authorized {{account}} · session expires {{date}}": "Đã cấp quyền {{account}} · phiên hết hạn {{date}}",
+    "Not enough samples (n={{n}})": "Chưa đủ mẫu (n={{n}})",
+    "At least {{n}} samples required": "Cần ít nhất {{n}} mẫu",
+    "Streaming only": "Chỉ streaming",
+    "Latency trend": "Xu hướng độ trễ"
 
   }
 }

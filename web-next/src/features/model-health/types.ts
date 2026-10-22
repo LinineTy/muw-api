@@ -76,3 +76,45 @@ export type ChannelTestRecordsResult = {
   records: ChannelTestRecord[]
   total: number
 }
+
+/**
+ * 模型级性能概览（弹窗顶部）。样本数随每个指标一起下发，前端据此决定显示数字
+ * 还是「样本不足」——少于 MIN_SAMPLES 的成功率/延迟没有参考价值。
+ */
+export type ModelHealthOverviewBucket = {
+  start: number
+  request_count: number
+  success_rate: number
+  latency_p50: number
+  latency_p95: number
+  latency_samples: number
+  ttft_p50: number
+  ttft_samples: number
+  tps: number
+  tps_samples: number
+}
+
+export type ModelHealthOverview = {
+  model_name: string
+  request_count: number
+  success_count: number
+  user_traffic_count: number
+  test_count: number
+  success_rate: number
+  client_error_count: number
+  upstream_error_count: number
+  moderation_count: number
+  latency_p50: number
+  latency_p95: number
+  latency_samples: number
+  ttft_p50: number
+  ttft_samples: number
+  tps: number
+  tps_samples: number
+  series: ModelHealthOverviewBucket[]
+}
+
+export type ModelHealthOverviewParams = {
+  model: string
+  days?: number
+}

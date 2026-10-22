@@ -8964,7 +8964,11 @@
     "Credential verified": "Identifiants valides",
     "Credential rejected": "Identifiants refusés",
     "Authorized as {{account}}": "Autorisé en tant que {{account}}",
-    "Authorized {{account}} · session expires {{date}}": "Autorisé {{account}} · session jusqu'au {{date}}"
+    "Authorized {{account}} · session expires {{date}}": "Autorisé {{account}} · session jusqu'au {{date}}",
+    "Not enough samples (n={{n}})": "Échantillons insuffisants (n={{n}})",
+    "At least {{n}} samples required": "Au moins {{n}} échantillons requis",
+    "Streaming only": "Streaming uniquement",
+    "Latency trend": "Évolution de la latence"
 
   }
 }

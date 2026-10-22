@@ -16,6 +16,7 @@ import { useAuthStore } from '@/stores/auth-store'
 import { aggregateModel } from '../lib/aggregate'
 import type { ModelHealthRow } from '../types'
 import { ChannelBlock } from './channel-block'
+import { ModelOverview } from './model-overview'
 
 /**
  * 渠道明细弹窗：一个模型下所有渠道的明细，点渠道行可展开原始探测记录。
@@ -28,11 +29,13 @@ export function ChannelsDialog({
   rows,
   open,
   onOpenChange,
+  days,
 }: {
   modelName: string
   rows: ModelHealthRow[]
   open: boolean
   onOpenChange: (open: boolean) => void
+  days: number
 }) {
   const { t } = useTranslation()
   const userRole = useAuthStore((s) => s.auth.user?.role)
@@ -73,6 +76,11 @@ export function ChannelsDialog({
           </DialogDescription>
         </DialogHeader>
         <div className='max-h-[65vh] overflow-y-auto pr-1'>
+          {/* 顶部模型级概览：原来只有渠道行太素，先把"这个模型整体怎么样"摆在前面，
+              下面的渠道块才是"谁拖的后腿"。 */}
+          <div className='mb-3'>
+            <ModelOverview modelName={modelName} days={days} />
+          </div>
           {sorted.map((row) => (
             <ChannelBlock key={row.channel_id} row={row} isAdmin={isAdmin} />
           ))}
