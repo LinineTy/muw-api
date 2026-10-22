@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"strings"
 	"testing"
 
 	"github.com/QuantumNous/new-api/common"
@@ -640,4 +641,59 @@ func TestFetchChannelUpstreamModelIDsNormalizesClaudeEndpointBaseURL(t *testing.
 	require.NoError(t, err)
 	require.Equal(t, []string{"glm-5.3"}, models)
 	require.Equal(t, "/v1/models", gotPath, "应剥掉 /v1/messages 后按标准 OpenAI 路径探测")
+}
+
+// Anthropic 协议的兼容网关（如 OpenDesign 的 amr-link）不认 x-api-key，
+// /v1/models 只接受 Authorization: Bearer —— 第一次 401 后要自动换头重试。
+func TestFetchChannelUpstreamModelsRetriesAnthropicWithBearer(t *testing.T) {
+	var sawXAPIKey, sawBearer bool
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("x-api-key") != "" {
+			sawXAPIKey = true
+			w.WriteHeader(http.StatusUnauthorized)
+			_, _ = w.Write([]byte(`{"error":"invalid api key"}`))
+			return
+		}
+		if strings.HasPrefix(r.Header.Get("Authorization"), "Bearer ") {
+			sawBearer = true
+			w.Header().Set("Content-Type", "application/json")
+			_, _ = w.Write([]byte(`{"data":[{"id":"claude-haiku-5.5"},{"id":"deepseek-v4-flash"}]}`))
+			return
+		}
+		w.WriteHeader(http.StatusBadRequest)
+	}))
+	defer server.Close()
+
+	baseURL := server.URL
+	channel := &model.Channel{
+		Type:    constant.ChannelTypeAnthropic,
+		Key:     "sk-amr-test",
+		BaseURL: &baseURL,
+	}
+
+	models, err := fetchChannelUpstreamModelIDs(channel)
+	require.NoError(t, err)
+	require.Equal(t, []string{"claude-haiku-5.5", "deepseek-v4-flash"}, models)
+	require.True(t, sawXAPIKey, "第一次应先按 Anthropic 口径发 x-api-key")
+	require.True(t, sawBearer, "401 之后应换 Authorization: Bearer 重试")
+}
+
+// 非 Anthropic 的渠道不要多打一次请求。
+func TestFetchChannelUpstreamModelsDoesNotRetryBearerForOpenAI(t *testing.T) {
+	requests := 0
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		requests++
+		w.WriteHeader(http.StatusUnauthorized)
+	}))
+	defer server.Close()
+
+	baseURL := server.URL
+	channel := &model.Channel{
+		Type:    constant.ChannelTypeOpenAI,
+		Key:     "sk-test",
+		BaseURL: &baseURL,
+	}
+	_, err := fetchChannelUpstreamModelIDs(channel)
+	require.ErrorContains(t, err, "status code: 401")
+	require.Equal(t, 1, requests, "非 Anthropic 渠道不应重试")
 }

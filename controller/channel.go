@@ -1825,7 +1825,10 @@ func clearCodingPlanBaseURLOnTypeChange(id int, channel *model.Channel, origin *
 }
 
 type fetchModelsRequest struct {
-	ChannelID      int     `json:"channel_id"`
+	ChannelID int `json:"channel_id"`
+	// AccountID 新建渠道时选中的账户：凭证真相源在账户上，渠道表单里没有 key 可填
+	// （2026-10-22 修：此前预览只带表单 key，选了账户就必然拿不到模型列表）。
+	AccountID      int     `json:"account_id"`
 	BaseURL        *string `json:"base_url"`
 	Type           int     `json:"type"`
 	Key            string  `json:"key"`
@@ -1941,6 +1944,25 @@ func FetchModels(c *gin.Context) {
 			Type:    req.Type,
 			Key:     key,
 			BaseURL: &baseURL,
+		}
+		if req.AccountID > 0 {
+			account, accountErr := model.GetAccountById(req.AccountID, true)
+			if accountErr != nil {
+				c.JSON(http.StatusOK, gin.H{
+					"success": false,
+					"message": fmt.Sprintf("获取模型列表失败: 账户 %d 不存在", req.AccountID),
+				})
+				return
+			}
+			// 挂上账户后 GetNextEnabledKey 会走账户的 key 与轮询状态，与保存后的行为一致。
+			channel.AccountId = account.Id
+			channel.Account = account
+			// 表单没填地址时用账户配置的地址（账户模式下地址是只读行）。
+			if strings.TrimSpace(baseURL) == "" && account.BaseURL != nil {
+				if accountBaseURL := strings.TrimSpace(*account.BaseURL); accountBaseURL != "" {
+					channel.BaseURL = &accountBaseURL
+				}
+			}
 		}
 	}
 

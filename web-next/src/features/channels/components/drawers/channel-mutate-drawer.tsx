@@ -623,6 +623,9 @@ export function ChannelMutateDrawer({
   const currentTaskPluginKey = formValues.task_plugin_key
   const currentTaskExtendPluginKeys = formValues.task_extend_plugin_keys
   const currentKey = formValues.key
+  // 新建时选了账户 ⇒ 凭证在账户上（渠道表单不渲染密钥），预览请求要把账户带过去。
+  const currentAccountId =
+    formValues.account_id || formValues.account_bindings?.[0]?.account_id
   const currentModels = formValues.models
   const currentModelMapping = formValues.model_mapping
   const awsKeyType = formValues.aws_key_type
@@ -1326,6 +1329,7 @@ export function ChannelMutateDrawer({
       data: {
         type: currentType,
         key: previewKey,
+        account_id: isEditing ? undefined : currentAccountId || undefined,
         channel_id: isEditing ? channelId || undefined : undefined,
         base_url: currentBaseUrl || '',
         advanced_custom: currentAdvancedCustom,
@@ -1336,6 +1340,7 @@ export function ChannelMutateDrawer({
     [
       currentType,
       previewKey,
+      currentAccountId,
       isEditing,
       channelId,
       currentBaseUrl,
@@ -1373,9 +1378,14 @@ export function ChannelMutateDrawer({
       toast.error(t("You don't have necessary permission"))
       return
     }
+    // 凭证可能来自渠道自己的 key，也可能来自选中的账户（新建时的账户模式）。
+    const hasAccountCredential =
+      Boolean(form.getValues('account_id')) ||
+      Boolean(form.getValues('account_bindings')?.length)
     if (
       !isEditing &&
       type !== CHANNEL_TYPE_ADVANCED_CUSTOM &&
+      !hasAccountCredential &&
       !form.getValues('key')?.trim()
     ) {
       form.setError('key', {

@@ -337,6 +337,15 @@ func sanitizeAdvancedCustomRequestError(err error, key string, requestURL string
 // isUpstreamModelsEndpointUnsupported 区分「上游没提供模型列表端点」与实际故障。
 // 401/403（该端点鉴权口径不同或路径不对）、404/405、400（端点不存在）都属前者：
 // 渠道本身没坏，巡检不该把它计入失败。5xx 与网络错误仍算失败。
+// isFetchModelsAuthFailure 判断是不是「鉴权头不被上游接受」。
+func isFetchModelsAuthFailure(err error) bool {
+	if err == nil {
+		return false
+	}
+	message := err.Error()
+	return strings.Contains(message, "status code: 401") || strings.Contains(message, "status code: 403")
+}
+
 func isUpstreamModelsEndpointUnsupported(err error) bool {
 	if err == nil {
 		return false
@@ -477,6 +486,16 @@ func fetchChannelUpstreamModelIDs(channel *model.Channel) ([]string, error) {
 	}
 
 	body, err := getFetchModelsResponseBody(http.MethodGet, url, channel, headers)
+	if err != nil && channel.Type == constant.ChannelTypeAnthropic && isFetchModelsAuthFailure(err) {
+		// Anthropic 协议兼容网关（如 OpenDesign 的 amr-link）：只认 Authorization: Bearer，
+		// 用 x-api-key 打 /v1/models 会 401。换 Bearer 再试一次，两次都失败才报错。
+		bearerHeaders := GetAuthHeader(key)
+		if overrideErr := applyFetchModelsHeaderOverrides(channel, key, bearerHeaders); overrideErr == nil {
+			if retryBody, retryErr := getFetchModelsResponseBody(http.MethodGet, url, channel, bearerHeaders); retryErr == nil {
+				body, err = retryBody, nil
+			}
+		}
+	}
 	if err != nil {
 		return nil, sanitizeAdvancedCustomRequestError(err, key, url)
 	}

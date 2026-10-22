@@ -584,6 +584,8 @@ export async function fetchModels(data: {
   type: number
   key?: string
   channel_id?: number
+  /** 新建时选中的账户：凭证在账户上，后端按账户解析密钥 */
+  account_id?: number
   advanced_custom?: string
   header_override?: string
   proxy?: string
