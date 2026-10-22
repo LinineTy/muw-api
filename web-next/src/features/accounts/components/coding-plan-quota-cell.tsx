@@ -17,7 +17,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { RefreshCw } from 'lucide-react'
+import { ChevronRight, RefreshCw } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import type { TFunction } from 'i18next'
@@ -324,59 +324,92 @@ function ResetCardsSection({
     },
   ]
 
+  // 折叠：卡一多，弹窗会被撑得老长（同「已绑账户」那套口径）。
+  // 没手动点过时按张数决定：≤3 张展开、>3 张收起；收起时只留档头 + 最快到期时间。
+  const [expanded, setExpanded] = useState<Record<string, boolean>>({})
+  const isExpanded = (type: string, count: number) =>
+    expanded[type] ?? count <= 3
+  const toggle = (type: string, count: number) =>
+    setExpanded((previous) => ({
+      ...previous,
+      [type]: !(previous[type] ?? count <= 3),
+    }))
+
   return (
     <div className='flex flex-col gap-2'>
       <span className='text-muted-foreground text-xs font-medium'>
         {t('Reset cards')}
       </span>
       <div className='border-border/60 max-h-[46vh] overflow-y-auto rounded-lg border'>
-        {groups.map((group) => (
-          <div
-            key={group.type}
-            className='border-border/60 not-last:border-b flex flex-col'
-          >
-            <div className='bg-muted/50 flex items-center gap-2 px-3 py-1.5'>
-              <span className='text-sm whitespace-nowrap'>{group.label}</span>
-              <span
-                className={cn(
-                  'font-mono text-sm tabular-nums',
-                  group.cards.length > 0
-                    ? 'text-foreground'
-                    : 'text-muted-foreground/50'
-                )}
+        {groups.map((group) => {
+          const open = isExpanded(group.type, group.cards.length)
+          return (
+            <div
+              key={group.type}
+              className='border-border/60 not-last:border-b flex flex-col'
+            >
+              <button
+                type='button'
+                onClick={() => toggle(group.type, group.cards.length)}
+                aria-expanded={open}
+                className='bg-muted/50 hover:bg-muted focus-visible:ring-ring/50 flex w-full cursor-pointer items-center gap-2 px-3 py-1.5 text-left focus-visible:ring-2 focus-visible:outline-hidden'
               >
-                ×{group.cards.length}
-              </span>
-            </div>
-            {group.cards.map((card, index) => (
-              <div
-                key={card.id}
-                className='border-border/60 flex items-center gap-2 border-t px-3 py-1.5'
-              >
-                <span className='text-muted-foreground/70 w-3 shrink-0 font-mono text-xs tabular-nums'>
-                  {index + 1}
+                <ChevronRight
+                  className={cn(
+                    'text-muted-foreground size-3.5 shrink-0 transition-transform duration-150',
+                    open && 'rotate-90'
+                  )}
+                />
+                <span className='text-sm whitespace-nowrap'>{group.label}</span>
+                <span
+                  className={cn(
+                    'font-mono text-sm tabular-nums',
+                    group.cards.length > 0
+                      ? 'text-foreground'
+                      : 'text-muted-foreground/50'
+                  )}
+                >
+                  ×{group.cards.length}
                 </span>
-                <span className='text-muted-foreground truncate text-xs'>
-                  {t('Expires')} {formatResetsAt(card.expires_at)}
-                </span>
-                {index === 0 ? (
-                  <span className='bg-muted text-muted-foreground shrink-0 rounded px-1.5 py-0.5 text-[10px] font-medium'>
-                    {t('Priority')}
+                {!open && group.cards.length > 0 ? (
+                  <span className='text-muted-foreground ml-auto truncate text-xs'>
+                    {t('Expires')}{' '}
+                    {formatResetsAt(group.cards[0].expires_at)}
                   </span>
                 ) : null}
-                <Button
-                  type='button'
-                  variant='outline'
-                  size='sm'
-                  className='ml-auto h-7 shrink-0 px-2.5 text-xs'
-                  onClick={() => onUse({ type: group.type, card })}
-                >
-                  {t('Use one')}
-                </Button>
-              </div>
-            ))}
-          </div>
-        ))}
+              </button>
+              {open
+                ? group.cards.map((card, index) => (
+                    <div
+                      key={card.id}
+                      className='border-border/60 flex items-center gap-2 border-t px-3 py-1.5'
+                    >
+                      <span className='text-muted-foreground/70 w-3 shrink-0 font-mono text-xs tabular-nums'>
+                        {index + 1}
+                      </span>
+                      <span className='text-muted-foreground truncate text-xs'>
+                        {t('Expires')} {formatResetsAt(card.expires_at)}
+                      </span>
+                      {index === 0 ? (
+                        <span className='bg-muted text-muted-foreground shrink-0 rounded px-1.5 py-0.5 text-[10px] font-medium'>
+                          {t('Priority')}
+                        </span>
+                      ) : null}
+                      <Button
+                        type='button'
+                        variant='outline'
+                        size='sm'
+                        className='ml-auto h-7 shrink-0 px-2.5 text-xs'
+                        onClick={() => onUse({ type: group.type, card })}
+                      >
+                        {t('Use one')}
+                      </Button>
+                    </div>
+                  ))
+                : null}
+            </div>
+          )
+        })}
       </div>
     </div>
   )

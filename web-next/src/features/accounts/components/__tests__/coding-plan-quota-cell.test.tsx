@@ -308,6 +308,42 @@ describe('CodingPlanQuotaCell 额度重置卡', () => {
     expect(resetAccountCodingPlanCard).toHaveBeenCalledWith(7, 'five_hour', '6')
   })
 
+  it('卡多时默认收起（≤3 张才默认展开），点档头可展开/收起', async () => {
+    const user = userEvent.setup()
+    const cards = Array.from({ length: 5 }, (_, i) => ({
+      id: String(30 + i),
+      grant_type: 'GLOBAL',
+      expires_at: `2026-12-${String(10 + i).padStart(2, '0')}T23:59:59+08:00`,
+    }))
+    vi.mocked(getAccountCodingPlanQuota).mockResolvedValue({
+      ...quota,
+      resets: { five_hour: cards, week: [] },
+    })
+
+    renderCell()
+    await user.click(
+      await screen.findByRole('button', { name: /5h · Remaining 62%/ })
+    )
+    const dialog = await screen.findByRole('dialog')
+
+    const header = within(dialog).getByRole('button', { name: /5h/ })
+    // 5 张 ⇒ 默认收起：档头仍显示「最早到期」，但一行卡都不渲染
+    expect(header).toHaveAttribute('aria-expanded', 'false')
+    expect(within(dialog).queryAllByRole('button', { name: 'Use one' })).toHaveLength(0)
+    expect(within(dialog).getByText(/Expires 2026-12-10/)).toBeInTheDocument()
+
+    await user.click(header)
+    expect(within(dialog).getByRole('button', { name: /5h/ })).toHaveAttribute(
+      'aria-expanded',
+      'true'
+    )
+    expect(within(dialog).getAllByRole('button', { name: 'Use one' })).toHaveLength(5)
+
+    // 再点一次收回去
+    await user.click(within(dialog).getByRole('button', { name: /5h/ }))
+    expect(within(dialog).queryAllByRole('button', { name: 'Use one' })).toHaveLength(0)
+  })
+
   it('厂商没有重置卡概念时打开弹窗也没有这一块', async () => {
     vi.mocked(getAccountCodingPlanQuota).mockResolvedValue(quota)
     const { dialog } = await openDetails()
