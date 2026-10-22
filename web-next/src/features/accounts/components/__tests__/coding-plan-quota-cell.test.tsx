@@ -91,9 +91,9 @@ describe('CodingPlanQuotaCell 余量详情', () => {
 
     const dialog = await screen.findByRole('dialog')
     // 窗口名齐全
-    expect(within(dialog).getByText('5h')).toBeInTheDocument()
+    expect(within(dialog).getAllByText('5h').length).toBeGreaterThan(0)
     expect(within(dialog).getByText('Monthly')).toBeInTheDocument()
-    expect(within(dialog).getByText('Weekly')).toBeInTheDocument()
+    expect(within(dialog).getAllByText('Weekly').length).toBeGreaterThan(0)
     // 已使用口径
     expect(within(dialog).getByText('Used 38%')).toBeInTheDocument()
     expect(within(dialog).getByText('Used 12%')).toBeInTheDocument()
@@ -239,10 +239,16 @@ describe('CodingPlanQuotaCell 额度重置卡', () => {
     const { dialog } = await openDetails()
 
     expect(within(dialog).getByText('Reset cards')).toBeInTheDocument()
-    expect(within(dialog).getByText('5h ×3')).toBeInTheDocument()
+    expect(within(dialog).getAllByText('5h').length).toBeGreaterThan(0)
+    expect(within(dialog).getByText('×3')).toBeInTheDocument()
     // 周档 0 张也要显示 —— 否则「本来就没有」和「接口没给」分不清
-    expect(within(dialog).getByText('Weekly ×0')).toBeInTheDocument()
+    expect(within(dialog).getAllByText('Weekly').length).toBeGreaterThan(0)
+    expect(within(dialog).getByText('×0')).toBeInTheDocument()
+    // 有卡的档才给「用一张」，并标出最近一张的到期时间
     expect(within(dialog).getAllByRole('button', { name: 'Use one' })).toHaveLength(1)
+    expect(
+      within(dialog).getByText(/Expires 2026-12-22/)
+    ).toBeInTheDocument()
   })
 
   it('取消确认不会用掉卡', async () => {

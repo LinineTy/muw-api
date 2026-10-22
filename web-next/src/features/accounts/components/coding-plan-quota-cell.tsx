@@ -312,35 +312,53 @@ function ResetCardsSection({
   ]
 
   return (
-    <div className='flex flex-col gap-1.5'>
+    <div className='flex flex-col gap-2'>
       <span className='text-muted-foreground text-xs font-medium'>
         {t('Reset cards')}
       </span>
-      <div className='flex flex-wrap items-center gap-x-3 gap-y-1'>
+      <div className='border-border/60 divide-border/60 flex flex-col divide-y overflow-hidden rounded-lg border'>
         {groups.map((group) => (
-          <span key={group.type} className='flex items-center gap-1.5'>
+          <div
+            key={group.type}
+            className='flex min-h-10 items-center gap-3 px-3 py-1.5'
+          >
+            <span className='text-sm whitespace-nowrap'>{group.label}</span>
             <span
               className={cn(
-                'font-mono text-xs tabular-nums',
+                'font-mono text-sm tabular-nums',
                 group.cards.length > 0
                   ? 'text-foreground'
-                  : 'text-muted-foreground/60'
+                  : 'text-muted-foreground/50'
               )}
             >
-              {group.label} ×{group.cards.length}
+              ×{group.cards.length}
+            </span>
+            <span
+              className={cn(
+                'ml-auto truncate text-xs',
+                group.cards.length > 0
+                  ? 'text-muted-foreground'
+                  : 'text-muted-foreground/50'
+              )}
+            >
+              {group.cards.length > 0
+                ? `${t('Expires')} ${formatResetsAt(group.cards[0].expires_at)}`
+                : '—'}
             </span>
             {group.cards.length > 0 ? (
-              <button
+              <Button
                 type='button'
-                className='text-primary text-xs underline-offset-2 hover:underline'
+                variant='outline'
+                size='sm'
+                className='h-7 shrink-0 px-2.5 text-xs'
                 onClick={() =>
                   onUse({ type: group.type, card: group.cards[0] })
                 }
               >
                 {t('Use one')}
-              </button>
+              </Button>
             ) : null}
-          </span>
+          </div>
         ))}
       </div>
     </div>
