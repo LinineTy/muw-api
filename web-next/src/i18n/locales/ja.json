@@ -8949,7 +8949,22 @@
     "Use one": "1枚使う",
     "Use a reset card?": "リセットカードを使いますか？",
     "Reset card used": "リセットカードを使用しました",
-    "This restores the {{window}} quota to full. The card is spent for good.": "{{window}}の枠がすぐに満額へ戻ります。カードは消費され、元には戻りません。"
+    "This restores the {{window}} quota to full. The card is spent for good.": "{{window}}の枠がすぐに満額へ戻ります。カードは消費され、元には戻りません。",
+    "Authorize OpenDesign": "OpenDesign を認可",
+    "OpenDesign needs a console session, not a model API key.": "OpenDesign に必要なのはコンソールのセッションで、モデル用 API キーではありません。",
+    "The console session cookie is httpOnly, so it cannot be read by this page — sign in and copy a request instead.": "コンソールのセッション Cookie は httpOnly のため、このページからは読めません。ログイン後、リクエストをコピーしてください。",
+    "Open the console and sign in": "コンソールを開いてログイン",
+    "Open console": "コンソールを開く",
+    "In DevTools → Network, right-click any amr-api request and choose Copy as cURL": "DevTools の Network で amr-api のリクエストを右クリックし「Copy as cURL」",
+    "Paste it below, then verify": "下に貼り付けて検証",
+    "Paste the cURL or cookie here": "cURL または Cookie を貼り付け",
+    "Only the session token is kept; the rest is discarded.": "セッショントークンのみ保存し、それ以外は破棄します。",
+    "Paste the console cookie or a copied request first": "先にコンソールの Cookie かコピーしたリクエストを貼り付けてください",
+    "Verify and fill": "検証して入力",
+    "Credential verified": "認証情報は有効です",
+    "Credential rejected": "認証情報が無効です",
+    "Authorized as {{account}}": "認可済み：{{account}}",
+    "Authorized {{account}} · session expires {{date}}": "認可済み {{account}} · セッション期限 {{date}}"
 
   }
 }

@@ -8949,7 +8949,22 @@
     "Use one": "Использовать одну",
     "Use a reset card?": "Использовать карту сброса?",
     "Reset card used": "Карта сброса использована",
-    "This restores the {{window}} quota to full. The card is spent for good.": "Лимит {{window}} сразу восстановится до 100%. Карта при этом сгорает."
+    "This restores the {{window}} quota to full. The card is spent for good.": "Лимит {{window}} сразу восстановится до 100%. Карта при этом сгорает.",
+    "Authorize OpenDesign": "Авторизовать OpenDesign",
+    "OpenDesign needs a console session, not a model API key.": "OpenDesign нужен сеанс консоли, а не ключ модели.",
+    "The console session cookie is httpOnly, so it cannot be read by this page — sign in and copy a request instead.": "Cookie сеанса консоли помечен httpOnly, поэтому страница его не видит — войдите и скопируйте запрос.",
+    "Open the console and sign in": "Откройте консоль и войдите",
+    "Open console": "Открыть консоль",
+    "In DevTools → Network, right-click any amr-api request and choose Copy as cURL": "В DevTools → Network щёлкните правой кнопкой по запросу amr-api и выберите Copy as cURL",
+    "Paste it below, then verify": "Вставьте ниже и проверьте",
+    "Paste the cURL or cookie here": "Вставьте cURL или Cookie",
+    "Only the session token is kept; the rest is discarded.": "Сохраняется только токен сеанса, остальное отбрасывается.",
+    "Paste the console cookie or a copied request first": "Сначала вставьте Cookie консоли или скопированный запрос",
+    "Verify and fill": "Проверить и заполнить",
+    "Credential verified": "Учётные данные действительны",
+    "Credential rejected": "Учётные данные отклонены",
+    "Authorized as {{account}}": "Авторизовано как {{account}}",
+    "Authorized {{account}} · session expires {{date}}": "Авторизовано {{account}} · сеанс до {{date}}"
 
   }
 }

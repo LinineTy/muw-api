@@ -9021,7 +9021,22 @@
     "Use one": "用一张",
     "Use a reset card?": "用掉一张重置卡？",
     "Reset card used": "已用掉一张重置卡",
-    "This restores the {{window}} quota to full. The card is spent for good.": "{{window}}额度会立刻回满，卡用掉就没了。"
+    "This restores the {{window}} quota to full. The card is spent for good.": "{{window}}额度会立刻回满，卡用掉就没了。",
+    "Authorize OpenDesign": "授权 OpenDesign",
+    "OpenDesign needs a console session, not a model API key.": "OpenDesign 要的是控制台会话，不是模型密钥。",
+    "The console session cookie is httpOnly, so it cannot be read by this page — sign in and copy a request instead.": "控制台会话 Cookie 是 httpOnly，页面脚本读不到——登录后改为复制一个请求即可。",
+    "Open the console and sign in": "打开控制台并登录",
+    "Open console": "打开控制台",
+    "In DevTools → Network, right-click any amr-api request and choose Copy as cURL": "在开发者工具的 Network 里，对任一 amr-api 请求右键「Copy as cURL」",
+    "Paste it below, then verify": "粘贴到下面，然后校验",
+    "Paste the cURL or cookie here": "粘贴 cURL 或 Cookie",
+    "Only the session token is kept; the rest is discarded.": "只保留会话 token，其余内容丢弃。",
+    "Paste the console cookie or a copied request first": "请先粘贴控制台 Cookie 或复制下来的请求",
+    "Verify and fill": "校验并填入",
+    "Credential verified": "凭证有效",
+    "Credential rejected": "凭证无效",
+    "Authorized as {{account}}": "已授权：{{account}}",
+    "Authorized {{account}} · session expires {{date}}": "已授权 {{account}} · 会话有效期至 {{date}}"
 
   }
 }

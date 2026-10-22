@@ -8949,7 +8949,22 @@
     "Use one": "En utiliser une",
     "Use a reset card?": "Utiliser une carte de réinitialisation ?",
     "Reset card used": "Carte de réinitialisation utilisée",
-    "This restores the {{window}} quota to full. The card is spent for good.": "Le quota {{window}} revient immédiatement à 100 %. La carte est consommée définitivement."
+    "This restores the {{window}} quota to full. The card is spent for good.": "Le quota {{window}} revient immédiatement à 100 %. La carte est consommée définitivement.",
+    "Authorize OpenDesign": "Autoriser OpenDesign",
+    "OpenDesign needs a console session, not a model API key.": "OpenDesign demande une session de console, pas une clé de modèle.",
+    "The console session cookie is httpOnly, so it cannot be read by this page — sign in and copy a request instead.": "Le cookie de session de la console est httpOnly : cette page ne peut pas le lire. Connectez-vous puis copiez une requête.",
+    "Open the console and sign in": "Ouvrez la console et connectez-vous",
+    "Open console": "Ouvrir la console",
+    "In DevTools → Network, right-click any amr-api request and choose Copy as cURL": "Dans DevTools → Network, clic droit sur une requête amr-api puis « Copy as cURL »",
+    "Paste it below, then verify": "Collez ci-dessous puis vérifiez",
+    "Paste the cURL or cookie here": "Collez le cURL ou le cookie",
+    "Only the session token is kept; the rest is discarded.": "Seul le jeton de session est conservé, le reste est ignoré.",
+    "Paste the console cookie or a copied request first": "Collez d'abord le cookie de la console ou une requête copiée",
+    "Verify and fill": "Vérifier et remplir",
+    "Credential verified": "Identifiants valides",
+    "Credential rejected": "Identifiants refusés",
+    "Authorized as {{account}}": "Autorisé en tant que {{account}}",
+    "Authorized {{account}} · session expires {{date}}": "Autorisé {{account}} · session jusqu'au {{date}}"
 
   }
 }

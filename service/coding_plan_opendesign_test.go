@@ -107,3 +107,59 @@ func TestOpenDesignTierName(t *testing.T) {
 	assert.Equal(t, CodingPlanTierMonthlyLimit, openDesignTierName(2592000))
 	assert.Equal(t, CodingPlanTierCustom, openDesignTierName(3600))
 }
+
+// 「授权」探测：只给 token 时后端要把 workspace 补出来，并带回账号与到期时间。
+func TestProbeOpenDesignAtFillsWorkspaceAndSession(t *testing.T) {
+	InitHttpClient()
+	var usageCookie, usageWorkspace string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch {
+		case r.URL.Path == "/api/auth/get-session":
+			_, _ = io.WriteString(w, `{"session":{"expiresAt":"2026-10-29T13:30:47.847Z"},
+				"user":{"name":"ptnxh","email":"own@example.xyz"}}`)
+		case r.URL.Path == "/api/v1/workspaces/current":
+			_, _ = io.WriteString(w, `{"workspaceId":"ws_from_session"}`)
+		case strings.HasSuffix(r.URL.Path, "/billing/coding-plan-usage"):
+			usageCookie = r.Header.Get("Cookie")
+			usageWorkspace = r.Header.Get("x-vela-workspace-id")
+			_, _ = io.WriteString(w, openDesignUsageFixture)
+		default:
+			t.Fatalf("unexpected path %s", r.URL.Path)
+		}
+	}))
+	defer srv.Close()
+
+	probe, err := probeOpenDesignAt(context.Background(), srv.URL, "raw-token")
+	require.NoError(t, err)
+	require.NotNil(t, probe)
+	assert.True(t, probe.Success)
+	assert.Equal(t, "raw-token|ws_from_session", probe.Credential)
+	assert.Equal(t, "ws_from_session", probe.WorkspaceID)
+	assert.Equal(t, "own@example.xyz", probe.Account)
+	require.NotNil(t, probe.SessionExpiresAt)
+	assert.Equal(t, "2026-10-29T13:30:47.847Z", *probe.SessionExpiresAt)
+	assert.Equal(t, "go", probe.Level)
+	require.NotNil(t, probe.Quota)
+	require.Len(t, probe.Quota.Tiers, 2)
+	assert.Equal(t, "__Secure-better-auth.session_token=raw-token", usageCookie)
+	assert.Equal(t, "ws_from_session", usageWorkspace)
+}
+
+// 会话失效要在探测阶段就说清楚，不要等到用户保存完才报错。
+func TestProbeOpenDesignAtRejectsExpiredSession(t *testing.T) {
+	InitHttpClient()
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/api/auth/get-session" {
+			_, _ = io.WriteString(w, `{"session":null,"user":null}`)
+			return
+		}
+		t.Fatalf("must not continue after an invalid session (%s)", r.URL.Path)
+	}))
+	defer srv.Close()
+
+	probe, err := probeOpenDesignAt(context.Background(), srv.URL, "stale-token")
+	require.NoError(t, err)
+	require.NotNil(t, probe)
+	assert.False(t, probe.Success)
+	assert.Contains(t, probe.Error, "invalid or expired")
+}

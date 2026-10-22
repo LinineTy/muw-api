@@ -23,6 +23,7 @@ import type {
   AccountBalanceResponse,
   AccountChannelRef,
   AccountCodingPlanQuota,
+  AccountCodingPlanProbe,
   AccountCodingPlanResets,
   AccountMultiKeyActionResponse,
   AccountMultiKeyManageParams,
@@ -91,6 +92,21 @@ export async function resetAccountCodingPlanCard(
   const res = await api.post(`/api/account/${id}/coding_plan/reset`, {
     reset_type: resetType,
     record_id: recordId,
+  })
+  return res.data.data
+}
+
+/**
+ * 校验一组还没落库的套餐凭证（「授权」入口）。只读：不会消耗额度。
+ * 会话型厂商会回填规范化凭证（`<session token>|<workspaceId>`）与到期时间。
+ */
+export async function probeAccountCodingPlanCredential(
+  provider: string,
+  credential: string
+): Promise<AccountCodingPlanProbe> {
+  const res = await api.post('/api/account/coding_plan/probe', {
+    provider,
+    credential,
   })
   return res.data.data
 }

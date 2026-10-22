@@ -578,6 +578,31 @@ func GetAccountCodingPlanQuota(c *gin.Context) {
 	common.ApiSuccess(c, quota)
 }
 
+// ProbeCodingPlanCredential 校验一组还没落库的编码套餐凭证（账户抽屉的「授权」流程）。
+//
+// 只做只读检查：会话型厂商会额外回填规范化后的凭证（OpenDesign 的
+// `<session token>|<workspaceId>`）与到期时间，方便前端直接写回表单。
+func ProbeCodingPlanCredential(c *gin.Context) {
+	var req struct {
+		Provider   string `json:"provider"`
+		Credential string `json:"credential"`
+	}
+	if err := c.ShouldBindJSON(&req); err != nil {
+		common.ApiErrorMsg(c, "Invalid request body")
+		return
+	}
+	probe, err := service.ProbeCodingPlanCredential(
+		c.Request.Context(),
+		service.CodingPlanProvider(strings.TrimSpace(req.Provider)),
+		strings.TrimSpace(req.Credential),
+	)
+	if err != nil {
+		common.ApiErrorMsg(c, fmt.Sprintf("Failed to verify the credential: %s", err.Error()))
+		return
+	}
+	common.ApiSuccess(c, probe)
+}
+
 // ResetAccountCodingPlanCard 用掉账户的一张额度重置卡（目前只有智谱 GLM 有这个概念）。
 //
 // 这是**不可逆**的花费动作：卡用掉就没了，所以只由管理员在账户面板上手动点，不做任何自动调用。

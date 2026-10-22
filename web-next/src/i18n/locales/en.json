@@ -9021,7 +9021,22 @@
     "Use one": "Use one",
     "Use a reset card?": "Use a reset card?",
     "Reset card used": "Reset card used",
-    "This restores the {{window}} quota to full. The card is spent for good.": "This restores the {{window}} quota to full. The card is spent for good."
+    "This restores the {{window}} quota to full. The card is spent for good.": "This restores the {{window}} quota to full. The card is spent for good.",
+    "Authorize OpenDesign": "Authorize OpenDesign",
+    "OpenDesign needs a console session, not a model API key.": "OpenDesign needs a console session, not a model API key.",
+    "The console session cookie is httpOnly, so it cannot be read by this page — sign in and copy a request instead.": "The console session cookie is httpOnly, so it cannot be read by this page — sign in and copy a request instead.",
+    "Open the console and sign in": "Open the console and sign in",
+    "Open console": "Open console",
+    "In DevTools → Network, right-click any amr-api request and choose Copy as cURL": "In DevTools → Network, right-click any amr-api request and choose Copy as cURL",
+    "Paste it below, then verify": "Paste it below, then verify",
+    "Paste the cURL or cookie here": "Paste the cURL or cookie here",
+    "Only the session token is kept; the rest is discarded.": "Only the session token is kept; the rest is discarded.",
+    "Paste the console cookie or a copied request first": "Paste the console cookie or a copied request first",
+    "Verify and fill": "Verify and fill",
+    "Credential verified": "Credential verified",
+    "Credential rejected": "Credential rejected",
+    "Authorized as {{account}}": "Authorized as {{account}}",
+    "Authorized {{account}} · session expires {{date}}": "Authorized {{account}} · session expires {{date}}"
 
   }
 }

@@ -71,6 +71,10 @@ import {
   writeAccountProxyId,
 } from '../setting'
 import { AccountMultiKeyManager } from './account-multi-key-manager'
+import {
+  OpenDesignAuthorizeDialog,
+  formatSessionExpiry,
+} from './opendesign-authorize-dialog'
 
 const DEFAULT_DISABLE_THRESHOLD = 95
 const DEFAULT_ENABLE_THRESHOLD = 80
@@ -113,6 +117,11 @@ export function AccountMutateDrawer({
   const [planEnabled, setPlanEnabled] = useState(false)
   const [planProvider, setPlanProvider] = useState('zhipu')
   const [planKey, setPlanKey] = useState('')
+  const [authorizeOpen, setAuthorizeOpen] = useState(false)
+  const [authorizedInfo, setAuthorizedInfo] = useState<{
+    account?: string
+    expiresAt?: string
+  } | null>(null)
   const [planKeyTouched, setPlanKeyTouched] = useState(false)
   const [planAutoControl, setPlanAutoControl] = useState(false)
   const [ruleEnabled, setRuleEnabled] = useState(false)
@@ -672,6 +681,47 @@ export function AccountMutateDrawer({
                           'MuwAPI needs a user access token (Settings → Access tokens), not an sk- API key'
                         )}
                       </p>
+                    ) : null}
+                    {planProvider === 'opendesign' ? (
+                      <div className='flex items-start justify-between gap-2'>
+                        <div className='space-y-0.5'>
+                          <p className='text-muted-foreground text-xs'>
+                            {t(
+                              'OpenDesign needs a console session, not a model API key.'
+                            )}
+                          </p>
+                          {authorizedInfo?.account ? (
+                            <p className='text-emerald-600 dark:text-emerald-400 text-xs'>
+                              {t('Authorized {{account}} · session expires {{date}}', {
+                                account: authorizedInfo.account,
+                                date: formatSessionExpiry(
+                                  authorizedInfo.expiresAt
+                                ),
+                              })}
+                            </p>
+                          ) : null}
+                        </div>
+                        <Button
+                          type='button'
+                          variant='outline'
+                          size='sm'
+                          onClick={() => setAuthorizeOpen(true)}
+                        >
+                          {t('Authorize')}
+                        </Button>
+                        <OpenDesignAuthorizeDialog
+                          open={authorizeOpen}
+                          onOpenChange={setAuthorizeOpen}
+                          onAuthorized={(credential, probe) => {
+                            setPlanKey(credential)
+                            setPlanKeyTouched(true)
+                            setAuthorizedInfo({
+                              account: probe.account,
+                              expiresAt: probe.session_expires_at,
+                            })
+                          }}
+                        />
+                      </div>
                     ) : null}
                   </div>
                   <div className='flex items-center justify-between'>

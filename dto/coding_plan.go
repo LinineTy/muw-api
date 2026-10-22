@@ -78,3 +78,25 @@ type CodingPlanQuota struct {
 	// QueriedAt 查询时间(Unix 毫秒)
 	QueriedAt int64 `json:"queried_at"`
 }
+
+// CodingPlanProbe 用一组还没落库的凭证做的一次校验结果（前端「授权」流程用）。
+//
+// 与 CodingPlanQuota 的区别：这里除了能不能查，还要回答「这是谁的凭证、什么时候过期、
+// 凭证该以什么形态保存」——会话型厂商（OpenDesign）需要拿 token 换出 workspace 再拼成
+// `<token>|<workspaceId>`，所以多一个 Credential 回填字段。
+type CodingPlanProbe struct {
+	Success bool   `json:"success"`
+	Error   string `json:"error,omitempty"`
+	// Credential 规范化后的凭证；调用方应把它当作账户的 coding_plan_key 保存
+	Credential string `json:"credential,omitempty"`
+	// Account 账号标识（邮箱优先，其次用户名）；厂商没这个概念时为空
+	Account string `json:"account,omitempty"`
+	// WorkspaceID 会话绑定的工作区（仅会话型厂商）
+	WorkspaceID string `json:"workspace_id,omitempty"`
+	// SessionExpiresAt 会话凭证的到期时间（RFC3339）；非会话型凭证为空
+	SessionExpiresAt *string `json:"session_expires_at,omitempty"`
+	// Level 套餐档位（能查到才有）
+	Level string `json:"level,omitempty"`
+	// Quota 顺手做的一次余量查询，前端可直接展示
+	Quota *CodingPlanQuota `json:"quota,omitempty"`
+}

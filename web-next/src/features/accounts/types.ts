@@ -121,6 +121,21 @@ export interface AccountCodingPlanQuota {
   queried_at: number
 }
 
+/** 凭证探测结果（账户抽屉「授权」流程）：能不能查、这是谁的、什么时候过期。 */
+export interface AccountCodingPlanProbe {
+  success: boolean
+  error?: string
+  /** 规范化后的凭证；成功时应写回账户的套餐 key */
+  credential?: string
+  /** 账号标识（邮箱优先） */
+  account?: string
+  workspace_id?: string
+  /** 会话型凭证的到期时间（RFC3339） */
+  session_expires_at?: string
+  level?: string
+  quota?: AccountCodingPlanQuota
+}
+
 /**
  * 账户余额查询响应。上游不支持余额查询的账户类型（如 Zhipu GLM）后端回
  * HTTP 200 + `success:false`，此时**没有 data** —— 所以调用方必须先判 success，

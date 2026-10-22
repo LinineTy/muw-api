@@ -1421,14 +1421,20 @@ type openDesignUsageResponse struct {
 }
 
 // parseOpenDesignCredential key 字段 = `<session token>|<workspace id>`。
+//
+// workspace 允许省略（只有 token）：探测阶段后端会用 token 去换 workspace，再拼成完整形态
+// 回填。查询阶段则必须带 workspace —— 少了它不知道该查哪个工作区。
 func parseOpenDesignCredential(raw string) (token, workspaceID string, err error) {
 	parts := strings.Split(strings.TrimSpace(raw), "|")
-	if len(parts) != 2 {
+	if len(parts) > 2 {
 		return "", "", errors.New(`OpenDesign credential must be "<session token>|<workspace id>"`)
 	}
-	token, workspaceID = strings.TrimSpace(parts[0]), strings.TrimSpace(parts[1])
-	if token == "" || workspaceID == "" {
-		return "", "", errors.New(`OpenDesign credential must be "<session token>|<workspace id>"`)
+	token = strings.TrimSpace(parts[0])
+	if token == "" {
+		return "", "", errors.New("OpenDesign session token is required")
+	}
+	if len(parts) == 2 {
+		workspaceID = strings.TrimSpace(parts[1])
 	}
 	return token, workspaceID, nil
 }
@@ -1502,6 +1508,9 @@ func queryCodingPlanOpenDesignAt(ctx context.Context, host, credential string) (
 	if err != nil {
 		return failedCodingPlanQuota(err.Error()), nil
 	}
+	if workspaceID == "" {
+		return failedCodingPlanQuota(`OpenDesign credential must be "<session token>|<workspace id>"`), nil
+	}
 	url := host + "/api/v1/workspaces/" + url.PathEscape(workspaceID) + "/billing/coding-plan-usage"
 	statusCode, raw, err := codingPlanGet(ctx, url, func(req *http.Request) {
 		// 会话凭据按浏览器同形发送：Cookie 原样（含 URL 编码），另外带 workspace 头。
@@ -1523,4 +1532,126 @@ func queryCodingPlanOpenDesignAt(ctx context.Context, host, credential string) (
 		return failedCodingPlanQuota(fmt.Sprintf("Failed to parse response: %s", err.Error())), nil
 	}
 	return openDesignQuotaFromBody(&body), nil
+}
+
+// openDesignSession 云账号会话（/api/auth/get-session 的子集）。
+type openDesignSession struct {
+	Session *struct {
+		ExpiresAt string `json:"expiresAt"`
+	} `json:"session"`
+	User *struct {
+		Name  string `json:"name"`
+		Email string `json:"email"`
+	} `json:"user"`
+}
+
+// fetchOpenDesignSession 用会话 Cookie 读「这是谁、什么时候过期」。
+// 探测阶段用它给用户看清楚授权的是哪个账号、几天后失效。
+func fetchOpenDesignSession(ctx context.Context, host, token string) (*openDesignSession, error) {
+	statusCode, raw, err := codingPlanGet(ctx, host+"/api/auth/get-session", func(req *http.Request) {
+		req.Header.Set("Cookie", "__Secure-better-auth.session_token="+token)
+	})
+	if err != nil {
+		return nil, err
+	}
+	if statusCode < 200 || statusCode >= 300 {
+		return nil, fmt.Errorf("session check failed (HTTP %d)", statusCode)
+	}
+	var body openDesignSession
+	if err := common.Unmarshal(raw, &body); err != nil {
+		return nil, fmt.Errorf("failed to parse session: %s", err.Error())
+	}
+	if body.Session == nil || body.Session.ExpiresAt == "" {
+		return nil, errors.New("session is invalid or expired")
+	}
+	return &body, nil
+}
+
+// fetchOpenDesignWorkspaceID 当前会话的默认工作区（console 的 workspaces/current）。
+func fetchOpenDesignWorkspaceID(ctx context.Context, host, token string) (string, error) {
+	statusCode, raw, err := codingPlanGet(ctx, host+"/api/v1/workspaces/current", func(req *http.Request) {
+		req.Header.Set("Cookie", "__Secure-better-auth.session_token="+token)
+	})
+	if err != nil {
+		return "", err
+	}
+	if statusCode < 200 || statusCode >= 300 {
+		return "", fmt.Errorf("workspace lookup failed (HTTP %d)", statusCode)
+	}
+	var body struct {
+		WorkspaceID string `json:"workspaceId"`
+	}
+	if err := common.Unmarshal(raw, &body); err != nil {
+		return "", fmt.Errorf("failed to parse workspace: %s", err.Error())
+	}
+	if body.WorkspaceID == "" {
+		return "", errors.New("workspace not found for this session")
+	}
+	return body.WorkspaceID, nil
+}
+
+// ProbeCodingPlanCredential 用一组还没落库的凭证做一次校验（账户抽屉的「授权」流程）。
+// 只读：不发任何会用掉额度的请求。
+func ProbeCodingPlanCredential(ctx context.Context, provider CodingPlanProvider, credential string) (*dto.CodingPlanProbe, error) {
+	if !IsKnownCodingPlanProvider(string(provider)) {
+		return &dto.CodingPlanProbe{Success: false, Error: "Unknown coding plan provider"}, nil
+	}
+	if provider != CodingPlanProviderOpenDesign {
+		quota, err := QueryCodingPlanQuota(ctx, provider, credential, "")
+		if err != nil {
+			return nil, err
+		}
+		probe := &dto.CodingPlanProbe{Success: quota.Success, Error: quota.Error, Quota: quota}
+		if quota.Success {
+			probe.Credential = credential
+			probe.Level = quota.Level
+		}
+		return probe, nil
+	}
+
+	return probeOpenDesignAt(ctx, openDesignBaseURL, credential)
+}
+
+// probeOpenDesignAt 与上面的 OpenDesign 分支同逻辑，host 由调用方给（便于用本地 server 测）。
+func probeOpenDesignAt(ctx context.Context, host, credential string) (*dto.CodingPlanProbe, error) {
+	token, workspaceID, err := parseOpenDesignCredential(credential)
+	if err != nil {
+		return &dto.CodingPlanProbe{Success: false, Error: err.Error()}, nil
+	}
+	session, err := fetchOpenDesignSession(ctx, host, token)
+	if err != nil {
+		return &dto.CodingPlanProbe{Success: false, Error: err.Error()}, nil
+	}
+	if workspaceID == "" {
+		workspaceID, err = fetchOpenDesignWorkspaceID(ctx, host, token)
+		if err != nil {
+			return &dto.CodingPlanProbe{Success: false, Error: err.Error()}, nil
+		}
+	}
+	probe := &dto.CodingPlanProbe{
+		Success:          true,
+		Credential:       token + "|" + workspaceID,
+		WorkspaceID:      workspaceID,
+		SessionExpiresAt: &session.Session.ExpiresAt,
+	}
+	if session.User != nil {
+		if session.User.Email != "" {
+			probe.Account = session.User.Email
+		} else {
+			probe.Account = session.User.Name
+		}
+	}
+	quota, qerr := queryCodingPlanOpenDesignAt(ctx, host, probe.Credential)
+	if qerr != nil {
+		// 会话本身有效，余量查不到只是降级：不因此判定凭证无效。
+		probe.Quota = failedCodingPlanQuota(qerr.Error())
+		return probe, nil
+	}
+	probe.Quota = quota
+	probe.Level = quota.Level
+	if !quota.Success {
+		probe.Success = false
+		probe.Error = quota.Error
+	}
+	return probe, nil
 }

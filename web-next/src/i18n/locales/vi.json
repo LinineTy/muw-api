@@ -8949,7 +8949,22 @@
     "Use one": "Dùng một thẻ",
     "Use a reset card?": "Dùng một thẻ đặt lại?",
     "Reset card used": "Đã dùng một thẻ đặt lại",
-    "This restores the {{window}} quota to full. The card is spent for good.": "Hạn mức {{window}} sẽ về đầy ngay. Thẻ bị tiêu và không lấy lại được."
+    "This restores the {{window}} quota to full. The card is spent for good.": "Hạn mức {{window}} sẽ về đầy ngay. Thẻ bị tiêu và không lấy lại được.",
+    "Authorize OpenDesign": "Cấp quyền OpenDesign",
+    "OpenDesign needs a console session, not a model API key.": "OpenDesign cần phiên đăng nhập console, không phải khóa mô hình.",
+    "The console session cookie is httpOnly, so it cannot be read by this page — sign in and copy a request instead.": "Cookie phiên console là httpOnly nên trang này không đọc được — hãy đăng nhập rồi sao chép một yêu cầu.",
+    "Open the console and sign in": "Mở console và đăng nhập",
+    "Open console": "Mở console",
+    "In DevTools → Network, right-click any amr-api request and choose Copy as cURL": "Trong DevTools → Network, chuột phải vào một yêu cầu amr-api và chọn Copy as cURL",
+    "Paste it below, then verify": "Dán vào bên dưới rồi xác minh",
+    "Paste the cURL or cookie here": "Dán cURL hoặc cookie",
+    "Only the session token is kept; the rest is discarded.": "Chỉ giữ token phiên, phần còn lại bị bỏ.",
+    "Paste the console cookie or a copied request first": "Hãy dán cookie console hoặc yêu cầu đã sao chép trước",
+    "Verify and fill": "Xác minh và điền",
+    "Credential verified": "Thông tin xác thực hợp lệ",
+    "Credential rejected": "Thông tin xác thực bị từ chối",
+    "Authorized as {{account}}": "Đã cấp quyền: {{account}}",
+    "Authorized {{account}} · session expires {{date}}": "Đã cấp quyền {{account}} · phiên hết hạn {{date}}"
 
   }
 }
