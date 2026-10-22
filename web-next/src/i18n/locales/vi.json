@@ -8968,7 +8968,10 @@
     "Not enough samples (n={{n}})": "Chưa đủ mẫu (n={{n}})",
     "At least {{n}} samples required": "Cần ít nhất {{n}} mẫu",
     "Streaming only": "Chỉ streaming",
-    "Latency trend": "Xu hướng độ trễ"
+    "Latency trend": "Xu hướng độ trễ",
+    "Median": " (trung vị)",
+    "95th percentile": "Phân vị 95",
+    "{{n}} samples": "trên {{n}} lần gọi"
 
   }
 }

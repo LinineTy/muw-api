@@ -77,12 +77,16 @@ describe('ModelOverview', () => {
     renderOverview()
 
     expect(await screen.findByText('99.4%')).toBeInTheDocument()
-    // 卡片主数字只放 p50；p95 挪到折线里，不再和 p50 挤一行
+    // 主数字只放中位数；95 分位只在折线里，不和主数字挤一行文字
     expect(screen.getByText('2.1s')).toBeInTheDocument()
     expect(screen.queryByText(/p95 18s/)).toBeNull()
     expect(screen.getByText('900ms')).toBeInTheDocument()
     expect(screen.getByText('42.3 t/s')).toBeInTheDocument()
-    expect(screen.getByText('n=312')).toBeInTheDocument()
+    // 样本数用中文，不再出现 n=
+    expect(screen.queryByText('n=312')).toBeNull()
+    expect(
+      screen.getAllByText(/312 samples|统计 312 次/).length
+    ).toBeGreaterThan(0)
     // 流式专有的两项都标注了「仅流式」
     expect(screen.getAllByText(/Streaming only|仅流式/)).toHaveLength(2)
   })
@@ -101,9 +105,13 @@ describe('ModelOverview', () => {
 
     renderOverview()
 
+    // 样本不足时只留成功率一张卡 + 一句说明，不再把四格都塞成省略号
     expect(
       await screen.findAllByText(/Not enough samples \(n=4\)|样本不足（n=4）/)
-    ).toHaveLength(4)
+    ).toHaveLength(1)
+    expect(
+      screen.getByText(/At least 20 samples required|至少需要 20 次样本/)
+    ).toBeInTheDocument()
     expect(screen.queryByText('99.4%')).toBeNull()
   })
 })

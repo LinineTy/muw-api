@@ -24,7 +24,6 @@ import {
 } from 'recharts'
 
 import { Skeleton } from '@/components/ui/skeleton'
-import { formatNumber } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
 import { getModelHealthOverview } from '../api'
@@ -128,60 +127,74 @@ export function ModelOverview({
   const lowSampleTitle = t('At least {{n}} samples required', { n: MIN_SAMPLES })
   // 服务端按角色下发 latency_hidden；老接口没这个字段时退回按角色判断
   const hideLatency = overview.latency_hidden ?? !isAdmin
+  const sampleSub = (samples: number, streaming = false) =>
+    streaming
+      ? `${t('Streaming only')} · ${t('{{n}} samples', { n: samples })}`
+      : t('{{n}} samples', { n: samples })
 
   return (
     <div className='flex flex-col gap-3'>
-      <div
-        className={cn(
-          'grid grid-cols-2 gap-2',
-          hideLatency ? 'sm:grid-cols-2' : 'sm:grid-cols-4'
-        )}
-      >
-        <MetricCard
-          label={t('Success rate')}
-          value={enough ? `${overview.success_rate.toFixed(1)}%` : lowSample}
-          sub={`n=${formatNumber(n)}`}
-          tone={enough ? successTone(overview.success_rate) : 'muted'}
-          title={lowSampleTitle}
-        />
-        {!hideLatency ? (
-          <>
-            <MetricCard
-              label={`${t('Latency')} p50`}
-              value={
-                enough && overview.latency_samples > 0
-                  ? formatMs(overview.latency_p50)
-                  : lowSample
-              }
-              sub={`n=${formatNumber(overview.latency_samples)}`}
-              tone={enough && overview.latency_samples > 0 ? undefined : 'muted'}
-              title={lowSampleTitle}
-            />
-            <MetricCard
-              label={`${t('First token')} p50`}
-              value={
-                enough && overview.ttft_samples > 0
-                  ? formatMs(overview.ttft_p50)
-                  : lowSample
-              }
-              sub={`${t('Streaming only')} · n=${formatNumber(overview.ttft_samples)}`}
-              tone={enough && overview.ttft_samples > 0 ? undefined : 'muted'}
-              title={lowSampleTitle}
-            />
-            <MetricCard
-              label={t('Throughput')}
-              value={
-                enough && overview.tps_samples > 0
-                  ? `${overview.tps.toFixed(1)} t/s`
-                  : lowSample
-              }
-              sub={`${t('Streaming only')} · n=${formatNumber(overview.tps_samples)}`}
-              tone={enough && overview.tps_samples > 0 ? undefined : 'muted'}
-              title={lowSampleTitle}
-            />
-          </>
-        ) : null}
-      </div>
+      {enough ? (
+        <div
+          className={cn(
+            'grid grid-cols-2 gap-2',
+            hideLatency ? 'sm:grid-cols-2' : 'sm:grid-cols-4'
+          )}
+        >
+          <MetricCard
+            label={t('Success rate')}
+            value={`${overview.success_rate.toFixed(1)}%`}
+            sub={sampleSub(n)}
+            tone={successTone(overview.success_rate)}
+          />
+          {!hideLatency ? (
+            <>
+              <MetricCard
+                label={`${t('Latency')}${t('Median')}`}
+                value={
+                  overview.latency_samples > 0
+                    ? formatMs(overview.latency_p50)
+                    : '—'
+                }
+                sub={sampleSub(overview.latency_samples)}
+              />
+              <MetricCard
+                label={`${t('First token')}${t('Median')}`}
+                value={
+                  overview.ttft_samples > 0
+                    ? formatMs(overview.ttft_p50)
+                    : '—'
+                }
+                sub={sampleSub(overview.ttft_samples, true)}
+              />
+              <MetricCard
+                label={t('Throughput')}
+                value={
+                  overview.tps_samples > 0
+                    ? `${overview.tps.toFixed(1)} t/s`
+                    : '—'
+                }
+                sub={sampleSub(overview.tps_samples, true)}
+              />
+            </>
+          ) : null}
+        </div>
+      ) : (
+        // 样本不足时不再把四张卡都塞成「样本不足」，只留成功率 + 一句说明，
+        // 否则每格都截断成一堆省略号，挤得看不清。
+        <div className='flex flex-col gap-1.5'>
+          <MetricCard
+            label={t('Success rate')}
+            value={lowSample}
+            sub={sampleSub(n)}
+            tone='muted'
+            title={lowSampleTitle}
+          />
+          <span className='text-muted-foreground/80 text-[11px]'>
+            {lowSampleTitle}
+          </span>
+        </div>
+      )}
 
       {chartData.length > 1 ? (
         <div className='flex flex-col gap-1'>
@@ -190,9 +203,10 @@ export function ModelOverview({
             {!hideLatency ? (
               <span className='text-muted-foreground/70 flex items-center gap-2'>
                 <span className='bg-primary inline-block h-[2px] w-4 rounded' />
-                p50
+                {t('Latency')}
+                {t('Median')}
                 <span className='border-muted-foreground/60 inline-block w-4 border-t border-dashed' />
-                p95
+                {t('95th percentile')}
               </span>
             ) : null}
             <span className='text-muted-foreground/70 flex items-center gap-2'>
@@ -244,8 +258,20 @@ export function ModelOverview({
                     fontSize: 11,
                     borderRadius: 8,
                     padding: '6px 8px',
+                    backgroundColor: 'var(--popover)',
+                    color: 'var(--popover-foreground)',
+                    border: '1px solid var(--border)',
                   }}
-                  labelStyle={{ fontSize: 11 }}
+                  labelStyle={{ fontSize: 11, color: 'var(--muted-foreground)' }}
+                  itemStyle={{ color: 'var(--popover-foreground)' }}
+                  formatter={(value, name) => {
+                    if (typeof value !== 'number') return [value, name]
+                    // 成功率带 %，延迟按 ms/s —— tooltip 里直接给 18741 没人读得懂
+                    if (String(name) === t('Success rate')) {
+                      return [`${value.toFixed(1)}%`, name]
+                    }
+                    return [formatMs(value), name]
+                  }}
                 />
                 <Line
                   yAxisId='success'
@@ -264,7 +290,7 @@ export function ModelOverview({
                       yAxisId='latency'
                       type='monotone'
                       dataKey='latencyP95'
-                      name='p95'
+                      name={`${t('Latency')} · ${t('95th percentile')}`}
                       className='stroke-muted-foreground/50'
                       strokeDasharray='3 3'
                       strokeWidth={1}
@@ -276,7 +302,7 @@ export function ModelOverview({
                       yAxisId='latency'
                       type='monotone'
                       dataKey='latency'
-                      name='p50'
+                      name={`${t('Latency')}${t('Median')}`}
                       className='stroke-primary'
                       strokeWidth={1.6}
                       dot={false}

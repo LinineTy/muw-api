@@ -9024,7 +9024,10 @@
     "Not enough samples (n={{n}})": "樣本不足（n={{n}}）",
     "At least {{n}} samples required": "至少需要 {{n}} 筆樣本",
     "Streaming only": "僅串流",
-    "Latency trend": "延遲走勢"
+    "Latency trend": "延遲走勢",
+    "Median": "（中位數）",
+    "95th percentile": "95 百分位",
+    "{{n}} samples": "統計 {{n}} 次"
 
   }
 }

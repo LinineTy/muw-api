@@ -8968,7 +8968,10 @@
     "Not enough samples (n={{n}})": "Échantillons insuffisants (n={{n}})",
     "At least {{n}} samples required": "Au moins {{n}} échantillons requis",
     "Streaming only": "Streaming uniquement",
-    "Latency trend": "Évolution de la latence"
+    "Latency trend": "Évolution de la latence",
+    "Median": " (médiane)",
+    "95th percentile": "95e centile",
+    "{{n}} samples": "sur {{n}} appels"
 
   }
 }

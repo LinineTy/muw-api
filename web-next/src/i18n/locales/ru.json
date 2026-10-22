@@ -8968,7 +8968,10 @@
     "Not enough samples (n={{n}})": "Недостаточно выборки (n={{n}})",
     "At least {{n}} samples required": "Нужно минимум {{n}} выборок",
     "Streaming only": "Только стриминг",
-    "Latency trend": "Динамика задержки"
+    "Latency trend": "Динамика задержки",
+    "Median": " (медиана)",
+    "95th percentile": "95-й процентиль",
+    "{{n}} samples": "по {{n}} вызовам"
 
   }
 }

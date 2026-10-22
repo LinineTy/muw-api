@@ -9040,7 +9040,10 @@
     "Not enough samples (n={{n}})": "Not enough samples (n={{n}})",
     "At least {{n}} samples required": "At least {{n}} samples required",
     "Streaming only": "Streaming only",
-    "Latency trend": "Latency trend"
+    "Latency trend": "Latency trend",
+    "Median": "Median",
+    "95th percentile": "95th percentile",
+    "{{n}} samples": "{{n}} samples"
 
   }
 }
