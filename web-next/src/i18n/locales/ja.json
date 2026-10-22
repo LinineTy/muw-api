@@ -8971,7 +8971,8 @@
     "Latency trend": "レイテンシ推移",
     "Median": "（中央値）",
     "95th percentile": "95パーセンタイル",
-    "{{n}} samples": "{{n}} 件で算出"
+    "{{n}} samples": "{{n}} 件で算出",
+    "Not enough samples": "サンプル不足"
 
   }
 }

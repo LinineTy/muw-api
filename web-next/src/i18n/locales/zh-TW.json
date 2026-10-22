@@ -9027,7 +9027,8 @@
     "Latency trend": "延遲走勢",
     "Median": "（中位數）",
     "95th percentile": "95 百分位",
-    "{{n}} samples": "統計 {{n}} 次"
+    "{{n}} samples": "統計 {{n}} 次",
+    "Not enough samples": "樣本不足"
 
   }
 }

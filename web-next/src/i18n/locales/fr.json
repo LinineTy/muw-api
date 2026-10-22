@@ -8971,7 +8971,8 @@
     "Latency trend": "Évolution de la latence",
     "Median": " (médiane)",
     "95th percentile": "95e centile",
-    "{{n}} samples": "sur {{n}} appels"
+    "{{n}} samples": "sur {{n}} appels",
+    "Not enough samples": "Échantillons insuffisants"
 
   }
 }

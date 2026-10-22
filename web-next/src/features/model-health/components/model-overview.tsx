@@ -123,7 +123,6 @@ export function ModelOverview({
 
   const n = overview.request_count
   const enough = n >= MIN_SAMPLES
-  const lowSample = t('Not enough samples (n={{n}})', { n })
   const lowSampleTitle = t('At least {{n}} samples required', { n: MIN_SAMPLES })
   // 服务端按角色下发 latency_hidden；老接口没这个字段时退回按角色判断
   const hideLatency = overview.latency_hidden ?? !isAdmin
@@ -185,7 +184,7 @@ export function ModelOverview({
         <div className='flex flex-col gap-1.5'>
           <MetricCard
             label={t('Success rate')}
-            value={lowSample}
+            value={t('Not enough samples')}
             sub={sampleSub(n)}
             tone='muted'
             title={lowSampleTitle}
@@ -254,6 +253,7 @@ export function ModelOverview({
                   width={28}
                 />
                 <Tooltip
+                  cursor={{ stroke: 'var(--border)', strokeWidth: 1 }}
                   contentStyle={{
                     fontSize: 11,
                     borderRadius: 8,
@@ -281,6 +281,7 @@ export function ModelOverview({
                   stroke='rgb(16 185 129 / 0.7)'
                   strokeWidth={1.2}
                   dot={false}
+                  activeDot={false}
                   connectNulls
                   isAnimationActive={false}
                 />
@@ -295,6 +296,7 @@ export function ModelOverview({
                       strokeDasharray='3 3'
                       strokeWidth={1}
                       dot={false}
+                      activeDot={false}
                       connectNulls
                       isAnimationActive={false}
                     />
@@ -306,6 +308,7 @@ export function ModelOverview({
                       className='stroke-primary'
                       strokeWidth={1.6}
                       dot={false}
+                      activeDot={false}
                       connectNulls
                       isAnimationActive={false}
                     />

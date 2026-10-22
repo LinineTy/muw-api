@@ -8971,7 +8971,8 @@
     "Latency trend": "Xu hướng độ trễ",
     "Median": " (trung vị)",
     "95th percentile": "Phân vị 95",
-    "{{n}} samples": "trên {{n}} lần gọi"
+    "{{n}} samples": "trên {{n}} lần gọi",
+    "Not enough samples": "Chưa đủ mẫu"
 
   }
 }

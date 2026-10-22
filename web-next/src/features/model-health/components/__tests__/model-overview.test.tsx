@@ -105,10 +105,13 @@ describe('ModelOverview', () => {
 
     renderOverview()
 
-    // 样本不足时只留成功率一张卡 + 一句说明，不再把四格都塞成省略号
+    // 样本不足时只留成功率一张卡 + 一句说明；卡上不再重复写 n（副标题已有统计次数）
     expect(
-      await screen.findAllByText(/Not enough samples \(n=4\)|样本不足（n=4）/)
+      await screen.findAllByText(/^Not enough samples$|^样本不足$/)
     ).toHaveLength(1)
+    expect(
+      screen.getByText(/4 samples|统计 4 次/)
+    ).toBeInTheDocument()
     expect(
       screen.getByText(/At least 20 samples required|至少需要 20 次样本/)
     ).toBeInTheDocument()

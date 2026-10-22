@@ -9043,7 +9043,8 @@
     "Latency trend": "Latency trend",
     "Median": "Median",
     "95th percentile": "95th percentile",
-    "{{n}} samples": "{{n}} samples"
+    "{{n}} samples": "{{n}} samples",
+    "Not enough samples": "Not enough samples"
 
   }
 }
