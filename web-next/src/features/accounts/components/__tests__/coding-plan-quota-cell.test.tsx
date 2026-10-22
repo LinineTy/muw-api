@@ -198,8 +198,9 @@ describe('CodingPlanQuotaCell 余量详情', () => {
   })
 })
 
-// 2026-10-22：智谱 GLM 的额度重置卡。要求两条：① 张数照厂商持仓显示（0 张也显示）；
-// ② 「用一张」是不可逆花费 ⇒ 必须先确认，取消绝不发请求。
+// 2026-10-22：智谱 GLM 的额度重置卡。要求三条：① 张数照厂商持仓显示（0 张也显示）；
+// ② 这一块在「点条条打开的余量弹窗」里，表格单元格只留进度条；
+// ③ 「用一张」是不可逆花费 ⇒ 必须先确认，取消绝不发请求。
 describe('CodingPlanQuotaCell 额度重置卡', () => {
   const withResets: AccountCodingPlanQuota = {
     ...quota,
@@ -214,29 +215,44 @@ describe('CodingPlanQuotaCell 额度重置卡', () => {
     },
   }
 
+  async function openDetails() {
+    const user = userEvent.setup()
+    renderCell()
+    await user.click(await screen.findByRole('button', { name: /5h · Remaining 62%/ }))
+    const dialog = await screen.findByRole('dialog')
+    return { user, dialog }
+  }
+
   beforeEach(() => {
     vi.mocked(getAccountCodingPlanQuota).mockResolvedValue(withResets)
   })
 
-  it('显示各档张数，只有有卡的档才给「用一张」', async () => {
+  it('单元格里不再显示重置卡，只留进度条', async () => {
     renderCell()
 
-    expect(await screen.findByText('Reset cards')).toBeInTheDocument()
-    expect(screen.getByText('5h ×3')).toBeInTheDocument()
+    await screen.findByRole('button', { name: /5h · Remaining 62%/ })
+    expect(screen.queryByText('Reset cards')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Use one' })).toBeNull()
+  })
+
+  it('弹窗里显示各档张数，只有有卡的档才给「用一张」', async () => {
+    const { dialog } = await openDetails()
+
+    expect(within(dialog).getByText('Reset cards')).toBeInTheDocument()
+    expect(within(dialog).getByText('5h ×3')).toBeInTheDocument()
     // 周档 0 张也要显示 —— 否则「本来就没有」和「接口没给」分不清
-    expect(screen.getByText('Weekly ×0')).toBeInTheDocument()
-    expect(screen.getAllByRole('button', { name: 'Use one' })).toHaveLength(1)
+    expect(within(dialog).getByText('Weekly ×0')).toBeInTheDocument()
+    expect(within(dialog).getAllByRole('button', { name: 'Use one' })).toHaveLength(1)
   })
 
   it('取消确认不会用掉卡', async () => {
-    const user = userEvent.setup()
-    renderCell()
+    const { user, dialog } = await openDetails()
 
-    await user.click(await screen.findByRole('button', { name: 'Use one' }))
-    const dialog = await screen.findByRole('dialog')
-    expect(within(dialog).getByText('Use a reset card?')).toBeInTheDocument()
+    await user.click(within(dialog).getByRole('button', { name: 'Use one' }))
+    const confirm = (await screen.findAllByRole('dialog')).at(-1)!
+    expect(within(confirm).getByText('Use a reset card?')).toBeInTheDocument()
 
-    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }))
+    await user.click(within(confirm).getByRole('button', { name: 'Cancel' }))
     expect(resetAccountCodingPlanCard).not.toHaveBeenCalled()
   })
 
@@ -245,21 +261,19 @@ describe('CodingPlanQuotaCell 额度重置卡', () => {
       five_hour: [],
       week: [],
     })
-    const user = userEvent.setup()
-    renderCell()
+    const { user, dialog } = await openDetails()
 
-    await user.click(await screen.findByRole('button', { name: 'Use one' }))
-    const dialog = await screen.findByRole('dialog')
     await user.click(within(dialog).getByRole('button', { name: 'Use one' }))
+    const confirm = (await screen.findAllByRole('dialog')).at(-1)!
+    await user.click(within(confirm).getByRole('button', { name: 'Use one' }))
 
     expect(resetAccountCodingPlanCard).toHaveBeenCalledWith(7, 'five_hour', '6')
   })
 
-  it('厂商没有重置卡概念时不显示这一块', async () => {
+  it('厂商没有重置卡概念时打开弹窗也没有这一块', async () => {
     vi.mocked(getAccountCodingPlanQuota).mockResolvedValue(quota)
-    renderCell()
+    const { dialog } = await openDetails()
 
-    await screen.findByRole('button', { name: /5h · Remaining 62%/ })
-    expect(screen.queryByText('Reset cards')).toBeNull()
+    expect(within(dialog).queryByText('Reset cards')).toBeNull()
   })
 })

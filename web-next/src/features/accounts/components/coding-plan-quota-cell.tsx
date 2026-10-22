@@ -284,41 +284,24 @@ function ExtraCreditsLine({
 /**
  * 重置卡：智谱 GLM 的「额度回满」卡（5 小时档 / 周档各一种）。
  *
+ * 2026-10-22 晚：这一块从单元格挪进「编码套餐余量」弹窗 —— 表格里只留进度条，
+ * 张数、最近到期、「用一张」都在弹窗里看，点开才看得到。
+ *
  * 张数照厂商持仓显示（0 张也显示，否则「有没有卡」这件事就看不见了）；「用一张」是
  * **不可逆的花费** —— 先弹确认框写明哪一档、最近一张哪天过期，确认后才发请求。
  * 后端不信任前端：它会先用同一个 key 重新拉一次持仓、按记录 id 命中才动手。
  */
-function ResetCardsLine({
-  account,
+function ResetCardsSection({
   resets,
+  onUse,
 }: {
-  account: Account
   resets: AccountCodingPlanResets
-}) {
-  const { t } = useTranslation()
-  const queryClient = useQueryClient()
-  const [pending, setPending] = useState<{
+  onUse: (pending: {
     type: 'five_hour' | 'week'
     card: AccountCodingPlanResetCard
-  } | null>(null)
-
-  const mutation = useMutation({
-    mutationFn: (input: { type: 'five_hour' | 'week'; recordId: string }) =>
-      resetAccountCodingPlanCard(account.id, input.type, input.recordId),
-    onSuccess: () => {
-      setPending(null)
-      toast.success(t('Reset card used'))
-      void queryClient.invalidateQueries({
-        queryKey: ['account-coding-plan-quota', account.id],
-      })
-    },
-    onError: (error) => {
-      toast.error(
-        error instanceof Error ? error.message : t('Operation failed')
-      )
-    },
-  })
-
+  }) => void
+}) {
+  const { t } = useTranslation()
   const groups = [
     {
       type: 'five_hour' as const,
@@ -327,85 +310,39 @@ function ResetCardsLine({
     },
     { type: 'week' as const, label: t('Weekly'), cards: resets.week ?? [] },
   ]
-  const pendingLabel = pending?.type === 'week' ? t('Weekly') : t('5h')
 
   return (
-    <div className='flex flex-wrap items-center gap-x-2 gap-y-1'>
-      <span className='text-muted-foreground text-[11px]'>
+    <div className='flex flex-col gap-1.5'>
+      <span className='text-muted-foreground text-xs font-medium'>
         {t('Reset cards')}
       </span>
-      {groups.map((group) => (
-        <span key={group.type} className='flex items-center gap-1'>
-          <span
-            className={cn(
-              'font-mono text-[11px] tabular-nums',
-              group.cards.length > 0
-                ? 'text-foreground'
-                : 'text-muted-foreground/60'
-            )}
-          >
-            {group.label} ×{group.cards.length}
+      <div className='flex flex-wrap items-center gap-x-3 gap-y-1'>
+        {groups.map((group) => (
+          <span key={group.type} className='flex items-center gap-1.5'>
+            <span
+              className={cn(
+                'font-mono text-xs tabular-nums',
+                group.cards.length > 0
+                  ? 'text-foreground'
+                  : 'text-muted-foreground/60'
+              )}
+            >
+              {group.label} ×{group.cards.length}
+            </span>
+            {group.cards.length > 0 ? (
+              <button
+                type='button'
+                className='text-primary text-xs underline-offset-2 hover:underline'
+                onClick={() =>
+                  onUse({ type: group.type, card: group.cards[0] })
+                }
+              >
+                {t('Use one')}
+              </button>
+            ) : null}
           </span>
-          {group.cards.length > 0 ? (
-            <button
-              type='button'
-              className='text-primary text-[11px] underline-offset-2 hover:underline'
-              onClick={() =>
-                setPending({ type: group.type, card: group.cards[0] })
-              }
-            >
-              {t('Use one')}
-            </button>
-          ) : null}
-        </span>
-      ))}
-      <Dialog
-        open={pending !== null}
-        onOpenChange={(open) => {
-          if (!open) setPending(null)
-        }}
-        title={t('Use a reset card?')}
-        description={
-          pending
-            ? `${pendingLabel} · ${formatResetsAt(pending.card.expires_at)}`
-            : undefined
-        }
-        contentClassName='sm:max-w-sm'
-        footer={
-          <>
-            <Button
-              type='button'
-              variant='outline'
-              size='sm'
-              onClick={() => setPending(null)}
-            >
-              {t('Cancel')}
-            </Button>
-            <Button
-              type='button'
-              variant='destructive'
-              size='sm'
-              disabled={mutation.isPending}
-              onClick={() => {
-                if (!pending) return
-                mutation.mutate({
-                  type: pending.type,
-                  recordId: pending.card.id,
-                })
-              }}
-            >
-              {t('Use one')}
-            </Button>
-          </>
-        }
-      >
-        <p className='text-muted-foreground text-sm'>
-          {t(
-            'This restores the {{window}} quota to full. The card is spent for good.',
-            { window: pendingLabel }
-          )}
-        </p>
-      </Dialog>
+        ))}
+      </div>
     </div>
   )
 }
@@ -427,8 +364,33 @@ export function CodingPlanQuotaCell({
   autoRefresh?: boolean
 }) {
   const { t } = useTranslation()
+  const queryClient = useQueryClient()
   const [detailsOpen, setDetailsOpen] = useState(false)
+  const [pendingReset, setPendingReset] = useState<{
+    type: 'five_hour' | 'week'
+    card: AccountCodingPlanResetCard
+  } | null>(null)
   const monitored = isCodingPlanMonitored(account.coding_plan_provider)
+
+  const resetCardMutation = useMutation({
+    mutationFn: (input: { type: 'five_hour' | 'week'; recordId: string }) =>
+      resetAccountCodingPlanCard(account.id, input.type, input.recordId),
+    onSuccess: () => {
+      setPendingReset(null)
+      toast.success(t('Reset card used'))
+      void queryClient.invalidateQueries({
+        queryKey: ['account-coding-plan-quota', account.id],
+      })
+    },
+    onError: (error) => {
+      toast.error(
+        error instanceof Error ? error.message : t('Operation failed')
+      )
+    },
+  })
+
+  const pendingResetLabel =
+    pendingReset?.type === 'week' ? t('Weekly') : t('5h')
 
   const { data, error, isError, isLoading, isFetching, refetch } = useQuery({
     queryKey: ['account-coding-plan-quota', account.id],
@@ -530,9 +492,6 @@ export function CodingPlanQuotaCell({
       </div>
       {body}
       {!failed && data?.extra ? <ExtraCreditsLine extra={data.extra} /> : null}
-      {!failed && data?.resets ? (
-        <ResetCardsLine account={account} resets={data.resets} />
-      ) : null}
       <Dialog
         open={detailsOpen}
         onOpenChange={setDetailsOpen}
@@ -550,7 +509,60 @@ export function CodingPlanQuotaCell({
             <QuotaTierDetail key={tier.name} tier={tier} />
           ))}
           {data?.extra ? <ExtraCreditsLine extra={data.extra} /> : null}
+          {!failed && data?.resets ? (
+            <ResetCardsSection
+              resets={data.resets}
+              onUse={(pending) => setPendingReset(pending)}
+            />
+          ) : null}
         </div>
+      </Dialog>
+      <Dialog
+        open={pendingReset !== null}
+        onOpenChange={(open) => {
+          if (!open) setPendingReset(null)
+        }}
+        title={t('Use a reset card?')}
+        description={
+          pendingReset
+            ? `${pendingResetLabel} · ${formatResetsAt(pendingReset.card.expires_at)}`
+            : undefined
+        }
+        contentClassName='sm:max-w-sm'
+        footer={
+          <>
+            <Button
+              type='button'
+              variant='outline'
+              size='sm'
+              onClick={() => setPendingReset(null)}
+            >
+              {t('Cancel')}
+            </Button>
+            <Button
+              type='button'
+              variant='destructive'
+              size='sm'
+              disabled={resetCardMutation.isPending}
+              onClick={() => {
+                if (!pendingReset) return
+                resetCardMutation.mutate({
+                  type: pendingReset.type,
+                  recordId: pendingReset.card.id,
+                })
+              }}
+            >
+              {t('Use one')}
+            </Button>
+          </>
+        }
+      >
+        <p className='text-muted-foreground text-sm'>
+          {t(
+            'This restores the {{window}} quota to full. The card is spent for good.',
+            { window: pendingResetLabel }
+          )}
+        </p>
       </Dialog>
     </div>
   )
