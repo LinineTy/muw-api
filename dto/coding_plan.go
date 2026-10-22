@@ -41,6 +41,29 @@ type CodingPlanExtraCredits struct {
 	Free float64 `json:"free,omitempty"`
 }
 
+// CodingPlanResetCard 一张额度重置卡。用掉后额度直接回满，卡的持有与过期由厂商侧记录，
+// 本站只做展示与「用一张」的转发。
+type CodingPlanResetCard struct {
+	// ID 厂商侧的记录 id（用卡时原样带回）
+	ID string `json:"id"`
+	// GrantType 发放渠道（如 GLOBAL）；用卡时原样带回，不解释
+	GrantType string `json:"grant_type,omitempty"`
+	// ExpiresAt 过期时间（RFC3339）；过期即作废
+	ExpiresAt string `json:"expires_at"`
+}
+
+// CodingPlanResets 额度重置卡持仓。目前只有智谱 GLM Coding Plan 有这个概念，
+// 其他厂商为 nil（前端据此不显示这一块）。
+type CodingPlanResets struct {
+	// FiveHour 可用的 5 小时额度重置卡；按过期时间升序（先过期的排在前面）
+	FiveHour []CodingPlanResetCard `json:"five_hour"`
+	// Week 可用的周额度重置卡
+	Week []CodingPlanResetCard `json:"week"`
+	// LastFiveHourUsedAt / LastWeekUsedAt 最近一次用卡时间（RFC3339）；没用过为 nil
+	LastFiveHourUsedAt *string `json:"last_five_hour_used_at,omitempty"`
+	LastWeekUsedAt     *string `json:"last_week_used_at,omitempty"`
+}
+
 // CodingPlanQuota 编码套餐余量查询结果。
 type CodingPlanQuota struct {
 	Success bool   `json:"success"`
@@ -50,6 +73,8 @@ type CodingPlanQuota struct {
 	Tiers []CodingPlanTier `json:"tiers"`
 	// Extra 窗口外剩余额度;厂商没有这个概念(或没有)时省略
 	Extra *CodingPlanExtraCredits `json:"extra,omitempty"`
+	// Resets 额度重置卡持仓;厂商没有这个概念(或查不到)时省略
+	Resets *CodingPlanResets `json:"resets,omitempty"`
 	// QueriedAt 查询时间(Unix 毫秒)
 	QueriedAt int64 `json:"queried_at"`
 }

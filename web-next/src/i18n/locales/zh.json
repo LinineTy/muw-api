@@ -9016,7 +9016,12 @@
     "蜜罐命中，账号已停用": "蜜罐命中，账号已停用",
     "钓到一条鱼": "钓到一条鱼",
     "钓鱼码宽限期已过，账号已停用": "钓鱼码宽限期已过，账号已停用",
-    "额度池打卡成功": "额度池打卡成功"
+    "额度池打卡成功": "额度池打卡成功",
+    "Reset cards": "重置卡",
+    "Use one": "用一张",
+    "Use a reset card?": "用掉一张重置卡？",
+    "Reset card used": "已用掉一张重置卡",
+    "This restores the {{window}} quota to full. The card is spent for good.": "{{window}}额度会立刻回满，卡用掉就没了。"
 
   }
 }

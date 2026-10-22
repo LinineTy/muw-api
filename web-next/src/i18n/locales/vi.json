@@ -8944,7 +8944,12 @@
     "蜜罐命中，账号已停用": "Trúng bẫy honeypot, tài khoản đã bị vô hiệu hóa",
     "钓到一条鱼": "Đã câu được một con cá",
     "钓鱼码宽限期已过，账号已停用": "Hết thời gian gia hạn của bẫy honeypot, tài khoản đã bị vô hiệu hóa",
-    "额度池打卡成功": "Điểm danh trong nhóm hạn mức thành công"
+    "额度池打卡成功": "Điểm danh trong nhóm hạn mức thành công",
+    "Reset cards": "Thẻ đặt lại",
+    "Use one": "Dùng một thẻ",
+    "Use a reset card?": "Dùng một thẻ đặt lại?",
+    "Reset card used": "Đã dùng một thẻ đặt lại",
+    "This restores the {{window}} quota to full. The card is spent for good.": "Hạn mức {{window}} sẽ về đầy ngay. Thẻ bị tiêu và không lấy lại được."
 
   }
 }

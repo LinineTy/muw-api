@@ -21,12 +21,16 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { getAccountCodingPlanQuota } from '../../api'
+import {
+  getAccountCodingPlanQuota,
+  resetAccountCodingPlanCard,
+} from '../../api'
 import type { Account, AccountCodingPlanQuota } from '../../types'
 import { CodingPlanQuotaCell } from '../coding-plan-quota-cell'
 
 vi.mock('../../api', () => ({
   getAccountCodingPlanQuota: vi.fn(),
+  resetAccountCodingPlanCard: vi.fn(),
 }))
 
 const account = {
@@ -71,6 +75,7 @@ const quota: AccountCodingPlanQuota = {
 describe('CodingPlanQuotaCell 余量详情', () => {
   beforeEach(() => {
     vi.mocked(getAccountCodingPlanQuota).mockResolvedValue(quota)
+    vi.mocked(resetAccountCodingPlanCard).mockReset()
   })
 
   // 2026-09-13 反馈：重置时间原先只挂在 `title` 上（手机没有悬停 ⇒ 看不到）。
@@ -190,5 +195,71 @@ describe('CodingPlanQuotaCell 余量详情', () => {
     )
     const dialog = await screen.findByRole('dialog')
     expect(within(dialog).queryByText(/Extra credits/)).toBeNull()
+  })
+})
+
+// 2026-10-22：智谱 GLM 的额度重置卡。要求两条：① 张数照厂商持仓显示（0 张也显示）；
+// ② 「用一张」是不可逆花费 ⇒ 必须先确认，取消绝不发请求。
+describe('CodingPlanQuotaCell 额度重置卡', () => {
+  const withResets: AccountCodingPlanQuota = {
+    ...quota,
+    resets: {
+      five_hour: [
+        { id: '6', grant_type: 'GLOBAL', expires_at: '2026-12-22T23:59:59+08:00' },
+        { id: '7', grant_type: 'GLOBAL', expires_at: '2026-12-22T23:59:59+08:00' },
+        { id: '8', grant_type: 'GLOBAL', expires_at: '2026-12-22T23:59:59+08:00' },
+      ],
+      week: [],
+      last_five_hour_used_at: '2026-09-05T19:32:06+08:00',
+    },
+  }
+
+  beforeEach(() => {
+    vi.mocked(getAccountCodingPlanQuota).mockResolvedValue(withResets)
+  })
+
+  it('显示各档张数，只有有卡的档才给「用一张」', async () => {
+    renderCell()
+
+    expect(await screen.findByText('Reset cards')).toBeInTheDocument()
+    expect(screen.getByText('5h ×3')).toBeInTheDocument()
+    // 周档 0 张也要显示 —— 否则「本来就没有」和「接口没给」分不清
+    expect(screen.getByText('Weekly ×0')).toBeInTheDocument()
+    expect(screen.getAllByRole('button', { name: 'Use one' })).toHaveLength(1)
+  })
+
+  it('取消确认不会用掉卡', async () => {
+    const user = userEvent.setup()
+    renderCell()
+
+    await user.click(await screen.findByRole('button', { name: 'Use one' }))
+    const dialog = await screen.findByRole('dialog')
+    expect(within(dialog).getByText('Use a reset card?')).toBeInTheDocument()
+
+    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }))
+    expect(resetAccountCodingPlanCard).not.toHaveBeenCalled()
+  })
+
+  it('确认后按最早一张卡的 id 提交', async () => {
+    vi.mocked(resetAccountCodingPlanCard).mockResolvedValue({
+      five_hour: [],
+      week: [],
+    })
+    const user = userEvent.setup()
+    renderCell()
+
+    await user.click(await screen.findByRole('button', { name: 'Use one' }))
+    const dialog = await screen.findByRole('dialog')
+    await user.click(within(dialog).getByRole('button', { name: 'Use one' }))
+
+    expect(resetAccountCodingPlanCard).toHaveBeenCalledWith(7, 'five_hour', '6')
+  })
+
+  it('厂商没有重置卡概念时不显示这一块', async () => {
+    vi.mocked(getAccountCodingPlanQuota).mockResolvedValue(quota)
+    renderCell()
+
+    await screen.findByRole('button', { name: /5h · Remaining 62%/ })
+    expect(screen.queryByText('Reset cards')).toBeNull()
   })
 })

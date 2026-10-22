@@ -16,9 +16,10 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { RefreshCw } from 'lucide-react'
 import { useState } from 'react'
+import { toast } from 'sonner'
 import type { TFunction } from 'i18next'
 import { useTranslation } from 'react-i18next'
 
@@ -42,11 +43,13 @@ import {
 } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
-import { getAccountCodingPlanQuota } from '../api'
+import { getAccountCodingPlanQuota, resetAccountCodingPlanCard } from '../api'
 import { isCodingPlanMonitored, QUOTA_REFRESH_MS } from '../constants'
 import type {
   Account,
   AccountCodingPlanExtra,
+  AccountCodingPlanResetCard,
+  AccountCodingPlanResets,
   AccountCodingPlanTier,
 } from '../types'
 
@@ -279,6 +282,135 @@ function ExtraCreditsLine({
 }
 
 /**
+ * 重置卡：智谱 GLM 的「额度回满」卡（5 小时档 / 周档各一种）。
+ *
+ * 张数照厂商持仓显示（0 张也显示，否则「有没有卡」这件事就看不见了）；「用一张」是
+ * **不可逆的花费** —— 先弹确认框写明哪一档、最近一张哪天过期，确认后才发请求。
+ * 后端不信任前端：它会先用同一个 key 重新拉一次持仓、按记录 id 命中才动手。
+ */
+function ResetCardsLine({
+  account,
+  resets,
+}: {
+  account: Account
+  resets: AccountCodingPlanResets
+}) {
+  const { t } = useTranslation()
+  const queryClient = useQueryClient()
+  const [pending, setPending] = useState<{
+    type: 'five_hour' | 'week'
+    card: AccountCodingPlanResetCard
+  } | null>(null)
+
+  const mutation = useMutation({
+    mutationFn: (input: { type: 'five_hour' | 'week'; recordId: string }) =>
+      resetAccountCodingPlanCard(account.id, input.type, input.recordId),
+    onSuccess: () => {
+      setPending(null)
+      toast.success(t('Reset card used'))
+      void queryClient.invalidateQueries({
+        queryKey: ['account-coding-plan-quota', account.id],
+      })
+    },
+    onError: (error) => {
+      toast.error(
+        error instanceof Error ? error.message : t('Operation failed')
+      )
+    },
+  })
+
+  const groups = [
+    {
+      type: 'five_hour' as const,
+      label: t('5h'),
+      cards: resets.five_hour ?? [],
+    },
+    { type: 'week' as const, label: t('Weekly'), cards: resets.week ?? [] },
+  ]
+  const pendingLabel = pending?.type === 'week' ? t('Weekly') : t('5h')
+
+  return (
+    <div className='flex flex-wrap items-center gap-x-2 gap-y-1'>
+      <span className='text-muted-foreground text-[11px]'>
+        {t('Reset cards')}
+      </span>
+      {groups.map((group) => (
+        <span key={group.type} className='flex items-center gap-1'>
+          <span
+            className={cn(
+              'font-mono text-[11px] tabular-nums',
+              group.cards.length > 0
+                ? 'text-foreground'
+                : 'text-muted-foreground/60'
+            )}
+          >
+            {group.label} ×{group.cards.length}
+          </span>
+          {group.cards.length > 0 ? (
+            <button
+              type='button'
+              className='text-primary text-[11px] underline-offset-2 hover:underline'
+              onClick={() =>
+                setPending({ type: group.type, card: group.cards[0] })
+              }
+            >
+              {t('Use one')}
+            </button>
+          ) : null}
+        </span>
+      ))}
+      <Dialog
+        open={pending !== null}
+        onOpenChange={(open) => {
+          if (!open) setPending(null)
+        }}
+        title={t('Use a reset card?')}
+        description={
+          pending
+            ? `${pendingLabel} · ${formatResetsAt(pending.card.expires_at)}`
+            : undefined
+        }
+        contentClassName='sm:max-w-sm'
+        footer={
+          <>
+            <Button
+              type='button'
+              variant='outline'
+              size='sm'
+              onClick={() => setPending(null)}
+            >
+              {t('Cancel')}
+            </Button>
+            <Button
+              type='button'
+              variant='destructive'
+              size='sm'
+              disabled={mutation.isPending}
+              onClick={() => {
+                if (!pending) return
+                mutation.mutate({
+                  type: pending.type,
+                  recordId: pending.card.id,
+                })
+              }}
+            >
+              {t('Use one')}
+            </Button>
+          </>
+        }
+      >
+        <p className='text-muted-foreground text-sm'>
+          {t(
+            'This restores the {{window}} quota to full. The card is spent for good.',
+            { window: pendingLabel }
+          )}
+        </p>
+      </Dialog>
+    </div>
+  )
+}
+
+/**
  * 账户维度的编码套餐余量单元格。余量按账户查（多渠道共享同一账户只查一次、
  * 共享同一张卡）。
  *
@@ -398,6 +530,9 @@ export function CodingPlanQuotaCell({
       </div>
       {body}
       {!failed && data?.extra ? <ExtraCreditsLine extra={data.extra} /> : null}
+      {!failed && data?.resets ? (
+        <ResetCardsLine account={account} resets={data.resets} />
+      ) : null}
       <Dialog
         open={detailsOpen}
         onOpenChange={setDetailsOpen}

@@ -23,6 +23,7 @@ import type {
   AccountBalanceResponse,
   AccountChannelRef,
   AccountCodingPlanQuota,
+  AccountCodingPlanResets,
   AccountMultiKeyActionResponse,
   AccountMultiKeyManageParams,
   AccountMultiKeyStatusResponse,
@@ -75,6 +76,22 @@ export async function getAccountCodingPlanQuota(
   id: number
 ): Promise<AccountCodingPlanQuota> {
   const res = await api.get(`/api/account/${id}/coding_plan/quota`)
+  return res.data.data
+}
+
+/**
+ * 用掉一张额度重置卡。**不可逆**：卡用掉就没了，只允许管理员手动触发，
+ * 所以调用方必须先弹确认框。返回用卡后的最新持仓。
+ */
+export async function resetAccountCodingPlanCard(
+  id: number,
+  resetType: 'five_hour' | 'week',
+  recordId: string
+): Promise<AccountCodingPlanResets> {
+  const res = await api.post(`/api/account/${id}/coding_plan/reset`, {
+    reset_type: resetType,
+    record_id: recordId,
+  })
   return res.data.data
 }
 

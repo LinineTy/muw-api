@@ -8944,7 +8944,12 @@
     "蜜罐命中，账号已停用": "Pot de miel déclenché, compte désactivé",
     "钓到一条鱼": "Un poisson a été pris",
     "钓鱼码宽限期已过，账号已停用": "Délai de grâce du pot de miel écoulé, compte désactivé",
-    "额度池打卡成功": "Pointage dans le pool de quota réussi"
+    "额度池打卡成功": "Pointage dans le pool de quota réussi",
+    "Reset cards": "Cartes de réinitialisation",
+    "Use one": "En utiliser une",
+    "Use a reset card?": "Utiliser une carte de réinitialisation ?",
+    "Reset card used": "Carte de réinitialisation utilisée",
+    "This restores the {{window}} quota to full. The card is spent for good.": "Le quota {{window}} revient immédiatement à 100 %. La carte est consommée définitivement."
 
   }
 }

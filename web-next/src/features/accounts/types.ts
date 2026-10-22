@@ -91,6 +91,24 @@ export interface AccountCodingPlanExtra {
   free?: number
 }
 
+/** 一张额度重置卡（目前只有智谱 GLM Coding Plan 有）。 */
+export interface AccountCodingPlanResetCard {
+  /** 厂商侧的记录 id；用卡时原样带回 */
+  id: string
+  /** 发放渠道；不解释，只做透传 */
+  grant_type?: string
+  /** 过期时间（RFC3339） */
+  expires_at: string
+}
+
+/** 额度重置卡持仓。厂商没这个概念（或查不到）时整个字段不返回。 */
+export interface AccountCodingPlanResets {
+  five_hour?: AccountCodingPlanResetCard[]
+  week?: AccountCodingPlanResetCard[]
+  last_five_hour_used_at?: string
+  last_week_used_at?: string
+}
+
 export interface AccountCodingPlanQuota {
   success: boolean
   error?: string
@@ -98,6 +116,8 @@ export interface AccountCodingPlanQuota {
   tiers: AccountCodingPlanTier[]
   /** 额外额度；厂商没这个概念或额度为 0 时不返回 */
   extra?: AccountCodingPlanExtra
+  /** 额度重置卡持仓；厂商没这个概念时不返回 */
+  resets?: AccountCodingPlanResets
   queried_at: number
 }
 

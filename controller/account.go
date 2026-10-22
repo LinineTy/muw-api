@@ -578,6 +578,55 @@ func GetAccountCodingPlanQuota(c *gin.Context) {
 	common.ApiSuccess(c, quota)
 }
 
+// ResetAccountCodingPlanCard 用掉账户的一张额度重置卡（目前只有智谱 GLM 有这个概念）。
+//
+// 这是**不可逆**的花费动作：卡用掉就没了，所以只由管理员在账户面板上手动点，不做任何自动调用。
+// 后端不信任前端给的发放渠道：先用同一个 key 重新拉一次持仓、按 recordId 命中才动手，
+// 顺手拿到厂商要求原样带回的 grantType。
+func ResetAccountCodingPlanCard(c *gin.Context) {
+	id, err := strconv.Atoi(c.Param("id"))
+	if err != nil {
+		common.ApiErrorMsg(c, "Invalid account id")
+		return
+	}
+	var req struct {
+		ResetType string `json:"reset_type"`
+		RecordID  string `json:"record_id"`
+	}
+	if err := c.ShouldBindJSON(&req); err != nil {
+		common.ApiErrorMsg(c, "Invalid request body")
+		return
+	}
+	account, err := model.GetAccountById(id, true)
+	if err != nil {
+		common.ApiError(c, err)
+		return
+	}
+	provider, err := service.ResolveAccountCodingPlanProvider(account)
+	if err != nil {
+		common.ApiErrorMsg(c, err.Error())
+		return
+	}
+	key, err := CodingPlanQueryKeyOfAccount(account)
+	if err != nil {
+		common.ApiErrorMsg(c, err.Error())
+		return
+	}
+	resets, err := service.ApplyCodingPlanReset(
+		c.Request.Context(),
+		provider,
+		key,
+		accountBaseURL(account),
+		service.CodingPlanResetType(strings.TrimSpace(req.ResetType)),
+		req.RecordID,
+	)
+	if err != nil {
+		common.ApiErrorMsg(c, fmt.Sprintf("Failed to use the reset card: %s", err.Error()))
+		return
+	}
+	common.ApiSuccess(c, resets)
+}
+
 // accountBaseURL 账户配置的上游地址(muwapi 用它定位自家站);未配置返回空串。
 func accountBaseURL(account *model.Account) string {
 	if account == nil || account.BaseURL == nil {

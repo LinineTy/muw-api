@@ -440,8 +440,11 @@ func TestQueryCodingPlanZhipuAt(t *testing.T) {
 	InitHttpClient() // 单测环境 httpClient 未由服务启动初始化
 	var gotAuth, gotPath string
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		gotAuth = r.Header.Get("Authorization")
-		gotPath = r.URL.Path
+		// 余量查询之后还会顺带查一次重置卡持仓，这里只记第一次（quota）请求。
+		if gotPath == "" {
+			gotAuth = r.Header.Get("Authorization")
+			gotPath = r.URL.Path
+		}
 		w.Header().Set("Content-Type", "application/json")
 		_, _ = w.Write([]byte(`{
 			"success": true,

@@ -14,6 +14,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/google/uuid"
+
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/dto"
 	"github.com/QuantumNous/new-api/model"
@@ -477,7 +479,14 @@ func queryCodingPlanZhipuAt(ctx context.Context, host string, apiKey string) (*d
 	if err := common.Unmarshal(raw, &body); err != nil {
 		return failedCodingPlanQuota(fmt.Sprintf("Failed to parse response: %s", err.Error())), nil
 	}
-	return zhipuQuotaFromBody(&body), nil
+	quota := zhipuQuotaFromBody(&body)
+	// 重置卡是附加信息：查不到不影响余量展示（老账号/接口调整时不能让整张卡变红）。
+	if quota.Success {
+		if resets, err := queryZhipuResetsAt(ctx, host, apiKey); err == nil {
+			quota.Resets = resets
+		}
+	}
+	return quota, nil
 }
 
 // ── Kimi For Coding ──────────────────────────────────────────
@@ -1076,4 +1085,295 @@ func openRouterDailyResetAt() *string {
 	next := time.Now().UTC().Truncate(24 * time.Hour).Add(24 * time.Hour)
 	s := next.Format(time.RFC3339)
 	return &s
+}
+
+// ── 智谱 GLM 额度重置卡 ───────────────────────────────────────
+//
+// 走官网「用量统计」页那一套 /api/biz 接口（**不是** ZCode 客户端的
+// /api/v1/coding-plan/reset，那条要两个登录态 JWT）：
+//
+//	GET  {host}/api/biz/customer-package-reset/list?targetType=PERSONAL
+//	POST {host}/api/biz/customer-package-reset/use
+//
+// 认证同 quota/limit：Authorization: <api_key>，不加 Bearer。
+// list 实测（2026-10-22）：
+//
+//	{code:200, success:true, data:{fiveHourResets:[{recordId,grantType,expireTime,available}],
+//	 weekResets:[], lastFiveHourResetTime:"2026-09-05 19:32:06", lastWeekResetTime:null}}
+//
+// expireTime 是「2026-12-22 23:59:59」形态、不带时区 ⇒ 按北京时间解析后再转 RFC3339。
+
+const zhipuResetListPath = "/api/biz/customer-package-reset/list?targetType=PERSONAL"
+const zhipuResetUsePath = "/api/biz/customer-package-reset/use"
+
+// CodingPlanResetType 重置哪一条额度。
+type CodingPlanResetType string
+
+const (
+	// CodingPlanResetFiveHour 5 小时滚动窗口的重置卡
+	CodingPlanResetFiveHour CodingPlanResetType = "five_hour"
+	// CodingPlanResetWeek 周窗口的重置卡（用它会连带把 5 小时窗口回满）
+	CodingPlanResetWeek CodingPlanResetType = "week"
+)
+
+var (
+	zhipuResetTimeLayout = "2006-01-02 15:04:05"
+	// 智谱的时间字段一律是北京时间且不带时区，用固定 +08:00 解析，避免依赖宿主机 tzdata。
+	zhipuResetZone = time.FixedZone("CST", 8*3600)
+)
+
+type zhipuResetCard struct {
+	RecordID   json.RawMessage `json:"recordId"`
+	GrantType  string          `json:"grantType"`
+	ExpireTime string          `json:"expireTime"`
+	Available  bool            `json:"available"`
+}
+
+type zhipuResetData struct {
+	FiveHourResets        []zhipuResetCard `json:"fiveHourResets"`
+	WeekResets            []zhipuResetCard `json:"weekResets"`
+	LastFiveHourResetTime *string          `json:"lastFiveHourResetTime"`
+	LastWeekResetTime     *string          `json:"lastWeekResetTime"`
+}
+
+type zhipuResetResponse struct {
+	Success bool            `json:"success"`
+	Code    json.RawMessage `json:"code"`
+	Msg     string          `json:"msg"`
+	Data    *zhipuResetData `json:"data"`
+}
+
+// zhipuResetTypeCode 本站口径 → 智谱接口口径。
+func zhipuResetTypeCode(t CodingPlanResetType) (string, bool) {
+	switch t {
+	case CodingPlanResetFiveHour:
+		return "FIVE_HOUR", true
+	case CodingPlanResetWeek:
+		return "WEEK", true
+	default:
+		return "", false
+	}
+}
+
+// zhipuRawIDString recordId 既可能是数字也可能是字符串，统一成字符串给前端；
+// 用卡时要把原始形态原样送回，所以两边都从 RawMessage 取。
+func zhipuRawIDString(raw json.RawMessage) string {
+	v := strings.TrimSpace(string(raw))
+	if v == "" || v == "null" {
+		return ""
+	}
+	return strings.Trim(v, `"`)
+}
+
+// zhipuResetTimeRFC3339 「2026-12-22 23:59:59」(北京时间) → RFC3339；解析不了就原样返回。
+func zhipuResetTimeRFC3339(raw string) string {
+	raw = strings.TrimSpace(raw)
+	if raw == "" {
+		return ""
+	}
+	t, err := time.ParseInLocation(zhipuResetTimeLayout, raw, zhipuResetZone)
+	if err != nil {
+		return raw
+	}
+	return t.Format(time.RFC3339)
+}
+
+// zhipuResetsFromBody 只保留**仍可用**的卡（厂商列表里带 available=false 的历史记录），
+// 并按过期时间升序 —— 与官网「先用最早获得的那张」一致，前端第一条就是下一个会被用掉的卡。
+func zhipuResetsFromBody(body *zhipuResetResponse) (*dto.CodingPlanResets, error) {
+	if !body.Success {
+		return nil, fmt.Errorf("API error: %s", orDefault(body.Msg, "Unknown error"))
+	}
+	if body.Data == nil {
+		return nil, fmt.Errorf("missing 'data' field in response")
+	}
+	toCards := func(raw []zhipuResetCard) []dto.CodingPlanResetCard {
+		cards := make([]dto.CodingPlanResetCard, 0, len(raw))
+		for _, item := range raw {
+			if !item.Available {
+				continue
+			}
+			id := zhipuRawIDString(item.RecordID)
+			if id == "" {
+				continue
+			}
+			cards = append(cards, dto.CodingPlanResetCard{
+				ID:        id,
+				GrantType: item.GrantType,
+				ExpiresAt: zhipuResetTimeRFC3339(item.ExpireTime),
+			})
+		}
+		sort.SliceStable(cards, func(i, j int) bool { return cards[i].ExpiresAt < cards[j].ExpiresAt })
+		return cards
+	}
+	resets := &dto.CodingPlanResets{
+		FiveHour: toCards(body.Data.FiveHourResets),
+		Week:     toCards(body.Data.WeekResets),
+	}
+	if body.Data.LastFiveHourResetTime != nil && strings.TrimSpace(*body.Data.LastFiveHourResetTime) != "" {
+		v := zhipuResetTimeRFC3339(*body.Data.LastFiveHourResetTime)
+		resets.LastFiveHourUsedAt = &v
+	}
+	if body.Data.LastWeekResetTime != nil && strings.TrimSpace(*body.Data.LastWeekResetTime) != "" {
+		v := zhipuResetTimeRFC3339(*body.Data.LastWeekResetTime)
+		resets.LastWeekUsedAt = &v
+	}
+	return resets, nil
+}
+
+// queryZhipuResetsAt 查重置卡持仓（拆出 host 便于用本地 server 测请求形状）。
+func queryZhipuResetsAt(ctx context.Context, host, apiKey string) (*dto.CodingPlanResets, error) {
+	statusCode, raw, err := codingPlanGet(ctx, host+zhipuResetListPath, func(req *http.Request) {
+		req.Header.Set("Authorization", apiKey) // 智谱不加 Bearer 前缀
+		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("Accept-Language", "en-US,en")
+	})
+	if err != nil {
+		return nil, err
+	}
+	if statusCode == http.StatusUnauthorized || statusCode == http.StatusForbidden {
+		return nil, fmt.Errorf("authentication failed (HTTP %d)", statusCode)
+	}
+	if statusCode < 200 || statusCode >= 300 {
+		return nil, fmt.Errorf("API error (HTTP %d): %s", statusCode, truncateStr(string(raw), 300))
+	}
+	var body zhipuResetResponse
+	if err := common.Unmarshal(raw, &body); err != nil {
+		return nil, fmt.Errorf("failed to parse response: %s", err.Error())
+	}
+	return zhipuResetsFromBody(&body)
+}
+
+// useZhipuResetAt 用掉一张卡。requestId 是厂商侧的幂等键，由调用方生成。
+func useZhipuResetAt(ctx context.Context, host, apiKey string, resetType CodingPlanResetType, card zhipuResetCard, requestID string) error {
+	typeCode, ok := zhipuResetTypeCode(resetType)
+	if !ok {
+		return fmt.Errorf("unknown reset type: %s", resetType)
+	}
+	payload := map[string]any{
+		"targetType": "PERSONAL",
+		"resetType":  typeCode,
+		"recordId":   card.RecordID,
+		"grantType":  card.GrantType,
+		"requestId":  requestID,
+	}
+	body, err := json.Marshal(payload)
+	if err != nil {
+		return err
+	}
+	ctx, cancel := context.WithTimeout(ctx, codingPlanHTTPTimeout)
+	defer cancel()
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, host+zhipuResetUsePath, bytes.NewReader(body))
+	if err != nil {
+		return err
+	}
+	req.Header.Set("Authorization", apiKey)
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Accept", "application/json")
+	req.Header.Set("Accept-Language", "en-US,en")
+	resp, err := GetHttpClient().Do(req)
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+	raw, err := io.ReadAll(resp.Body)
+	if err != nil {
+		return err
+	}
+	if resp.StatusCode == http.StatusUnauthorized || resp.StatusCode == http.StatusForbidden {
+		return fmt.Errorf("authentication failed (HTTP %d)", resp.StatusCode)
+	}
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		return fmt.Errorf("API error (HTTP %d): %s", resp.StatusCode, truncateStr(string(raw), 300))
+	}
+	var result struct {
+		Success bool            `json:"success"`
+		Code    json.RawMessage `json:"code"`
+		Msg     string          `json:"msg"`
+	}
+	if err := common.Unmarshal(raw, &result); err != nil {
+		return fmt.Errorf("failed to parse response: %s", err.Error())
+	}
+	if !result.Success {
+		return fmt.Errorf("API error: %s", orDefault(result.Msg, "Unknown error"))
+	}
+	return nil
+}
+
+// ApplyCodingPlanReset 用掉一张额度重置卡，并返回用卡后的持仓（前端据此直接刷新显示）。
+// 只对智谱生效；其他厂商返回明确的错误，不做静默空操作。
+func ApplyCodingPlanReset(ctx context.Context, provider CodingPlanProvider, apiKey, baseURL string, resetType CodingPlanResetType, recordID string) (*dto.CodingPlanResets, error) {
+	var host string
+	switch provider {
+	case CodingPlanProviderZhipu:
+		host = "https://open.bigmodel.cn"
+	case CodingPlanProviderZhipuEn:
+		host = "https://api.z.ai"
+	default:
+		return nil, fmt.Errorf("provider %s does not support quota reset", provider)
+	}
+	return applyCodingPlanResetAt(ctx, host, apiKey, resetType, recordID)
+}
+
+// applyCodingPlanResetAt 与 ApplyCodingPlanReset 同逻辑，但 host 由调用方给（便于用本地
+// server 测「先查持仓再动手」的顺序与请求形状）。
+func applyCodingPlanResetAt(ctx context.Context, host, apiKey string, resetType CodingPlanResetType, recordID string) (*dto.CodingPlanResets, error) {
+	recordID = strings.TrimSpace(recordID)
+	if recordID == "" {
+		return nil, fmt.Errorf("reset card id is required")
+	}
+	if _, ok := zhipuResetTypeCode(resetType); !ok {
+		return nil, fmt.Errorf("unknown reset type: %s", resetType)
+	}
+	cards, err := queryZhipuResetsAt(ctx, host, apiKey)
+	if err != nil {
+		return nil, err
+	}
+	pool := cards.FiveHour
+	if resetType == CodingPlanResetWeek {
+		pool = cards.Week
+	}
+	var picked *dto.CodingPlanResetCard
+	for i := range pool {
+		if pool[i].ID == recordID {
+			picked = &pool[i]
+			break
+		}
+	}
+	if picked == nil {
+		return nil, fmt.Errorf("reset card %s is not available anymore", recordID)
+	}
+	raw := zhipuResetCard{RecordID: json.RawMessage(recordID), GrantType: picked.GrantType}
+	if err := useZhipuResetAt(ctx, host, apiKey, resetType, raw, uuid.NewString()); err != nil {
+		return nil, err
+	}
+	// 回读一次持仓。读失败不算用卡失败（卡已经花掉了），把刚用的那张从返回值里剔掉。
+	refreshed, err := queryZhipuResetsAt(ctx, host, apiKey)
+	if err != nil {
+		return removeZhipuResetCard(cards, resetType, recordID), nil
+	}
+	return refreshed, nil
+}
+
+// removeZhipuResetCard 本地剔除一张卡（回读失败时的兜底）。
+func removeZhipuResetCard(cards *dto.CodingPlanResets, resetType CodingPlanResetType, recordID string) *dto.CodingPlanResets {
+	if cards == nil {
+		return &dto.CodingPlanResets{}
+	}
+	filter := func(in []dto.CodingPlanResetCard) []dto.CodingPlanResetCard {
+		out := make([]dto.CodingPlanResetCard, 0, len(in))
+		for _, c := range in {
+			if c.ID == recordID {
+				continue
+			}
+			out = append(out, c)
+		}
+		return out
+	}
+	if resetType == CodingPlanResetWeek {
+		cards.Week = filter(cards.Week)
+	} else {
+		cards.FiveHour = filter(cards.FiveHour)
+	}
+	return cards
 }
