@@ -302,13 +302,26 @@ function ResetCardsSection({
   }) => void
 }) {
   const { t } = useTranslation()
+  // 每张卡的有效期**各自独立**（官方持仓就是一张一条），所以这里按张列出来，
+  // 不再合成「×3 + 最近到期」。后端已按过期时间升序给，前端再兜一层：
+  // 面板里从上到下 == 快到期的在前 == 第一张就是标「优先级」的那张。
+  const byExpiry = (cards: AccountCodingPlanResetCard[]) =>
+    [...cards].sort((a, b) => {
+      if (a.expires_at < b.expires_at) return -1
+      if (a.expires_at > b.expires_at) return 1
+      return 0
+    })
   const groups = [
     {
       type: 'five_hour' as const,
       label: t('5h'),
-      cards: resets.five_hour ?? [],
+      cards: byExpiry(resets.five_hour ?? []),
     },
-    { type: 'week' as const, label: t('Weekly'), cards: resets.week ?? [] },
+    {
+      type: 'week' as const,
+      label: t('Weekly'),
+      cards: byExpiry(resets.week ?? []),
+    },
   ]
 
   return (
@@ -316,48 +329,52 @@ function ResetCardsSection({
       <span className='text-muted-foreground text-xs font-medium'>
         {t('Reset cards')}
       </span>
-      <div className='border-border/60 divide-border/60 flex flex-col divide-y overflow-hidden rounded-lg border'>
+      <div className='border-border/60 max-h-[46vh] overflow-y-auto rounded-lg border'>
         {groups.map((group) => (
           <div
             key={group.type}
-            className='flex min-h-10 items-center gap-3 px-3 py-1.5'
+            className='border-border/60 not-last:border-b flex flex-col'
           >
-            <span className='text-sm whitespace-nowrap'>{group.label}</span>
-            <span
-              className={cn(
-                'font-mono text-sm tabular-nums',
-                group.cards.length > 0
-                  ? 'text-foreground'
-                  : 'text-muted-foreground/50'
-              )}
-            >
-              ×{group.cards.length}
-            </span>
-            <span
-              className={cn(
-                'ml-auto truncate text-xs',
-                group.cards.length > 0
-                  ? 'text-muted-foreground'
-                  : 'text-muted-foreground/50'
-              )}
-            >
-              {group.cards.length > 0
-                ? `${t('Expires')} ${formatResetsAt(group.cards[0].expires_at)}`
-                : '—'}
-            </span>
-            {group.cards.length > 0 ? (
-              <Button
-                type='button'
-                variant='outline'
-                size='sm'
-                className='h-7 shrink-0 px-2.5 text-xs'
-                onClick={() =>
-                  onUse({ type: group.type, card: group.cards[0] })
-                }
+            <div className='bg-muted/50 flex items-center gap-2 px-3 py-1.5'>
+              <span className='text-sm whitespace-nowrap'>{group.label}</span>
+              <span
+                className={cn(
+                  'font-mono text-sm tabular-nums',
+                  group.cards.length > 0
+                    ? 'text-foreground'
+                    : 'text-muted-foreground/50'
+                )}
               >
-                {t('Use one')}
-              </Button>
-            ) : null}
+                ×{group.cards.length}
+              </span>
+            </div>
+            {group.cards.map((card, index) => (
+              <div
+                key={card.id}
+                className='border-border/60 flex items-center gap-2 border-t px-3 py-1.5'
+              >
+                <span className='text-muted-foreground/70 w-3 shrink-0 font-mono text-xs tabular-nums'>
+                  {index + 1}
+                </span>
+                <span className='text-muted-foreground truncate text-xs'>
+                  {t('Expires')} {formatResetsAt(card.expires_at)}
+                </span>
+                {index === 0 ? (
+                  <span className='bg-muted text-muted-foreground shrink-0 rounded px-1.5 py-0.5 text-[10px] font-medium'>
+                    {t('Priority')}
+                  </span>
+                ) : null}
+                <Button
+                  type='button'
+                  variant='outline'
+                  size='sm'
+                  className='ml-auto h-7 shrink-0 px-2.5 text-xs'
+                  onClick={() => onUse({ type: group.type, card })}
+                >
+                  {t('Use one')}
+                </Button>
+              </div>
+            ))}
           </div>
         ))}
       </div>

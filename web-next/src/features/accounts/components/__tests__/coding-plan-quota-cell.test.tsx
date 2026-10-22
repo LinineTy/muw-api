@@ -235,7 +235,7 @@ describe('CodingPlanQuotaCell 额度重置卡', () => {
     expect(screen.queryByRole('button', { name: 'Use one' })).toBeNull()
   })
 
-  it('弹窗里显示各档张数，只有有卡的档才给「用一张」', async () => {
+  it('弹窗里按张列出各档持仓，0 张的档也显示', async () => {
     const { dialog } = await openDetails()
 
     expect(within(dialog).getByText('Reset cards')).toBeInTheDocument()
@@ -244,17 +244,47 @@ describe('CodingPlanQuotaCell 额度重置卡', () => {
     // 周档 0 张也要显示 —— 否则「本来就没有」和「接口没给」分不清
     expect(within(dialog).getAllByText('Weekly').length).toBeGreaterThan(0)
     expect(within(dialog).getByText('×0')).toBeInTheDocument()
-    // 有卡的档才给「用一张」，并标出最近一张的到期时间
-    expect(within(dialog).getAllByRole('button', { name: 'Use one' })).toHaveLength(1)
-    expect(
-      within(dialog).getByText(/Expires 2026-12-22/)
-    ).toBeInTheDocument()
+    // 一张卡一行、一行一个「用一张」
+    expect(within(dialog).getAllByRole('button', { name: 'Use one' })).toHaveLength(3)
+  })
+
+  it('每张卡各自的到期时间都要显示，快到期的排最前并标「优先级」', async () => {
+    vi.mocked(getAccountCodingPlanQuota).mockResolvedValue({
+      ...quota,
+      resets: {
+        // 故意乱序给：有效期各不相同（官方持仓就是一张一条，不能合并成最近到期）
+        five_hour: [
+          { id: '9', grant_type: 'GLOBAL', expires_at: '2027-01-15T23:59:59+08:00' },
+          { id: '7', grant_type: 'GLOBAL', expires_at: '2026-12-22T23:59:59+08:00' },
+          { id: '8', grant_type: 'GLOBAL', expires_at: '2027-01-02T12:00:00+08:00' },
+        ],
+        week: [
+          { id: '20', grant_type: 'GLOBAL', expires_at: '2026-12-30T23:59:59+08:00' },
+        ],
+      },
+    })
+    const { dialog } = await openDetails()
+
+    const expiries = within(dialog)
+      .getAllByText(/Expires /)
+      .map((node) => node.textContent ?? '')
+    expect(expiries).toHaveLength(4)
+    // DOM 顺序 = 5h 档三行（按过期升序）→ 周档一行
+    expect(expiries[0]).toContain('2026-12-22')
+    expect(expiries[1]).toContain('2027-01-02')
+    expect(expiries[2]).toContain('2027-01-15')
+    expect(expiries[3]).toContain('2026-12-30')
+
+    // 「优先级」标在每档最快到期那张上：两档都有卡 ⇒ 两个标记
+    expect(within(dialog).getAllByText('Priority')).toHaveLength(2)
   })
 
   it('取消确认不会用掉卡', async () => {
     const { user, dialog } = await openDetails()
 
-    await user.click(within(dialog).getByRole('button', { name: 'Use one' }))
+    await user.click(
+      within(dialog).getAllByRole('button', { name: 'Use one' })[0]
+    )
     const confirm = (await screen.findAllByRole('dialog')).at(-1)!
     expect(within(confirm).getByText('Use a reset card?')).toBeInTheDocument()
 
@@ -269,7 +299,9 @@ describe('CodingPlanQuotaCell 额度重置卡', () => {
     })
     const { user, dialog } = await openDetails()
 
-    await user.click(within(dialog).getByRole('button', { name: 'Use one' }))
+    await user.click(
+      within(dialog).getAllByRole('button', { name: 'Use one' })[0]
+    )
     const confirm = (await screen.findAllByRole('dialog')).at(-1)!
     await user.click(within(confirm).getByRole('button', { name: 'Use one' }))
 
