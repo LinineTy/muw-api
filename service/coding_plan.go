@@ -45,6 +45,9 @@ const (
 	CodingPlanProviderAnthropic CodingPlanProvider = "anthropic" // Claude 订阅,要 OAuth token
 	CodingPlanProviderCodex     CodingPlanProvider = "codex"     // ChatGPT 订阅(Codex),要 OAuth token
 	CodingPlanProviderCopilot   CodingPlanProvider = "copilot"   // GitHub Copilot(GitHub token)
+	// CodingPlanProviderOpenDesign OpenDesign Cloud 的 Design/Go 套餐。额度接口走云账号
+	// 会话(不是 sk- 模型 key)，所以 key 字段填 `<session token>|<workspace id>`。
+	CodingPlanProviderOpenDesign CodingPlanProvider = "opendesign"
 	// CodingPlanProviderMuwAPI = 自家站(muw-api)。唯一的「非厂商」provider:域名随部署而变,
 	// 由调用方把账户的 base_url 传进来;额度来自订阅的动态窗口(/api/subscription/self)。
 	CodingPlanProviderMuwAPI CodingPlanProvider = "muwapi"
@@ -59,6 +62,8 @@ const (
 	CodingPlanTierWeeklyLimit  = "weekly_limit"
 	CodingPlanTierMonthlyLimit = "monthly_limit"
 	CodingPlanTierDailyLimit   = "daily_limit"
+	// CodingPlanTierCustom 认不出时长的窗口(厂商新加的窗口档);前端按名字回退显示。
+	CodingPlanTierCustom = "custom_limit"
 )
 
 var knownCodingPlanProviders = map[CodingPlanProvider]struct{}{
@@ -75,6 +80,7 @@ var knownCodingPlanProviders = map[CodingPlanProvider]struct{}{
 	CodingPlanProviderAnthropic:   {},
 	CodingPlanProviderCodex:       {},
 	CodingPlanProviderCopilot:     {},
+	CodingPlanProviderOpenDesign:  {},
 	CodingPlanProviderMuwAPI:      {},
 }
 
@@ -238,6 +244,8 @@ func QueryCodingPlanQuota(ctx context.Context, provider CodingPlanProvider, apiK
 		return queryCodingPlanCodex(ctx, apiKey)
 	case CodingPlanProviderCopilot:
 		return queryCodingPlanCopilot(ctx, apiKey)
+	case CodingPlanProviderOpenDesign:
+		return queryCodingPlanOpenDesign(ctx, apiKey)
 	case CodingPlanProviderMuwAPI:
 		return queryCodingPlanMuwAPI(ctx, apiKey, baseURL)
 	}
@@ -1376,4 +1384,143 @@ func removeZhipuResetCard(cards *dto.CodingPlanResets, resetType CodingPlanReset
 		cards.FiveHour = filter(cards.FiveHour)
 	}
 	return cards
+}
+
+// ── OpenDesign Cloud ─────────────────────────────────────────
+//
+// 端点(云 console 自己用的那条):
+//
+//	GET https://amr-api.open-design.ai/api/v1/workspaces/{workspaceId}/billing/coding-plan-usage
+//	    Cookie: __Secure-better-auth.session_token=<token>
+//	    x-vela-workspace-id: <workspaceId>
+//
+// 响应(2026-10-22 实测,go 档):
+//
+//	{eligible:true, tier:"go", windows:[
+//	  {durationSeconds:18000,  usedCredits:"1", limitCredits:"50000",  remainingCredits:"49999",  resetsAt:"..."},
+//	  {durationSeconds:604800, usedCredits:"1", limitCredits:"150000", remainingCredits:"149999", resetsAt:"..."}]}
+//
+// ⚠️ 鉴权是 better-auth 的**会话 Cookie**：sk-amr-… 这类模型 key 打这个接口一律 401
+// （实测 Bearer / x-api-key 都不行）。会话有有效期，过期后这里返回鉴权失败，
+// 需要用户重新登录 console 取一次 token。
+
+const openDesignBaseURL = "https://amr-api.open-design.ai"
+
+type openDesignUsageWindow struct {
+	DurationSeconds  int64  `json:"durationSeconds"`
+	UsedCredits      string `json:"usedCredits"`
+	LimitCredits     string `json:"limitCredits"`
+	RemainingCredits string `json:"remainingCredits"`
+	ResetsAt         string `json:"resetsAt"`
+}
+
+type openDesignUsageResponse struct {
+	Eligible bool                    `json:"eligible"`
+	Tier     string                  `json:"tier"`
+	Windows  []openDesignUsageWindow `json:"windows"`
+}
+
+// parseOpenDesignCredential key 字段 = `<session token>|<workspace id>`。
+func parseOpenDesignCredential(raw string) (token, workspaceID string, err error) {
+	parts := strings.Split(strings.TrimSpace(raw), "|")
+	if len(parts) != 2 {
+		return "", "", errors.New(`OpenDesign credential must be "<session token>|<workspace id>"`)
+	}
+	token, workspaceID = strings.TrimSpace(parts[0]), strings.TrimSpace(parts[1])
+	if token == "" || workspaceID == "" {
+		return "", "", errors.New(`OpenDesign credential must be "<session token>|<workspace id>"`)
+	}
+	return token, workspaceID, nil
+}
+
+// openDesignTierName 窗口时长 → 前端已内置的窗口名(five_hour / weekly_limit / …)。
+func openDesignTierName(seconds int64) string {
+	switch seconds {
+	case 18000:
+		return CodingPlanTierFiveHour
+	case 86400:
+		return CodingPlanTierDailyLimit
+	case 604800:
+		return CodingPlanTierWeeklyLimit
+	case 2592000, 2678400:
+		return CodingPlanTierMonthlyLimit
+	default:
+		return CodingPlanTierCustom
+	}
+}
+
+func openDesignCredits(raw string) float64 {
+	v, err := strconv.ParseFloat(strings.TrimSpace(raw), 64)
+	if err != nil {
+		return 0
+	}
+	return v
+}
+
+func openDesignQuotaFromBody(body *openDesignUsageResponse) *dto.CodingPlanQuota {
+	tiers := make([]dto.CodingPlanTier, 0, len(body.Windows))
+	for _, w := range body.Windows {
+		limit := openDesignCredits(w.LimitCredits)
+		remaining := openDesignCredits(w.RemainingCredits)
+		used := openDesignCredits(w.UsedCredits)
+		if used == 0 && limit > 0 && remaining > 0 {
+			used = limit - remaining
+		}
+		utilization := 0.0
+		if limit > 0 {
+			utilization = used / limit * 100
+		}
+		tier := dto.CodingPlanTier{
+			Name:        openDesignTierName(w.DurationSeconds),
+			Utilization: utilization,
+			Limit:       limit,
+			Remaining:   remaining,
+			Used:        used,
+		}
+		if strings.TrimSpace(w.ResetsAt) != "" {
+			resetsAt := w.ResetsAt
+			tier.ResetsAt = &resetsAt
+		}
+		tiers = append(tiers, tier)
+	}
+	quota := &dto.CodingPlanQuota{
+		Success:   true,
+		Level:     body.Tier,
+		Tiers:     tiers,
+		QueriedAt: nowMillis(),
+	}
+	return quota
+}
+
+func queryCodingPlanOpenDesign(ctx context.Context, apiKey string) (*dto.CodingPlanQuota, error) {
+	return queryCodingPlanOpenDesignAt(ctx, openDesignBaseURL, apiKey)
+}
+
+// queryCodingPlanOpenDesignAt 拆出 host 便于用本地 server 测请求形状。
+func queryCodingPlanOpenDesignAt(ctx context.Context, host, credential string) (*dto.CodingPlanQuota, error) {
+	token, workspaceID, err := parseOpenDesignCredential(credential)
+	if err != nil {
+		return failedCodingPlanQuota(err.Error()), nil
+	}
+	url := host + "/api/v1/workspaces/" + url.PathEscape(workspaceID) + "/billing/coding-plan-usage"
+	statusCode, raw, err := codingPlanGet(ctx, url, func(req *http.Request) {
+		// 会话凭据按浏览器同形发送：Cookie 原样（含 URL 编码），另外带 workspace 头。
+		req.Header.Set("Cookie", "__Secure-better-auth.session_token="+token)
+		req.Header.Set("x-vela-workspace-id", workspaceID)
+		req.Header.Set("Origin", "https://open-design.ai")
+	})
+	if err != nil {
+		return nil, err
+	}
+	if statusCode == http.StatusUnauthorized || statusCode == http.StatusForbidden {
+		return failedCodingPlanQuota(fmt.Sprintf("Authentication failed (HTTP %d) — the console session may have expired", statusCode)), nil
+	}
+	if statusCode < 200 || statusCode >= 300 {
+		return failedCodingPlanQuota(fmt.Sprintf("API error (HTTP %d): %s", statusCode, truncateStr(string(raw), 300))), nil
+	}
+	var body openDesignUsageResponse
+	if err := common.Unmarshal(raw, &body); err != nil {
+		return failedCodingPlanQuota(fmt.Sprintf("Failed to parse response: %s", err.Error())), nil
+	}
+	return openDesignQuotaFromBody(&body), nil
 }
