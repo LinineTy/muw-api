@@ -1414,7 +1414,13 @@ export function ModelDetailsContent(props: ModelDetailsContentProps) {
       <ModelHeader model={props.model} />
 
       <Tabs defaultValue='overview' className='gap-4'>
-        <TabsList className='surface-tint-60 grid w-full grid-cols-3 gap-1 rounded-lg p-1 group-data-horizontal/tabs:h-auto'>
+        {/* 列数跟 tab 数量走：删掉「性能」后写死 cols-3 会剩一个空格 */}
+        <TabsList
+          className='surface-tint-60 grid w-full gap-1 rounded-lg p-1 group-data-horizontal/tabs:h-auto'
+          style={{
+            gridTemplateColumns: `repeat(${TAB_VALUES.length}, minmax(0, 1fr))`,
+          }}
+        >
           {TAB_VALUES.map((value) => {
             const Icon = TAB_META[value].icon
             return (

@@ -213,7 +213,8 @@ export function ModelOverview({
               {t('Success rate')}
             </span>
           </div>
-          <div className='h-32 w-full'>
+          {/* recharts 的 svg 可被聚焦，浏览器会画 UA 焦点环（点一下就框住半张图）*/}
+          <div className='h-32 w-full [&_svg]:outline-none [&_svg:focus]:outline-none'>
             <ResponsiveContainer width='100%' height='100%'>
               <ComposedChart
                 data={chartData}
