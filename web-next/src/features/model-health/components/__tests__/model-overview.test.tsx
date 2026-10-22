@@ -64,7 +64,7 @@ function renderOverview() {
   const wrapper = ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={client}>{children}</QueryClientProvider>
   )
-  return render(<ModelOverview modelName='gpt-x' days={1} />, { wrapper })
+  return render(<ModelOverview modelName='gpt-x' days={1} isAdmin />, { wrapper })
 }
 
 describe('ModelOverview', () => {
@@ -77,7 +77,9 @@ describe('ModelOverview', () => {
     renderOverview()
 
     expect(await screen.findByText('99.4%')).toBeInTheDocument()
-    expect(screen.getByText('2.1s · p95 18s')).toBeInTheDocument()
+    // 卡片主数字只放 p50；p95 挪到折线里，不再和 p50 挤一行
+    expect(screen.getByText('2.1s')).toBeInTheDocument()
+    expect(screen.queryByText(/p95 18s/)).toBeNull()
     expect(screen.getByText('900ms')).toBeInTheDocument()
     expect(screen.getByText('42.3 t/s')).toBeInTheDocument()
     expect(screen.getByText('n=312')).toBeInTheDocument()

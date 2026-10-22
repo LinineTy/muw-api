@@ -35,6 +35,10 @@ type ModelHealthOverview struct {
 	TpsSamples int     `json:"tps_samples"`
 	// Series 窗口内每个桶的走势（桶宽由调用方按 days 选）。
 	Series []ModelHealthOverviewBucket `json:"series"`
+	// LatencyHidden 普通用户视角：延迟/首字/吞吐一律不下发（与健康页其余部分
+	// 遮蔽延迟的口径一致），只留成功率与次数——这些数字对普通用户没意义，
+	// 还会暴露上游的响应速度。
+	LatencyHidden bool `json:"latency_hidden,omitempty"`
 }
 
 // ModelHealthOverviewBucket 是概览折线上的一格。
@@ -196,4 +200,33 @@ func BuildModelHealthOverview(modelName string, records []ChannelTestRecord, win
 // roundToOne 把 t/s 收到一位小数，避免前端显示 41.981234567。
 func roundToOne(value float64) float64 {
 	return float64(int(value*10+0.5)) / 10
+}
+
+// MaskOverviewLatency 抹掉概览里的延迟类指标（普通用户视角）：成功率与次数保留，
+// 延迟/首字/吞吐连同每个桶里的这些字段一起清零，并打上 latency_hidden 标记让前端
+// 不再渲染那几张卡。零值不是"0 秒"，前端必须按标记隐藏而不是显示成 0。
+func MaskOverviewLatency(overview ModelHealthOverview) ModelHealthOverview {
+	overview.LatencyHidden = true
+	overview.LatencyP50 = 0
+	overview.LatencyP95 = 0
+	overview.LatencySamples = 0
+	overview.TtftP50 = 0
+	overview.TtftSamples = 0
+	overview.Tps = 0
+	overview.TpsSamples = 0
+	if len(overview.Series) > 0 {
+		series := make([]ModelHealthOverviewBucket, len(overview.Series))
+		copy(series, overview.Series)
+		for i := range series {
+			series[i].LatencyP50 = 0
+			series[i].LatencyP95 = 0
+			series[i].LatencySamples = 0
+			series[i].TtftP50 = 0
+			series[i].TtftSamples = 0
+			series[i].Tps = 0
+			series[i].TpsSamples = 0
+		}
+		overview.Series = series
+	}
+	return overview
 }
