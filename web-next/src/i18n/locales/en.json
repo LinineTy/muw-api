@@ -1,5 +1,17 @@
 {
   "translation": {
+    "A valid site exchange rate is required.": "A valid site exchange rate is required.",
+    "Divide by exchange rate (÷ {{rate}})": "Divide by exchange rate (÷ {{rate}})",
+    "Exchange rate adjustments: {{count}}": "Exchange rate adjustments: {{count}}",
+    "Final saved price": "Final saved price",
+    "Keep source price": "Keep source price",
+    "Multiply by exchange rate (× {{rate}})": "Multiply by exchange rate (× {{rate}})",
+    "Price adjustment for {{model}}": "Price adjustment for {{model}}",
+    "Price adjustment for {{model}} from {{source}}": "Price adjustment for {{model}} from {{source}}",
+    "Set selected prices": "Set selected prices",
+    "Show models with matching prices": "Show models with matching prices",
+    "The adjusted price is outside the supported range.": "The adjusted price is outside the supported range.",
+    "This expression cannot be adjusted automatically. Keep the source price or edit it manually.": "This expression cannot be adjusted automatically. Keep the source price or edit it manually.",
     "Default reminder threshold": "Default reminder threshold",
     "Email & Notifications": "Email & Notifications",
     "Remind users through their chosen notification method when their balance drops below the threshold": "Remind users through their chosen notification method when their balance drops below the threshold",

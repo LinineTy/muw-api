@@ -1,5 +1,17 @@
 {
   "translation": {
+    "A valid site exchange rate is required.": "有効なサイトの為替レートを設定してください。",
+    "Divide by exchange rate (÷ {{rate}})": "為替レートで割る（÷ {{rate}}）",
+    "Exchange rate adjustments: {{count}}": "為替換算：{{count}} モデル",
+    "Final saved price": "最終保存価格",
+    "Keep source price": "取得元の価格を維持",
+    "Multiply by exchange rate (× {{rate}})": "為替レートを掛ける（× {{rate}}）",
+    "Price adjustment for {{model}}": "{{model}} の価格調整",
+    "Price adjustment for {{model}} from {{source}}": "{{source}} の {{model}} の価格を調整",
+    "Set selected prices": "選択した価格を一括設定",
+    "Show models with matching prices": "価格が同じモデルを表示",
+    "The adjusted price is outside the supported range.": "換算後の価格が対応範囲を超えています。",
+    "This expression cannot be adjusted automatically. Keep the source price or edit it manually.": "この式は自動換算できません。取得元の価格を維持するか、手動で編集してください。",
     "Default reminder threshold": "デフォルトの通知しきい値",
     "Email & Notifications": "メールと通知",
     "Remind users through their chosen notification method when their balance drops below the threshold": "残高がしきい値を下回ったユーザーに、そのユーザーが選んだ通知方法でお知らせします",

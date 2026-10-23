@@ -1,5 +1,17 @@
 {
   "translation": {
+    "A valid site exchange rate is required.": "Vui lòng đặt tỷ giá hợp lệ cho trang web.",
+    "Divide by exchange rate (÷ {{rate}})": "Chia cho tỷ giá (÷ {{rate}})",
+    "Exchange rate adjustments: {{count}}": "Quy đổi theo tỷ giá: {{count}}",
+    "Final saved price": "Giá cuối cùng sẽ lưu",
+    "Keep source price": "Giữ giá nguồn",
+    "Multiply by exchange rate (× {{rate}})": "Nhân với tỷ giá (× {{rate}})",
+    "Price adjustment for {{model}}": "Điều chỉnh giá cho {{model}}",
+    "Price adjustment for {{model}} from {{source}}": "Điều chỉnh giá {{model}} từ {{source}}",
+    "Set selected prices": "Đặt giá đã chọn",
+    "Show models with matching prices": "Hiển thị mô hình có giá trùng khớp",
+    "The adjusted price is outside the supported range.": "Giá sau quy đổi nằm ngoài phạm vi hỗ trợ.",
+    "This expression cannot be adjusted automatically. Keep the source price or edit it manually.": "Không thể tự động quy đổi biểu thức này. Hãy giữ giá nguồn hoặc chỉnh sửa thủ công.",
     "Default reminder threshold": "Ngưỡng nhắc nhở mặc định",
     "Email & Notifications": "Email và thông báo",
     "Remind users through their chosen notification method when their balance drops below the threshold": "Nhắc người dùng qua phương thức thông báo họ đã chọn khi số dư giảm xuống dưới ngưỡng",

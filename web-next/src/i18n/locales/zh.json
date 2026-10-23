@@ -1,5 +1,17 @@
 {
   "translation": {
+    "A valid site exchange rate is required.": "请先设置有效的站点货币汇率。",
+    "Divide by exchange rate (÷ {{rate}})": "除以汇率（÷ {{rate}}）",
+    "Exchange rate adjustments: {{count}}": "按汇率调整：{{count}} 个模型",
+    "Final saved price": "最终保存价格",
+    "Keep source price": "保持来源价格",
+    "Multiply by exchange rate (× {{rate}})": "乘以汇率（× {{rate}}）",
+    "Price adjustment for {{model}}": "{{model}} 的价格处理",
+    "Price adjustment for {{model}} from {{source}}": "调整 {{source}} 的 {{model}} 价格",
+    "Set selected prices": "批量设置已选价格",
+    "Show models with matching prices": "显示价格相同的模型",
+    "The adjusted price is outside the supported range.": "换算后的价格超出支持范围。",
+    "This expression cannot be adjusted automatically. Keep the source price or edit it manually.": "此表达式无法自动换算，请保持来源价格或手动编辑。",
     "Default reminder threshold": "默认提醒阈值",
     "Email & Notifications": "邮件与通知",
     "Remind users through their chosen notification method when their balance drops below the threshold": "用户余额低于阈值时，通过其选择的通知方式提醒",

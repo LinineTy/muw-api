@@ -1,5 +1,17 @@
 {
   "translation": {
+    "A valid site exchange rate is required.": "Configurez un taux de change valide pour le site.",
+    "Divide by exchange rate (÷ {{rate}})": "Diviser par le taux (÷ {{rate}})",
+    "Exchange rate adjustments: {{count}}": "Ajustements de change : {{count}}",
+    "Final saved price": "Prix final à enregistrer",
+    "Keep source price": "Conserver le prix source",
+    "Multiply by exchange rate (× {{rate}})": "Multiplier par le taux (× {{rate}})",
+    "Price adjustment for {{model}}": "Ajustement du prix de {{model}}",
+    "Price adjustment for {{model}} from {{source}}": "Ajuster le prix de {{model}} depuis {{source}}",
+    "Set selected prices": "Ajuster les prix sélectionnés",
+    "Show models with matching prices": "Afficher les modèles aux prix identiques",
+    "The adjusted price is outside the supported range.": "Le prix ajusté dépasse la plage autorisée.",
+    "This expression cannot be adjusted automatically. Keep the source price or edit it manually.": "Cette expression ne peut pas être ajustée automatiquement. Conservez le prix source ou modifiez-la manuellement.",
     "Default reminder threshold": "Seuil de rappel par défaut",
     "Email & Notifications": "E-mail et notifications",
     "Remind users through their chosen notification method when their balance drops below the threshold": "Prévenir les utilisateurs par le mode de notification de leur choix lorsque leur solde passe sous le seuil",

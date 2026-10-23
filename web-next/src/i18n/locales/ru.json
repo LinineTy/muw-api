@@ -1,5 +1,17 @@
 {
   "translation": {
+    "A valid site exchange rate is required.": "Укажите действительный курс валюты сайта.",
+    "Divide by exchange rate (÷ {{rate}})": "Разделить на курс (÷ {{rate}})",
+    "Exchange rate adjustments: {{count}}": "Пересчёт по курсу: {{count}}",
+    "Final saved price": "Итоговая цена для сохранения",
+    "Keep source price": "Сохранить исходную цену",
+    "Multiply by exchange rate (× {{rate}})": "Умножить на курс (× {{rate}})",
+    "Price adjustment for {{model}}": "Корректировка цены {{model}}",
+    "Price adjustment for {{model}} from {{source}}": "Корректировка цены {{model}} из {{source}}",
+    "Set selected prices": "Настроить выбранные цены",
+    "Show models with matching prices": "Показать модели с совпадающими ценами",
+    "The adjusted price is outside the supported range.": "Цена после пересчёта выходит за допустимые пределы.",
+    "This expression cannot be adjusted automatically. Keep the source price or edit it manually.": "Это выражение нельзя пересчитать автоматически. Сохраните исходную цену или отредактируйте его вручную.",
     "Default reminder threshold": "Порог напоминания по умолчанию",
     "Email & Notifications": "Почта и уведомления",
     "Remind users through their chosen notification method when their balance drops below the threshold": "Напоминать пользователям выбранным ими способом уведомления, когда баланс опускается ниже порога",
