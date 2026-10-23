@@ -48,6 +48,20 @@ const DEFAULT_PRICES: Record<string, number> = {
   'google_search_grounded_prompt:gemini-2.0*': 35.0,
   'google_search_grounded_prompt:gemini-1.5*': 35.0,
   image_generation: 150.0,
+  search_std: 10.0,
+  search_pro: 30.0,
+  search_pro_sogou: 50.0,
+  search_pro_quark: 50.0,
+  search_strategy_turbo: 3.0,
+  search_strategy_max: 4.0,
+  search_strategy_agent: 4.0,
+  search_strategy_agent_max: 4.0,
+  bing_web_search: 14.0,
+  'web_search:grok*': 5.0,
+  x_search_posts: 5.0,
+  x_search_profiles: 10.0,
+  deepseek_search: 0.75,
+  deepseek_fetch: 0.75,
 }
 
 type ToolPriceRow = {
