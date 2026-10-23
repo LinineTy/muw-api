@@ -652,6 +652,15 @@ func TestModelPriceHelperPreservesGpt51CodexMaxIdentity(t *testing.T) {
 func TestModelPriceHelperDeepSeekThinkingTailsBillAtBase(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	require.NoError(t, i18n.Init())
+	// 本项目 没有上游的内置计费表达式，基础模型需要显式定价。
+	savedRatios := ratio_setting.ModelRatio2JSONString()
+	t.Cleanup(func() { require.NoError(t, ratio_setting.UpdateModelRatioByJSONString(savedRatios)) })
+	ratios := ratio_setting.GetModelRatioCopy()
+	ratios["deepseek-flash"] = 1
+	ratios["deepseek-v4-pro"] = 2
+	ratioJSON, ratioErr := common.Marshal(ratios)
+	require.NoError(t, ratioErr)
+	require.NoError(t, ratio_setting.UpdateModelRatioByJSONString(string(ratioJSON)))
 	saved := map[string]string{}
 	require.NoError(t, config.GlobalConfig.SaveToDB(func(key, value string) error {
 		saved[key] = value
@@ -689,9 +698,6 @@ func TestModelPriceHelperDeepSeekThinkingTailsBillAtBase(t *testing.T) {
 		_, err := ModelPriceHelper(ctx, info, 1000, &types.TokenCountMeta{})
 		require.NoError(t, err, origin)
 		assert.Equal(t, base, info.BillingModelName, origin)
-		expression, _ := billing_setting.GetBuiltinBillingExpr(base)
-		require.NotNil(t, info.TieredBillingSnapshot, origin)
-		assert.Equal(t, expression, info.TieredBillingSnapshot.ExprString, origin)
 	}
 
 	info := &relaycommon.RelayInfo{OriginModelName: "deepseek-v4-pro-max", UserGroup: "default", UsingGroup: "default"}

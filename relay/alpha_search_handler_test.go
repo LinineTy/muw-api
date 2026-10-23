@@ -9,11 +9,13 @@ import (
 
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/constant"
+	"github.com/QuantumNous/new-api/i18n"
 	"github.com/QuantumNous/new-api/pkg/billingexpr"
 	relaycommon "github.com/QuantumNous/new-api/relay/common"
 	"github.com/QuantumNous/new-api/relay/helper"
 	"github.com/QuantumNous/new-api/relaykit/types"
 	"github.com/QuantumNous/new-api/service"
+	"github.com/QuantumNous/new-api/setting/config"
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -83,6 +85,18 @@ func (*recordedSettlement) ReserveBeforeSubmit(int) error { return nil }
 func TestDeepSeekToolsHelper(t *testing.T) {
 	service.InitHttpClient()
 	gin.SetMode(gin.TestMode)
+	require.NoError(t, i18n.Init())
+	// 本项目 没有上游的内置计费表达式，DeepSeek 这两个路由名要显式定价。
+	savedCfg := map[string]string{}
+	require.NoError(t, config.GlobalConfig.SaveToDB(func(key, value string) error {
+		savedCfg[key] = value
+		return nil
+	}))
+	t.Cleanup(func() { require.NoError(t, config.GlobalConfig.LoadFromDB(savedCfg)) })
+	require.NoError(t, config.GlobalConfig.LoadFromDB(map[string]string{
+		"billing_setting.billing_mode": `{"deepseek-search":"tiered_expr","deepseek-fetch":"tiered_expr"}`,
+		"billing_setting.billing_expr": `{"deepseek-search":"tier(\"request\", fixed(0.00075))","deepseek-fetch":"tier(\"request\", fixed(0.00075))"}`,
+	}))
 	batch, logConsume := common.BatchUpdateEnabled, common.LogConsumeEnabled
 	common.BatchUpdateEnabled, common.LogConsumeEnabled = true, false
 	t.Cleanup(func() { common.BatchUpdateEnabled, common.LogConsumeEnabled = batch, logConsume })

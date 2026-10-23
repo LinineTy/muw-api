@@ -220,6 +220,12 @@ func Relay(c *gin.Context, relayFormat types.RelayFormat) {
 		}
 	}()
 
+	generalSettings := operation_setting.GetGeneralSetting()
+	if relayFormat == types.RelayFormatClaude && relayInfo.IsStream && generalSettings.PingIntervalEnabled {
+		stopKeepAlive := helper.StartStreamKeepAlive(c, time.Duration(generalSettings.PingIntervalSeconds)*time.Second)
+		defer stopKeepAlive()
+	}
+
 	// Replace image parts with text descriptions for non-vision models before
 	// pricing/billing so both the vision sub-call and the main text request are
 	// billed correctly.
@@ -278,12 +284,6 @@ func Relay(c *gin.Context, relayFormat types.RelayFormat) {
 	// 定价 + 预扣费只走一个入口：重复建计费会话会让预扣费泄漏（2026-09-21 实测，上游
 	// Responses WebSocket 计费测试暴露 token 被多扣一份预扣）。敏感词校验同样在该入口内
 	// 按我方口径执行（内部子请求跳过 / 命中扣信誉分 / StopOnSensitiveEnabled 才拦截）。
-	generalSettings := operation_setting.GetGeneralSetting()
-	if relayFormat == types.RelayFormatClaude && relayInfo.IsStream && generalSettings.PingIntervalEnabled {
-		stopKeepAlive := helper.StartStreamKeepAlive(c, time.Duration(generalSettings.PingIntervalSeconds)*time.Second)
-		defer stopKeepAlive()
-	}
-
 	if newAPIError = relay.PrepareRequestBilling(c, relayInfo); newAPIError != nil {
 		// 预扣费失败(余额/订阅/配额不足)：写一条 type=5 错误日志，让使用日志可见被拒原因。
 		// 该失败发生在选渠道之前，不经过 processChannelError，且错误带 NoRecordErrorLog 标记，

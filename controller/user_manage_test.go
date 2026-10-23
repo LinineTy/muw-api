@@ -678,7 +678,7 @@ func TestUpdateUserSettingKeepsWhatTheRequestLeavesOut(t *testing.T) {
 			body:        `{"notify_type":"webhook","quota_warning_threshold":2000,"webhook_url":"https://example.com/hook","webhook_secret":"hook-secret","accept_unset_model_ratio_model":true,"record_ip_log":true}`,
 			wantSuccess: true,
 			want: kept(dto.UserSetting{
-				NotifyType: dto.NotifyTypeWebhook, WebhookUrl: "https://example.com/hook", WebhookSecret: "hook-secret",
+				NotifyType: dto.NotifyTypeWebhook, NotifyTypes: []string{dto.NotifyTypeWebhook}, WebhookUrl: "https://example.com/hook", WebhookSecret: "hook-secret",
 				QuotaWarningThreshold: 2000, QuotaWarningEnabled: &off, ChannelNotifyEnabled: &on, UpstreamModelUpdateNotifyEnabled: true,
 				AcceptUnsetRatioModel: true, RecordIpLog: true,
 			}),
@@ -688,14 +688,14 @@ func TestUpdateUserSettingKeepsWhatTheRequestLeavesOut(t *testing.T) {
 			role:        common.RoleAdminUser,
 			body:        switchesChanged,
 			wantSuccess: true,
-			want:        kept(dto.UserSetting{NotifyType: dto.NotifyTypeEmail, QuotaWarningEnabled: &on, ChannelNotifyEnabled: &off}),
+			want:        kept(dto.UserSetting{NotifyType: dto.NotifyTypeEmail, NotifyTypes: []string{dto.NotifyTypeEmail}, QuotaWarningEnabled: &on, ChannelNotifyEnabled: &off}),
 		},
 		{
 			name:        "user cannot change the administrator switches",
 			role:        common.RoleCommonUser,
 			body:        switchesChanged,
 			wantSuccess: true,
-			want:        kept(dto.UserSetting{NotifyType: dto.NotifyTypeEmail, QuotaWarningEnabled: &on, ChannelNotifyEnabled: &on, UpstreamModelUpdateNotifyEnabled: true}),
+			want:        kept(dto.UserSetting{NotifyType: dto.NotifyTypeEmail, NotifyTypes: []string{dto.NotifyTypeEmail}, QuotaWarningEnabled: &on, ChannelNotifyEnabled: &on, UpstreamModelUpdateNotifyEnabled: true}),
 		},
 		{
 			name: "negative threshold",

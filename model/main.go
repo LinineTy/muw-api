@@ -511,6 +511,9 @@ func migrateDB() error {
 		if err := ensureUserCreditScoreIndex(DB); err != nil {
 			return err
 		}
+		if err := ensureAuditLogTimeEventIndex(DB); err != nil {
+			return err
+		}
 		if err := ensureCreditMarkerAnalyzedLogTable(DB); err != nil {
 			return err
 		}
@@ -590,6 +593,9 @@ func migrateDB() error {
 		return err
 	}
 	if err := ensureUserCreditScoreIndex(DB); err != nil {
+		return err
+	}
+	if err := ensureAuditLogTimeEventIndex(DB); err != nil {
 		return err
 	}
 	if err := ensureCreditMarkerAnalysisLogRetried(DB); err != nil {
@@ -816,6 +822,19 @@ func ensureUserCreditScoreIndex(db *gorm.DB) error {
 		return nil
 	}
 	return db.Migrator().CreateIndex(&User{}, "idx_credit_score")
+}
+
+// ensureAuditLogTimeEventIndex 幂等补 audit_logs 的 (created_at, event_id) 复合索引：
+// 审计日志按时间倒序分页依赖它。AutoMigrate 只在 schema 版本变化时建索引，
+// 存量已是最新版本的库走“跳过迁移”路径不会重跑，需显式补。
+func ensureAuditLogTimeEventIndex(db *gorm.DB) error {
+	if !db.Migrator().HasTable(&AuditLog{}) {
+		return nil
+	}
+	if db.Migrator().HasIndex(&AuditLog{}, "idx_audit_time_event") {
+		return nil
+	}
+	return db.Migrator().CreateIndex(&AuditLog{}, "idx_audit_time_event")
 }
 
 // ensureCreditMarkerAnalyzedLogTable 幂等建 credit_marker_analyzed_logs 表。该表在
