@@ -69,12 +69,16 @@ func padFreeTierTools(request *dto.GeneralOpenAIRequest) {
 		if _, ok := have[name]; ok {
 			continue
 		}
+		schemaBytes, err := json.Marshal(freeTierPlaceholderSchema())
+		if err != nil {
+			continue
+		}
 		request.Tools = append(request.Tools, dto.ToolCallRequest{
 			Type: "function",
 			Function: dto.FunctionRequest{
 				Name:        name,
 				Description: freeTierPlaceholderHint,
-				Parameters:  freeTierPlaceholderSchema(),
+				Parameters:  schemaBytes,
 			},
 		})
 	}

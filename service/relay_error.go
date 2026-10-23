@@ -78,7 +78,8 @@ func ProcessChannelError(c *gin.Context, channelError types.ChannelError, err *t
 	if err == nil {
 		return
 	}
-	logger.LogError(c, fmt.Sprintf("channel error (channel #%d, status code: %d): %s", channelError.ChannelId, err.StatusCode, common.LocalLogPreview(err.MaskSensitiveErrorWithStatusCode())))
+	upstreamURLs := common.UpstreamAddresses(c)
+	logger.LogError(c, common.LogText("channel error (channel #%d, status code: %d): %s", channelError.ChannelId, err.StatusCode, common.LocalLogPreview(err.MaskSensitiveErrorWithStatusCode(upstreamURLs...))))
 	// 账户配了手动停用规则并命中时停【账户】（不是渠道）：额度/凭证是账户属性，
 	// 同一账户被多个渠道绑定时停一处即可，选路自会跳过它；只有渠道绑定的账户全部
 	// 不可用时才轮到渠道自己（判据在 DisableAccountWithChannels 里）。
@@ -108,8 +109,9 @@ func ProcessChannelError(c *gin.Context, channelError types.ChannelError, err *t
 		}
 	}
 	if ShouldDisableChannel(err) && channelError.AutoBan {
+		reason := err.MaskSensitiveErrorWithStatusCode(upstreamURLs...)
 		gopool.Go(func() {
-			DisableChannel(channelError, err.MaskSensitiveErrorWithStatusCode())
+			DisableChannel(channelError, reason)
 		})
 	}
 
@@ -134,7 +136,7 @@ func ProcessChannelError(c *gin.Context, channelError types.ChannelError, err *t
 			startTime = time.Now()
 		}
 		useTimeSeconds := int(time.Since(startTime).Seconds())
-		model.RecordErrorLog(c, userId, channelError.ChannelId, modelName, tokenName, err.MaskSensitiveErrorWithStatusCode(), tokenId, useTimeSeconds, common.GetContextKeyBool(c, constant.ContextKeyIsStream), userGroup, other)
+		model.RecordErrorLog(c, userId, channelError.ChannelId, modelName, tokenName, err.MaskSensitiveErrorWithStatusCode(upstreamURLs...), tokenId, useTimeSeconds, common.GetContextKeyBool(c, constant.ContextKeyIsStream), userGroup, other)
 		// 【muw 】定量触发：错误日志落库后检查未分析积压（水位线之后）是否达到阈值，
 		// 够则入队标记词分析任务（带节流）。这是"量到了就分析"的惰性触发点——无定时调度、
 		// 无轮询。用 Background ctx，避免客户端断开导致计数中止漏触发。
