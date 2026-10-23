@@ -17,6 +17,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { useQueryClient } from '@tanstack/react-query'
+import { getRouteApi } from '@tanstack/react-router'
 import {
   Plus,
   MoreHorizontal,
@@ -26,7 +27,6 @@ import {
   TestTube,
   DollarSign,
   ListChecks,
-  SortAsc,
   RefreshCw,
   ArrowUpFromLine,
 } from 'lucide-react'
@@ -62,19 +62,25 @@ import {
   handleTestAllChannels,
   handleUpdateAllBalances,
 } from '../lib'
+import type { ChannelSortBy } from '../types'
+import { ChannelSortControl } from './channel-priority-controls'
 import { useChannels } from './channels-provider'
+
+const route = getRouteApi('/_authenticated/channels/')
 
 export function ChannelsPrimaryButtons() {
   const { t } = useTranslation()
+  const navigate = route.useNavigate()
   const {
     setOpen,
     setCurrentRow,
     enableTagMode,
     setEnableTagMode,
-    idSort,
-    setIdSort,
+    sorting,
+    setSorting,
     batchMode,
     setBatchMode,
+    setPriorityActionContainer,
     upstream,
   } = useChannels()
   const queryClient = useQueryClient()
@@ -93,18 +99,14 @@ export function ChannelsPrimaryButtons() {
     setEnableTagMode(checked)
   }
 
-  const handleIdSortToggle = (checked: boolean) => {
-    localStorage.setItem('channels-id-sort', String(checked))
-    setIdSort(checked)
-  }
-
   const handleBatchModeToggle = (checked: boolean) => {
     setBatchMode(checked)
   }
 
   return (
     <>
-      <div className='flex items-center gap-2'>
+      <div className='flex flex-wrap items-center gap-2'>
+        <div ref={setPriorityActionContainer} className='empty:hidden' />
         {/* Desktop: Toggle switches visible */}
         <TogglePill
           id='channel-batch-mode'
@@ -120,12 +122,16 @@ export function ChannelsPrimaryButtons() {
           checked={enableTagMode}
           onCheckedChange={handleTagModeToggle}
         />
-        <TogglePill
-          id='id-sort'
-          label={t('Sort by ID')}
-          icon={<SortAsc className='text-muted-foreground h-4 w-4' />}
-          checked={idSort}
-          onCheckedChange={handleIdSortToggle}
+        <ChannelSortControl
+          field={(sorting[0]?.id ?? 'priority') as ChannelSortBy}
+          desc={sorting[0]?.desc ?? true}
+          onChange={(field, desc) => {
+            setSorting([{ id: field, desc }])
+            void navigate({
+              search: (previous) => ({ ...previous, page: 1 }),
+              replace: true,
+            })
+          }}
         />
 
         {/* Create Channel */}
@@ -137,12 +143,11 @@ export function ChannelsPrimaryButtons() {
                 setCurrentRow(null)
                 setOpen('create-channel')
               }}
-              size='sm'
               disabled={!canEditSensitive}
             >
               <Plus className='h-4 w-4' />
-              <span className='@max-2xl/content:hidden'>{t('Create Channel')}</span>
-              <span className='@md/content:hidden'>{t('Create')}</span>
+              <span className='max-sm:hidden'>{t('Create Channel')}</span>
+              <span className='sm:hidden'>{t('Create')}</span>
             </Button>
           </TooltipTrigger>
           {!canEditSensitive && (
@@ -154,10 +159,13 @@ export function ChannelsPrimaryButtons() {
 
         {/* More Actions */}
         <DropdownMenu>
-          <DropdownMenuTrigger render={<Button variant='outline' size='sm' />}>
-            <MoreHorizontal className='h-4 w-4' />
+          <DropdownMenuTrigger
+            render={<Button variant='outline' size='icon' />}
+            aria-label={t('More actions')}
+          >
+            <MoreHorizontal className='size-4' aria-hidden />
           </DropdownMenuTrigger>
-          <DropdownMenuContent align='end' className='min-w-56'>
+          <DropdownMenuContent align='end' className='w-56'>
             {/* Mobile-only: toggle switches */}
             <ToggleMenuItem
               label={t('Batch Operations')}
@@ -171,14 +179,8 @@ export function ChannelsPrimaryButtons() {
               checked={enableTagMode}
               onCheckedChange={handleTagModeToggle}
             />
-            <ToggleMenuItem
-              label={t('Sort by ID')}
-              icon={<SortAsc className='size-4' />}
-              checked={idSort}
-              onCheckedChange={handleIdSortToggle}
-            />
 
-            <DropdownMenuSeparator className='@md/content:hidden' />
+            <DropdownMenuSeparator className='sm:hidden' />
 
             <DropdownMenuItem
               onClick={() => {

@@ -129,7 +129,7 @@ export function SectionPageLayout(props: SectionPageLayoutProps) {
             {actions != null && (
               <div
                 className={cn(
-                  'flex flex-wrap items-center gap-2',
+                  'flex max-w-full flex-wrap items-center gap-2',
                   compact
                     ? 'w-full justify-start'
                     : 'shrink-0 justify-end sm:gap-x-4'
