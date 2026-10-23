@@ -1,5 +1,11 @@
 {
   "translation": {
+    "Notifications to receive": "Notifications to receive",
+    "Low balance reminder": "Low balance reminder",
+    "Remind me once when my balance drops below the threshold": "Remind me once when my balance drops below the threshold",
+    "Channel notifications": "Channel notifications",
+    "No notifications are available to you right now": "No notifications are available to you right now",
+    "When a channel is disabled or re-enabled automatically, or a test of all channels finishes": "When a channel is disabled or re-enabled automatically, or a test of all channels finishes",
     "Tested proxy {{id}}": "Tested proxy {{id}}",
     "Batch deleted {{count}} redemption codes": "Batch deleted {{count}} redemption codes",
     "Saved channel picks for a model in a model group": "Saved channel picks for a model in a model group",

@@ -128,6 +128,10 @@ export interface SystemStatus {
     email_verification?: boolean
     /** 系统是否配置了发信服务器（没配则邮件通知发不出去） */
     smtp_configured?: boolean
+    /** 站点是否开启余额不足提醒（关掉后个人开关不起作用） */
+    quota_remind_enabled?: boolean
+    /** 站点默认的余额提醒阈值（额度单位） */
+    quota_remind_threshold?: number
     self_use_mode_enabled?: boolean
     affiliate_program_enabled?: boolean
     display_in_currency?: boolean

@@ -1,5 +1,11 @@
 {
   "translation": {
+    "Notifications to receive": "Notifications à recevoir",
+    "Low balance reminder": "Rappel de solde faible",
+    "Remind me once when my balance drops below the threshold": "Me prévenir une fois lorsque mon solde passe sous le seuil",
+    "Channel notifications": "Notifications des canaux",
+    "No notifications are available to you right now": "Aucune notification n’est disponible pour vous pour le moment",
+    "When a channel is disabled or re-enabled automatically, or a test of all channels finishes": "Quand un canal est désactivé ou réactivé automatiquement, ou qu’un test de tous les canaux se termine",
     "Tested proxy {{id}}": "Proxy {{id}} testé",
     "Batch deleted {{count}} redemption codes": "{{count}} codes d’échange supprimés en lot",
     "Saved channel picks for a model in a model group": "Choix de canaux enregistrés pour un modèle d'un groupe de modèles",

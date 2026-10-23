@@ -55,6 +55,7 @@ const settings = {
   accept_unset_model_ratio_model: true,
   record_ip_log: true,
   upstream_model_update_notify_enabled: true,
+  quota_warning_enabled: true,
 }
 
 afterEach(() => vi.restoreAllMocks())
@@ -100,6 +101,7 @@ describe('user settings saves across profile and security', () => {
       accept_unset_model_ratio_model: false,
       record_ip_log: true,
       upstream_model_update_notify_enabled: false,
+      quota_warning_enabled: true,
     })
   })
 

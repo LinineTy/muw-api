@@ -21,12 +21,14 @@ import { Bell, Mail, MessageSquareText, Server, Webhook } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { PasswordInput } from '@/components/password-input'
-import { useStatus } from '@/hooks/use-status'
-import { useAuthStore } from '@/stores/auth-store'
 import { Input } from '@/components/ui/input'
-import { cn } from '@/lib/utils'
 import { Label } from '@/components/ui/label'
+import { Switch } from '@/components/ui/switch'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
+import { useStatus } from '@/hooks/use-status'
+import { ROLE } from '@/lib/roles'
+import { cn } from '@/lib/utils'
+import { useAuthStore } from '@/stores/auth-store'
 
 import { NOTIFICATION_METHODS } from '../../constants'
 import type { UserSettingsForm } from '../../lib/user-settings'
@@ -62,14 +64,100 @@ export function NotificationFields(props: NotificationFieldsProps) {
   // "SMTP server is not configured"）。status 未返回该字段时按可用处理，避免误报。
   const { status } = useStatus()
   const smtpConfigured = status?.smtp_configured !== false
+  const isSuperAdmin =
+    useAuthStore((state) => state.auth.user?.role) === ROLE.SUPER_ADMIN
+  // 未设置过的用户默认接收余额提醒；渠道通知默认只有 root 收（与后端一致）
+  const quotaWarningEnabled = settings.quota_warning_enabled
+  const channelNotifyEnabled = settings.channel_notify_enabled ?? isSuperAdmin
+  // 站点关掉余额提醒后，个人开关不起作用
+  const siteQuotaRemindEnabled = status?.quota_remind_enabled !== false
 
   return (
     <div className='space-y-4 @md/content:space-y-6'>
+      {/* 按通知类型开关：余额提醒对所有人，渠道 / 上游更新只对管理员 */}
+      <div className='space-y-3'>
+        <div className='space-y-0.5'>
+          <Label>{t('Notifications to receive')}</Label>
+        </div>
+
+        <div className='flex items-start justify-between gap-4'>
+          <div className='space-y-0.5'>
+            <Label htmlFor='quotaWarningEnabled' className='font-medium'>
+              {t('Low balance reminder')}
+            </Label>
+            <p className='text-muted-foreground text-xs'>
+              {t('Remind me once when my balance drops below the threshold')}
+            </p>
+            {!siteQuotaRemindEnabled && (
+              <p className='text-xs text-amber-500'>
+                {t('No notifications are available to you right now')}
+              </p>
+            )}
+          </div>
+          <Switch
+            id='quotaWarningEnabled'
+            aria-label={t('Low balance reminder')}
+            checked={quotaWarningEnabled}
+            onCheckedChange={(checked) =>
+              onFieldChange('quota_warning_enabled', checked)
+            }
+          />
+        </div>
+
+        {isSuperAdmin && (
+          <div className='flex items-start justify-between gap-4'>
+            <div className='space-y-0.5'>
+              <Label htmlFor='channelNotifyEnabled' className='font-medium'>
+                {t('Channel notifications')}
+              </Label>
+              <p className='text-muted-foreground text-xs'>
+                {t(
+                  'When a channel is disabled or re-enabled automatically, or a test of all channels finishes'
+                )}
+              </p>
+            </div>
+            <Switch
+              id='channelNotifyEnabled'
+              aria-label={t('Channel notifications')}
+              checked={channelNotifyEnabled}
+              onCheckedChange={(checked) =>
+                onFieldChange('channel_notify_enabled', checked)
+              }
+            />
+          </div>
+        )}
+
+        {isSuperAdmin && (
+          <div className='flex items-start justify-between gap-4'>
+            <div className='space-y-0.5'>
+              <Label htmlFor='upstreamModelUpdates' className='font-medium'>
+                {t('Upstream Model Updates')}
+              </Label>
+              <p className='text-muted-foreground text-xs'>
+                {t(
+                  'Only available for admins. When enabled, you will receive a summary notification via your selected method when the scheduled model check detects upstream model changes or check failures.'
+                )}
+              </p>
+            </div>
+            <Switch
+              id='upstreamModelUpdates'
+              aria-label={t('Upstream Model Updates')}
+              checked={settings.upstream_model_update_notify_enabled}
+              onCheckedChange={(checked) =>
+                onFieldChange('upstream_model_update_notify_enabled', checked)
+              }
+            />
+          </div>
+        )}
+      </div>
+
       {/* Notification Type */}
       <div className='space-y-2.5'>
         <Label>{t('Notification Method')}</Label>
         <p className='text-muted-foreground text-xs'>
-          {t('Select one or more channels; every selected channel receives the same message')}
+          {t(
+            'Select one or more channels; every selected channel receives the same message'
+          )}
         </p>
         <ToggleGroup
           value={notifyTypes}
@@ -133,22 +221,24 @@ export function NotificationFields(props: NotificationFieldsProps) {
       </div>
 
       {/* Warning Threshold */}
-      <div className='space-y-1.5'>
-        <Label htmlFor='threshold'>{t('Quota Warning Threshold')}</Label>
-        <Input
-          id='threshold'
-          type='number'
-          className='h-9'
-          value={settings.quota_warning_threshold}
-          onChange={(e) =>
-            onFieldChange('quota_warning_threshold', Number(e.target.value))
-          }
-          placeholder={t('Enter threshold')}
-        />
-        <p className='text-muted-foreground text-xs'>
-          {t('Get notified when balance falls below this value')}
-        </p>
-      </div>
+      {quotaWarningEnabled && (
+        <div className='space-y-1.5'>
+          <Label htmlFor='threshold'>{t('Quota Warning Threshold')}</Label>
+          <Input
+            id='threshold'
+            type='number'
+            className='h-9'
+            value={settings.quota_warning_threshold}
+            onChange={(e) =>
+              onFieldChange('quota_warning_threshold', Number(e.target.value))
+            }
+            placeholder={t('Enter threshold')}
+          />
+          <p className='text-muted-foreground text-xs'>
+            {t('Get notified when balance falls below this value')}
+          </p>
+        </div>
+      )}
 
       {/* Email Settings */}
       {has('email') && (
@@ -166,7 +256,9 @@ export function NotificationFields(props: NotificationFieldsProps) {
           />
           {!smtpConfigured ? (
             <p className='text-xs text-amber-500'>
-              {t('The server has no mail sender configured, so email notifications cannot be delivered')}
+              {t(
+                'The server has no mail sender configured, so email notifications cannot be delivered'
+              )}
             </p>
           ) : accountEmail.trim() !== '' ? (
             <p className='text-muted-foreground text-xs'>
@@ -174,7 +266,9 @@ export function NotificationFields(props: NotificationFieldsProps) {
             </p>
           ) : (
             <p className='text-xs text-amber-500'>
-              {t('Your account has no email bound; add one here or the email channel cannot send')}
+              {t(
+                'Your account has no email bound; add one here or the email channel cannot send'
+              )}
             </p>
           )}
         </div>
@@ -268,7 +362,9 @@ export function NotificationFields(props: NotificationFieldsProps) {
               placeholder='5'
             />
             <p className='text-muted-foreground text-xs'>
-              {t('Priority level from 0 (lowest) to 10 (highest), default is 5')}
+              {t(
+                'Priority level from 0 (lowest) to 10 (highest), default is 5'
+              )}
             </p>
           </div>
           <div className='surface-tint-50 rounded-lg border p-3 @md/content:p-4'>

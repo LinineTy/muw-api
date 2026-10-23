@@ -1,14 +1,16 @@
 // @muw-owned
-import { render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { NotificationFields } from '../notification-fields'
 import { normalizeUserSettings } from '../../../lib/user-settings'
+import { NotificationFields } from '../notification-fields'
 
 // 系统是否配了发信服务器：由 /api/status 提供，测试里可切换
 const statusState = vi.hoisted(() => ({ smtpConfigured: true }))
 vi.mock('@/hooks/use-status', () => ({
-  useStatus: () => ({ status: { smtp_configured: statusState.smtpConfigured } }),
+  useStatus: () => ({
+    status: { smtp_configured: statusState.smtpConfigured },
+  }),
 }))
 
 const formWith = (json: Record<string, unknown>) =>
@@ -20,6 +22,52 @@ function channelCell(label: string) {
   if (!cell) throw new Error(`找不到「${label}」这一格`)
   return within(cell)
 }
+
+describe('NotificationFields 按类型开关', () => {
+  it('默认接收余额提醒，关掉后阈值输入一起收起', () => {
+    const changes: Array<[string, unknown]> = []
+    const form = formWith({ notify_types: ['email'] })
+    const { rerender } = render(
+      <NotificationFields
+        settings={form}
+        onFieldChange={(field, value) => changes.push([field, value])}
+      />
+    )
+
+    const toggle = screen.getByRole('switch', { name: 'Low balance reminder' })
+    expect(toggle).toBeChecked()
+    expect(screen.getByLabelText('Quota Warning Threshold')).toBeInTheDocument()
+
+    fireEvent.click(toggle)
+    expect(changes).toEqual([['quota_warning_enabled', false]])
+
+    rerender(
+      <NotificationFields
+        settings={{ ...form, quota_warning_enabled: false }}
+        onFieldChange={() => {}}
+      />
+    )
+    expect(
+      screen.queryByLabelText('Quota Warning Threshold')
+    ).not.toBeInTheDocument()
+  })
+
+  // 渠道通知与上游模型更新只对超级管理员展示
+  it('普通用户看不到管理员专属的两项开关', () => {
+    render(
+      <NotificationFields
+        settings={formWith({ notify_types: ['email'] })}
+        onFieldChange={() => {}}
+      />
+    )
+    expect(
+      screen.queryByRole('switch', { name: 'Channel notifications' })
+    ).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('switch', { name: 'Upstream Model Updates' })
+    ).not.toBeInTheDocument()
+  })
+})
 
 describe('NotificationFields 配置状态', () => {
   beforeEach(() => {

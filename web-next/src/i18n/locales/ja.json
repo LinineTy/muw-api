@@ -1,5 +1,11 @@
 {
   "translation": {
+    "Notifications to receive": "受け取る通知",
+    "Low balance reminder": "残高不足の通知",
+    "Remind me once when my balance drops below the threshold": "残高がしきい値を下回ったときに一度だけ通知します",
+    "Channel notifications": "チャネル通知",
+    "No notifications are available to you right now": "現在、受け取れる通知はありません",
+    "When a channel is disabled or re-enabled automatically, or a test of all channels finishes": "チャネルが自動で無効化または再有効化されたとき、または全チャネルのテストが完了したとき",
     "Tested proxy {{id}}": "プロキシ {{id}} をテストしました",
     "Batch deleted {{count}} redemption codes": "{{count}} 件の引き換えコードを一括削除しました",
     "Saved channel picks for a model in a model group": "モデルグループ内のモデルのチャネル選択を保存しました",

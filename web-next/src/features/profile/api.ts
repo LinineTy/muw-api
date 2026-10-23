@@ -82,7 +82,13 @@ export async function updateUserSettings(
     return { success: false, message: profile.message }
   }
   const settings = normalizeUserSettings(profile.data.setting)
-  const res = await api.put('/api/user/setting', { ...settings, ...data })
+  // 未选择过的开关保持 undefined（后端按角色给默认值），不要把它当成显式 false 发出去
+  const payload = Object.fromEntries(
+    Object.entries({ ...settings, ...data }).filter(
+      ([, value]) => value !== undefined
+    )
+  )
+  const res = await api.put('/api/user/setting', payload)
   return res.data
 }
 

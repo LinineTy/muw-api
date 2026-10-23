@@ -1,5 +1,11 @@
 {
   "translation": {
+    "Notifications to receive": "接收哪些通知",
+    "Low balance reminder": "余额不足提醒",
+    "Remind me once when my balance drops below the threshold": "余额低于阈值时提醒我一次",
+    "Channel notifications": "渠道通知",
+    "No notifications are available to you right now": "目前没有可接收的通知",
+    "When a channel is disabled or re-enabled automatically, or a test of all channels finishes": "渠道被自动禁用或重新启用，或全部渠道测试完成时",
     "Tested proxy {{id}}": "测试代理 {{id}}",
     "Batch deleted {{count}} redemption codes": "批量删除了 {{count}} 个兑换码",
     "Saved channel picks for a model in a model group": "保存模型组中某模型的渠道选择",

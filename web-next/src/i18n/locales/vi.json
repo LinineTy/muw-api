@@ -1,5 +1,11 @@
 {
   "translation": {
+    "Notifications to receive": "Thông báo muốn nhận",
+    "Low balance reminder": "Nhắc nhở khi số dư thấp",
+    "Remind me once when my balance drops below the threshold": "Nhắc tôi một lần khi số dư giảm xuống dưới ngưỡng",
+    "Channel notifications": "Thông báo về kênh",
+    "No notifications are available to you right now": "Hiện không có thông báo nào dành cho bạn",
+    "When a channel is disabled or re-enabled automatically, or a test of all channels finishes": "Khi một kênh bị tự động tắt hoặc bật lại, hoặc khi kiểm tra tất cả kênh hoàn tất",
     "Tested proxy {{id}}": "Đã kiểm tra proxy {{id}}",
     "Batch deleted {{count}} redemption codes": "Đã xóa hàng loạt {{count}} mã quy đổi",
     "Saved channel picks for a model in a model group": "Đã lưu lựa chọn kênh cho một mô hình trong nhóm mô hình",

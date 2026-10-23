@@ -26,10 +26,12 @@ import { parseUserSettings } from './format'
 /** 设置表单的完整取值（各字段都已补齐默认值）。 */
 export type UserSettingsForm = Omit<
   Required<UpdateUserSettingsRequest>,
-  'notify_type' | 'notify_types'
+  'notify_type' | 'notify_types' | 'channel_notify_enabled'
 > & {
   notify_type: NotifyType
   notify_types: NotifyType[]
+  /** 未选择过时保持 undefined：后端按角色给默认值（仅 root 收渠道通知） */
+  channel_notify_enabled?: boolean
 }
 
 export function normalizeUserSettings(setting?: string): UserSettingsForm {
@@ -69,5 +71,8 @@ export function normalizeUserSettings(setting?: string): UserSettingsForm {
     record_ip_log: parsed.record_ip_log || false,
     upstream_model_update_notify_enabled:
       parsed.upstream_model_update_notify_enabled || false,
+    // 未设置视为接收（与后端 quotaReminderDue 的口径一致）
+    quota_warning_enabled: parsed.quota_warning_enabled ?? true,
+    channel_notify_enabled: parsed.channel_notify_enabled,
   }
 }

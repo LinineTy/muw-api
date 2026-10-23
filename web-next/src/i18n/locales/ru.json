@@ -1,5 +1,11 @@
 {
   "translation": {
+    "Notifications to receive": "Получаемые уведомления",
+    "Low balance reminder": "Напоминание о низком балансе",
+    "Remind me once when my balance drops below the threshold": "Напомнить один раз, когда баланс опустится ниже порога",
+    "Channel notifications": "Уведомления о каналах",
+    "No notifications are available to you right now": "Сейчас для вас нет доступных уведомлений",
+    "When a channel is disabled or re-enabled automatically, or a test of all channels finishes": "Когда канал автоматически отключается или снова включается, а также по завершении проверки всех каналов",
     "Tested proxy {{id}}": "Прокси {{id}} проверен",
     "Batch deleted {{count}} redemption codes": "Массово удалено кодов погашения: {{count}}",
     "Saved channel picks for a model in a model group": "Выбранные каналы для модели в группе моделей сохранены",
