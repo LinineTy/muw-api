@@ -373,7 +373,12 @@ export type OperationsSettings = {
   AffiliateProgramEnabled: boolean
   DefaultUserGroup: string
   UserPreferencePolicy: string
+  QuotaRemindEnabled: boolean
   QuotaRemindThreshold: string
+  EmailProvider: 'smtp' | 'resend'
+  ResendApiKey: string
+  ResendKeyConfigured: boolean
+  ResendFrom: string
   SMTPServer: string
   SMTPPort: string
   SMTPAccount: string
