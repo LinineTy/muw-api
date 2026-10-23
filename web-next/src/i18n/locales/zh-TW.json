@@ -1,5 +1,16 @@
 {
   "translation": {
+    "Changes save on drop. You can undo the last move.": "放開後自動儲存，可復原上一次調整。",
+    "Drag mode help": "拖曳模式說明",
+    "Drag the handle to move a channel.": "按住左側拖曳把手移動渠道。",
+    "Drag to set channel priority": "拖曳調整渠道優先級",
+    "Drop at an edge to create a different priority.": "拖到渠道邊緣，插入新的優先級。",
+    "Drop in the center to use the same priority.": "拖到渠道中央，加入相同優先級。",
+    "Insert a new priority tier": "插入新優先級",
+    "Move channels into a priority tier or between tiers. Priority values update automatically.": "將渠道拖入同級或插入新的優先級，數值會自動計算。",
+    "Pause drag demo": "暫停拖曳示範",
+    "Replay drag demo": "重播拖曳示範",
+    "Resume drag demo": "繼續拖曳示範",
     "{{count}} outside this view": "其中 {{count}} 個不在目前檢視",
     "Ascending": "升冪",
     "Calculating priority...": "正在計算優先級…",

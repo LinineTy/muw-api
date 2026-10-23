@@ -1,5 +1,16 @@
 {
   "translation": {
+    "Changes save on drop. You can undo the last move.": "Changes save on drop. You can undo the last move.",
+    "Drag mode help": "Drag mode help",
+    "Drag the handle to move a channel.": "Drag the handle to move a channel.",
+    "Drag to set channel priority": "Drag to set channel priority",
+    "Drop at an edge to create a different priority.": "Drop at an edge to create a different priority.",
+    "Drop in the center to use the same priority.": "Drop in the center to use the same priority.",
+    "Insert a new priority tier": "Insert a new priority tier",
+    "Move channels into a priority tier or between tiers. Priority values update automatically.": "Move channels into a priority tier or between tiers. Priority values update automatically.",
+    "Pause drag demo": "Pause drag demo",
+    "Replay drag demo": "Replay drag demo",
+    "Resume drag demo": "Resume drag demo",
     "{{count}} outside this view": "{{count}} outside this view",
     "Ascending": "Ascending",
     "Calculating priority...": "Calculating priority...",

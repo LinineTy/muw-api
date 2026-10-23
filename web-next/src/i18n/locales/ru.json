@@ -1,5 +1,16 @@
 {
   "translation": {
+    "Changes save on drop. You can undo the last move.": "Изменения сохраняются при отпускании. Последнее перемещение можно отменить.",
+    "Drag mode help": "Справка по перетаскиванию",
+    "Drag the handle to move a channel.": "Перетащите канал за ручку.",
+    "Drag to set channel priority": "Приоритет каналов перетаскиванием",
+    "Drop at an edge to create a different priority.": "Отпустите у края, чтобы создать другой приоритет.",
+    "Drop in the center to use the same priority.": "Отпустите в центре, чтобы задать тот же приоритет.",
+    "Insert a new priority tier": "Новый уровень приоритета",
+    "Move channels into a priority tier or between tiers. Priority values update automatically.": "Перемещайте каналы на один уровень или между уровнями. Приоритеты рассчитываются автоматически.",
+    "Pause drag demo": "Приостановить демонстрацию",
+    "Replay drag demo": "Повторить показ",
+    "Resume drag demo": "Продолжить демонстрацию",
     "{{count}} outside this view": "{{count}} вне текущего представления",
     "Ascending": "По возрастанию",
     "Calculating priority...": "Расчёт приоритета…",

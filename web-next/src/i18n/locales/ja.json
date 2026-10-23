@@ -1,5 +1,16 @@
 {
   "translation": {
+    "Changes save on drop. You can undo the last move.": "ドロップすると自動保存されます。直前の移動は元に戻せます。",
+    "Drag mode help": "ドラッグモードの使い方",
+    "Drag the handle to move a channel.": "ハンドルをドラッグしてチャネルを移動します。",
+    "Drag to set channel priority": "ドラッグでチャネルの優先度を変更",
+    "Drop at an edge to create a different priority.": "端にドロップすると別の優先度が作成されます。",
+    "Drop in the center to use the same priority.": "中央にドロップすると同じ優先度になります。",
+    "Insert a new priority tier": "新しい優先度を挿入",
+    "Move channels into a priority tier or between tiers. Priority values update automatically.": "チャネルを同じ優先度のグループ内、またはグループ間に移動できます。優先度の値は自動計算されます。",
+    "Pause drag demo": "ドラッグのデモを一時停止",
+    "Replay drag demo": "デモを再生",
+    "Resume drag demo": "ドラッグのデモを再開",
     "{{count}} outside this view": "うち {{count}} 件は表示範囲外",
     "Ascending": "昇順",
     "Calculating priority...": "優先度を計算中…",
