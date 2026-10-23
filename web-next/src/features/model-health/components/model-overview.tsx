@@ -8,7 +8,6 @@
  * - 延迟 p50/p95：只取成功请求；卡片主数字只放 p50，p95 走折线上的虚线，
  *   不再和 p50 挤在同一行文字里（"17s · p95 31s" 读起来太累）
  * - 首字 p50 / 吞吐 t/s：只取流式且有 token 数的样本；吞吐用聚合比
- * - 普通用户（latency_hidden）只看到成功率与次数，延迟类卡片不渲染
  */
 import { useQuery } from '@tanstack/react-query'
 import { useMemo } from 'react'
@@ -69,7 +68,9 @@ function MetricCard({
       className='border-border/60 bg-muted/25 flex min-w-0 flex-col gap-0.5 rounded-lg border px-3 py-2'
       title={title}
     >
-      <span className='text-muted-foreground truncate text-[11px]'>{label}</span>
+      <span className='text-muted-foreground truncate text-[11px]'>
+        {label}
+      </span>
       <span
         className={cn(
           'truncate font-mono text-base font-medium tabular-nums',
@@ -81,7 +82,9 @@ function MetricCard({
       >
         {value}
       </span>
-      <span className='text-muted-foreground/80 truncate text-[10px]'>{sub}</span>
+      <span className='text-muted-foreground/80 truncate text-[10px]'>
+        {sub}
+      </span>
     </div>
   )
 }
@@ -95,11 +98,9 @@ function successTone(rate: number): 'good' | 'warn' | 'bad' {
 export function ModelOverview({
   modelName,
   days,
-  isAdmin,
 }: {
   modelName: string
   days: number
-  isAdmin: boolean
 }) {
   const { t } = useTranslation()
   const query = useQuery({
@@ -136,60 +137,51 @@ export function ModelOverview({
 
   const n = overview.request_count
   const enough = n >= MIN_SAMPLES
-  const lowSampleTitle = t('At least {{n}} samples required', { n: MIN_SAMPLES })
-  // 服务端按角色下发 latency_hidden；老接口没这个字段时退回按角色判断
-  const hideLatency = overview.latency_hidden ?? !isAdmin
+  const lowSampleTitle = t('At least {{n}} samples required', {
+    n: MIN_SAMPLES,
+  })
   const sampleSub = (samples: number, streaming = false) =>
     streaming
       ? `${t('Streaming only')} · ${t('{{n}} samples', { n: samples })}`
       : t('{{n}} samples', { n: samples })
 
   return (
-    <div className='flex select-none flex-col gap-3'>
+    <div className='flex flex-col gap-3 select-none'>
       {enough ? (
-        <div
-          className={cn(
-            'grid grid-cols-2 gap-2',
-            hideLatency ? 'sm:grid-cols-2' : 'sm:grid-cols-4'
-          )}
-        >
+        <div className={cn('grid grid-cols-2 gap-2', 'sm:grid-cols-4')}>
           <MetricCard
             label={t('Success rate')}
             value={`${overview.success_rate.toFixed(1)}%`}
             sub={sampleSub(n)}
             tone={successTone(overview.success_rate)}
           />
-          {!hideLatency ? (
-            <>
-              <MetricCard
-                label={`${t('Latency')}${t('Median')}`}
-                value={
-                  overview.latency_samples > 0
-                    ? formatMs(overview.latency_p50)
-                    : '—'
-                }
-                sub={sampleSub(overview.latency_samples)}
-              />
-              <MetricCard
-                label={`${t('First token')}${t('Median')}`}
-                value={
-                  overview.ttft_samples > 0
-                    ? formatMs(overview.ttft_p50)
-                    : '—'
-                }
-                sub={sampleSub(overview.ttft_samples, true)}
-              />
-              <MetricCard
-                label={t('Throughput')}
-                value={
-                  overview.tps_samples > 0
-                    ? `${overview.tps.toFixed(1)} t/s`
-                    : '—'
-                }
-                sub={sampleSub(overview.tps_samples, true)}
-              />
-            </>
-          ) : null}
+          <>
+            <MetricCard
+              label={`${t('Latency')}${t('Median')}`}
+              value={
+                overview.latency_samples > 0
+                  ? formatMs(overview.latency_p50)
+                  : '—'
+              }
+              sub={sampleSub(overview.latency_samples)}
+            />
+            <MetricCard
+              label={`${t('First token')}${t('Median')}`}
+              value={
+                overview.ttft_samples > 0 ? formatMs(overview.ttft_p50) : '—'
+              }
+              sub={sampleSub(overview.ttft_samples, true)}
+            />
+            <MetricCard
+              label={t('Throughput')}
+              value={
+                overview.tps_samples > 0
+                  ? `${overview.tps.toFixed(1)} t/s`
+                  : '—'
+              }
+              sub={sampleSub(overview.tps_samples, true)}
+            />
+          </>
         </div>
       ) : (
         // 样本不足时不再把四张卡都塞成「样本不足」，只留成功率 + 一句说明，
@@ -212,15 +204,13 @@ export function ModelOverview({
         <div className='flex flex-col gap-1'>
           <div className='text-muted-foreground flex items-center gap-3 text-[11px]'>
             <span>{t('Latency trend')}</span>
-            {!hideLatency ? (
-              <span className='text-muted-foreground/70 flex items-center gap-2'>
-                <span className='bg-primary inline-block h-[2px] w-4 rounded' />
-                {t('Latency')}
-                {t('Median')}
-                <span className='border-muted-foreground/60 inline-block w-4 border-t border-dashed' />
-                {t('95th percentile')}
-              </span>
-            ) : null}
+            <span className='text-muted-foreground/70 flex items-center gap-2'>
+              <span className='bg-primary inline-block h-[2px] w-4 rounded' />
+              {t('Latency')}
+              {t('Median')}
+              <span className='border-muted-foreground/60 inline-block w-4 border-t border-dashed' />
+              {t('95th percentile')}
+            </span>
             <span className='text-muted-foreground/70 flex items-center gap-2'>
               <span className='inline-block h-[2px] w-4 rounded bg-emerald-500/70' />
               {t('Success rate')}
@@ -276,7 +266,10 @@ export function ModelOverview({
                     color: 'var(--popover-foreground)',
                     border: '1px solid var(--border)',
                   }}
-                  labelStyle={{ fontSize: 11, color: 'var(--muted-foreground)' }}
+                  labelStyle={{
+                    fontSize: 11,
+                    color: 'var(--muted-foreground)',
+                  }}
                   itemStyle={{ color: 'var(--popover-foreground)' }}
                   formatter={(value, name) => {
                     if (typeof value !== 'number') return [value, name]
@@ -299,35 +292,33 @@ export function ModelOverview({
                   connectNulls
                   isAnimationActive={false}
                 />
-                {!hideLatency ? (
-                  <>
-                    <Line
-                      yAxisId='latency'
-                      type='monotone'
-                      dataKey='latencyP95'
-                      name={`${t('Latency')} · ${t('95th percentile')}`}
-                      className='stroke-muted-foreground/50'
-                      strokeDasharray='3 3'
-                      strokeWidth={1}
-                      dot={false}
-                      activeDot={false}
-                      connectNulls
-                      isAnimationActive={false}
-                    />
-                    <Line
-                      yAxisId='latency'
-                      type='monotone'
-                      dataKey='latency'
-                      name={`${t('Latency')}${t('Median')}`}
-                      className='stroke-primary'
-                      strokeWidth={1.6}
-                      dot={false}
-                      activeDot={false}
-                      connectNulls
-                      isAnimationActive={false}
-                    />
-                  </>
-                ) : null}
+                <>
+                  <Line
+                    yAxisId='latency'
+                    type='monotone'
+                    dataKey='latencyP95'
+                    name={`${t('Latency')} · ${t('95th percentile')}`}
+                    className='stroke-muted-foreground/50'
+                    strokeDasharray='3 3'
+                    strokeWidth={1}
+                    dot={false}
+                    activeDot={false}
+                    connectNulls
+                    isAnimationActive={false}
+                  />
+                  <Line
+                    yAxisId='latency'
+                    type='monotone'
+                    dataKey='latency'
+                    name={`${t('Latency')}${t('Median')}`}
+                    className='stroke-primary'
+                    strokeWidth={1.6}
+                    dot={false}
+                    activeDot={false}
+                    connectNulls
+                    isAnimationActive={false}
+                  />
+                </>
               </ComposedChart>
             </ResponsiveContainer>
           </div>

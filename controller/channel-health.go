@@ -147,9 +147,6 @@ func GetModelHealthOverview(c *gin.Context) {
 		return
 	}
 	overview := model.BuildModelHealthOverview(modelName, records, windowStart, now, bucketSeconds)
-	if c.GetInt("role") < common.RoleAdminUser {
-		overview = model.MaskOverviewLatency(overview)
-	}
 	common.ApiSuccess(c, overview)
 }
 

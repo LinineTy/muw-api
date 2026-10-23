@@ -64,7 +64,7 @@ function renderOverview() {
   const wrapper = ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={client}>{children}</QueryClientProvider>
   )
-  return render(<ModelOverview modelName='gpt-x' days={1} isAdmin />, { wrapper })
+  return render(<ModelOverview modelName='gpt-x' days={1} />, { wrapper })
 }
 
 describe('ModelOverview', () => {

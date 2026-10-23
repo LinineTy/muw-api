@@ -112,8 +112,6 @@ export type ModelHealthOverview = {
   tps: number
   tps_samples: number
   series: ModelHealthOverviewBucket[]
-  /** 普通用户视角：延迟/首字/吞吐不下发（见后端 MaskOverviewLatency） */
-  latency_hidden?: boolean
 }
 
 export type ModelHealthOverviewParams = {

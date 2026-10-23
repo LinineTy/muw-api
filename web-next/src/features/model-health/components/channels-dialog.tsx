@@ -79,7 +79,7 @@ export function ChannelsDialog({
           {/* 顶部模型级概览：原来只有渠道行太素，先把"这个模型整体怎么样"摆在前面，
               下面的渠道块才是"谁拖的后腿"。 */}
           <div className='mb-3'>
-            <ModelOverview modelName={modelName} days={days} isAdmin={isAdmin} />
+            <ModelOverview modelName={modelName} days={days} />
           </div>
           {sorted.map((row) => (
             <ChannelBlock key={row.channel_id} row={row} isAdmin={isAdmin} />
