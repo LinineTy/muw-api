@@ -182,7 +182,7 @@ const SECURITY_SECTIONS = [
           'probe_guard_setting.window_minutes':
             settings['probe_guard_setting.window_minutes'] ?? 30,
           'probe_guard_setting.min_models':
-            settings['probe_guard_setting.min_models'] ?? 8,
+            settings['probe_guard_setting.min_models'] ?? 4,
           'probe_guard_setting.max_prompt_chars':
             settings['probe_guard_setting.max_prompt_chars'] ?? 32,
           'probe_guard_setting.action':

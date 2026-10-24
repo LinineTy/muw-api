@@ -31,10 +31,13 @@ type ProbeGuardSetting struct {
 }
 
 // 默认值按"高精度优先"取：宁可漏掉，也不把翻译用户/agent 系统提示词误判成测活。
+// min_models 取 4：实测真探活常见"一轮打 4 个模型"（如 2026-10 那对同主机双号），
+// 阈值定 8 会整轮漏掉；配合"归一化话术 ≤32 字"这条，30 天回放只多出个位数命中、
+// 且都是已知灰区（客户端回退/一次性比对），没有打翻译与 agent 用户。
 var probeGuardSetting = ProbeGuardSetting{
 	Enabled:         true,
 	WindowMinutes:   30,
-	MinModels:       8,
+	MinModels:       4,
 	MaxPromptChars:  32,
 	Action:          "tag",
 	NotifyRoot:      true,
@@ -54,7 +57,7 @@ var probeGuardSetting = ProbeGuardSetting{
 // 兜底常量：配置项被写成 0/负值时回落到默认，避免"0 分钟窗口"这类会让检测静默失效的值。
 const (
 	defaultProbeWindowMinutes   = 30
-	defaultProbeMinModels       = 8
+	defaultProbeMinModels       = 4
 	defaultProbeMaxPromptChars  = 32
 	defaultProbeCooldownMinutes = 180
 

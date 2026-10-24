@@ -83,7 +83,7 @@ const defaultSecuritySettings: SecuritySettings = {
   'credit_score_setting.marker_analysis_prompt': '',
   'probe_guard_setting.enabled': true,
   'probe_guard_setting.window_minutes': 30,
-  'probe_guard_setting.min_models': 8,
+  'probe_guard_setting.min_models': 4,
   'probe_guard_setting.max_prompt_chars': 32,
   'probe_guard_setting.action': 'tag',
   'probe_guard_setting.notify_root': true,

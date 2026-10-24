@@ -11,6 +11,8 @@ import (
 	relayconstant "github.com/QuantumNous/new-api/relay/constant"
 
 	"github.com/gin-gonic/gin"
+
+	"github.com/QuantumNous/new-api/setting/operation_setting"
 )
 
 func TestNormalizeProbeText(t *testing.T) {
@@ -114,5 +116,32 @@ func TestProbeGuardInspectSkipsLongPrompt(t *testing.T) {
 	ProbeGuardInspect(c, info, " Ping ")
 	if len(probeGuardState.wins) != 1 {
 		t.Fatalf("极短话术应进入窗口，实际窗口数 %d", len(probeGuardState.wins))
+	}
+}
+
+// 默认阈值必须能抓住"一轮打 4 个模型"的探活（2026-10 那对同主机双号就是这个形状），
+// 同时保留"同一话术 ≤32 字"这条精度闸门。
+func TestProbeGuardDefaultThresholdCatchesFourModelSweep(t *testing.T) {
+	ResetProbeGuardStateForTest()
+	setting := operation_setting.GetProbeGuardSetting()
+	if got := setting.EffectiveMinModels(); got != 4 {
+		t.Fatalf("默认 min_models 应为 4，实际 %d", got)
+	}
+	if got := setting.EffectiveMaxPromptChars(); got != 32 {
+		t.Fatalf("默认 max_prompt_chars 应为 32，实际 %d", got)
+	}
+	key := "default-threshold|hash"
+	now := int64(1_700_000_000)
+	window := int64(setting.EffectiveWindowMinutes()) * 60
+	threshold := setting.EffectiveMinModels()
+	for i := 0; i < threshold-1; i++ {
+		if hit, _, _, _ := probeGuardObserve(key, fmt.Sprintf("m%d", i), now, window, threshold); hit {
+			t.Fatalf("第 %d 个模型就命中（阈值 %d）", i+1, threshold)
+		}
+	}
+	if hit, models, count, _ := probeGuardObserve(key, fmt.Sprintf("m%d", threshold-1), now, window, threshold); !hit {
+		t.Fatalf("第 %d 个模型应命中", threshold)
+	} else if len(models) != threshold || count != threshold {
+		t.Fatalf("命中数据不对：models=%d count=%d", len(models), count)
 	}
 }
