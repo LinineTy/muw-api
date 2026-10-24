@@ -5600,6 +5600,8 @@
     "Previous value": "以前の値",
     "Previous versions": "過去のバージョン",
     "Price": "価格",
+    "These are base list prices without group ratios. Pick a group in the filter above to see what it actually charges.": "ここに表示しているのはグループ倍率を含まない基本料金です。実際の請求額は上の「グループ」フィルターでグループを選ぶと確認できます。",
+    "Prices are multiplied by the {{group}} group ratio here.": "「{{group}}」グループの倍率を反映した価格です。",
     "Price ($/1K calls)": "価格（$/1K 回）",
     "Price (local currency / USD)": "価格 (現地通貨 / USD)",
     "Price ID": "価格 ID",
@@ -9157,6 +9159,12 @@
     "Median": "（中央値）",
     "95th percentile": "95パーセンタイル",
     "{{n}} samples": "{{n}} 件で算出",
-    "Not enough samples": "サンプル不足"
+    "Not enough samples": "サンプル不足",
+    "Model updated successfully": "モデルを更新しました",
+    "Model created successfully": "モデルを作成しました",
+    "Prefill group updated": "プリフィルグループを更新しました",
+    "Prefill group created": "プリフィルグループを作成しました",
+    "Address": "アドレス",
+    "Length": "長さ"
   }
 }

@@ -323,7 +323,7 @@ export function ModelMutateDrawer({
       MaxTokenAutoGroups: 5,
       DefaultUseAutoGroup: false,
       CreateCacheRatio: '',
-          'grok.violation_deduction_enabled': false,
+      'grok.violation_deduction_enabled': false,
       'grok.violation_deduction_amount': 0,
       RetryTimes: 0,
       ChannelDisableThreshold: '',
@@ -698,17 +698,17 @@ export function ModelMutateDrawer({
 
           toast.success(
             isEditing
-              ? 'Model updated successfully'
-              : 'Model created successfully'
+              ? t('Model updated successfully')
+              : t('Model created successfully')
           )
           queryClient.invalidateQueries({ queryKey: modelsQueryKeys.lists() })
           queryClient.invalidateQueries({ queryKey: ['system-options'] })
           onOpenChange(false)
         } else {
-          toast.error(response.message || 'Operation failed')
+          toast.error(response.message || t('Operation failed'))
         }
       } catch (error: unknown) {
-        toast.error((error as Error)?.message || 'Operation failed')
+        toast.error((error as Error)?.message || t('Operation failed'))
       } finally {
         setIsSubmitting(false)
       }
@@ -723,6 +723,7 @@ export function ModelMutateDrawer({
       loadedPricingName,
       modelSettings,
       updateOption,
+      t,
     ]
   )
 
@@ -832,9 +833,7 @@ export function ModelMutateDrawer({
                       <Input
                         type='number'
                         min={0}
-                        placeholder={t(
-                          'e.g. 131072, 0 or empty = unlimited'
-                        )}
+                        placeholder={t('e.g. 131072, 0 or empty = unlimited')}
                         value={field.value ?? ''}
                         onChange={(e) => {
                           const v = e.target.value

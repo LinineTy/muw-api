@@ -5600,6 +5600,8 @@
     "Previous value": "Giá trị trước đó",
     "Previous versions": "Các phiên bản trước",
     "Price": "Giá",
+    "These are base list prices without group ratios. Pick a group in the filter above to see what it actually charges.": "Đây là giá gốc chưa gồm hệ số nhóm. Chọn một nhóm ở bộ lọc phía trên để xem giá thực tế được áp dụng.",
+    "Prices are multiplied by the {{group}} group ratio here.": "Giá đã nhân với hệ số của nhóm {{group}}.",
     "Price ($/1K calls)": "Giá ($/1K lượt gọi)",
     "Price (local currency / USD)": "Giá (tiền tệ địa phương / USD)",
     "Price ID": "Mã giá",
@@ -9157,6 +9159,12 @@
     "Median": " (trung vị)",
     "95th percentile": "Phân vị 95",
     "{{n}} samples": "trên {{n}} lần gọi",
-    "Not enough samples": "Chưa đủ mẫu"
+    "Not enough samples": "Chưa đủ mẫu",
+    "Model updated successfully": "Đã cập nhật mô hình",
+    "Model created successfully": "Đã tạo mô hình",
+    "Prefill group updated": "Đã cập nhật nhóm điền sẵn",
+    "Prefill group created": "Đã tạo nhóm điền sẵn",
+    "Address": "Địa chỉ",
+    "Length": "Độ dài"
   }
 }

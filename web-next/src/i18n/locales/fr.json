@@ -5600,6 +5600,8 @@
     "Previous value": "Valeur précédente",
     "Previous versions": "Versions précédentes",
     "Price": "Prix",
+    "These are base list prices without group ratios. Pick a group in the filter above to see what it actually charges.": "Les prix affichés sont les tarifs de base, hors coefficient de groupe. Choisissez un groupe dans le filtre ci-dessus pour voir le tarif réellement appliqué.",
+    "Prices are multiplied by the {{group}} group ratio here.": "Les prix incluent le coefficient du groupe {{group}}.",
     "Price ($/1K calls)": "Prix ($/1K appels)",
     "Price (local currency / USD)": "Prix (devise locale / USD)",
     "Price ID": "ID du prix",
@@ -9157,6 +9159,12 @@
     "Median": " (médiane)",
     "95th percentile": "95e centile",
     "{{n}} samples": "sur {{n}} appels",
-    "Not enough samples": "Échantillons insuffisants"
+    "Not enough samples": "Échantillons insuffisants",
+    "Model updated successfully": "Modèle mis à jour",
+    "Model created successfully": "Modèle créé",
+    "Prefill group updated": "Groupe de préremplissage mis à jour",
+    "Prefill group created": "Groupe de préremplissage créé",
+    "Address": "Adresse",
+    "Length": "Longueur"
   }
 }

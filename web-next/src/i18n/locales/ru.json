@@ -5600,6 +5600,8 @@
     "Previous value": "Предыдущее значение",
     "Previous versions": "Предыдущие версии",
     "Price": "Цена",
+    "These are base list prices without group ratios. Pick a group in the filter above to see what it actually charges.": "Показаны базовые цены без коэффициента группы. Чтобы увидеть фактическую стоимость для группы, выберите её в фильтре выше.",
+    "Prices are multiplied by the {{group}} group ratio here.": "Цены указаны с коэффициентом группы «{{group}}».",
     "Price ($/1K calls)": "Цена ($/1K вызовов)",
     "Price (local currency / USD)": "Цена (местная валюта / USD)",
     "Price ID": "ID цены",
@@ -9157,6 +9159,12 @@
     "Median": " (медиана)",
     "95th percentile": "95-й процентиль",
     "{{n}} samples": "по {{n}} вызовам",
-    "Not enough samples": "Недостаточно выборки"
+    "Not enough samples": "Недостаточно выборки",
+    "Model updated successfully": "Модель обновлена",
+    "Model created successfully": "Модель создана",
+    "Prefill group updated": "Группа предзаполнения обновлена",
+    "Prefill group created": "Группа предзаполнения создана",
+    "Address": "Адрес",
+    "Length": "Длина"
   }
 }

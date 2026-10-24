@@ -5600,6 +5600,8 @@
     "Previous value": "原值",
     "Previous versions": "历史版本",
     "Price": "价格",
+    "These are base list prices without group ratios. Pick a group in the filter above to see what it actually charges.": "这里是不含分组倍率的基础定价；想知道某个分组实际怎么计费，用上面的「分组」筛选选一下。",
+    "Prices are multiplied by the {{group}} group ratio here.": "价格已按「{{group}}」分组的倍率折算。",
     "Price ($/1K calls)": "价格（$/1K 次）",
     "Price (local currency / USD)": "价格（本地货币/美元）",
     "Price ID": "价格 ID",
@@ -9157,6 +9159,12 @@
     "Median": "（中位数）",
     "95th percentile": "95 分位",
     "{{n}} samples": "统计 {{n}} 次",
-    "Not enough samples": "样本不足"
+    "Not enough samples": "样本不足",
+    "Model updated successfully": "模型已更新",
+    "Model created successfully": "模型已创建",
+    "Prefill group updated": "预填充分组已更新",
+    "Prefill group created": "预填充分组已创建",
+    "Address": "地址",
+    "Length": "长度"
   }
 }
