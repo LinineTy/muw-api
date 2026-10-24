@@ -17,6 +17,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 export { PricingSidebar } from './pricing-sidebar'
+export { PricingPriceNote } from './pricing-price-note'
 export { PricingToolbar } from './pricing-toolbar'
 export { PricingHero } from './pricing-hero'
 export { ModelCard } from './model-card'

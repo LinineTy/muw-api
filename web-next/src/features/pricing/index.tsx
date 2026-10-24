@@ -27,6 +27,7 @@ import {
   ModelCardGrid,
   ModelDetailsDrawer,
   PricingTable,
+  PricingPriceNote,
   PricingToolbar,
 } from './components'
 import { PricingHero } from './components/pricing-hero'
@@ -129,66 +130,71 @@ export function Pricing() {
             groups={groupRatio || {}}
           />
 
-          <PricingToolbar
-            searchInput={searchInput}
-            onSearchChange={setSearchInput}
-            sortBy={sortBy}
-            onSortChange={setSortBy}
-            viewMode={viewMode}
-            onViewModeChange={setViewMode}
-            tokenUnit={tokenUnit}
-            onTokenUnitChange={setTokenUnit}
-            showRechargePrice={showRechargePrice}
-            onRechargePriceChange={setShowRechargePrice}
-            quotaTypeFilter={quotaTypeFilter}
-            endpointTypeFilter={endpointTypeFilter}
-            vendorFilter={vendorFilter}
-            groupFilter={groupFilter}
-            tagFilter={tagFilter}
-            onQuotaTypeChange={setQuotaTypeFilter}
-            onEndpointTypeChange={setEndpointTypeFilter}
-            onVendorChange={setVendorFilter}
-            onGroupChange={setGroupFilter}
-            onTagChange={setTagFilter}
-            vendors={vendors || []}
-            groups={availableGroups}
-            groupRatios={groupRatio}
-            tags={availableTags}
-            models={models || []}
-            hasActiveFilters={hasActiveFilters}
-            activeFilterCount={activeFilterCount}
-            onClearFilters={clearFilters}
-          />
+          <div className='space-y-3'>
+            <PricingToolbar
+              searchInput={searchInput}
+              onSearchChange={setSearchInput}
+              sortBy={sortBy}
+              onSortChange={setSortBy}
+              viewMode={viewMode}
+              onViewModeChange={setViewMode}
+              tokenUnit={tokenUnit}
+              onTokenUnitChange={setTokenUnit}
+              showRechargePrice={showRechargePrice}
+              onRechargePriceChange={setShowRechargePrice}
+              quotaTypeFilter={quotaTypeFilter}
+              endpointTypeFilter={endpointTypeFilter}
+              vendorFilter={vendorFilter}
+              groupFilter={groupFilter}
+              tagFilter={tagFilter}
+              onQuotaTypeChange={setQuotaTypeFilter}
+              onEndpointTypeChange={setEndpointTypeFilter}
+              onVendorChange={setVendorFilter}
+              onGroupChange={setGroupFilter}
+              onTagChange={setTagFilter}
+              vendors={vendors || []}
+              groups={availableGroups}
+              groupRatios={groupRatio}
+              tags={availableTags}
+              models={models || []}
+              hasActiveFilters={hasActiveFilters}
+              activeFilterCount={activeFilterCount}
+              onClearFilters={clearFilters}
+            />
 
-          <main>
-            {filteredModels.length === 0 ? (
-              <EmptyState
-                searchQuery={searchInput}
-                hasActiveFilters={hasActiveFilters}
-                onClearFilters={handleClearAll}
-              />
-            ) : viewMode === VIEW_MODES.TABLE ? (
-              <PricingTable
-                models={filteredModels}
-                priceRate={priceRate}
-                usdExchangeRate={usdExchangeRate}
-                tokenUnit={tokenUnit}
-                showRechargePrice={showRechargePrice}
-                selectedGroup={groupFilter}
-                onModelClick={handleModelClick}
-              />
-            ) : (
-              <ModelCardGrid
-                models={filteredModels}
-                onModelClick={handleModelClick}
-                priceRate={priceRate}
-                usdExchangeRate={usdExchangeRate}
-                tokenUnit={tokenUnit}
-                showRechargePrice={showRechargePrice}
-                selectedGroup={groupFilter}
-              />
-            )}
-          </main>
+            <main className='space-y-3'>
+              {filteredModels.length > 0 && (
+                <PricingPriceNote selectedGroup={groupFilter} />
+              )}
+              {filteredModels.length === 0 ? (
+                <EmptyState
+                  searchQuery={searchInput}
+                  hasActiveFilters={hasActiveFilters}
+                  onClearFilters={handleClearAll}
+                />
+              ) : viewMode === VIEW_MODES.TABLE ? (
+                <PricingTable
+                  models={filteredModels}
+                  priceRate={priceRate}
+                  usdExchangeRate={usdExchangeRate}
+                  tokenUnit={tokenUnit}
+                  showRechargePrice={showRechargePrice}
+                  selectedGroup={groupFilter}
+                  onModelClick={handleModelClick}
+                />
+              ) : (
+                <ModelCardGrid
+                  models={filteredModels}
+                  onModelClick={handleModelClick}
+                  priceRate={priceRate}
+                  usdExchangeRate={usdExchangeRate}
+                  tokenUnit={tokenUnit}
+                  showRechargePrice={showRechargePrice}
+                  selectedGroup={groupFilter}
+                />
+              )}
+            </main>
+          </div>
 
           {selectedModel && (
             <ModelDetailsDrawer

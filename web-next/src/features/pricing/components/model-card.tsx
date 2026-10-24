@@ -39,7 +39,7 @@ export interface ModelCardProps {
   model: PricingModel
   /** Group this card is rendered under — prices reflect this group's ratio. */
   group?: string
-  /** Active group filter — falls back to the model's best group price. */
+  /** Active group filter — without it the card shows base list prices. */
   selectedGroup?: string
   onClick: () => void
   tokenUnit?: TokenUnit
@@ -65,16 +65,12 @@ export const ModelCard = memo(function ModelCard(props: ModelCardProps) {
   const model = props.model
   const group = props.group
   const selectedGroup = props.selectedGroup
-  // Flat grid mode: explicit group > active group filter > the model's best (lowest-ratio) group.
-  const groupRatio = model.group_ratio || {}
+  // Explicit group > active group filter; otherwise base prices (no ratio).
   const effectiveGroup =
     group ??
     (selectedGroup && (model.enable_groups || []).includes(selectedGroup)
       ? selectedGroup
-      : (model.enable_groups || [])
-          .filter((g) => typeof groupRatio[g] === 'number')
-          .sort((a, b) => groupRatio[a] - groupRatio[b])[0]) ??
-    ''
+      : '')
   const isTokenBased = isTokenBasedModel(model)
   const isDynamicPricing =
     model.billing_mode === 'tiered_expr' && Boolean(model.billing_expr)
