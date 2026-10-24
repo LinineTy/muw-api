@@ -12,10 +12,11 @@ import {
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { textColorMap } from '@/components/status-badge'
 import { formatNumber } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
-import { SuccessRateBadge } from './success-rate-badge'
+import { successRateVariant } from '../lib/success-rate-tier'
 
 /**
  * 模型健康页顶部汇总:在当前查询范围(天数/搜索/仅不健康)之上展示总体统计
@@ -48,7 +49,7 @@ function SummaryItem({
 }) {
   return (
     <div className='bg-card rounded-lg border px-3 py-2.5'>
-      <div className='flex items-center gap-1.5 text-muted-foreground text-[11px] font-medium'>
+      <div className='text-muted-foreground flex items-center gap-1.5 text-[11px] font-medium'>
         <Icon className='size-3.5 shrink-0' aria-hidden='true' />
         <span className='truncate'>{label}</span>
       </div>
@@ -57,7 +58,13 @@ function SummaryItem({
   )
 }
 
-function NumberValue({ value, className }: { value: number | string; className?: string }) {
+function NumberValue({
+  value,
+  className,
+}: {
+  value: number | string
+  className?: string
+}) {
   return (
     <span
       className={cn(
@@ -94,7 +101,10 @@ export function ModelHealthSummary({
         <NumberValue value={formatNumber(totalTests)} />
       </SummaryItem>
       <SummaryItem icon={HeartPulse} label={t('Success rate')}>
-        <SuccessRateBadge rate={successRate} />
+        <NumberValue
+          className={textColorMap[successRateVariant(successRate)]}
+          value={`${successRate.toFixed(1)}%`}
+        />
       </SummaryItem>
       <SummaryItem icon={Gauge} label={t('Average latency')}>
         <NumberValue

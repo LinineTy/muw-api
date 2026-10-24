@@ -1,7 +1,7 @@
 // @muw-owned
 import type { StatusVariant } from '@/components/status-badge'
 
-// 成功率分档色:与模型健康页 SuccessRateBadge 同档。
+// 成功率分档色:健康页汇总/模型卡/渠道行与模型广场卡片共用这一档。
 // ≥99 绿 / ≥90 蓝 / ≥70 黄 / 其余红。
 export type SuccessRateTier = Extract<
   StatusVariant,
