@@ -810,7 +810,10 @@ function PriceSection(props: {
       <SectionTitle>{t('Base Price')}</SectionTitle>
       <div className='grid grid-cols-2 gap-2'>
         {primaryPriceTypes.map((item) => (
-          <div key={item.type} className='surface-tint-20 rounded-lg border p-3'>
+          <div
+            key={item.type}
+            className='surface-tint-20 rounded-lg border p-3'
+          >
             <div className='text-muted-foreground text-xs'>{item.label}</div>
             <div className='text-foreground mt-1 font-mono text-base font-semibold tabular-nums'>
               {renderPrice(item.type)}
@@ -1503,7 +1506,9 @@ export function ModelDetailsDrawer(props: ModelDetailsDrawerProps) {
       <SheetContent
         side='right'
         className={sideDrawerContentClassName(
-          'sm:max-w-2xl lg:max-w-3xl xl:max-w-4xl 2xl:max-w-5xl'
+          // 宽度按屏宽走：桌面 1/3(1440 → 480)，平板一半，手机接近满宽。
+          // 原来写死 max-w-2xl→5xl，1440 下占到 2/3，读价格时大半屏是空白。
+          'w-[calc(100%-1.5rem)] sm:w-3/4 sm:max-w-none lg:w-1/2 xl:w-1/3'
         )}
       >
         <SheetHeader className='sr-only'>
