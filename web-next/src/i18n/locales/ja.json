@@ -1,5 +1,7 @@
 {
   "translation": {
+    "Same as the base price above": "上記の基本料金と同じ",
+    "Model information": "モデル情報",
     "Changes save on drop. You can undo the last move.": "ドロップすると自動保存されます。直前の移動は元に戻せます。",
     "Drag mode help": "ドラッグモードの使い方",
     "Drag the handle to move a channel.": "ハンドルをドラッグしてチャネルを移動します。",

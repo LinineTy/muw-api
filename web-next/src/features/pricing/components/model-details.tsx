@@ -191,7 +191,7 @@ function ModelSummarySection(props: { model: PricingModel }) {
         {note && (
           <div className='bg-card flex min-w-0 flex-col gap-1 px-3 py-2.5'>
             <span className='text-muted-foreground text-[10px] font-medium tracking-wider uppercase'>
-              {t('Note')}
+              {t('Model information')}
             </span>
             <span className='text-muted-foreground min-w-0 text-xs leading-relaxed'>
               {note}

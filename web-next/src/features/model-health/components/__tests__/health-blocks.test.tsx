@@ -91,9 +91,10 @@ describe('HealthBlocks 时间分桶条带', () => {
     render(<HealthBlocks buckets={[bucket()]} />)
     const [hit] = hits()
     expect(hit).toBeTruthy()
-    // 色块画在命中区中间，外层带着两侧热区
-    expect(hit.className).toContain('w-[5px]')
+    // 色块画在命中区中间，外层带着两侧热区（细版：3px 色块 + 1px 空隙）
+    expect(hit.className).toContain('w-[4px]')
     expect(cells()).toHaveLength(1)
+    expect(cells()[0].className).toContain('w-[3px]')
   })
 
   it('悬停给出该桶的时间段、次数与成功率', async () => {

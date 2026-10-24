@@ -1,5 +1,7 @@
 {
   "translation": {
+    "Same as the base price above": "Identique au prix de base ci-dessus",
+    "Model information": "Informations sur le modèle",
     "Changes save on drop. You can undo the last move.": "Les changements sont enregistrés au dépôt. Vous pouvez annuler le dernier déplacement.",
     "Drag mode help": "Aide au déplacement",
     "Drag the handle to move a channel.": "Faites glisser la poignée pour déplacer un canal.",
