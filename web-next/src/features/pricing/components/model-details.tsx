@@ -177,9 +177,9 @@ function ModelSummarySection(props: { model: PricingModel }) {
   return (
     <section>
       <SectionTitle>{t('Model')}</SectionTitle>
-      <div className='border-border/60 bg-border/60 grid grid-cols-1 gap-px overflow-hidden rounded-lg border'>
+      <div className='space-y-2'>
         {model.vendor_name && (
-          <div className='bg-card flex min-w-0 flex-col gap-1 px-3 py-2.5'>
+          <div className='surface-tint-20 flex min-w-0 flex-col gap-1 rounded-lg border px-3 py-2.5'>
             <span className='text-muted-foreground text-[10px] font-medium tracking-wider uppercase'>
               {t('Provider')}
             </span>
@@ -189,7 +189,7 @@ function ModelSummarySection(props: { model: PricingModel }) {
           </div>
         )}
         {note && (
-          <div className='bg-card flex min-w-0 flex-col gap-1 px-3 py-2.5'>
+          <div className='surface-tint-20 flex min-w-0 flex-col gap-1 rounded-lg border px-3 py-2.5'>
             <span className='text-muted-foreground text-[10px] font-medium tracking-wider uppercase'>
               {t('Model information')}
             </span>
@@ -211,8 +211,9 @@ function ModelHeader(props: { model: PricingModel }) {
   const { t } = useTranslation()
   const model = props.model
   const modelIconKey = model.icon || model.vendor_icon
-  const modelIcon = modelIconKey ? getLobeIcon(modelIconKey, 20) : null
+  const modelIcon = modelIconKey ? getLobeIcon(modelIconKey, 26) : null
   const tags = parseTags(model.tags)
+  const initial = model.model_name?.charAt(0).toUpperCase() || '?'
   // 名字下方只留标签：厂商与注释都挪进「模型信息」，健康度不进抽屉。
   // 标签沿用产品里现成的 pill 样式（同 CatalogPillList），不自造尺寸
   const chipClass =
@@ -220,29 +221,43 @@ function ModelHeader(props: { model: PricingModel }) {
 
   return (
     <header className='pr-9 pb-3'>
-      <div className='flex min-w-0 items-center gap-2.5'>
-        {modelIcon}
-        <h1 className='min-w-0 truncate font-mono text-base font-bold tracking-tight sm:text-lg'>
-          {model.model_name}
-        </h1>
-        <CopyButton
-          value={model.model_name || ''}
-          className='size-6'
-          iconClassName='size-3'
-          tooltip={t('Copy model name')}
-          successTooltip={t('Copied!')}
-          aria-label={t('Copy model name')}
-        />
-      </div>
-      {tags.length > 0 && (
-        <div className='mt-1.5 flex flex-wrap items-center gap-1.5'>
-          {tags.map((tag) => (
-            <span key={tag} className={chipClass}>
-              {tag}
+      {/* 与模型广场卡片同一套结构：图标档片（左）+ 名称/副行（右竖排），尺寸按抽屉放大 */}
+      <div className='flex min-w-0 items-center gap-3'>
+        <div
+          data-shell-surface='tile'
+          className='border-border/40 bg-foreground/[0.08] flex size-11 shrink-0 items-center justify-center rounded-[14px] border'
+        >
+          {modelIcon || (
+            <span className='text-muted-foreground text-lg font-bold'>
+              {initial}
             </span>
-          ))}
+          )}
         </div>
-      )}
+        <div className='min-w-0 flex-1'>
+          <div className='flex min-w-0 items-center gap-2'>
+            <h1 className='min-w-0 truncate font-mono text-xl leading-tight font-bold tracking-tight sm:text-[1.375rem]'>
+              {model.model_name}
+            </h1>
+            <CopyButton
+              value={model.model_name || ''}
+              className='size-6 shrink-0'
+              iconClassName='size-3'
+              tooltip={t('Copy model name')}
+              successTooltip={t('Copied!')}
+              aria-label={t('Copy model name')}
+            />
+          </div>
+          {tags.length > 0 && (
+            <div className='mt-1 flex flex-wrap items-center gap-1.5'>
+              {tags.map((tag) => (
+                <span key={tag} className={chipClass}>
+                  {tag}
+                </span>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
     </header>
   )
 }
@@ -566,7 +581,10 @@ function AutoGroupChain(props: {
         {/* 竖排：每级一行，倍率按秘钥页那颗徽章显示（>1 黄 / <1 蓝） */}
         <ol className='mt-2 space-y-1.5'>
           {autoChain.map((group) => (
-            <li key={group} className='flex items-center gap-2'>
+            <li
+              key={group}
+              className='flex items-center justify-between gap-2'
+            >
               <GroupBadge group={group} size='sm' />
               <GroupMultiplierBadge ratio={props.groupRatio[group] ?? 1} />
             </li>
@@ -743,6 +761,13 @@ function ProviderGroupPricingSection(
   )
 
   if (isDynamicPricingModel(props.model)) {
+    // 全部分组倍率都是 1x 时，"按分组定价"与上面「动态计费」的价格一字不差，
+    // 再摆一遍就是同一批数字重复两屏 —— 整块不渲染。
+    const everyGroupAtBasePrice = availableGroups.every(
+      (group) => (props.groupRatio[group] || 1) === 1
+    )
+    if (everyGroupAtBasePrice) return null
+
     const dynamicTiers = props.model.billing_usage_schema
       ? getTaskPricingDisplayTiers(
           props.model.billing_expr,
@@ -819,6 +844,44 @@ function ProviderGroupPricingSection(
       })
     )
 
+  const tierHeading = (tier: DynamicPricingTier) => {
+    if ('unitPrices' in tier) {
+      return (
+        taskTierConditions(
+          tier as ParsedTaskTier,
+          props.model.billing_usage_schema,
+          i18n.language,
+          t
+        ) || t(dynamicTiers.length > 1 ? 'Other cases' : 'All requests')
+      )
+    }
+    if (tier.conditionText) {
+      return `${tier.label}: ${formatBillingCondition(tier.conditionText, t, i18n.language) ?? tier.conditionText}`
+    }
+    return tier.label || t('Default')
+  }
+  const priceFieldMetas = priceFields.map((fieldEntry) => {
+    const unitLabelKey = getDynamicPriceUnitLabelKey(fieldEntry)
+    let unitLabel = taskUsageUnitLabel(
+      fieldEntry,
+      i18n.language,
+      unitLabelKey ? t(unitLabelKey) : ''
+    )
+    if (!unitLabel && hasRequestPrice) {
+      unitLabel = t('{{unit}} tokens', { unit: tokenUnitLabel })
+    }
+    return {
+      field: fieldEntry.field,
+      label:
+        fieldEntry.labelKind === 'schema' ? (
+          <DynamicPriceEntryLabel entry={fieldEntry} />
+        ) : (
+          t(fieldEntry.shortLabel)
+        ),
+      unitLabel,
+    }
+  })
+
     return (
       <section>
         {!props.hideTitle && (
@@ -844,88 +907,36 @@ function ProviderGroupPricingSection(
                     {ratio}x
                   </span>
                 </div>
-                <StaticDataTable
-                  className='rounded-none border-0'
-                  tableClassName='text-sm'
-                  headerRowClassName='hover:bg-transparent'
-                  data={dynamicTiers}
-                  getRowKey={(tier, tierIndex) =>
-                    `${group}-${tier.label}-${tierIndex}`
-                  }
-                  columns={[
-                    ...(hasSimpleTaskPricing(props.model)
-                      ? []
-                      : [
-                          {
-                            id: 'tier',
-                            header: props.model.billing_usage_schema
-                              ? t('Applicable conditions')
-                              : t('Tier'),
-                            className: thClass,
-                            cellClassName:
-                              'text-muted-foreground py-2.5 whitespace-normal break-words',
-                            cell: (tier: DynamicPricingTier) => {
-                              if ('unitPrices' in tier) {
-                                return (
-                                  taskTierConditions(
-                                    tier as ParsedTaskTier,
-                                    props.model.billing_usage_schema,
-                                    i18n.language,
-                                    t
-                                  ) ||
-                                  t(
-                                    dynamicTiers.length > 1
-                                      ? 'Other cases'
-                                      : 'All requests'
-                                  )
-                                )
-                              }
-                              if (tier.conditionText) {
-                                return `${tier.label}: ${formatBillingCondition(tier.conditionText, t, i18n.language) ?? tier.conditionText}`
-                              }
-                              return tier.label || t('Default')
-                            },
-                          },
-                        ]),
-                    ...priceFields.map((fieldEntry) => {
-                      const unitLabelKey =
-                        getDynamicPriceUnitLabelKey(fieldEntry)
-                      let unitLabel = taskUsageUnitLabel(
-                        fieldEntry,
-                        i18n.language,
-                        unitLabelKey ? t(unitLabelKey) : ''
-                      )
-                      if (!unitLabel && hasRequestPrice) {
-                        unitLabel = t('{{unit}} tokens', {
-                          unit: tokenUnitLabel,
-                        })
-                      }
-                      const fieldLabel =
-                        fieldEntry.labelKind === 'schema' ? (
-                          <DynamicPriceEntryLabel entry={fieldEntry} />
-                        ) : (
-                          t(fieldEntry.shortLabel)
-                        )
-                      return {
-                        id: fieldEntry.field,
-                        header: unitLabel ? (
-                          <>
-                            {fieldLabel}
-                            {` / ${unitLabel}`}
-                          </>
-                        ) : (
-                          fieldLabel
-                        ),
-                        className: `${thClass} text-right`,
-                        cellClassName: 'py-2.5 text-right font-mono',
-                        cell: (tier: (typeof dynamicTiers)[number]) =>
-                          formattedPricesByTier
-                            .get(tier)
-                            ?.get(fieldEntry.field) ?? '-',
-                      }
-                    }),
-                  ]}
-                />
+                <div className='space-y-1.5 p-2'>
+                  {dynamicTiers.map((tier, tierIndex) => (
+                    <div
+                      key={`${group}-${tierIndex}`}
+                      className='rounded-md border p-2'
+                    >
+                      {(dynamicTiers.length > 1 ||
+                        !hasSimpleTaskPricing(props.model)) && (
+                        <div className='text-muted-foreground mb-1.5 text-xs'>
+                          {tierHeading(tier)}
+                        </div>
+                      )}
+                      <div className='grid grid-cols-2 gap-x-3 gap-y-1.5'>
+                        {priceFieldMetas.map((meta) => (
+                          <div key={meta.field} className='min-w-0'>
+                            <div className='text-muted-foreground text-xs font-medium break-words whitespace-normal'>
+                              {meta.label}
+                              {meta.unitLabel ? ` / ${meta.unitLabel}` : ''}
+                            </div>
+                            <div className='font-mono text-sm font-semibold break-words'>
+                              {formattedPricesByTier
+                                .get(tier)
+                                ?.get(meta.field) ?? '-'}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
                 {usageExampleRows.length > 0 ? (
                   <div className='border-t'>
                     <div className='text-muted-foreground px-3 pt-2 text-[10px] font-medium tracking-wider uppercase'>
@@ -1018,14 +1029,9 @@ function ProviderGroupPricingSection(
       props.groupRatio
     )
 
+  // 分组价只有「组名 + 倍率」两个变量：名字下面直接跟这一档的价格，不再摆表。
+  // 倍率 1x 的组，价格与上方基础价一字不差，就不抄一遍数字。
   const ratioOf = (group: string) => props.groupRatio[group] || 1
-
-  // 分组价 = 基础价 × 分组倍率，没有任何按分组单独定价的字段 ⇒ 一张「五列 × N 组」
-  // 的表里真正有信息量的只有倍率：倍率全相同就一行说完（1x 就等于上方基础价），
-  // 只有倍率不同才需要逐组对照，那时倍率并进分组列（少一列）。
-  const distinctRatios = Array.from(
-    new Set(availableGroups.map((group) => ratioOf(group)))
-  ).sort((a, b) => a - b)
   const priceFields: { label: string; type: PriceType }[] = isTokenBased
     ? [
         { label: t('Input'), type: 'input' },
@@ -1033,61 +1039,13 @@ function ProviderGroupPricingSection(
         ...extraPriceTypes,
       ]
     : []
-  const renderPriceLine = (group: string) =>
-    isTokenBased
-      ? priceFields
-          .map(
-            (field) => `${field.label} ${renderGroupPrice(group, field.type)}`
-          )
-          .join(' · ')
-      : renderFixedGroupPrice(group)
-  const unitNote = isTokenBased ? (
-    <p className='text-muted-foreground/40 mt-1.5 px-4 text-[10px] sm:px-0'>
-      {t('Prices shown per {{unit}} tokens', { unit: tokenUnitLabel })}
-    </p>
-  ) : null
-
-  // 所有分组同一个倍率：一行说完，不出表
-  if (distinctRatios.length === 1) {
-    const ratio = distinctRatios[0]
-    // 自动分组链里已经列过的分组不再重复摆一遍徽章
-    const chainedGroups = props.autoGroups.filter((group) =>
-      (Array.isArray(props.model.enable_groups)
-        ? props.model.enable_groups
-        : []
-      ).includes(group)
-    )
-    const visibleGroups = availableGroups.filter(
-      (group) => !chainedGroups.includes(group)
-    )
-    return (
-      <section>
-        {!props.hideTitle && (
-          <SectionTitle>{t('Pricing by Group')}</SectionTitle>
-        )}
-        <AutoGroupChain
-          model={props.model}
-          autoGroups={props.autoGroups}
-          groupRatio={props.groupRatio}
-        />
-        <div className='flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-xs'>
-          {visibleGroups.map((group) => (
-            <GroupBadge key={group} group={group} size='sm' />
-          ))}
-          {ratio !== 1 && <GroupMultiplierBadge ratio={ratio} />}
-          <span className='text-muted-foreground'>
-            {ratio === 1
-              ? t('Same as the base price above')
-              : renderPriceLine(availableGroups[0])}
-          </span>
-        </div>
-        <div className='-mx-4 sm:mx-0'>{unitNote}</div>
-      </section>
-    )
+  const renderPriceLine = (group: string) => {
+    if (ratioOf(group) === 1) return t('Same as the base price above')
+    if (!isTokenBased) return renderFixedGroupPrice(group)
+    return priceFields
+      .map((field) => `${field.label} ${renderGroupPrice(group, field.type)}`)
+      .join(' · ')
   }
-
-  const compactThClass =
-    'text-muted-foreground py-2 text-xs font-medium whitespace-normal'
   const sortedGroups = [...availableGroups].sort(
     (a, b) => ratioOf(a) - ratioOf(b) || a.localeCompare(b)
   )
@@ -1100,46 +1058,24 @@ function ProviderGroupPricingSection(
         autoGroups={props.autoGroups}
         groupRatio={props.groupRatio}
       />
-      <StaticDataTable
-        className='-mx-4 rounded-none border-0 sm:mx-0'
-        tableClassName='text-sm'
-        headerRowClassName='hover:bg-transparent'
-        data={sortedGroups}
-        getRowKey={(group) => group}
-        columns={[
-          {
-            id: 'group',
-            header: t('Group'),
-            className: compactThClass,
-            cellClassName: 'py-2.5',
-            cell: (group) => (
-              <div className='flex flex-wrap items-center gap-1.5'>
-                <GroupBadge group={group} size='sm' />
-                <GroupMultiplierBadge ratio={ratioOf(group)} />
-              </div>
-            ),
-          },
-          ...(isTokenBased
-            ? priceFields.map((field) => ({
-                id: field.type,
-                header: field.label,
-                className: `${compactThClass} text-right`,
-                cellClassName: 'py-2.5 text-right font-mono',
-                cell: (group: string) =>
-                  renderGroupPrice(group, field.type),
-              }))
-            : [
-                {
-                  id: 'price',
-                  header: t('Price'),
-                  className: `${compactThClass} text-right`,
-                  cellClassName: 'py-2.5 text-right font-mono',
-                  cell: renderFixedGroupPrice,
-                },
-              ]),
-        ]}
-      />
-      <div className='-mx-4 sm:mx-0'>{unitNote}</div>
+      <div className='space-y-2.5'>
+        {sortedGroups.map((group) => (
+          <div key={group} className='flex flex-col gap-1'>
+            <div className='flex flex-wrap items-center justify-between gap-2'>
+              <GroupBadge group={group} size='sm' />
+              <GroupMultiplierBadge ratio={ratioOf(group)} />
+            </div>
+            <div className='text-muted-foreground font-mono text-xs leading-relaxed tabular-nums'>
+              {renderPriceLine(group)}
+            </div>
+          </div>
+        ))}
+      </div>
+      {isTokenBased && (
+        <p className='text-muted-foreground/40 mt-1.5 text-[10px]'>
+          {t('Prices shown per {{unit}} tokens', { unit: tokenUnitLabel })}
+        </p>
+      )}
     </section>
   )
 }
@@ -1286,7 +1222,7 @@ export function ModelDetailsDrawer(props: ModelDetailsDrawerProps) {
           <SheetTitle>{props.model.model_name}</SheetTitle>
           <SheetDescription>{t('Model details')}</SheetDescription>
         </SheetHeader>
-        <div className='min-h-0 flex-1 overflow-y-auto px-4 pt-3 pb-5 sm:px-5 sm:pb-6'>
+        <div className='min-h-0 flex-1 overflow-y-auto px-4 pt-4 pb-6 sm:px-5 sm:pt-5 sm:pb-6'>
           <ModelDetailsContent {...contentProps} />
         </div>
       </SheetContent>

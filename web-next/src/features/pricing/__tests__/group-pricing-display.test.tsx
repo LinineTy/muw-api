@@ -58,38 +58,40 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-it('states that every group shares the base price instead of repeating a table', () => {
+it('lists each group with its price instead of rendering a table', () => {
   renderDetails(baseModel, { '22222': 1, default: 1 })
 
   expect(
     screen.queryByRole('columnheader', { name: 'Group' })
   ).not.toBeInTheDocument()
-  expect(screen.getByText('Same as the base price above')).toBeVisible()
   expect(screen.getByText('22222')).toBeVisible()
+  expect(screen.getAllByText('Same as the base price above')).toHaveLength(2)
 })
 
-it('folds the multiplier into the group column when groups differ', () => {
+it('prints the scaled prices under the group that changes them', () => {
   renderDetails({ ...baseModel, enable_groups: ['default', 'vip'] }, {
     default: 1,
     vip: 1.5,
   })
 
-  expect(screen.getByRole('columnheader', { name: 'Group' })).toBeVisible()
   expect(
-    screen.queryByRole('columnheader', { name: 'Ratio' })
+    screen.queryByRole('columnheader', { name: 'Group' })
   ).not.toBeInTheDocument()
   expect(screen.getByText('1.5x')).toBeVisible()
+  expect(screen.getByText('Same as the base price above')).toBeVisible()
+  expect(
+    screen.getByText('Input $7.5 · Output $60 · Image $15')
+  ).toBeVisible()
 })
 
-it('prints one price line when every group shares a non-base ratio', () => {
+it('prints one price line per group when every group shares a ratio', () => {
   renderDetails(baseModel, { '22222': 1.5, default: 1.5 })
 
   expect(
     screen.queryByRole('columnheader', { name: 'Group' })
   ).not.toBeInTheDocument()
-  expect(screen.getByText('1.5x')).toBeVisible()
-  const line = screen.getByText(/Input \$7\.5/)
-  expect(line).toBeVisible()
-  expect(line.textContent).toContain('Output $60')
-  expect(line.textContent).toContain('Image $15')
+  expect(screen.getAllByText('1.5x')).toHaveLength(2)
+  expect(
+    screen.getAllByText('Input $7.5 · Output $60 · Image $15')
+  ).toHaveLength(2)
 })

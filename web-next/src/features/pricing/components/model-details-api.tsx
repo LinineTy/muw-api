@@ -16,7 +16,14 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { ChevronRight, KeyRound, ScrollText, Sigma, Zap } from 'lucide-react'
+import {
+  ChevronDown,
+  ChevronRight,
+  KeyRound,
+  ScrollText,
+  Sigma,
+  Zap,
+} from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { BundledLanguage } from 'shiki/bundle/web'
@@ -25,11 +32,12 @@ import {
   CodeBlock,
   CodeBlockCopyButton,
 } from '@/components/ai-elements/code-block'
-import {
-  StaticDataTable,
-  staticDataTableClassNames as tableStyles,
-} from '@/components/data-table'
 import { Badge } from '@/components/ui/badge'
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from '@/components/ui/collapsible'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useStatus } from '@/hooks/use-status'
 import { cn } from '@/lib/utils'
@@ -557,53 +565,61 @@ function SupportedParametersSection(props: { model: PricingModel }) {
   return (
     <section>
       <SectionTitle icon={Sigma}>{t('Supported parameters')}</SectionTitle>
-      <StaticDataTable
-        className={tableStyles.sectionContainer}
-        headerRowClassName={tableStyles.mutedHeaderRow}
-        data={params}
-        getRowKey={(param) => param.name}
-        getRowClassName={() => 'hover:surface-tint-20'}
-        columns={[
-          {
-            id: 'parameter',
-            header: t('Parameter'),
-            className: 'h-9',
-            cellClassName: cn(tableStyles.topCell, 'align-top'),
-            cell: (p) => (
-              <div className='flex min-w-0 flex-col gap-1'>
-                <div className='flex items-center gap-1.5'>
-                  <code className='font-mono text-sm font-medium'>
-                    {p.name}
-                  </code>
-                  {p.required && (
-                    <Badge variant='destructive' className='h-6 px-2 text-sm'>
-                      {t('required')}
-                    </Badge>
-                  )}
-                </div>
-                {/* 抽屉只有 1/3 屏宽，类型与默认值收进名称下方，别再各占一列 */}
-                <div className='text-muted-foreground flex flex-wrap items-center gap-1.5 text-[11px]'>
-                  <Badge
-                    variant='secondary'
-                    className='h-5 rounded-full px-2 font-mono text-[11px] font-normal'
-                  >
-                    {p.type}
-                  </Badge>
-                  <ParamRangeCell param={p} />
-                </div>
-              </div>
-            ),
-          },
-          {
-            id: 'description',
-            header: t('Description'),
-            className: 'h-9',
-            cellClassName: cn(tableStyles.topMutedCell, 'align-top'),
-            cell: (p) => t(p.descriptionKey),
-          },
-        ]}
-      />
+      <div className='space-y-2'>
+        {params.map((param) => (
+          <SupportedParameterCard key={param.name} param={param} />
+        ))}
+      </div>
     </section>
+  )
+}
+
+// 一个参数一张卡：默认只露名字/类型（要翻参数时一眼扫完），点开才展开说明与取值。
+function SupportedParameterCard(props: { param: SupportedParameter }) {
+  const { t } = useTranslation()
+  const [open, setOpen] = useState(false)
+  const param = props.param
+
+  return (
+    <Collapsible
+      open={open}
+      onOpenChange={setOpen}
+      className='surface-tint-20 rounded-lg border'
+    >
+      <CollapsibleTrigger className='hover:surface-tint-20 flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left transition-colors'>
+        <code className='min-w-0 truncate font-mono text-sm font-medium'>
+          {param.name}
+        </code>
+        <Badge
+          variant='secondary'
+          className='h-5 shrink-0 rounded-full px-2 font-mono text-[11px] font-normal'
+        >
+          {param.type}
+        </Badge>
+        {param.required && (
+          <Badge
+            variant='destructive'
+            className='h-5 shrink-0 px-2 text-[11px]'
+          >
+            {t('required')}
+          </Badge>
+        )}
+        <ChevronDown
+          className={cn(
+            'text-muted-foreground ml-auto size-3.5 shrink-0 transition-transform',
+            open && 'rotate-180'
+          )}
+        />
+      </CollapsibleTrigger>
+      <CollapsibleContent>
+        <div className='border-border/60 space-y-2 border-t px-3 py-2.5'>
+          <p className='text-muted-foreground text-xs leading-relaxed'>
+            {t(param.descriptionKey)}
+          </p>
+          <ParamRangeCell param={param} />
+        </div>
+      </CollapsibleContent>
+    </Collapsible>
   )
 }
 

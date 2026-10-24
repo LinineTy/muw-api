@@ -20,7 +20,6 @@ import { Tag as TagIcon } from 'lucide-react'
 import { useMemo, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { StaticDataTable } from '@/components/data-table'
 import { Badge } from '@/components/ui/badge'
 import { cn } from '@/lib/utils'
 import { useSystemConfigStore } from '@/stores/system-config-store'
@@ -453,7 +452,7 @@ export function DynamicPricingBreakdown({
               {t('Tiered price table')}
             </div>
           )}
-          <div className='space-y-1.5 sm:hidden'>
+          <div className='space-y-1.5'>
             {tiers.map((tier) => {
               const condSummary = formatBreakdownConditionSummary(
                 tier,
@@ -541,116 +540,7 @@ export function DynamicPricingBreakdown({
               )
             })}
           </div>
-          <StaticDataTable
-            className='hidden rounded-none border-0 sm:block'
-            tableClassName={
-              compact
-                ? '[&_td]:text-xs [&_td_*]:text-xs [&_th]:text-xs [&_th_*]:text-xs'
-                : 'text-sm'
-            }
-            headerRowClassName='hover:bg-transparent'
-            data={tiers}
-            getRowKey={(_tier, index) => `tier-${index}`}
-            getRowClassName={(tier) => {
-              const isMatched = isBreakdownTierMatched(
-                tier,
-                tiers,
-                matchedTierLabel,
-                usageFacts,
-                matchedBillingUnit,
-                matchedFixedPrice
-              )
-              return cn(
-                isMatched &&
-                  'bg-emerald-50/70 hover:bg-emerald-50/70 dark:bg-emerald-500/10 dark:hover:bg-emerald-500/10'
-              )
-            }}
-            columns={[
-              {
-                id: 'tier',
-                header: usageSchema ? t('Applicable conditions') : t('Tier'),
-                className: cn(
-                  'text-muted-foreground py-2 font-medium',
-                  compact && 'h-8'
-                ),
-                cellClassName: cn(
-                  'align-top whitespace-normal break-words',
-                  compact ? 'py-2' : 'py-2.5'
-                ),
-                cell: (tier) => {
-                  const condSummary = formatBreakdownConditionSummary(
-                    tier,
-                    t,
-                    usageSchema,
-                    i18n.language,
-                    tiers.length
-                  )
-                  const isMatched = isBreakdownTierMatched(
-                    tier,
-                    tiers,
-                    matchedTierLabel,
-                    usageFacts,
-                    matchedBillingUnit,
-                    matchedFixedPrice
-                  )
-                  return (
-                    <>
-                      <div className='flex flex-wrap items-center gap-1.5'>
-                        {!usageSchema && (
-                          <Badge variant='secondary'>
-                            {tier.label || t('Default')}
-                          </Badge>
-                        )}
-                        {isMatched && (
-                          <Badge variant='success'>
-                            {t('Matched')}
-                          </Badge>
-                        )}
-                      </div>
-                      {condSummary && (
-                        <div className='text-muted-foreground mt-1 text-xs'>
-                          {condSummary}
-                        </div>
-                      )}
-                    </>
-                  )
-                },
-              },
-              ...visiblePriceFields.map((field) => ({
-                id: field.id,
-                header: breakdownPriceFieldLabel(field, t),
-                className: cn(
-                  'text-muted-foreground py-2 text-right font-medium',
-                  compact && 'h-8'
-                ),
-                cellClassName: cn(
-                  'text-right align-top font-mono',
-                  compact ? 'py-2' : 'py-2.5'
-                ),
-                cell: (tier: BreakdownTier) => {
-                  const value = field.value(tier)
-                  return value > 0 ||
-                    ((field.unit === 'request' || field.unit === 'image') &&
-                      Number.isFinite(value)) ? (
-                    <span className={cn(!compact && 'font-semibold')}>
-                      {formatBreakdownPrice(
-                        value,
-                        field,
-                        symbol,
-                        rate,
-                        t,
-                        taskPriceOptions,
-                        i18n.language
-                      )}
-                    </span>
-                  ) : (
-                    '-'
-                  )
-                },
-              })),
-            ]}
-          />
-        </div>
+                  </div>
       )}
 
       {hasRules && (
@@ -664,7 +554,7 @@ export function DynamicPricingBreakdown({
           >
             {t('Conditional multipliers')}
           </div>
-          <ul className='space-y-1.5'>
+          <ul className='space-y-2'>
             {ruleGroups.map((group) => {
               const isMatched = group.matched === true
               const rowKey = nextOccurrenceKey(
@@ -675,7 +565,7 @@ export function DynamicPricingBreakdown({
                 <li
                   key={`group-${rowKey}`}
                   className={cn(
-                    'surface-tint-50 flex items-center justify-between gap-3 rounded-md border border-transparent px-3 py-2',
+                    'surface-tint-20 flex items-center justify-between gap-3 rounded-lg border px-3 py-2',
                     isMatched && 'border-emerald-500/40 bg-emerald-500/10'
                   )}
                 >

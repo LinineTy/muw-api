@@ -279,7 +279,7 @@ export const ModelCard = memo(function ModelCard(props: ModelCardProps) {
       <div className='flex min-w-0 items-start gap-2.5'>
         <div
           data-shell-surface='tile'
-          className='border-border/40 flex size-8 shrink-0 items-center justify-center rounded-[10px] border bg-[var(--surface-panel)]'
+          className='border-border/40 bg-foreground/[0.08] flex size-8 shrink-0 items-center justify-center rounded-[10px] border'
         >
           {modelIcon || (
             <span className='text-muted-foreground text-xs font-bold'>

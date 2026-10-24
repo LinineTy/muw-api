@@ -129,8 +129,8 @@ it('preserves condition tables, boolean states and additional charges', () => {
     />
   )
   expect(
-    screen.getByRole('columnheader', { name: 'Applicable conditions' })
-  ).toBeVisible()
+    screen.queryByRole('columnheader', { name: 'Applicable conditions' })
+  ).not.toBeInTheDocument()
   expect(screen.queryByText('Pricing conditions')).not.toBeInTheDocument()
   expect(
     screen.getAllByText('Whether audio is generated: Yes').length
@@ -197,16 +197,16 @@ it('uses plugin option labels and infers a unique fallback without expanding unr
       usageSchema={videoSchema}
     />
   )
-  expect(screen.getAllByText('No reference video')).toHaveLength(2)
-  expect(screen.getAllByText('With reference video')).toHaveLength(2)
+  expect(screen.getAllByText('No reference video')).toHaveLength(1)
+  expect(screen.getAllByText('With reference video')).toHaveLength(1)
   expect(screen.queryByText('Other cases')).not.toBeInTheDocument()
   expect(screen.queryByText('Pricing conditions')).not.toBeInTheDocument()
   expect(screen.queryByText('480p')).not.toBeInTheDocument()
   await act(() => i18next.changeLanguage('zhCN'))
-  expect(screen.getAllByText('无参考视频')).toHaveLength(2)
-  expect(screen.getAllByText('有参考视频')).toHaveLength(2)
+  expect(screen.getAllByText('无参考视频')).toHaveLength(1)
+  expect(screen.getAllByText('有参考视频')).toHaveLength(1)
   await act(() => i18next.changeLanguage('ja'))
-  expect(screen.getAllByText('With reference video')).toHaveLength(2)
+  expect(screen.getAllByText('With reference video')).toHaveLength(1)
 })
 
 it('names ambiguous fallback rows other cases and keeps unmatched enum values readable', () => {
@@ -223,7 +223,7 @@ it('names ambiguous fallback rows other cases and keeps unmatched enum values re
       usageSchema={schema}
     />
   )
-  expect(screen.getAllByText('Other cases')).toHaveLength(2)
+  expect(screen.getAllByText('Other cases')).toHaveLength(1)
   expect(taskEnumLabel(schema.video_input, 'mixed', 'zhCN')).toBe('mixed')
   expect(
     taskPricingConditions(
@@ -265,8 +265,8 @@ it('uses the same recharge conversion and token unit in task condition prices', 
       }}
     />
   )
-  expect(screen.getAllByText('$5/1M token')).toHaveLength(2)
-  expect(screen.getAllByText('$3/1M token')).toHaveLength(2)
+  expect(screen.getAllByText('$5/1M token')).toHaveLength(1)
+  expect(screen.getAllByText('$3/1M token')).toHaveLength(1)
 })
 
 // 日志（带 request_rules trace）与模型广场（无 trace，走结构化解析）必须显示同一套文案。
