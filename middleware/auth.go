@@ -1,6 +1,7 @@
 package middleware
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net"
@@ -38,6 +39,54 @@ const (
 	dashboardCredentialInternal
 	dashboardCredentialPAT
 )
+
+// headerNavModuleAllowsGuest 顶部导航模块是否允许匿名访问。
+//
+// 与前端 「设置 → 顶部导航」 的 HeaderNavModules 同源：只有运营显式把
+// <module>.requireAuth 关掉、且模块本身仍启用时，才放行匿名访客；
+// 缺省（没有该 key / 布尔写法 / 解析失败）一律按"要登录"处理。
+func headerNavModuleAllowsGuest(module string) bool {
+	raw := strings.TrimSpace(common.OptionMap["HeaderNavModules"])
+	if raw == "" {
+		return false
+	}
+	var cfg map[string]json.RawMessage
+	if err := json.Unmarshal([]byte(raw), &cfg); err != nil {
+		return false
+	}
+	entry, ok := cfg[module]
+	if !ok {
+		return false
+	}
+	var access struct {
+		Enabled     *bool `json:"enabled"`
+		RequireAuth *bool `json:"requireAuth"`
+	}
+	if err := json.Unmarshal(entry, &access); err != nil {
+		return false
+	}
+	if access.Enabled != nil && !*access.Enabled {
+		return false
+	}
+	return access.RequireAuth != nil && !*access.RequireAuth
+}
+
+// ModelHealthGate 模型健康页的访问闸：登录用户直接放行；匿名访客仅在运营把
+// 「设置 → 顶部导航」里的 modelHealth.requireAuth 关掉时放行（与模型广场、排行榜同口径）。
+// 匿名视角 role=0，渠道名/延迟/错误原因由 controller 侧统一遮蔽。
+func ModelHealthGate() gin.HandlerFunc {
+	return func(c *gin.Context) {
+		if c.GetInt("id") > 0 || headerNavModuleAllowsGuest("modelHealth") {
+			c.Next()
+			return
+		}
+		c.JSON(http.StatusUnauthorized, gin.H{
+			"success": false,
+			"message": common.TranslateMessage(c, i18n.MsgAuthNotLoggedIn),
+		})
+		c.Abort()
+	}
+}
 
 // pendingActivation 激活制开启且账号未激活（activated != 1）⇒ 需要拦截。
 // API（TokenAuth / TokenAuthReadOnly）与后台（authHelperCore）同一口径，避免"后台进不去、

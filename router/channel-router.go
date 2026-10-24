@@ -53,12 +53,14 @@ func registerChannelRoutes(apiRouter *gin.RouterGroup) {
 		handlePermissionRoute(channelRoute, route.method, route.path, route.permission, route.handler)
 	}
 
-	// Model health is readable by any logged-in user, but the raw probe records
+	// Model health is readable by any logged-in user; anonymous visitors are let in
+	// only when the operator turns off 「设置 → 顶部导航 → 模型健康 → 要求登录」
+	// (ModelHealthGate reads the same HeaderNavModules option). The raw probe records
 	// backing the expandable detail panel stay admin-only.
 	healthRoute := apiRouter.Group("/channel/health")
-	healthRoute.Use(middleware.UserAuth())
-	healthRoute.GET("/models", controller.GetModelHealth)
-	healthRoute.GET("/overview", controller.GetModelHealthOverview)
+	healthRoute.Use(middleware.TryUserAuth())
+	healthRoute.GET("/models", middleware.ModelHealthGate(), controller.GetModelHealth)
+	healthRoute.GET("/overview", middleware.ModelHealthGate(), controller.GetModelHealthOverview)
 	healthRoute.GET("/records", middleware.AdminAuth(), controller.GetChannelTestRecords)
 }
 

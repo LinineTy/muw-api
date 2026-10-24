@@ -591,3 +591,33 @@ func TestPendingActivationPredicate(t *testing.T) {
 	assert.False(t, pendingActivation(0))
 	assert.False(t, pendingActivation(1))
 }
+
+// 顶部导航的匿名放行只认显式 requireAuth=false，其余一律按"要登录"处理。
+func TestHeaderNavModuleAllowsGuest(t *testing.T) {
+	previousMap := common.OptionMap
+	common.OptionMap = map[string]string{}
+	t.Cleanup(func() { common.OptionMap = previousMap })
+
+	cases := []struct {
+		raw  string
+		want bool
+	}{
+		{"", false},
+		{`{"modelHealth":{"enabled":true,"requireAuth":true}}`, false},
+		{`{"modelHealth":{"enabled":true,"requireAuth":false}}`, true},
+		{`{"modelHealth":{"enabled":false,"requireAuth":false}}`, false},
+		{`{"modelHealth":false}`, false},
+		{`{"pricing":{"enabled":true,"requireAuth":false}}`, false},
+		{`not-json`, false},
+	}
+	for _, tc := range cases {
+		if tc.raw == "" {
+			delete(common.OptionMap, "HeaderNavModules")
+		} else {
+			common.OptionMap["HeaderNavModules"] = tc.raw
+		}
+		if got := headerNavModuleAllowsGuest("modelHealth"); got != tc.want {
+			t.Fatalf("%q => %v, want %v", tc.raw, got, tc.want)
+		}
+	}
+}
