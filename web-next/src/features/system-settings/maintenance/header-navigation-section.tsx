@@ -268,7 +268,7 @@ export function HeaderNavigationSection({
       requireAuthKey: 'modelHealthRequireAuth',
       requireAuthDependsOn: 'modelHealthEnabled',
       title: t('Model Health'),
-      description: t('Live model health and channel probe results.'),
+      description: t('Standalone model health page. It never shows up in the header navigation.'),
       requireAuthTitle: t('Require login to view model health'),
       requireAuthDescription: t(
         'Visitors must authenticate before accessing the model health page.'

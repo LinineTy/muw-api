@@ -7,7 +7,7 @@
     "Cadence detection": "Cadence detection",
     "Evidence": "Evidence",
     "Flags accounts that keep calling on a machine-like rhythm for hours: one or two models, a handful of prompts, barely any streaming.": "Flags accounts that keep calling on a machine-like rhythm for hours: one or two models, a handful of prompts, barely any streaming.",
-    "Live model health and channel probe results.": "Live model health and channel probe results.",
+    "Standalone model health page. It never shows up in the header navigation.": "Standalone model health page. It never shows up in the header navigation.",
     "Maximum distinct prompts": "Maximum distinct prompts",
     "Maximum idle gap (minutes)": "Maximum idle gap (minutes)",
     "Maximum models": "Maximum models",

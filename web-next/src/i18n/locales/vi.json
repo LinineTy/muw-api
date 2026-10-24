@@ -7,7 +7,7 @@
     "Cadence detection": "Phát hiện nhịp độ",
     "Evidence": "Bằng chứng",
     "Flags accounts that keep calling on a machine-like rhythm for hours: one or two models, a handful of prompts, barely any streaming.": "Đánh dấu các tài khoản gọi liên tục hàng giờ theo nhịp máy: một hai mô hình, vài câu lệnh, gần như không dùng streaming.",
-    "Live model health and channel probe results.": "Tình trạng mô hình và kết quả thăm dò kênh theo thời gian thực.",
+    "Standalone model health page. It never shows up in the header navigation.": "Trang tình trạng mô hình độc lập, không xuất hiện trên thanh điều hướng đầu trang.",
     "Maximum distinct prompts": "Số câu lệnh khác nhau tối đa",
     "Maximum idle gap (minutes)": "Khoảng nghỉ tối đa (phút)",
     "Maximum models": "Số mô hình tối đa",

@@ -7,7 +7,7 @@
     "Cadence detection": "節律偵測",
     "Evidence": "證據",
     "Flags accounts that keep calling on a machine-like rhythm for hours: one or two models, a handful of prompts, barely any streaming.": "標記連續數小時以機器節律呼叫的帳號：只用一兩個模型、只有幾條提示詞、幾乎不用串流。",
-    "Live model health and channel probe results.": "模型與渠道的即時健康狀態與探測結果。",
+    "Standalone model health page. It never shows up in the header navigation.": "獨立的模型健康頁面，不會出現在頂欄導覽裡。",
     "Maximum distinct prompts": "去重提示詞上限",
     "Maximum idle gap (minutes)": "最大閒置間隔（分鐘）",
     "Maximum models": "模型數上限",

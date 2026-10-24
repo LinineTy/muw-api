@@ -7,7 +7,7 @@
     "Cadence detection": "節律検出",
     "Evidence": "根拠",
     "Flags accounts that keep calling on a machine-like rhythm for hours: one or two models, a handful of prompts, barely any streaming.": "数時間にわたり機械的なリズムで呼び続けるアカウントを検出します（モデルは 1〜2 個、プロンプトは数種類、ストリーミングはほぼなし）。",
-    "Live model health and channel probe results.": "モデルとチャネルのリアルタイムなヘルス状態とプローブ結果。",
+    "Standalone model health page. It never shows up in the header navigation.": "モデルヘルスの独立ページです。ヘッダーナビゲーションには表示されません。",
     "Maximum distinct prompts": "重複除外プロンプトの上限",
     "Maximum idle gap (minutes)": "最大の空白間隔（分）",
     "Maximum models": "モデル数の上限",

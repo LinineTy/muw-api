@@ -7,7 +7,7 @@
     "Cadence detection": "Обнаружение ритма",
     "Evidence": "Доказательства",
     "Flags accounts that keep calling on a machine-like rhythm for hours: one or two models, a handful of prompts, barely any streaming.": "Помечает аккаунты, которые часами обращаются с машинным ритмом: одна-две модели, несколько промптов, почти без потоковой передачи.",
-    "Live model health and channel probe results.": "Состояние моделей и результаты проверок каналов в реальном времени.",
+    "Standalone model health page. It never shows up in the header navigation.": "Отдельная страница состояния моделей. Она не отображается в навигации заголовка.",
     "Maximum distinct prompts": "Максимум уникальных промптов",
     "Maximum idle gap (minutes)": "Максимальный разрыв простоя (мин)",
     "Maximum models": "Максимум моделей",
