@@ -514,6 +514,9 @@ func migrateDB() error {
 		if err := ensureAuditLogTimeEventIndex(DB); err != nil {
 			return err
 		}
+		if err := ensureQuotaDataCacheColumns(DB); err != nil {
+			return err
+		}
 		if err := ensureCreditMarkerAnalyzedLogTable(DB); err != nil {
 			return err
 		}
@@ -596,6 +599,9 @@ func migrateDB() error {
 		return err
 	}
 	if err := ensureAuditLogTimeEventIndex(DB); err != nil {
+		return err
+	}
+	if err := ensureQuotaDataCacheColumns(DB); err != nil {
 		return err
 	}
 	if err := ensureCreditMarkerAnalysisLogRetried(DB); err != nil {
@@ -822,6 +828,25 @@ func ensureUserCreditScoreIndex(db *gorm.DB) error {
 		return nil
 	}
 	return db.Migrator().CreateIndex(&User{}, "idx_credit_score")
+}
+
+// ensureQuotaDataCacheColumns 幂等补 quota_data 的缓存用量列：上游在 schema 版本不变的
+// 情况下给 QuotaData 加了 cache_read_tokens / cache_creation_tokens，已到最新迁移戳的库
+// 走“跳过 AutoMigrate”路径不会重跑 AutoMigrate，需在这里显式补列；否则仪表盘的读写都会
+// 报 unknown column（读接口返回空、写入直接失败）。
+func ensureQuotaDataCacheColumns(db *gorm.DB) error {
+	if !db.Migrator().HasTable(&QuotaData{}) {
+		return nil
+	}
+	for _, field := range []string{"CacheReadTokens", "CacheCreationTokens"} {
+		if db.Migrator().HasColumn(&QuotaData{}, field) {
+			continue
+		}
+		if err := db.Migrator().AddColumn(&QuotaData{}, field); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // ensureAuditLogTimeEventIndex 幂等补 audit_logs 的 (created_at, event_id) 复合索引：
