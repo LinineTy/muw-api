@@ -16,14 +16,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import {
-  ChevronRight,
-  Gauge,
-  KeyRound,
-  ScrollText,
-  Sigma,
-  Zap,
-} from 'lucide-react'
+import { ChevronRight, KeyRound, ScrollText, Sigma, Zap } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { BundledLanguage } from 'shiki/bundle/web'
@@ -39,11 +32,10 @@ import {
 import { Badge } from '@/components/ui/badge'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useStatus } from '@/hooks/use-status'
+import { cn } from '@/lib/utils'
 
 import {
-  buildRateLimits,
   buildSupportedParameters,
-  formatRateLimit,
   type SupportedParameter,
 } from '../lib/mock-stats'
 import { replaceModelInPath } from '../lib/model-helpers'
@@ -430,8 +422,9 @@ function buildSample(
 ): string {
   if (endpointType === 'anthropic') return buildAnthropicSample(lang, ctx)
   if (endpointType === 'gemini') return buildGeminiSample(lang, ctx)
-  if (endpointType === 'embeddings' || endpointType === 'jina-rerank')
+  if (endpointType === 'embeddings' || endpointType === 'jina-rerank') {
     return buildEmbeddingSample(lang, ctx)
+  }
   if (endpointType === 'image-generation') return buildImageSample(lang, ctx)
   return buildChatSample(lang, ctx)
 }
@@ -574,48 +567,38 @@ function SupportedParametersSection(props: { model: PricingModel }) {
           {
             id: 'parameter',
             header: t('Parameter'),
-            className: 'h-9 w-44',
-            cellClassName: tableStyles.topCell,
+            className: 'h-9',
+            cellClassName: cn(tableStyles.topCell, 'align-top'),
             cell: (p) => (
-              <div className='flex items-center gap-1.5'>
-                <code className='font-mono text-sm font-medium'>{p.name}</code>
-                {p.required && (
+              <div className='flex min-w-0 flex-col gap-1'>
+                <div className='flex items-center gap-1.5'>
+                  <code className='font-mono text-sm font-medium'>
+                    {p.name}
+                  </code>
+                  {p.required && (
+                    <Badge variant='destructive' className='h-6 px-2 text-sm'>
+                      {t('required')}
+                    </Badge>
+                  )}
+                </div>
+                {/* 抽屉只有 1/3 屏宽，类型与默认值收进名称下方，别再各占一列 */}
+                <div className='text-muted-foreground flex flex-wrap items-center gap-1.5 text-[11px]'>
                   <Badge
-                    variant='destructive'
-                    className='h-6 px-2 text-sm'
+                    variant='secondary'
+                    className='h-5 rounded-full px-2 font-mono text-[11px] font-normal'
                   >
-                    {t('required')}
+                    {p.type}
                   </Badge>
-                )}
+                  <ParamRangeCell param={p} />
+                </div>
               </div>
             ),
-          },
-          {
-            id: 'type',
-            header: t('Type'),
-            className: 'h-9 w-24',
-            cellClassName: tableStyles.topCell,
-            cell: (p) => (
-              <Badge
-                variant='secondary'
-                className='h-7 rounded-full px-2.5 font-mono text-sm font-normal'
-              >
-                {p.type}
-              </Badge>
-            ),
-          },
-          {
-            id: 'range',
-            header: t('Default / range'),
-            className: 'h-9 w-32',
-            cellClassName: tableStyles.topCell,
-            cell: (p) => <ParamRangeCell param={p} />,
           },
           {
             id: 'description',
             header: t('Description'),
             className: 'h-9',
-            cellClassName: tableStyles.topMutedCell,
+            cellClassName: cn(tableStyles.topMutedCell, 'align-top'),
             cell: (p) => t(p.descriptionKey),
           },
         ]}
@@ -659,65 +642,6 @@ function ParamRangeCell(props: { param: SupportedParameter }) {
     )
   }
   return <span className='text-muted-foreground/60 text-sm'>—</span>
-}
-
-// ---------------------------------------------------------------------------
-// Rate-limits table
-// ---------------------------------------------------------------------------
-
-function RateLimitsSection(props: { model: PricingModel }) {
-  const { t } = useTranslation()
-  const limits = useMemo(() => buildRateLimits(props.model), [props.model])
-
-  if (limits.length === 0) return null
-
-  return (
-    <section>
-      <SectionTitle icon={Gauge}>{t('Rate limits')}</SectionTitle>
-      <StaticDataTable
-        className={tableStyles.sectionContainer}
-        headerRowClassName={tableStyles.mutedHeaderRow}
-        data={limits}
-        getRowKey={(limit) => limit.group}
-        getRowClassName={() => 'hover:surface-tint-20'}
-        columns={[
-          {
-            id: 'group',
-            header: t('Group'),
-            className: 'h-9',
-            cellClassName: 'py-2 font-mono',
-            cell: (limit) => limit.group,
-          },
-          {
-            id: 'rpm',
-            header: 'RPM',
-            className: 'h-9 text-right',
-            cellClassName: tableStyles.topNumericCell,
-            cell: (limit) => formatRateLimit(limit.rpm),
-          },
-          {
-            id: 'tpm',
-            header: 'TPM',
-            className: 'h-9 text-right',
-            cellClassName: tableStyles.topNumericCell,
-            cell: (limit) => formatRateLimit(limit.tpm),
-          },
-          {
-            id: 'rpd',
-            header: 'RPD',
-            className: 'h-9 text-right',
-            cellClassName: tableStyles.topNumericCell,
-            cell: (limit) => formatRateLimit(limit.rpd),
-          },
-        ]}
-      />
-      <p className='text-muted-foreground mt-2 text-[11px] leading-relaxed'>
-        {t(
-          'RPM = requests per minute, TPM = tokens per minute, RPD = requests per day. Limits apply per token group.'
-        )}
-      </p>
-    </section>
-  )
 }
 
 // ---------------------------------------------------------------------------
@@ -767,7 +691,6 @@ export function ModelDetailsApi(props: {
       <CodeSamplesSection model={props.model} endpointMap={props.endpointMap} />
       <AuthSection />
       <SupportedParametersSection model={props.model} />
-      <RateLimitsSection model={props.model} />
     </div>
   )
 }
