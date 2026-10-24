@@ -177,26 +177,28 @@ function ModelSummarySection(props: { model: PricingModel }) {
   return (
     <section>
       <SectionTitle>{t('Model')}</SectionTitle>
-      <dl className='grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-3 gap-y-2'>
+      <div className='border-border/60 bg-border/60 grid grid-cols-1 gap-px overflow-hidden rounded-lg border'>
         {model.vendor_name && (
-          <>
-            <dt className='text-muted-foreground text-[11.5px]'>
+          <div className='bg-card flex min-w-0 flex-col gap-1 px-3 py-2.5'>
+            <span className='text-muted-foreground text-[10px] font-medium tracking-wider uppercase'>
               {t('Provider')}
-            </dt>
-            <dd className='min-w-0 text-sm font-semibold'>
+            </span>
+            <span className='text-foreground min-w-0 truncate text-sm font-semibold'>
               {model.vendor_name}
-            </dd>
-          </>
+            </span>
+          </div>
         )}
         {note && (
-          <>
-            <dt className='text-muted-foreground text-[11.5px]'>{t('Note')}</dt>
-            <dd className='text-muted-foreground min-w-0 text-xs leading-relaxed'>
+          <div className='bg-card flex min-w-0 flex-col gap-1 px-3 py-2.5'>
+            <span className='text-muted-foreground text-[10px] font-medium tracking-wider uppercase'>
+              {t('Note')}
+            </span>
+            <span className='text-muted-foreground min-w-0 text-xs leading-relaxed'>
               {note}
-            </dd>
-          </>
+            </span>
+          </div>
         )}
-      </dl>
+      </div>
     </section>
   )
 }
@@ -212,8 +214,9 @@ function ModelHeader(props: { model: PricingModel }) {
   const modelIcon = modelIconKey ? getLobeIcon(modelIconKey, 20) : null
   const tags = parseTags(model.tags)
   // 名字下方只留标签：厂商与注释都挪进「模型信息」，健康度不进抽屉。
+  // 标签沿用产品里现成的 pill 样式（同 CatalogPillList），不自造尺寸
   const chipClass =
-    'border-border/70 bg-muted text-muted-foreground inline-flex items-center gap-1 rounded-[5px] border px-1.5 text-[10.5px] leading-[17px]'
+    'bg-muted text-muted-foreground rounded-md px-2 py-1 text-xs font-medium'
 
   return (
     <header className='pr-9 pb-3'>
@@ -561,7 +564,7 @@ function AutoGroupChain(props: {
       </CollapsibleTrigger>
       <CollapsibleContent>
         {/* 竖排：每级一行，倍率按秘钥页那颗徽章显示（>1 黄 / <1 蓝） */}
-        <ol className='border-border/60 mt-2 space-y-1.5 border-l pl-3'>
+        <ol className='mt-2 space-y-1.5'>
           {autoChain.map((group) => (
             <li key={group} className='flex items-center gap-2'>
               <GroupBadge group={group} size='sm' />
@@ -1178,14 +1181,20 @@ export function ModelDetailsContent(props: ModelDetailsContentProps) {
       <ModelHeader model={props.model} />
 
       <Tabs defaultValue='overview' className='gap-4'>
-        <TabsList>
+        {/* 列数跟 tab 数量走：删掉「性能」后写死 cols-3 会剩一个空格 */}
+        <TabsList
+          className='surface-tint-60 grid w-full gap-1 rounded-lg p-1 group-data-horizontal/tabs:h-auto'
+          style={{
+            gridTemplateColumns: `repeat(${TAB_VALUES.length}, minmax(0, 1fr))`,
+          }}
+        >
           {TAB_VALUES.map((value) => {
             const Icon = TAB_META[value].icon
             return (
               <TabsTrigger
                 key={value}
                 value={value}
-                className='h-8 min-w-0 flex-none gap-1.5 px-3 text-xs sm:text-sm'
+                className='h-8 min-w-0 gap-1.5 rounded-md px-3 text-xs sm:text-sm'
               >
                 <Icon className='size-3.5' />
                 <span className='truncate'>{t(TAB_META[value].labelKey)}</span>
