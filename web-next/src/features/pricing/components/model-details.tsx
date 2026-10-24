@@ -1018,27 +1018,48 @@ function ProviderGroupPricingSection(
       props.groupRatio
     )
 
-  // 只有一个分组且倍率 1x 时，价格跟上面的基础价一字不差，摆一张表等于抄一遍；
-  // 多分组才是真的"按分组定价"，那时才出表/出格。
-  if (availableGroups.length === 1) {
-    const group = availableGroups[0]
-    const ratio = props.groupRatio[group] || 1
-    // 链里已经列了这一组时，下面那行就是重复；只有链没覆盖它才补一句结论。
-    const chainCoversGroup = props.autoGroups
-      .filter((g) =>
-        (Array.isArray(props.model.enable_groups)
-          ? props.model.enable_groups
-          : []
-        ).includes(g)
-      )
-      .includes(group)
-    // 倍率 1x 时价格与基础价完全相同，直接说"与上方一致"，不再抄一遍数字
-    let groupPriceSummary = renderFixedGroupPrice(group)
-    if (ratio === 1) {
-      groupPriceSummary = t('Same as the base price above')
-    } else if (isTokenBased) {
-      groupPriceSummary = `${t('Input')} ${renderGroupPrice(group, 'input')} · ${t('Output')} ${renderGroupPrice(group, 'output')}`
-    }
+  const ratioOf = (group: string) => props.groupRatio[group] || 1
+
+  // 分组价 = 基础价 × 分组倍率，没有任何按分组单独定价的字段 ⇒ 一张「五列 × N 组」
+  // 的表里真正有信息量的只有倍率：倍率全相同就一行说完（1x 就等于上方基础价），
+  // 只有倍率不同才需要逐组对照，那时倍率并进分组列（少一列）。
+  const distinctRatios = Array.from(
+    new Set(availableGroups.map((group) => ratioOf(group)))
+  ).sort((a, b) => a - b)
+  const priceFields: { label: string; type: PriceType }[] = isTokenBased
+    ? [
+        { label: t('Input'), type: 'input' },
+        { label: t('Output'), type: 'output' },
+        ...extraPriceTypes,
+      ]
+    : []
+  const renderPriceLine = (group: string) =>
+    isTokenBased
+      ? priceFields
+          .map(
+            (field) => `${field.label} ${renderGroupPrice(group, field.type)}`
+          )
+          .join(' · ')
+      : renderFixedGroupPrice(group)
+  const unitNote = isTokenBased ? (
+    <p className='text-muted-foreground/40 mt-1.5 px-4 text-[10px] sm:px-0'>
+      {t('Prices shown per {{unit}} tokens', { unit: tokenUnitLabel })}
+    </p>
+  ) : null
+
+  // 所有分组同一个倍率：一行说完，不出表
+  if (distinctRatios.length === 1) {
+    const ratio = distinctRatios[0]
+    // 自动分组链里已经列过的分组不再重复摆一遍徽章
+    const chainedGroups = props.autoGroups.filter((group) =>
+      (Array.isArray(props.model.enable_groups)
+        ? props.model.enable_groups
+        : []
+      ).includes(group)
+    )
+    const visibleGroups = availableGroups.filter(
+      (group) => !chainedGroups.includes(group)
+    )
     return (
       <section>
         {!props.hideTitle && (
@@ -1049,16 +1070,27 @@ function ProviderGroupPricingSection(
           autoGroups={props.autoGroups}
           groupRatio={props.groupRatio}
         />
-        {chainCoversGroup ? null : (
-          <div className='flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-xs'>
-            <GroupBadge group={group} size='sm' />
-            <span className='text-muted-foreground font-mono'>{ratio}x</span>
-            <span className='text-muted-foreground'>{groupPriceSummary}</span>
-          </div>
-        )}
+        <div className='flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-xs'>
+          {visibleGroups.map((group) => (
+            <GroupBadge key={group} group={group} size='sm' />
+          ))}
+          {ratio !== 1 && <GroupMultiplierBadge ratio={ratio} />}
+          <span className='text-muted-foreground'>
+            {ratio === 1
+              ? t('Same as the base price above')
+              : renderPriceLine(availableGroups[0])}
+          </span>
+        </div>
+        <div className='-mx-4 sm:mx-0'>{unitNote}</div>
       </section>
     )
   }
+
+  const compactThClass =
+    'text-muted-foreground py-2 text-xs font-medium whitespace-normal'
+  const sortedGroups = [...availableGroups].sort(
+    (a, b) => ratioOf(a) - ratioOf(b) || a.localeCompare(b)
+  )
 
   return (
     <section>
@@ -1072,65 +1104,42 @@ function ProviderGroupPricingSection(
         className='-mx-4 rounded-none border-0 sm:mx-0'
         tableClassName='text-sm'
         headerRowClassName='hover:bg-transparent'
-        data={availableGroups}
+        data={sortedGroups}
         getRowKey={(group) => group}
         columns={[
           {
             id: 'group',
             header: t('Group'),
-            className: thClass,
+            className: compactThClass,
             cellClassName: 'py-2.5',
-            cell: (group) => <GroupBadge group={group} size='sm' />,
-          },
-          {
-            id: 'ratio',
-            header: t('Ratio'),
-            className: thClass,
-            cellClassName: 'text-muted-foreground py-2.5 font-mono',
-            cell: (group) => `${props.groupRatio[group] || 1}x`,
+            cell: (group) => (
+              <div className='flex flex-wrap items-center gap-1.5'>
+                <GroupBadge group={group} size='sm' />
+                <GroupMultiplierBadge ratio={ratioOf(group)} />
+              </div>
+            ),
           },
           ...(isTokenBased
-            ? [
-                {
-                  id: 'input',
-                  header: t('Input'),
-                  className: `${thClass} text-right`,
-                  cellClassName: 'py-2.5 text-right font-mono',
-                  cell: (group: string) => renderGroupPrice(group, 'input'),
-                },
-                {
-                  id: 'output',
-                  header: t('Output'),
-                  className: `${thClass} text-right`,
-                  cellClassName: 'py-2.5 text-right font-mono',
-                  cell: (group: string) => renderGroupPrice(group, 'output'),
-                },
-                ...extraPriceTypes.map((ep) => ({
-                  id: ep.type,
-                  header: ep.label,
-                  className: `${thClass} text-right`,
-                  cellClassName: 'py-2.5 text-right font-mono',
-                  cell: (group: string) => renderGroupPrice(group, ep.type),
-                })),
-              ]
+            ? priceFields.map((field) => ({
+                id: field.type,
+                header: field.label,
+                className: `${compactThClass} text-right`,
+                cellClassName: 'py-2.5 text-right font-mono',
+                cell: (group: string) =>
+                  renderGroupPrice(group, field.type),
+              }))
             : [
                 {
                   id: 'price',
                   header: t('Price'),
-                  className: `${thClass} text-right`,
+                  className: `${compactThClass} text-right`,
                   cellClassName: 'py-2.5 text-right font-mono',
                   cell: renderFixedGroupPrice,
                 },
               ]),
         ]}
       />
-      <div className='-mx-4 sm:mx-0'>
-        {isTokenBased && (
-          <p className='text-muted-foreground/40 mt-1.5 px-4 text-[10px] sm:px-0'>
-            {t('Prices shown per {{unit}} tokens', { unit: tokenUnitLabel })}
-          </p>
-        )}
-      </div>
+      <div className='-mx-4 sm:mx-0'>{unitNote}</div>
     </section>
   )
 }
