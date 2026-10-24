@@ -66,6 +66,12 @@ interface DataTableRowActionsProps {
   row: Row<User>
 }
 
+// 会造成不可逆后果、需要在落库前再确认一次的操作
+type ManageConfirmAction = Extract<
+  ManageUserAction,
+  'activate' | 'promote' | 'demote'
+>
+
 export function DataTableRowActions({ row }: DataTableRowActionsProps) {
   const { t } = useTranslation()
   const user = row.original
@@ -74,6 +80,9 @@ export function DataTableRowActions({ row }: DataTableRowActionsProps) {
   const [resetTwoFAOpen, setResetTwoFAOpen] = useState(false)
   const [bindingDialogOpen, setBindingDialogOpen] = useState(false)
   const [subscriptionsDialogOpen, setSubscriptionsDialogOpen] = useState(false)
+  const [manageConfirm, setManageConfirm] = useState<ManageConfirmAction | null>(
+    null
+  )
 
   const handleEdit = () => {
     setCurrentRow(user)
@@ -97,6 +106,12 @@ export function DataTableRowActions({ row }: DataTableRowActionsProps) {
     } catch (error) {
       handleServerError(error, t(ERROR_MESSAGES.UNEXPECTED))
     }
+  }
+
+  const handleConfirmManage = async () => {
+    if (!manageConfirm) return
+    await handleManage(manageConfirm)
+    setManageConfirm(null)
   }
 
   const handleResetPasskey = async () => {
@@ -134,6 +149,38 @@ export function DataTableRowActions({ row }: DataTableRowActionsProps) {
   const isDisabled = user.status === USER_STATUS.DISABLED
   const isAdmin = user.role >= USER_ROLE.ADMIN
   const isRoot = user.role === USER_ROLE.ROOT
+
+  const manageConfirmCopy: Record<
+    ManageConfirmAction,
+    { title: string; desc: string; confirmText: string; destructive?: boolean }
+  > = {
+    activate: {
+      title: t('Activate Account'),
+      desc: t(
+        'Activate {{username}}? The account can sign in and call the API afterwards.',
+        { username: user.username }
+      ),
+      confirmText: t('Activate'),
+    },
+    promote: {
+      title: t('Promote to Administrator'),
+      desc: t(
+        'Promote {{username}} to administrator? Administrators can manage users, channels and system settings.',
+        { username: user.username }
+      ),
+      confirmText: t('Promote'),
+    },
+    demote: {
+      title: t('Demote to Regular User'),
+      desc: t(
+        'Demote {{username}} to a regular user? Administrator permissions are removed immediately.',
+        { username: user.username }
+      ),
+      confirmText: t('Demote'),
+      destructive: true,
+    },
+  }
+  const confirmCopy = manageConfirm ? manageConfirmCopy[manageConfirm] : null
 
   if (isUserDeleted(user)) {
     return null
@@ -181,7 +228,7 @@ export function DataTableRowActions({ row }: DataTableRowActionsProps) {
         )}
 
         {user.activated === 0 && (
-          <DropdownMenuItem onClick={() => handleManage('activate')}>
+          <DropdownMenuItem onClick={() => setManageConfirm('activate')}>
             {t('Activate Account')}
             <DropdownMenuShortcut>
               <UserCheck size={16} />
@@ -190,7 +237,7 @@ export function DataTableRowActions({ row }: DataTableRowActionsProps) {
         )}
 
         {isAdmin && !isRoot && (
-          <DropdownMenuItem onClick={() => handleManage('demote')}>
+          <DropdownMenuItem onClick={() => setManageConfirm('demote')}>
             {t('Demote')}
             <DropdownMenuShortcut>
               <ArrowDown size={16} />
@@ -199,7 +246,7 @@ export function DataTableRowActions({ row }: DataTableRowActionsProps) {
         )}
 
         {!isAdmin && (
-          <DropdownMenuItem onClick={() => handleManage('promote')}>
+          <DropdownMenuItem onClick={() => setManageConfirm('promote')}>
             {t('Promote')}
             <DropdownMenuShortcut>
               <ArrowUp size={16} />
@@ -295,6 +342,18 @@ export function DataTableRowActions({ row }: DataTableRowActionsProps) {
         )}
         confirmText={t('Reset 2FA')}
         handleConfirm={handleResetTwoFA}
+      />
+
+      <ConfirmDialog
+        open={confirmCopy !== null}
+        onOpenChange={(open) => {
+          if (!open) setManageConfirm(null)
+        }}
+        title={confirmCopy?.title ?? ''}
+        desc={confirmCopy?.desc ?? ''}
+        confirmText={confirmCopy?.confirmText}
+        destructive={confirmCopy?.destructive}
+        handleConfirm={handleConfirmManage}
       />
 
       <UserBindingDialog
