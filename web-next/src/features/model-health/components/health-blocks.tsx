@@ -10,14 +10,8 @@ import {
 import { toIntlLocale } from '@/i18n/languages'
 import { formatNumber } from '@/lib/format'
 
+import { layoutStrip } from '../lib/strip-layout'
 import type { TrendBucket } from '../types'
-
-// 视觉尺寸：3px 色块 + 1px 空隙（细版）。命中区（外层 span）取两者之和 ——
-// 空隙不响应悬停，鼠标必须精确落在色块上才弹层；把空隙算进热区后整条连续
-// 可悬停，视觉完全不变（色块仍居中）。
-const BLOCK_SIZE = 3 // px
-const BLOCK_GAP = 1 // px
-const HIT_SIZE = BLOCK_SIZE + BLOCK_GAP // px
 
 // bucketSuccessRate 桶的成功率（技术口径：请求侧错误不进分母、审核拦截计成功）。
 // 分母为 0（整段只有请求侧错误）返回 null——没有有效样本，谈不上渠道有病。
@@ -66,7 +60,6 @@ export function HealthBlocks({
   const locale = toIntlLocale(i18n.resolvedLanguage || i18n.language)
   const containerRef = useRef<HTMLDivElement>(null)
   const [containerWidth, setContainerWidth] = useState(0)
-  const [hitSize, setHitSize] = useState(HIT_SIZE)
 
   // Observe the container ONCE. buckets 是每次父组件渲染都会新建的数组，用引用做
   // 依赖会反复重挂观测器，还可能漏掉两次之间的宽度变化。
@@ -81,35 +74,14 @@ export function HealthBlocks({
   }, [])
 
   const hasBuckets = Boolean(buckets && buckets.length > 0)
-  const count = hasBuckets
-    ? Math.min(
-        Math.max(1, Math.floor(containerWidth / hitSize)),
-        buckets.length
-      )
-    : 0
+  const { count, blockWidth } = layoutStrip(
+    containerWidth,
+    hasBuckets ? buckets.length : 0
+  )
   const visible = count > 0 ? buckets.slice(-count) : []
   // 桶宽由相邻桶起点推出（后端返回的桶是连续等宽的）
   const bucketSeconds =
     hasBuckets && buckets.length > 1 ? buckets[1].start - buckets[0].start : 0
-
-  // Measure the real rendered hit area once blocks are visible (theme scale affects
-  // the height-driven width of the wrapper), so the fit calc never overflows.
-  //
-  // ⚠️ 必须用**布局**宽度（offsetWidth）。getBoundingClientRect() 会把祖先的 transform
-  // 一起算进来：弹窗入场是 zoom-in-95（scale 0.95），动画期间量到的是缩放后的 ≈4.78px
-  // 而不是 5px ⇒ 格子数多算（636px 容器算出 133 格而不是 127 格）⇒ 内容横向溢出，
-  // overflow-hidden 把**右侧最新那几格**裁掉（24 小时窗口下正好裁掉一小时，看着就像
-  // 「弹窗里的条子比外面慢一小时」）。布局值与容器 clientWidth 同口径，且不受动画影响。
-  const hasBlocks = visible.length > 0
-  useLayoutEffect(() => {
-    if (!hasBlocks) return
-    const first = containerRef.current?.querySelector<HTMLElement>(
-      '[data-health-block]'
-    )
-    if (!first) return
-    const width = first.offsetWidth
-    if (width > 0) setHitSize(width)
-  }, [hasBlocks])
 
   return (
     <div
@@ -130,6 +102,7 @@ export function HealthBlocks({
                   <span
                     data-health-block
                     className='flex h-2 w-[4px] shrink-0 cursor-default items-center justify-center'
+                    style={{ width: `${blockWidth}px` }}
                   >
                     {empty ? null : (
                       <span

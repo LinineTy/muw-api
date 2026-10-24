@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 
 import type { TrendBucket } from '../../types'
+import { layoutStrip } from '../../lib/strip-layout'
 import { HealthBlocks } from '../health-blocks'
 
 function bucket(over: Partial<TrendBucket> = {}): TrendBucket {
@@ -119,5 +120,32 @@ describe('HealthBlocks 时间分桶条带', () => {
     await userEvent.hover(hits()[0])
     const text = await tooltipText()
     expect(text).toMatch(/No data|无数据/)
+  })
+})
+
+// 回归网：条子必须铺满容器宽度、最新一格贴右边缘（jsdom 无布局，只能锁算法）
+describe('layoutStrip 条子铺满', () => {
+  it('桶数少于一屏放得下时，均分铺满而不是固定 4px 留白', () => {
+    // 636px 放得下 159 格，实际 145 个桶 ⇒ 每格 636/145，整条正好 636
+    const { count, blockWidth } = layoutStrip(636, 145)
+    expect(count).toBe(145)
+    expect(count * blockWidth).toBeCloseTo(636, 5)
+    expect(blockWidth).toBeGreaterThan(4)
+  })
+
+  it('桶数多于一屏放得下时，按标称 4px 取整格数', () => {
+    const { count, blockWidth } = layoutStrip(636, 300)
+    expect(count).toBe(159)
+    expect(blockWidth).toBeCloseTo(636 / 159, 5)
+    expect(count * blockWidth).toBeCloseTo(636, 5)
+    expect(count * blockWidth).toBeLessThanOrEqual(636 + 1e-9)
+  })
+
+  it('宽度还没测出来时退回标称 4px、只画一格', () => {
+    expect(layoutStrip(0, 10)).toEqual({ count: 1, blockWidth: 4 })
+  })
+
+  it('没有桶时不画', () => {
+    expect(layoutStrip(636, 0).count).toBe(0)
   })
 })
