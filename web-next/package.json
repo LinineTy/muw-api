@@ -23,6 +23,7 @@
     "i18n:sync": "node scripts/sync-i18n.mjs",
     "knip": "knip",
     "check:surfaces": "node scripts/check-surfaces.mjs",
+    "check:i18n-copy": "node scripts/check-i18n-copy.mjs",
     "check:theme": "node scripts/check-theme-surfaces.mjs",
     "check:theme": "node scripts/check-theme-surfaces.mjs"
   },
