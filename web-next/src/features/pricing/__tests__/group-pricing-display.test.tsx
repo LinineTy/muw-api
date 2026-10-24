@@ -51,47 +51,57 @@ function renderDetails(
   )
 }
 
+function renderDetailsText(groupRatio: Record<string, number>) {
+  vi.spyOn(api, 'get').mockResolvedValue({ data: { data: { groups: [] } } })
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  })
+  clients.push(client)
+  const { container } = render(
+    <QueryClientProvider client={client}>
+      <ModelDetailsContent
+        model={baseModel}
+        groupRatio={groupRatio}
+        usableGroup={Object.fromEntries(
+          Object.entries(groupRatio).map(([group, ratio]) => [
+            group,
+            { desc: '', ratio },
+          ])
+        )}
+        endpointMap={{}}
+        autoGroups={[]}
+        priceRate={1}
+        usdExchangeRate={1}
+        tokenUnit='M'
+      />
+    </QueryClientProvider>
+  )
+  return container.textContent ?? ''
+}
+
 afterEach(() => {
   cleanup()
   clients.forEach((client) => client.clear())
   clients.length = 0
   vi.restoreAllMocks()
 })
-
-it('lists each group with its price instead of rendering a table', () => {
+it('renders no group-pricing section at all', () => {
   renderDetails(baseModel, { '22222': 1, default: 1 })
 
+  expect(screen.queryByText('Pricing by Group')).not.toBeInTheDocument()
+  expect(screen.queryByText('Auto Group Chain')).not.toBeInTheDocument()
   expect(
-    screen.queryByRole('columnheader', { name: 'Group' })
+    screen.queryByText('Same as the base price above')
   ).not.toBeInTheDocument()
-  expect(screen.getByText('22222')).toBeVisible()
-  expect(screen.getAllByText('Same as the base price above')).toHaveLength(2)
+  expect(screen.queryByText('22222')).not.toBeInTheDocument()
 })
 
-it('prints the scaled prices under the group that changes them', () => {
-  renderDetails({ ...baseModel, enable_groups: ['default', 'vip'] }, {
-    default: 1,
-    vip: 1.5,
-  })
+it('keeps the base price when a group carries a different ratio', () => {
+  // 同一张模型，倍率 1 与倍率 1.5 渲染出来必须一字不差：抽屉只展示基准价。
+  const flat = renderDetailsText({ '22222': 1, default: 1 })
+  const scaled = renderDetailsText({ '22222': 1.5, default: 1.5 })
 
-  expect(
-    screen.queryByRole('columnheader', { name: 'Group' })
-  ).not.toBeInTheDocument()
-  expect(screen.getByText('1.5x')).toBeVisible()
-  expect(screen.getByText('Same as the base price above')).toBeVisible()
-  expect(
-    screen.getByText('Input $7.5 · Output $60 · Image $15')
-  ).toBeVisible()
-})
-
-it('prints one price line per group when every group shares a ratio', () => {
-  renderDetails(baseModel, { '22222': 1.5, default: 1.5 })
-
-  expect(
-    screen.queryByRole('columnheader', { name: 'Group' })
-  ).not.toBeInTheDocument()
-  expect(screen.getAllByText('1.5x')).toHaveLength(2)
-  expect(
-    screen.getAllByText('Input $7.5 · Output $60 · Image $15')
-  ).toHaveLength(2)
+  expect(scaled).toBe(flat)
+  expect(scaled).not.toContain('1.5x')
+  expect(scaled).not.toContain('$7.5')
 })
