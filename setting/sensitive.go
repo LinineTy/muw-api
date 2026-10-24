@@ -3,7 +3,11 @@ package setting
 import "strings"
 
 var CheckSensitiveEnabled = false
-var CheckSensitiveOnPromptEnabled = false
+
+// Prompt inspection stays on in this project: the site records keyword hits and
+// scores them, and existing installs never persisted this option. Upstream
+// now defaults it off.
+var CheckSensitiveOnPromptEnabled = true
 
 //var CheckSensitiveOnCompletionEnabled = true
 
