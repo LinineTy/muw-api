@@ -12,11 +12,11 @@ import { formatNumber } from '@/lib/format'
 
 import type { TrendBucket } from '../types'
 
-// 视觉尺寸：3px 色块 + 2px 空隙。命中区（外层 span）取两者之和 —— 色块之间原先那
-// 2px 空隙不响应悬停，鼠标必须精确落在 3px 色块上才弹层；把空隙算进热区后整条连续
+// 视觉尺寸：4px 色块 + 1px 空隙。命中区（外层 span）取两者之和 —— 色块之间原先那
+// 空隙不响应悬停，鼠标必须精确落在色块上才弹层；把空隙算进热区后整条连续
 // 可悬停，视觉完全不变（色块仍居中，左右各留 1px）。
-const BLOCK_SIZE = 3 // px
-const BLOCK_GAP = 2 // px
+const BLOCK_SIZE = 4 // px
+const BLOCK_GAP = 1 // px
 const HIT_SIZE = BLOCK_SIZE + BLOCK_GAP // px
 
 // bucketSuccessRate 桶的成功率（技术口径：请求侧错误不进分母、审核拦截计成功）。
@@ -103,8 +103,9 @@ export function HealthBlocks({
   const hasBlocks = visible.length > 0
   useLayoutEffect(() => {
     if (!hasBlocks) return
-    const first =
-      containerRef.current?.querySelector<HTMLElement>('[data-health-block]')
+    const first = containerRef.current?.querySelector<HTMLElement>(
+      '[data-health-block]'
+    )
     if (!first) return
     const width = first.offsetWidth
     if (width > 0) setHitSize(width)
@@ -113,7 +114,7 @@ export function HealthBlocks({
   return (
     <div
       ref={containerRef}
-      className='bg-muted-foreground/12 flex h-2 min-w-0 flex-1 items-center overflow-hidden rounded-[2px]'
+      className='bg-muted-foreground/12 flex h-2.5 min-w-0 flex-1 items-center overflow-hidden rounded-[2px]'
     >
       {visible.length === 0 ? (
         <span className='text-muted-foreground text-xs'>—</span>
@@ -133,7 +134,7 @@ export function HealthBlocks({
                     {empty ? null : (
                       <span
                         data-health-cell
-                        className='h-full w-[3px] rounded-[1px]'
+                        className='h-full w-[4px] rounded-[1px]'
                         style={{ background: bucketBackground(bucket) }}
                       />
                     )}
@@ -150,7 +151,9 @@ export function HealthBlocks({
                     : formatClock(bucket.start, locale)}
                 </p>
                 {empty ? (
-                  <p className='text-muted-foreground text-xs'>{t('No data')}</p>
+                  <p className='text-muted-foreground text-xs'>
+                    {t('No data')}
+                  </p>
                 ) : (
                   <>
                     <p className='font-mono text-xs'>

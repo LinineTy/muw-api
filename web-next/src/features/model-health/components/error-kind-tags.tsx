@@ -25,17 +25,17 @@ export function ErrorKindTags({
     {
       count: upstream ?? 0,
       label: t('Upstream error'),
-      tone: 'text-destructive',
+      tone: 'border-destructive/30 bg-destructive/10 text-destructive',
     },
     {
       count: client ?? 0,
       label: t('Bad request (client)'),
-      tone: 'text-warning',
+      tone: 'border-warning/40 bg-warning/10 text-warning',
     },
     {
       count: moderation ?? 0,
       label: t('Content moderation'),
-      tone: 'text-success',
+      tone: 'border-success/30 bg-success/10 text-success',
     },
   ].filter((item) => item.count > 0)
 
@@ -47,7 +47,7 @@ export function ErrorKindTags({
         <span
           key={item.label}
           className={cn(
-            'bg-muted/60 rounded-md px-1.5 py-0.5 font-mono text-[10px] leading-none',
+            'rounded-full border px-1.5 py-px font-mono text-[10px] leading-[14px]',
             item.tone
           )}
         >

@@ -22,7 +22,13 @@ const RECORDS_MAX = 100
 // ChannelBlock 是渠道弹窗里的一行渠道：折叠态给出结论（成功率、次数、延迟、
 // 最后探测、来源、趋势线、错误分类）；管理员展开后可看最后错误全文与原始探测记录。
 // 普通用户（后端已抹掉渠道名/延迟/错误原文）只看到折叠态，且没有展开入口。
-export function ChannelBlock({ row, isAdmin }: { row: ModelHealthRow; isAdmin: boolean }) {
+export function ChannelBlock({
+  row,
+  isAdmin,
+}: {
+  row: ModelHealthRow
+  isAdmin: boolean
+}) {
   const { t, i18n } = useTranslation()
   const [expanded, setExpanded] = useState(false)
   const [loaded, setLoaded] = useState(RECORDS_STEP)
@@ -30,12 +36,7 @@ export function ChannelBlock({ row, isAdmin }: { row: ModelHealthRow; isAdmin: b
   const canExpand = isAdmin
 
   const recordsQuery = useQuery({
-    queryKey: [
-      'channel-test-records',
-      row.channel_id,
-      row.model_name,
-      loaded,
-    ],
+    queryKey: ['channel-test-records', row.channel_id, row.model_name, loaded],
     queryFn: () =>
       getChannelTestRecords({
         channel_id: row.channel_id,
@@ -68,7 +69,7 @@ export function ChannelBlock({ row, isAdmin }: { row: ModelHealthRow; isAdmin: b
         {data.records.map((record) => (
           <div
             key={record.id}
-            className='grid grid-cols-[124px_58px_56px_1fr] items-center gap-2 border-t border-border/40 py-1 font-mono text-[10.5px] first:border-t-0'
+            className='border-border/40 grid grid-cols-[124px_58px_56px_1fr] items-center gap-2 border-t py-1 font-mono text-[10.5px] first:border-t-0'
           >
             {/* 探测记录会跨多天混排，只给时分秒分不清是哪天 ⇒ 走全局日期写法 */}
             <span className='text-muted-foreground tabular-nums'>
@@ -89,7 +90,7 @@ export function ChannelBlock({ row, isAdmin }: { row: ModelHealthRow; isAdmin: b
             <span className='text-muted-foreground tabular-nums'>
               {record.response_time}ms
             </span>
-            <span className='min-w-0 truncate text-foreground/80'>
+            <span className='text-foreground/80 min-w-0 truncate'>
               {record.error_reason || '—'}
             </span>
           </div>
@@ -121,7 +122,7 @@ export function ChannelBlock({ row, isAdmin }: { row: ModelHealthRow; isAdmin: b
           {row.channel_name || t('Channel #{{id}}', { id: row.channel_id })}
         </span>
         {row.channel_name ? (
-          <span className='bg-muted text-muted-foreground shrink-0 rounded-md px-1.5 py-px font-mono text-[10.5px]'>
+          <span className='border-border bg-muted text-muted-foreground shrink-0 rounded-full border px-1.5 py-px font-mono text-[10px] leading-[14px]'>
             #{row.channel_id}
           </span>
         ) : null}
@@ -209,7 +210,9 @@ export function ChannelBlock({ row, isAdmin }: { row: ModelHealthRow; isAdmin: b
               <button
                 type='button'
                 onClick={() =>
-                  setLoaded((prev) => Math.min(prev + RECORDS_STEP, RECORDS_MAX))
+                  setLoaded((prev) =>
+                    Math.min(prev + RECORDS_STEP, RECORDS_MAX)
+                  )
                 }
                 disabled={loaded >= RECORDS_MAX}
                 className='text-muted-foreground hover:text-foreground border-border/40 w-full border-t py-1.5 text-center text-[10.5px]'

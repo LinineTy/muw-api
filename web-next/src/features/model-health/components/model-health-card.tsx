@@ -55,9 +55,9 @@ export function ModelHealthCard({
             setOpen(true)
           }
         }}
-        className='hover:bg-accent/5 cursor-pointer gap-0 py-0 transition-colors'
+        className='hover:bg-accent/5 cursor-pointer gap-2 p-4 transition-colors'
       >
-        <div className='flex items-center gap-2 px-3 pt-2.5 sm:px-4'>
+        <div className='flex items-center gap-2'>
           <span className='min-w-0 flex-1 truncate font-mono text-sm font-medium'>
             {modelName}
           </span>
@@ -69,50 +69,50 @@ export function ModelHealthCard({
                 )
               : t('No data')}
           </span>
-          <span className='bg-muted flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[10.5px] whitespace-nowrap'>
+          <span className='border-border bg-muted flex shrink-0 items-center gap-1 rounded-full border px-1.5 py-px text-[10px] leading-[14px] whitespace-nowrap'>
             {t('{{n}} channels', { n: formatNumber(stats.channelCount) })}
             <span className='text-muted-foreground'>›</span>
           </span>
         </div>
 
-        <div className='px-3 pt-2 sm:px-4'>
+        <div>
           <HealthBlocks buckets={buckets} hideLatency={!isAdmin} />
         </div>
 
         {/* 底部留白挂在容器上：分类标签是条件渲染，不能让它顺带决定卡片的下边距 */}
-        <div className='space-y-2 px-3 pt-2 pb-3 sm:px-4'>
+        <div className='space-y-2'>
           <div className='flex flex-wrap items-baseline gap-x-3 gap-y-1'>
-          <span
-            className={cn(
-              'font-mono text-xl leading-none font-semibold tabular-nums',
-              rateClass
-            )}
-          >
-            {stats.successRate.toFixed(1)}%
-          </span>
-          <span className='text-muted-foreground text-[11px]'>
-            T{' '}
-            <b className='text-foreground font-mono font-semibold tabular-nums'>
-              {formatNumber(stats.testCount)}
-            </b>
-          </span>
-          {stats.userTrafficCount > 0 ? (
+            <span
+              className={cn(
+                'font-mono text-xl leading-none font-semibold tabular-nums',
+                rateClass
+              )}
+            >
+              {stats.successRate.toFixed(1)}%
+            </span>
             <span className='text-muted-foreground text-[11px]'>
-              R{' '}
+              T{' '}
               <b className='text-foreground font-mono font-semibold tabular-nums'>
-                {formatNumber(stats.userTrafficCount)}
+                {formatNumber(stats.testCount)}
               </b>
             </span>
-          ) : null}
-          {isAdmin ? (
-            <span className='text-muted-foreground text-[11px]'>
-              {t('Average latency')}{' '}
-              <b className='text-foreground font-mono font-semibold tabular-nums'>
-                {stats.avgResponseTime}ms
-              </b>
-            </span>
-          ) : null}
-        </div>
+            {stats.userTrafficCount > 0 ? (
+              <span className='text-muted-foreground text-[11px]'>
+                R{' '}
+                <b className='text-foreground font-mono font-semibold tabular-nums'>
+                  {formatNumber(stats.userTrafficCount)}
+                </b>
+              </span>
+            ) : null}
+            {isAdmin ? (
+              <span className='text-muted-foreground text-[11px]'>
+                {t('Average latency')}{' '}
+                <b className='text-foreground font-mono font-semibold tabular-nums'>
+                  {stats.avgResponseTime}ms
+                </b>
+              </span>
+            ) : null}
+          </div>
 
           <ErrorKindTags
             upstream={stats.upstreamErrorCount}
