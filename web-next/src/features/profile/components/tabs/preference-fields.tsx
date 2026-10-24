@@ -21,14 +21,11 @@ import { useTranslation } from 'react-i18next'
 
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
-import { ROLE } from '@/lib/roles'
-
 import type { UserSettingsForm } from '../../lib/user-settings'
 import type { UserProfile } from '../../types'
 import {
   PolicyBadge,
   PREFERENCE_KEY_ACCEPT_UNPRICED,
-  PREFERENCE_KEY_UPSTREAM_NOTIFY,
   usePreferencePolicy,
 } from '../preference-policy'
 
@@ -51,7 +48,6 @@ type PreferenceFieldsProps = {
 export function PreferenceFields(props: PreferenceFieldsProps) {
   const { t } = useTranslation()
   const { settings, onFieldChange, profile } = props
-  const isAdmin = (profile?.role ?? 0) >= ROLE.ADMIN
   const { forceOnSet, lockedSet } = usePreferencePolicy(
     profile?.preference_policy
   )
@@ -64,43 +60,6 @@ export function PreferenceFields(props: PreferenceFieldsProps) {
           {t('Configure your account behavior preferences')}
         </p>
       </div>
-
-      {/* Receive Upstream Model Update Notifications (admin only) */}
-      {isAdmin && (
-        <div className='flex items-start justify-between gap-3 rounded-lg border p-3 @md/content:items-center @md/content:p-4'>
-          <div className='space-y-0.5'>
-            <div className='flex flex-wrap items-center gap-2'>
-              <Label htmlFor='upstreamModelUpdateNotify'>
-                {t('Receive Upstream Model Update Notifications')}
-              </Label>
-              <PolicyBadge
-                forced={forceOnSet.has(PREFERENCE_KEY_UPSTREAM_NOTIFY)}
-                locked={lockedSet.has(PREFERENCE_KEY_UPSTREAM_NOTIFY)}
-              />
-            </div>
-            <p className='text-muted-foreground line-clamp-3 text-xs @md/content:line-clamp-none @md/content:text-sm'>
-              {t(
-                'Only available for admins. When enabled, you will receive a summary notification via your selected method when the scheduled model check detects upstream model changes or check failures.'
-              )}
-            </p>
-          </div>
-          <Switch
-            id='upstreamModelUpdateNotify'
-            className='shrink-0'
-            checked={
-              forceOnSet.has(PREFERENCE_KEY_UPSTREAM_NOTIFY) ||
-              settings.upstream_model_update_notify_enabled
-            }
-            disabled={
-              forceOnSet.has(PREFERENCE_KEY_UPSTREAM_NOTIFY) ||
-              lockedSet.has(PREFERENCE_KEY_UPSTREAM_NOTIFY)
-            }
-            onCheckedChange={(checked) =>
-              onFieldChange('upstream_model_update_notify_enabled', checked)
-            }
-          />
-        </div>
-      )}
 
       {/* Accept Unset Model Price */}
       <div className='flex items-start justify-between gap-3 rounded-lg border p-3 @md/content:items-center @md/content:p-4'>

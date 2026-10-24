@@ -52,6 +52,10 @@ function openPreferencesTab() {
   fireEvent.click(screen.getByRole('tab', { name: 'Preferences' }))
 }
 
+function openNotificationsTab() {
+  fireEvent.click(screen.getByRole('tab', { name: 'Notifications' }))
+}
+
 describe('admin preference policy', () => {
   it('强制开启：开关恒为开且不可点，并显示标记', () => {
     renderCard(baseProfile)
@@ -70,10 +74,10 @@ describe('admin preference policy', () => {
 
   it('禁止修改：开关不可点，但保留用户自己保存的值', () => {
     renderCard(baseProfile)
-    openPreferencesTab()
+    openNotificationsTab()
 
     const locked = screen.getByRole('switch', {
-      name: 'Receive Upstream Model Update Notifications',
+      name: 'Upstream Model Updates',
     })
     expect(locked).not.toBeChecked()
     expect(locked).toHaveAttribute('data-disabled')
@@ -99,11 +103,15 @@ describe('admin preference policy', () => {
     fireEvent.click(accept)
     expect(accept).not.toBeChecked()
 
+    // 上游模型更新通知只在「通知」页签出现一次（原先两个页签各一个 ➜ 重复开关）
     expect(
-      screen.getByRole('switch', {
-        name: 'Receive Upstream Model Update Notifications',
-      })
-    ).not.toHaveAttribute('data-disabled')
+      screen.queryByRole('switch', { name: 'Upstream Model Updates' })
+    ).not.toBeInTheDocument()
+    openNotificationsTab()
+    const upstream = screen.getByRole('switch', {
+      name: 'Upstream Model Updates',
+    })
+    expect(upstream).not.toHaveAttribute('data-disabled')
     expect(screen.queryByText('Admin Enforced')).not.toBeInTheDocument()
     expect(screen.queryByText('Locked by Admin')).not.toBeInTheDocument()
   })
@@ -113,9 +121,7 @@ describe('admin preference policy', () => {
     openPreferencesTab()
 
     expect(
-      screen.queryByRole('switch', {
-        name: 'Receive Upstream Model Update Notifications',
-      })
+      screen.queryByRole('switch', { name: 'Upstream Model Updates' })
     ).not.toBeInTheDocument()
     expect(
       screen.getByRole('switch', { name: 'Accept Unpriced Models' })

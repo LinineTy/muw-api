@@ -30,9 +30,14 @@ import { ROLE } from '@/lib/roles'
 import { cn } from '@/lib/utils'
 import { useAuthStore } from '@/stores/auth-store'
 
+import {
+  PolicyBadge,
+  PREFERENCE_KEY_UPSTREAM_NOTIFY,
+  usePreferencePolicy,
+} from '../preference-policy'
 import { NOTIFICATION_METHODS } from '../../constants'
 import type { UserSettingsForm } from '../../lib/user-settings'
-import type { NotifyType } from '../../types'
+import type { NotifyType, UserProfile } from '../../types'
 
 const NOTIFICATION_ICONS: Record<NotifyType, typeof Mail> = {
   email: Mail,
@@ -45,6 +50,8 @@ const NOTIFICATION_ICONS: Record<NotifyType, typeof Mail> = {
 }
 
 type NotificationFieldsProps = {
+  /** 只为读管理员偏好策略（强制开启 / 禁止修改），不传就当作没有策略 */
+  profile?: UserProfile | null
   settings: UserSettingsForm
   onFieldChange: <K extends keyof UserSettingsForm>(
     field: K,
@@ -55,7 +62,14 @@ type NotificationFieldsProps = {
 /** 通知方式与各渠道参数（「设置」卡的通知页签）。 */
 export function NotificationFields(props: NotificationFieldsProps) {
   const { t } = useTranslation()
-  const { settings, onFieldChange } = props
+  const { settings, onFieldChange, profile } = props
+  // 上游模型更新通知是同一份偏好在「通知」页签的唯一入口（「偏好」页签不再重复渲染），
+  // 管理员策略里的强制开启 / 禁止修改一并在这里生效。
+  const { forceOnSet, lockedSet } = usePreferencePolicy(
+    profile?.preference_policy
+  )
+  const upstreamNotifyForced = forceOnSet.has(PREFERENCE_KEY_UPSTREAM_NOTIFY)
+  const upstreamNotifyLocked = lockedSet.has(PREFERENCE_KEY_UPSTREAM_NOTIFY)
   const notifyTypes = settings.notify_types
   const has = (type: NotifyType) => notifyTypes.includes(type)
   // 「通知邮箱」留空时回落到账户邮箱；账户本身没绑邮箱，这条通道就是发不出去的
@@ -64,8 +78,9 @@ export function NotificationFields(props: NotificationFieldsProps) {
   // "SMTP server is not configured"）。status 未返回该字段时按可用处理，避免误报。
   const { status } = useStatus()
   const smtpConfigured = status?.smtp_configured !== false
-  const isSuperAdmin =
-    useAuthStore((state) => state.auth.user?.role) === ROLE.SUPER_ADMIN
+  // 以「设置卡」拿到的 profile 为准（它是权威来源），拿不到才回落到登录态
+  const authRole = useAuthStore((state) => state.auth.user?.role)
+  const isSuperAdmin = (profile?.role ?? authRole) === ROLE.SUPER_ADMIN
   // 未设置过的用户默认接收余额提醒；渠道通知默认只有 root 收（与后端一致）
   const quotaWarningEnabled = settings.quota_warning_enabled
   const channelNotifyEnabled = settings.channel_notify_enabled ?? isSuperAdmin
@@ -130,9 +145,15 @@ export function NotificationFields(props: NotificationFieldsProps) {
         {isSuperAdmin && (
           <div className='flex items-start justify-between gap-4'>
             <div className='space-y-0.5'>
-              <Label htmlFor='upstreamModelUpdates' className='font-medium'>
-                {t('Upstream Model Updates')}
-              </Label>
+              <div className='flex flex-wrap items-center gap-2'>
+                <Label htmlFor='upstreamModelUpdates' className='font-medium'>
+                  {t('Upstream Model Updates')}
+                </Label>
+                <PolicyBadge
+                  forced={upstreamNotifyForced}
+                  locked={upstreamNotifyLocked}
+                />
+              </div>
               <p className='text-muted-foreground text-xs'>
                 {t(
                   'Only available for admins. When enabled, you will receive a summary notification via your selected method when the scheduled model check detects upstream model changes or check failures.'
@@ -142,7 +163,11 @@ export function NotificationFields(props: NotificationFieldsProps) {
             <Switch
               id='upstreamModelUpdates'
               aria-label={t('Upstream Model Updates')}
-              checked={settings.upstream_model_update_notify_enabled}
+              checked={
+                upstreamNotifyForced ||
+                settings.upstream_model_update_notify_enabled
+              }
+              disabled={upstreamNotifyForced || upstreamNotifyLocked}
               onCheckedChange={(checked) =>
                 onFieldChange('upstream_model_update_notify_enabled', checked)
               }

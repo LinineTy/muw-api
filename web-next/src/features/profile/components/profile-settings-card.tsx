@@ -135,7 +135,11 @@ export function ProfileSettingsCard({
           </TabsList>
 
           <TabsContent value='notifications'>
-            <NotificationFields settings={settings} onFieldChange={updateField} />
+            <NotificationFields
+              profile={profile}
+              settings={settings}
+              onFieldChange={updateField}
+            />
           </TabsContent>
           <TabsContent value='preferences'>
             <PreferenceFields
