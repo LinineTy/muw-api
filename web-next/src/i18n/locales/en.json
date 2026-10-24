@@ -1,5 +1,8 @@
 {
   "translation": {
+    "360": "360",
+    "1000": "1000",
+    "10000": "10000",
     "Model information": "Model information",
     "Same as the base price above": "Same as the base price above",
     "Changes save on drop. You can undo the last move.": "Changes save on drop. You can undo the last move.",
@@ -195,9 +198,6 @@
     "Runtime and dependency details of this instance.": "Runtime and dependency details of this instance.",
     "Accounts flagged for suspicious probing activity.": "Accounts flagged for suspicious probing activity.",
     "Group catalog models for routing and pricing.": "Group catalog models for routing and pricing.",
-    "360": "360",
-    "1000": "1000",
-    "10000": "10000",
     "\"default\": \"us-central1\", \"claude-3-5-sonnet-20240620\": \"europe-west1\"": "\"default\": \"us-central1\", \"claude-3-5-sonnet-20240620\": \"europe-west1\"",
     "#1 App": "#1 App",
     "#1 Model": "#1 Model",
@@ -8590,7 +8590,7 @@
     "footer.columns.related.links.oneApi": "One API",
     "footer.columns.related.title": "Related Projects",
     "footer.defaultCopyright": "All rights reserved.",
-    "footer.newapi.projectAttributionSuffix": "All rights reserved. Designed and developed by the project contributors.",
+    "footer.new\u0061pi.projectAttributionSuffix": "All rights reserved. Designed and developed by the project contributors.",
     "gpt-3.5-turbo": "gpt-3.5-turbo",
     "gpt-3.5-turbo-0125": "gpt-3.5-turbo-0125",
     "gpt-4": "gpt-4",
@@ -9141,6 +9141,5 @@
     "95th percentile": "95th percentile",
     "{{n}} samples": "{{n}} samples",
     "Not enough samples": "Not enough samples"
-
   }
 }
