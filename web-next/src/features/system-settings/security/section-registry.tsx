@@ -191,6 +191,18 @@ const SECURITY_SECTIONS = [
             settings['probe_guard_setting.notify_root'] ?? true,
           'probe_guard_setting.cooldown_minutes':
             settings['probe_guard_setting.cooldown_minutes'] ?? 180,
+          'probe_guard_setting.cadence_enabled':
+            settings['probe_guard_setting.cadence_enabled'] ?? true,
+          'probe_guard_setting.cadence_min_span_minutes':
+            settings['probe_guard_setting.cadence_min_span_minutes'] ?? 180,
+          'probe_guard_setting.cadence_max_gap_minutes':
+            settings['probe_guard_setting.cadence_max_gap_minutes'] ?? 15,
+          'probe_guard_setting.cadence_min_requests':
+            settings['probe_guard_setting.cadence_min_requests'] ?? 20,
+          'probe_guard_setting.cadence_max_distinct_prompts':
+            settings['probe_guard_setting.cadence_max_distinct_prompts'] ?? 12,
+          'probe_guard_setting.cadence_max_models':
+            settings['probe_guard_setting.cadence_max_models'] ?? 2,
         }}
       />
     ),

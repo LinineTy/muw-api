@@ -28,7 +28,13 @@ type ProbeFlag struct {
 	Score          int    `json:"score"`
 	Status         string `json:"status" gorm:"type:varchar(16);index"` // tagged | confirmed | dismissed
 	Remark         string `json:"remark" gorm:"type:varchar(255)"`
-	CreatedAt      int64  `json:"created_at" gorm:"bigint;index:idx_probe_flag_user_time,priority:2;index"`
+	// Kind 判定来源：prompt_scan（同一话术跨多模型）/ cadence（行为节律）。
+	// 存量行由列默认值回落成 prompt_scan。
+	Kind string `json:"kind" gorm:"type:varchar(16);index;default:prompt_scan"`
+	// Evidence 命中证据（JSON 摘要）：节律类记连续时长/请求数/间隔中位与最长/
+	// 话术数/样本/模型/非流式占比，让复核的人不必回翻对话留存与时间戳。
+	Evidence  string `json:"evidence" gorm:"type:text"`
+	CreatedAt int64  `json:"created_at" gorm:"bigint;index:idx_probe_flag_user_time,priority:2;index"`
 }
 
 func (ProbeFlag) TableName() string { return "probe_flags" }
@@ -51,12 +57,40 @@ const (
 	ProbeFlagStatusDismissed = "dismissed" // 人已驳回（误判，白名单）
 )
 
+// 判据来源：两条判据共用一个待处置队列，用 Kind 区分。
+const (
+	ProbeFlagKindPromptScan = "prompt_scan" // 同一句极短话术跨多个模型
+	ProbeFlagKindCadence    = "cadence"     // 单模型/少话术 + 长时间机器节律
+)
+
+// ensureProbeFlagCadenceColumns 幂等补 probe_flags 的 kind / evidence 列。
+// 存量库在"已是最新"时跳过 AutoMigrate，所以新列必须在这里显式补一次；
+// 新库由 AutoMigrate 直接带上（两条路径都要能跑通）。
+func ensureProbeFlagCadenceColumns(db *gorm.DB) error {
+	if !db.Migrator().HasTable(&ProbeFlag{}) {
+		return nil
+	}
+	for _, name := range []string{"kind", "evidence"} {
+		if db.Migrator().HasColumn(&ProbeFlag{}, name) {
+			continue
+		}
+		if err := db.Migrator().AddColumn(&ProbeFlag{}, name); err != nil {
+			return err
+		}
+	}
+	// 存量行补成 prompt_scan（新增列若已带 default，MySQL 会回填；这里兜一次空值）。
+	return db.Model(&ProbeFlag{}).Where("kind = ? OR kind IS NULL", "").Update("kind", ProbeFlagKindPromptScan).Error
+}
+
 func InsertProbeFlag(flag *ProbeFlag) error {
 	if flag == nil || flag.UserId <= 0 {
 		return errors.New("invalid probe flag")
 	}
 	if flag.Status == "" {
 		flag.Status = ProbeFlagStatusTagged
+	}
+	if flag.Kind == "" {
+		flag.Kind = ProbeFlagKindPromptScan
 	}
 	if flag.CreatedAt == 0 {
 		flag.CreatedAt = common.GetTimestamp()
@@ -73,6 +107,16 @@ func CountRecentProbeFlags(userId int, promptHash string, since int64) (int64, e
 		tx = tx.Where("prompt_hash = ?", promptHash)
 	}
 	err := tx.Count(&n).Error
+	return n, err
+}
+
+// CountRecentProbeFlagsByKind 按判据来源统计某时刻之后的命中数（节律判据的冷却用：
+// 两条判据各自冷却，别互相压掉）。
+func CountRecentProbeFlagsByKind(userId int, kind string, since int64) (int64, error) {
+	var n int64
+	err := DB.Model(&ProbeFlag{}).
+		Where("user_id = ? AND kind = ? AND created_at >= ?", userId, kind, since).
+		Count(&n).Error
 	return n, err
 }
 

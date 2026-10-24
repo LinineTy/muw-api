@@ -22,7 +22,9 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-// 测活检测：判定形态 = "同一句极短话术在滑动窗口内跨多个模型"。
+// 测活检测（判据一）：判定形态 = "同一句极短话术在滑动窗口内跨多个模型"。
+// 判据二"行为节律"（长时间 + 固定间隔 + 极少数话术）在 probe_guard_cadence.go，
+// 两者同一挂点、同一张 probe_flags 落表、各自冷却。
 //
 // 与敏感词检测的分工：敏感词看**单条请求的内容**，这里看**跨请求的形状** ——
 // 实测里真正拿站当"模型可用性测试器"的人，单条请求都不违规（`ping`、`hi`、
@@ -106,17 +108,23 @@ func ProbeGuardInspect(c *gin.Context, relayInfo *relaycommon.RelayInfo, request
 	if normalized == "" {
 		return
 	}
-	// 只判"极短话术"：翻译/agent 系统提示词这类长文本天然被这一条挡在外面
+	tokenName := c.GetString("token_name")
+	hash := probeTextHash(normalized)
+
+	// 判据二：行为节律（同一账号长时间 + 固定间隔 + 极少数话术，见
+	// service/probe_guard_cadence.go）。它认的是"跨请求的时间形状"，与话术长短无关
+	// （探活也可能用长提示词），所以放在长度过滤之前。
+	ProbeGuardObserveCadence(relayInfo.UserId, tokenName, relayInfo.OriginModelName, hash, normalized, relayInfo.IsStream)
+
+	// 判据一：只判"极短话术"——翻译/agent 系统提示词这类长文本天然被这一条挡在外面
 	// （它们是结构化的小请求，但不是"同一句话逐个模型打一遍"）。
 	if utf8.RuneCountInString(normalized) > setting.EffectiveMaxPromptChars() {
 		return
 	}
 
-	tokenName := c.GetString("token_name")
 	now := time.Now().Unix()
 	windowSeconds := int64(setting.EffectiveWindowMinutes()) * 60
 	minModels := setting.EffectiveMinModels()
-	hash := probeTextHash(normalized)
 	key := fmt.Sprintf("%d|%s", relayInfo.UserId, hash)
 
 	hit, hitModels, hitCount, winStart := probeGuardObserve(key, relayInfo.OriginModelName, now, windowSeconds, minModels)

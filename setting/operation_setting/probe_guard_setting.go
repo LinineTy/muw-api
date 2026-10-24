@@ -18,6 +18,16 @@ type ProbeGuardSetting struct {
 	Action          string `json:"action"`           // tag（只打标，默认）/ disable（命中即停用）
 	NotifyRoot      bool   `json:"notify_root"`      // 命中时站内通知 root
 	CooldownMinutes int    `json:"cooldown_minutes"` // 同一用户同一话术的重复落表冷却（分钟）
+
+	// 第二条判据：行为节律（单模型 + 极少数话术 + 机器节律的长时间探活）。
+	// 与上面的"同一话术跨多个模型"并列生效、互不替代；两者命中都落同一张 probe_flags。
+	CadenceEnabled            bool `json:"cadence_enabled"`              // 行为节律判据开关
+	CadenceMinSpanMinutes     int  `json:"cadence_min_span_minutes"`     // 连续活跃时长下限（分钟）
+	CadenceMaxGapMinutes      int  `json:"cadence_max_gap_minutes"`      // 相邻两次请求的最大间隔（分钟；超过即视为离席、换窗）
+	CadenceMinRequests        int  `json:"cadence_min_requests"`         // 窗口内请求数下限
+	CadenceMaxDistinctPrompts int  `json:"cadence_max_distinct_prompts"` // 去重话术数上限
+	CadenceMaxModels          int  `json:"cadence_max_models"`           // 用到模型数上限
+	CadenceMinNonStreamPct    int  `json:"cadence_min_non_stream_pct"`   // 非流式请求占比下限（%，加分项与展示用）
 }
 
 // 默认值按"高精度优先"取：宁可漏掉，也不把翻译用户/agent 系统提示词误判成测活。
@@ -29,6 +39,16 @@ var probeGuardSetting = ProbeGuardSetting{
 	Action:          "tag",
 	NotifyRoot:      true,
 	CooldownMinutes: 180,
+
+	// 节律判据默认值来自 14 天生产 logs 回测："连续 ≥3 小时且间隔从不 >15 分钟"
+	// 在 14 天全量数据上只命中过真正的探活账号，真实编码/翻译用户全都有离席间隙。
+	CadenceEnabled:            true,
+	CadenceMinSpanMinutes:     180,
+	CadenceMaxGapMinutes:      15,
+	CadenceMinRequests:        20,
+	CadenceMaxDistinctPrompts: 12,
+	CadenceMaxModels:          2,
+	CadenceMinNonStreamPct:    80,
 }
 
 // 兜底常量：配置项被写成 0/负值时回落到默认，避免"0 分钟窗口"这类会让检测静默失效的值。
@@ -37,6 +57,13 @@ const (
 	defaultProbeMinModels       = 8
 	defaultProbeMaxPromptChars  = 32
 	defaultProbeCooldownMinutes = 180
+
+	defaultCadenceMinSpanMinutes     = 180
+	defaultCadenceMaxGapMinutes      = 15
+	defaultCadenceMinRequests        = 20
+	defaultCadenceMaxDistinctPrompts = 12
+	defaultCadenceMaxModels          = 2
+	defaultCadenceMinNonStreamPct    = 80
 )
 
 func (s *ProbeGuardSetting) EffectiveWindowMinutes() int {
@@ -65,6 +92,48 @@ func (s *ProbeGuardSetting) EffectiveCooldownMinutes() int {
 		return defaultProbeCooldownMinutes
 	}
 	return s.CooldownMinutes
+}
+
+func (s *ProbeGuardSetting) EffectiveCadenceMinSpanMinutes() int {
+	if s == nil || s.CadenceMinSpanMinutes <= 0 {
+		return defaultCadenceMinSpanMinutes
+	}
+	return s.CadenceMinSpanMinutes
+}
+
+func (s *ProbeGuardSetting) EffectiveCadenceMaxGapMinutes() int {
+	if s == nil || s.CadenceMaxGapMinutes <= 0 {
+		return defaultCadenceMaxGapMinutes
+	}
+	return s.CadenceMaxGapMinutes
+}
+
+func (s *ProbeGuardSetting) EffectiveCadenceMinRequests() int {
+	if s == nil || s.CadenceMinRequests <= 0 {
+		return defaultCadenceMinRequests
+	}
+	return s.CadenceMinRequests
+}
+
+func (s *ProbeGuardSetting) EffectiveCadenceMaxDistinctPrompts() int {
+	if s == nil || s.CadenceMaxDistinctPrompts <= 0 {
+		return defaultCadenceMaxDistinctPrompts
+	}
+	return s.CadenceMaxDistinctPrompts
+}
+
+func (s *ProbeGuardSetting) EffectiveCadenceMaxModels() int {
+	if s == nil || s.CadenceMaxModels <= 0 {
+		return defaultCadenceMaxModels
+	}
+	return s.CadenceMaxModels
+}
+
+func (s *ProbeGuardSetting) EffectiveCadenceMinNonStreamPct() int {
+	if s == nil || s.CadenceMinNonStreamPct <= 0 {
+		return defaultCadenceMinNonStreamPct
+	}
+	return s.CadenceMinNonStreamPct
 }
 
 func init() {

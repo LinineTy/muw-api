@@ -42,6 +42,12 @@ const probeGuardSchema = z.object({
     action: z.enum(['tag', 'disable']),
     notify_root: z.boolean(),
     cooldown_minutes: z.number().int().min(0),
+    cadence_enabled: z.boolean(),
+    cadence_min_span_minutes: z.number().int().min(1),
+    cadence_max_gap_minutes: z.number().int().min(1),
+    cadence_min_requests: z.number().int().min(1),
+    cadence_max_distinct_prompts: z.number().int().min(1),
+    cadence_max_models: z.number().int().min(1),
   }),
 })
 
@@ -56,6 +62,12 @@ export type FlatProbeGuardDefaults = {
   'probe_guard_setting.action': string
   'probe_guard_setting.notify_root': boolean
   'probe_guard_setting.cooldown_minutes': number
+  'probe_guard_setting.cadence_enabled': boolean
+  'probe_guard_setting.cadence_min_span_minutes': number
+  'probe_guard_setting.cadence_max_gap_minutes': number
+  'probe_guard_setting.cadence_min_requests': number
+  'probe_guard_setting.cadence_max_distinct_prompts': number
+  'probe_guard_setting.cadence_max_models': number
 }
 
 type ProbeGuardSectionProps = { defaultValues: FlatProbeGuardDefaults }
@@ -72,6 +84,15 @@ const buildFormDefaults = (
       defaults['probe_guard_setting.action'] === 'disable' ? 'disable' : 'tag',
     notify_root: defaults['probe_guard_setting.notify_root'],
     cooldown_minutes: defaults['probe_guard_setting.cooldown_minutes'],
+    cadence_enabled: defaults['probe_guard_setting.cadence_enabled'],
+    cadence_min_span_minutes:
+      defaults['probe_guard_setting.cadence_min_span_minutes'],
+    cadence_max_gap_minutes:
+      defaults['probe_guard_setting.cadence_max_gap_minutes'],
+    cadence_min_requests: defaults['probe_guard_setting.cadence_min_requests'],
+    cadence_max_distinct_prompts:
+      defaults['probe_guard_setting.cadence_max_distinct_prompts'],
+    cadence_max_models: defaults['probe_guard_setting.cadence_max_models'],
   },
 })
 
@@ -89,6 +110,14 @@ function flattenChanged(
     'probe_guard_setting.action': next.action,
     'probe_guard_setting.notify_root': next.notify_root,
     'probe_guard_setting.cooldown_minutes': next.cooldown_minutes,
+    'probe_guard_setting.cadence_enabled': next.cadence_enabled,
+    'probe_guard_setting.cadence_min_span_minutes':
+      next.cadence_min_span_minutes,
+    'probe_guard_setting.cadence_max_gap_minutes': next.cadence_max_gap_minutes,
+    'probe_guard_setting.cadence_min_requests': next.cadence_min_requests,
+    'probe_guard_setting.cadence_max_distinct_prompts':
+      next.cadence_max_distinct_prompts,
+    'probe_guard_setting.cadence_max_models': next.cadence_max_models,
   }
   return (Object.keys(current) as (keyof FlatProbeGuardDefaults)[])
     .filter((key) => current[key] !== defaults[key])
@@ -297,6 +326,144 @@ export function ProbeGuardSection({ defaultValues }: ProbeGuardSectionProps) {
                     'Minutes before the same prompt from the same user can be flagged again.'
                   )}
                 </FormDescription>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
+          <FormField
+            control={form.control}
+            name='probe_guard_setting.cadence_enabled'
+            render={({ field }) => (
+              <FormItem className='flex flex-row items-center justify-between gap-4 rounded-xl border p-4 sm:col-span-2'>
+                <div className='space-y-1'>
+                  <FormLabel>{t('Cadence detection')}</FormLabel>
+                  <FormDescription>
+                    {t(
+                      'Flags accounts that keep calling on a machine-like rhythm for hours: one or two models, a handful of prompts, barely any streaming.'
+                    )}
+                  </FormDescription>
+                </div>
+                <FormControl>
+                  <Switch
+                    checked={field.value}
+                    onCheckedChange={field.onChange}
+                  />
+                </FormControl>
+              </FormItem>
+            )}
+          />
+
+          <FormField
+            control={form.control}
+            name='probe_guard_setting.cadence_min_span_minutes'
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>{t('Minimum continuous span (minutes)')}</FormLabel>
+                <FormControl>
+                  <Input
+                    type='number'
+                    min={1}
+                    step={1}
+                    className='w-32'
+                    {...field}
+                    onChange={(e) =>
+                      field.onChange(Number.parseInt(e.target.value) || 0)
+                    }
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
+          <FormField
+            control={form.control}
+            name='probe_guard_setting.cadence_max_gap_minutes'
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>{t('Maximum idle gap (minutes)')}</FormLabel>
+                <FormControl>
+                  <Input
+                    type='number'
+                    min={1}
+                    step={1}
+                    className='w-32'
+                    {...field}
+                    onChange={(e) =>
+                      field.onChange(Number.parseInt(e.target.value) || 0)
+                    }
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
+          <FormField
+            control={form.control}
+            name='probe_guard_setting.cadence_min_requests'
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>{t('Minimum requests')}</FormLabel>
+                <FormControl>
+                  <Input
+                    type='number'
+                    min={1}
+                    step={1}
+                    className='w-32'
+                    {...field}
+                    onChange={(e) =>
+                      field.onChange(Number.parseInt(e.target.value) || 0)
+                    }
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
+          <FormField
+            control={form.control}
+            name='probe_guard_setting.cadence_max_distinct_prompts'
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>{t('Maximum distinct prompts')}</FormLabel>
+                <FormControl>
+                  <Input
+                    type='number'
+                    min={1}
+                    step={1}
+                    className='w-32'
+                    {...field}
+                    onChange={(e) =>
+                      field.onChange(Number.parseInt(e.target.value) || 0)
+                    }
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
+          <FormField
+            control={form.control}
+            name='probe_guard_setting.cadence_max_models'
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>{t('Maximum models')}</FormLabel>
+                <FormControl>
+                  <Input
+                    type='number'
+                    min={1}
+                    step={1}
+                    className='w-32'
+                    {...field}
+                    onChange={(e) =>
+                      field.onChange(Number.parseInt(e.target.value) || 0)
+                    }
+                  />
+                </FormControl>
                 <FormMessage />
               </FormItem>
             )}

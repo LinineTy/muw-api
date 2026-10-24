@@ -2,6 +2,7 @@
 package controller
 
 import (
+	"encoding/json"
 	"fmt"
 	"strconv"
 	"strings"
@@ -95,8 +96,25 @@ func probeFlagReason(flag *model.ProbeFlag) string {
 		minutes = 1
 	}
 	when := time.Unix(flag.WindowEnd, 0).Format("2006-01-02")
+	if flag.Kind == model.ProbeFlagKindCadence {
+		// 节律类：本人一眼该看到的是"连了多久、发了多少次、用了几条话术"。
+		hours := float64(minutes) / 60
+		return fmt.Sprintf("测活封禁 %s：连续 %.1f 小时以固定节律自动请求 %d 次（%d 个模型、仅 %d 条不同提示词、基本非流式），属自动化探活/压测，无任何正常使用。违反《服务协议》使用规范「禁止测活/压测/刷量」。",
+			when, hours, flag.RequestCount, flag.DistinctModels, cadencePromptCount(flag))
+	}
 	return fmt.Sprintf("测活封禁 %s：%d 分钟内用同一句话术（%s）跨 %d 个模型发出 %d 次探测请求，无任何正常使用。违反《服务协议》使用规范「禁止测活/压测/刷量」。",
 		when, minutes, flag.PromptSample, flag.DistinctModels, flag.RequestCount)
+}
+
+// cadencePromptCount 从证据 JSON 里取话术条数；解析失败就给 0（文案退回不写条数）。
+func cadencePromptCount(flag *model.ProbeFlag) int {
+	var ev struct {
+		DistinctPrompts int `json:"distinct_prompts"`
+	}
+	if flag.Evidence == "" || json.Unmarshal([]byte(flag.Evidence), &ev) != nil {
+		return 0
+	}
+	return ev.DistinctPrompts
 }
 
 // truncateRunes 按 rune 边界截断（remark 是 varchar(255)，中文按 1 字符算）。

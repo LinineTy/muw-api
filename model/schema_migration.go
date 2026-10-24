@@ -242,6 +242,9 @@ var migrations = []Migration{
 	// 已有表上的新列，存量库走"跳过 AutoMigrate"路径，由
 	// ensureChannelTestRecordPerfColumns 幂等补齐；存量行为 NULL（=没有样本）。
 	{Name: "261023-health-perf-columns", Up: func(db *gorm.DB) error { return nil }},
+	// probe_flags.kind / evidence 列（测活检测补第二条判据"行为节律"）：已有表上的
+	// 新列，存量库走"跳过 AutoMigrate"路径，由 ensureProbeFlagCadenceColumns 幂等补齐。
+	{Name: "261024-probe-cadence", Up: func(db *gorm.DB) error { return nil }},
 }
 
 // ensureSchemaMigrationsTable 用纯 SQL 建 schema_migrations（主键 name，自带日期前缀），

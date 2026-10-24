@@ -1,7 +1,10 @@
 // @muw-owned
 export type ProbeFlagStatus = 'tagged' | 'confirmed' | 'dismissed'
 
-/** 一条测活命中：同一句极短话术在时间窗内跨多个模型。 */
+/** 判据来源：prompt_scan = 同一句极短话术跨多个模型；cadence = 长时间机器节律。 */
+export type ProbeFlagKind = 'prompt_scan' | 'cadence'
+
+/** 一条测活命中。 */
 export type ProbeFlag = {
   id: number
   user_id: number
@@ -17,7 +20,23 @@ export type ProbeFlag = {
   score: number
   status: ProbeFlagStatus
   remark: string
+  kind: ProbeFlagKind
+  /** 节律判据的证据摘要（JSON 字符串；话术扫描为空串） */
+  evidence: string
   created_at: number
+}
+
+/** probe_flags.evidence 解析后的形状（字段可能缺，一律按可选读）。 */
+export type CadenceEvidence = {
+  span_minutes?: number
+  requests?: number
+  median_interval_seconds?: number
+  max_gap_seconds?: number
+  distinct_prompts?: number
+  distinct_models?: number
+  models?: string[]
+  non_stream_percent?: number
+  samples?: string[]
 }
 
 export type Paged<T> = {

@@ -27,11 +27,11 @@ import {
 import { formatTimestampToDate } from '@/lib/format'
 
 import { getProbeFlags, getProbeGuardStats, updateProbeFlag } from './api'
-import type { ProbeFlag } from './types'
+import type { CadenceEvidence, ProbeFlag } from './types'
 
 /** 测活检测：命中列表 + 复核。
  *
- *  命中 = 同一句极短话术在滑动窗口内跨多个模型（拿站当模型可用性测试器）。
+ *  两条判据共用一个队列：prompt_scan（同一话术跨多模型）/ cadence（长时间机器节律）。
  *  默认只打标，处置（停用）由人在这里点 —— 不做自动封禁。 */
 export function ProbeGuard() {
   const { t } = useTranslation()
@@ -77,6 +77,37 @@ export function ProbeGuard() {
 
   const flags = listQuery.data?.data?.items ?? []
   const counts = statsQuery.data?.data?.status ?? {}
+
+  const renderKind = (flag: ProbeFlag) =>
+    flag.kind === 'cadence' ? (
+      <Badge variant='secondary'>{t('Cadence')}</Badge>
+    ) : (
+      <Badge variant='outline'>{t('Prompt scan')}</Badge>
+    )
+
+  const renderEvidence = (flag: ProbeFlag) => {
+    if (flag.kind !== 'cadence') {
+      return <span className='text-muted-foreground'>-</span>
+    }
+    let ev: CadenceEvidence | null = null
+    try {
+      ev = flag.evidence ? (JSON.parse(flag.evidence) as CadenceEvidence) : null
+    } catch {
+      ev = null
+    }
+    if (!ev) {
+      return <span className='text-muted-foreground'>-</span>
+    }
+    return t(
+      '{{hours}} h · {{requests}} requests · {{prompts}} distinct prompts · {{percent}}% non-stream',
+      {
+        hours: ((ev.span_minutes ?? 0) / 60).toFixed(1),
+        requests: ev.requests ?? 0,
+        prompts: ev.distinct_prompts ?? 0,
+        percent: ev.non_stream_percent ?? 0,
+      }
+    )
+  }
 
   const renderStatus = (flag: ProbeFlag) => {
     if (flag.status === 'confirmed') {
@@ -166,7 +197,7 @@ export function ProbeGuard() {
         ) : (
           <StaticDataTable
             className='rounded-md border'
-            tableClassName='min-w-[900px]'
+            tableClassName='min-w-[980px]'
             data={flags}
             getRowKey={(flag) => flag.id}
             empty={flags.length === 0}
@@ -178,6 +209,12 @@ export function ProbeGuard() {
                 className: 'w-44',
                 cellClassName: 'text-xs whitespace-nowrap',
                 cell: (flag) => formatTimestampToDate(flag.window_end),
+              },
+              {
+                id: 'kind',
+                header: t('Type'),
+                className: 'w-28',
+                cell: (flag) => renderKind(flag),
               },
               {
                 id: 'user',
@@ -192,8 +229,21 @@ export function ProbeGuard() {
               {
                 id: 'sample',
                 header: t('Sample prompt'),
-                cellClassName: 'max-w-[220px] truncate font-mono text-xs',
-                cell: (flag) => flag.prompt_sample,
+                cellClassName: 'max-w-[260px] text-xs',
+                // 节律类：第一行放证据摘要（连续多久/多少请求/几条话术），第二行放样本话术。
+                cell: (flag) =>
+                  flag.kind === 'cadence' ? (
+                    <div className='space-y-0.5'>
+                      <div className='truncate'>{renderEvidence(flag)}</div>
+                      <div className='text-muted-foreground truncate font-mono text-[11px]'>
+                        {flag.prompt_sample}
+                      </div>
+                    </div>
+                  ) : (
+                    <span className='block truncate font-mono'>
+                      {flag.prompt_sample}
+                    </span>
+                  ),
               },
               {
                 id: 'models',
@@ -321,7 +371,11 @@ export function ProbeGuard() {
           title={t('Disable user')}
           desc={
             pendingDisable
-              ? `#${pendingDisable.user_id} ${pendingDisable.username} · ${pendingDisable.prompt_sample}`
+              ? `#${pendingDisable.user_id} ${pendingDisable.username} · ${
+                  pendingDisable.kind === 'cadence'
+                    ? t('Cadence')
+                    : pendingDisable.prompt_sample
+                }`
               : ''
           }
           confirmText={t('Disable user')}

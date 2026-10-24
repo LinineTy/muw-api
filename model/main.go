@@ -452,6 +452,10 @@ func migrateDB() error {
 	if err := EnsureProbeFlagTable(DB); err != nil {
 		return err
 	}
+	// probe_flags.kind / evidence 列（节律判据）：存量库跳过 AutoMigrate 时也得有。
+	if err := ensureProbeFlagCadenceColumns(DB); err != nil {
+		return err
+	}
 	// channel_accounts 表（渠道↔账户 N:N 绑定）+ 存量绑定回填:幂等，每次启动执行。
 	// 顺序固定——先建表、再回填，最后才允许读路径依赖绑定表。
 	if err := ensureAccountDisableRuleColumns(DB); err != nil {

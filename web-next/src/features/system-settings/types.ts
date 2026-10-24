@@ -479,6 +479,12 @@ export type SecuritySettings = {
   'probe_guard_setting.action': string
   'probe_guard_setting.notify_root': boolean
   'probe_guard_setting.cooldown_minutes': number
+  'probe_guard_setting.cadence_enabled': boolean
+  'probe_guard_setting.cadence_min_span_minutes': number
+  'probe_guard_setting.cadence_max_gap_minutes': number
+  'probe_guard_setting.cadence_min_requests': number
+  'probe_guard_setting.cadence_max_distinct_prompts': number
+  'probe_guard_setting.cadence_max_models': number
   'conversation_retention_setting.enabled': boolean
   'conversation_retention_setting.request_max_bytes': number
   'conversation_retention_setting.response_max_bytes': number
