@@ -23,17 +23,12 @@ import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 
 import { DEFAULT_PRICING_PAGE_SIZE, DEFAULT_TOKEN_UNIT } from '../constants'
-import type { ModelHealthPoint } from '../hooks/use-model-health-status'
 import type { PricingModel, TokenUnit } from '../types'
 import { ModelCard } from './model-card'
 
 export interface ModelCardGridProps {
   models: PricingModel[]
   onModelClick: (modelName: string) => void
-  /** model_name → 24h 健康度(成功率 + 24 桶折线);undefined 值 = 无数据 */
-  healthMap?: Map<string, ModelHealthPoint>
-  /** 是否渲染健康度（未登录 / 整站无健康数据时为 false） */
-  showHealth?: boolean
   priceRate?: number
   usdExchangeRate?: number
   tokenUnit?: TokenUnit
@@ -70,8 +65,6 @@ export function ModelCardGrid(props: ModelCardGridProps) {
             usdExchangeRate={props.usdExchangeRate}
             showRechargePrice={props.showRechargePrice}
             selectedGroup={props.selectedGroup}
-            health={props.healthMap?.get(model.model_name)}
-            showHealth={props.showHealth}
             onClick={() => props.onModelClick(model.model_name || '')}
           />
         ))}

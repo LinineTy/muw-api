@@ -20,12 +20,10 @@ import { Check, Copy } from 'lucide-react'
 import { memo, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { successRateVariant } from '@/features/model-health/lib/success-rate-tier'
 import { useCopyToClipboard } from '@/hooks/use-copy-to-clipboard'
 import { getLobeIcon } from '@/lib/lobe-icon'
 import { cn } from '@/lib/utils'
 
-import type { ModelHealthPoint } from '../hooks/use-model-health-status'
 import {
   getDynamicDisplayGroupRatio,
   getDynamicPricingSummary,
@@ -36,7 +34,6 @@ import { formatFixedPrice, formatGroupPrice } from '../lib/price'
 import { taskPriceLabel } from '../lib/task-price-display'
 import type { PricingModel, TokenUnit } from '../types'
 import { EndpointIcon } from './endpoint-icon'
-import { ModelCardSparkline } from './model-card-sparkline'
 
 export interface ModelCardProps {
   model: PricingModel
@@ -44,10 +41,6 @@ export interface ModelCardProps {
   group?: string
   /** Active group filter — falls back to the model's best group price. */
   selectedGroup?: string
-  /** 24h 健康度（成功率 + 24 桶折线）。undefined = 该模型无数据。 */
-  health?: ModelHealthPoint
-  /** 是否渲染健康度一行（未登录 / 整站没有健康数据时为 false，不占高度） */
-  showHealth?: boolean
   onClick: () => void
   tokenUnit?: TokenUnit
   showRechargePrice?: boolean
@@ -55,19 +48,11 @@ export interface ModelCardProps {
   usdExchangeRate?: number
 }
 
-/** 分档色与模型健康页 textColorMap 同源：success/info/warning/destructive。 */
-const tierTextClass = {
-  success: 'text-success',
-  info: 'text-info',
-  warning: 'text-warning',
-  danger: 'text-destructive',
-} as const
-
 /**
  * 模型卡（与设计稿 card-lab 定稿一致）：
  * 1. 32px 档片 + 模型名（超长截断，给右上复制按钮留位）+ 厂商名
  * 2. 大字价格（输出/固定价）+ 副行（输入 / 缓存读）
- * 3. 24h 健康度折线 + 百分比（四档语义色）
+ * 3. 模型信息（描述，固定两行、超出省略）
  * 4. 端点图标 + 能力标签
  */
 export const ModelCard = memo(function ModelCard(props: ModelCardProps) {
@@ -109,12 +94,6 @@ export const ModelCard = memo(function ModelCard(props: ModelCardProps) {
     tags.length -
     visibleTags.length +
     (endpoints.length - visibleEndpoints.length)
-
-  const health = props.health
-  const healthTier = health ? successRateVariant(health.rate) : null
-  const healthClass = healthTier
-    ? tierTextClass[healthTier]
-    : 'text-muted-foreground/70'
 
   const priceOptions = {
     tokenUnit,
@@ -357,27 +336,13 @@ export const ModelCard = memo(function ModelCard(props: ModelCardProps) {
         )}
       </div>
 
-      {/* 3. 健康度：24h 折线 + 百分比（无数据 = 虚线 + —） */}
-      {props.showHealth ? (
-        <div className='flex min-w-0 items-end gap-2'>
-          <div className={cn('h-[30px] min-w-0 flex-1', healthClass)}>
-            <ModelCardSparkline series={health?.series} />
-          </div>
-          <span
-            className={cn(
-              'shrink-0 font-mono text-[12.5px] leading-none font-semibold tabular-nums',
-              healthClass
-            )}
-            title={
-              health
-                ? `${t('24h success rate')}: ${health.rate.toFixed(1)}%`
-                : undefined
-            }
-          >
-            {health ? `${health.rate.toFixed(1)}%` : '—'}
-          </span>
-        </div>
-      ) : null}
+      {/* 3. 模型信息：固定占位（两行 = 30px，与原来的健康度同高），超出省略 */}
+      <div
+        title={model.description || undefined}
+        className='text-muted-foreground/80 line-clamp-2 min-h-[30px] text-[10.5px] leading-[15px]'
+      >
+        {model.description || ''}
+      </div>
 
       {/* 4. 端点（左）+ 标签（右） */}
       <div className='flex min-w-0 items-center justify-between gap-2'>

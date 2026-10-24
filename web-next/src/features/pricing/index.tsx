@@ -32,7 +32,6 @@ import {
 import { PricingHero } from './components/pricing-hero'
 import { EXCLUDED_GROUPS, VIEW_MODES } from './constants'
 import { useFilters } from './hooks/use-filters'
-import { useModelHealthStatus } from './hooks/use-model-health-status'
 import { usePricingData } from './hooks/use-pricing-data'
 
 export function Pricing() {
@@ -82,8 +81,6 @@ export function Pricing() {
   } = useFilters(models || [])
 
   // 卡片健康度:登录后按 24h 成功率分档,未登录/整站无健康数据时整行不渲染
-  const healthMap = useModelHealthStatus().data
-  const showHealth = Boolean(healthMap && healthMap.size > 0)
 
   const handleModelClick = useCallback((modelName: string) => {
     setSelectedModelName(modelName)
@@ -184,8 +181,6 @@ export function Pricing() {
               <ModelCardGrid
                 models={filteredModels}
                 onModelClick={handleModelClick}
-                healthMap={healthMap}
-                showHealth={showHealth}
                 priceRate={priceRate}
                 usdExchangeRate={usdExchangeRate}
                 tokenUnit={tokenUnit}
