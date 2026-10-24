@@ -22,7 +22,7 @@ import { readCachedStatus, statusQueryOptions } from '@/lib/status-query'
 
 export type ModuleAccess = { enabled: boolean; requireAuth: boolean }
 
-export type HeaderNavModule = 'rankings' | 'pricing'
+export type HeaderNavModule = 'rankings' | 'pricing' | 'modelHealth'
 
 /**
  * A user-defined link rendered after the built-in header navigation modules.
@@ -40,6 +40,7 @@ export type HeaderNavModules = {
   console: boolean
   pricing: ModuleAccess
   rankings: ModuleAccess
+  modelHealth: ModuleAccess
   docs: boolean
   about: boolean
   customLinks: HeaderNavCustomLink[]
@@ -51,6 +52,8 @@ const DEFAULT_HEADER_NAV_MODULES: HeaderNavModules = {
   console: true,
   pricing: { enabled: true, requireAuth: false },
   rankings: { enabled: true, requireAuth: false },
+  // 模型健康默认仍然要求登录（保持既有行为），只是把门槛交给运营配置
+  modelHealth: { enabled: true, requireAuth: true },
   docs: true,
   about: true,
   customLinks: [],
@@ -59,6 +62,7 @@ const DEFAULT_HEADER_NAV_MODULES: HeaderNavModules = {
 const DEFAULTS: Record<HeaderNavModule, ModuleAccess> = {
   pricing: DEFAULT_HEADER_NAV_MODULES.pricing,
   rankings: DEFAULT_HEADER_NAV_MODULES.rankings,
+  modelHealth: DEFAULT_HEADER_NAV_MODULES.modelHealth,
 }
 
 function cloneHeaderNavDefaults(): HeaderNavModules {
@@ -66,6 +70,7 @@ function cloneHeaderNavDefaults(): HeaderNavModules {
     ...DEFAULT_HEADER_NAV_MODULES,
     pricing: { ...DEFAULT_HEADER_NAV_MODULES.pricing },
     rankings: { ...DEFAULT_HEADER_NAV_MODULES.rankings },
+    modelHealth: { ...DEFAULT_HEADER_NAV_MODULES.modelHealth },
   }
 }
 
@@ -131,6 +136,10 @@ export function parseHeaderNavModules(raw: unknown): HeaderNavModules {
     }
     if (key === 'rankings') {
       result.rankings = parseAccess(value, result.rankings)
+      return
+    }
+    if (key === 'modelHealth') {
+      result.modelHealth = parseAccess(value, result.modelHealth)
       return
     }
     if (key === 'customLinks') {

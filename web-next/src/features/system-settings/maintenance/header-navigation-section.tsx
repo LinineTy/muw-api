@@ -72,6 +72,8 @@ const headerNavSchema = z.object({
   pricingRequireAuth: z.boolean(),
   rankingsEnabled: z.boolean(),
   rankingsRequireAuth: z.boolean(),
+  modelHealthEnabled: z.boolean(),
+  modelHealthRequireAuth: z.boolean(),
   docs: z.boolean(),
   about: z.boolean(),
   customLinks: z.array(customLinkSchema),
@@ -107,6 +109,14 @@ const toFormValues = (config: HeaderNavModulesConfig): HeaderNavFormValues => ({
     config.rankings?.requireAuth === undefined
       ? HEADER_NAV_DEFAULT.rankings.requireAuth
       : Boolean(config.rankings.requireAuth),
+  modelHealthEnabled:
+    config.modelHealth?.enabled === undefined
+      ? HEADER_NAV_DEFAULT.modelHealth.enabled
+      : Boolean(config.modelHealth.enabled),
+  modelHealthRequireAuth:
+    config.modelHealth?.requireAuth === undefined
+      ? HEADER_NAV_DEFAULT.modelHealth.requireAuth
+      : Boolean(config.modelHealth.requireAuth),
   docs:
     config.docs === undefined ? HEADER_NAV_DEFAULT.docs : Boolean(config.docs),
   about:
@@ -163,6 +173,11 @@ export function HeaderNavigationSection({
         enabled: values.rankingsEnabled,
         requireAuth: values.rankingsRequireAuth,
       },
+      modelHealth: {
+        ...(config.modelHealth ?? HEADER_NAV_DEFAULT.modelHealth),
+        enabled: values.modelHealthEnabled,
+        requireAuth: values.modelHealthRequireAuth,
+      },
       customLinks: values.customLinks,
     }
 
@@ -209,9 +224,18 @@ export function HeaderNavigationSection({
   ]
 
   const accessModules: Array<{
-    enabledKey: 'pricingEnabled' | 'rankingsEnabled'
-    requireAuthKey: 'pricingRequireAuth' | 'rankingsRequireAuth'
-    requireAuthDependsOn: 'pricingEnabled' | 'rankingsEnabled'
+    enabledKey:
+      | 'pricingEnabled'
+      | 'rankingsEnabled'
+      | 'modelHealthEnabled'
+    requireAuthKey:
+      | 'pricingRequireAuth'
+      | 'rankingsRequireAuth'
+      | 'modelHealthRequireAuth'
+    requireAuthDependsOn:
+      | 'pricingEnabled'
+      | 'rankingsEnabled'
+      | 'modelHealthEnabled'
     title: string
     description: string
     requireAuthTitle: string
@@ -237,6 +261,17 @@ export function HeaderNavigationSection({
       requireAuthTitle: t('Require login to view rankings'),
       requireAuthDescription: t(
         'Visitors must authenticate before accessing the rankings page.'
+      ),
+    },
+    {
+      enabledKey: 'modelHealthEnabled',
+      requireAuthKey: 'modelHealthRequireAuth',
+      requireAuthDependsOn: 'modelHealthEnabled',
+      title: t('Model Health'),
+      description: t('Live model health and channel probe results.'),
+      requireAuthTitle: t('Require login to view model health'),
+      requireAuthDescription: t(
+        'Visitors must authenticate before accessing the model health page.'
       ),
     },
   ]

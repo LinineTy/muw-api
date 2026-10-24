@@ -28,6 +28,7 @@ export type HeaderNavModulesConfig = {
   console: boolean
   pricing: HeaderNavAccessConfig
   rankings: HeaderNavAccessConfig
+  modelHealth: HeaderNavAccessConfig
   docs: boolean
   about: boolean
   customLinks: HeaderNavCustomLink[]
@@ -51,6 +52,10 @@ export const HEADER_NAV_DEFAULT: HeaderNavModulesConfig = {
   rankings: {
     enabled: true,
     requireAuth: false,
+  },
+  modelHealth: {
+    enabled: true,
+    requireAuth: true,
   },
   docs: true,
   about: true,
@@ -120,6 +125,7 @@ const cloneHeaderNavDefault = (): HeaderNavModulesConfig => ({
   ...HEADER_NAV_DEFAULT,
   pricing: { ...HEADER_NAV_DEFAULT.pricing },
   rankings: { ...HEADER_NAV_DEFAULT.rankings },
+  modelHealth: { ...HEADER_NAV_DEFAULT.modelHealth },
   customLinks: HEADER_NAV_DEFAULT.customLinks.map((link) => ({ ...link })),
 })
 
@@ -169,6 +175,7 @@ export function parseHeaderNavModules(
       ...base,
       pricing: { ...base.pricing },
       rankings: { ...base.rankings },
+      modelHealth: { ...base.modelHealth },
     }
 
     Object.entries(parsed).forEach(([key, raw]) => {
@@ -178,6 +185,10 @@ export function parseHeaderNavModules(
       }
       if (key === 'rankings') {
         result.rankings = parseAccessModule(raw, base.rankings)
+        return
+      }
+      if (key === 'modelHealth') {
+        result.modelHealth = parseAccessModule(raw, base.modelHealth)
         return
       }
       if (key === 'customLinks') {

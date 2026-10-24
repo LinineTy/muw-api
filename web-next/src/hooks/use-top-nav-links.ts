@@ -87,6 +87,21 @@ export function useTopNavLinks(): TopNavLink[] {
     links.push({ title: t('Rankings'), href: '/rankings', requiresAuth })
   }
 
+  // Model Health（登录门槛同样可由运营在「设置 → 顶部导航」里关掉/放开）
+  const modelHealth = modules?.modelHealth
+  if (
+    modelHealth &&
+    typeof modelHealth === 'object' &&
+    modelHealth.enabled
+  ) {
+    const requiresAuth = modelHealth.requireAuth && !isAuthed
+    links.push({
+      title: t('Model Health'),
+      href: '/model-health',
+      requiresAuth,
+    })
+  }
+
   // Docs (supports external links)
   if (modules?.docs !== false) {
     if (docsLink) {
