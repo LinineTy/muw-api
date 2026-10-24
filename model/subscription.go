@@ -921,13 +921,25 @@ func downgradeUserGroupForSubscriptionTx(tx *gorm.DB, sub *UserSubscription, now
 	}
 	downgradeGroup := strings.TrimSpace(sub.DowngradeGroup)
 	upgradeGroup := strings.TrimSpace(sub.UpgradeGroup)
-	// Nothing to do if neither an explicit downgrade target nor an upgrade snapshot exists.
-	if downgradeGroup == "" && upgradeGroup == "" {
-		return "", nil
-	}
 	currentGroup, err := getUserGroupByIdTx(tx, sub.UserId)
 	if err != nil {
 		return "", err
+	}
+	// 旧格式订阅行（条款快照上线前购买）三个快照字段全空：历史实现这里直接 return，
+	// 到期后用户被永久留在购买时升上去的组（假永久）。改为回落默认用户组，仍守住
+	// "不往更高的组降"这条。（锚点态由 settleUserSubscriptionGroupTx 负责，见上。）
+	if downgradeGroup == "" && upgradeGroup == "" {
+		target := strings.TrimSpace(defaultUserGroupFallback())
+		if target == "" || target == strings.TrimSpace(currentGroup) {
+			return "", nil
+		}
+		if SubscriptionGroupPrioritiesEnabled() && GroupPriority(target) >= GroupPriority(currentGroup) {
+			return "", nil
+		}
+		if err := tx.Model(&User{}).Where("id = ?", sub.UserId).Update("group", target).Error; err != nil {
+			return "", err
+		}
+		return target, nil
 	}
 	// 其他活跃订阅赋予的最高优先级组（降级终点不得低于它——有订阅撑着就降到那个组）。
 	// 撑组判定（legacy 行为：有其他活跃升级订阅就保组）无条件生效；两处优先级数值
@@ -2884,7 +2896,17 @@ func expireUserSubscriptionsTx(tx *gorm.DB, userId int, now int64) (int, string,
 		Limit(1).
 		Find(&lastExpired)
 	if expiredQuery.Error != nil || expiredQuery.RowsAffected == 0 {
-		return expired, "", nil
+		// 旧格式订阅行没有 upgrade_group / downgrade_group，上面按快照筛选一条也选不出来 ——
+		// 历史实现到此直接返回，用户于是被永久留在购买时升上去的组（假永久）。这里改走
+		// 统一锚点收敛：钉 / 其他 active 订阅照常撑组，彻底无锚才收敛到默认用户组。
+		target, changed, ferr := settleUserSubscriptionGroupTx(tx, userId, defaultUserGroupFallback())
+		if ferr != nil {
+			return expired, "", ferr
+		}
+		if !changed {
+			return expired, "", nil
+		}
+		return expired, target, nil
 	}
 	target, changed, err := applyGroupAfterSubscriptionEndTx(tx, &lastExpired, now)
 	if err != nil {

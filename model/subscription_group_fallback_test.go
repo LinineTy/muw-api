@@ -70,3 +70,46 @@ func TestGroupFallbackSkipsRetiredAnchorGroup(t *testing.T) {
 	assert.True(t, changed)
 	assert.Equal(t, "translate", gpUserGroup(t, 9012), "已下线的锚点组不参与竞争")
 }
+
+// 旧格式订阅行（三个组快照字段全空，快照上线前的历史购买）到期后必须回落默认用户组，
+// 不能把用户永久留在购买时升上去的组（假永久）。
+func TestLegacySubscriptionExpiryFallsBackToDefaultGroup(t *testing.T) {
+	previousDefault := common.DefaultUserGroup
+	common.DefaultUserGroup = "tier0"
+	t.Cleanup(func() { common.DefaultUserGroup = previousDefault })
+
+	anchorTestEnv(t, `{"tier0":10,"tier1":11}`)
+	seedGPUser(t, 9201, "tier1")
+	now := GetDBTimestamp()
+	require.NoError(t, DB.Create(&UserSubscription{
+		UserId: 9201, PlanId: 999, StartTime: now - 100, EndTime: now - 1,
+		Status: "active", Source: "order",
+	}).Error)
+
+	downgraded, err := LazyExpireUserSubscriptions(9201)
+	require.NoError(t, err)
+	assert.True(t, downgraded, "旧格式行到期应触发回落")
+	assert.Equal(t, "tier0", gpUserGroup(t, 9201))
+}
+
+// 同一形态但用户手里有固定分组钉：钉子撑组，旧格式行到期不改组。
+func TestLegacySubscriptionExpiryKeepsPinnedGroup(t *testing.T) {
+	previousDefault := common.DefaultUserGroup
+	common.DefaultUserGroup = "tier0"
+	t.Cleanup(func() { common.DefaultUserGroup = previousDefault })
+
+	anchorTestEnv(t, `{"tier0":10,"tier1":11,"v2":30}`)
+	seedGPUser(t, 9202, "tier1")
+	_, err := PinUserGroupTx(DB, 9202, "v2", GroupPinSourceAdmin, "", 1)
+	require.NoError(t, err)
+	require.Equal(t, "v2", gpUserGroup(t, 9202))
+	now := GetDBTimestamp()
+	require.NoError(t, DB.Create(&UserSubscription{
+		UserId: 9202, PlanId: 998, StartTime: now - 100, EndTime: now - 1,
+		Status: "active", Source: "order",
+	}).Error)
+
+	_, err = LazyExpireUserSubscriptions(9202)
+	require.NoError(t, err)
+	assert.Equal(t, "v2", gpUserGroup(t, 9202), "分组钉撑着时不得回落")
+}
