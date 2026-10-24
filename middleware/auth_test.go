@@ -577,3 +577,17 @@ func TestApplyWebSocketSubprotocolAuthorizationReadsRepeatedHeaders(t *testing.T
 	assert.True(t, applyWebSocketSubprotocolAuthorization(header))
 	assert.Equal(t, "Bearer sk-later-field", header.Get("Authorization"))
 }
+
+// 激活制开启时，未激活账号在 API 侧与封禁同档拦截；关掉激活制则不看 activated。
+func TestPendingActivationPredicate(t *testing.T) {
+	previous := common.InviteCodeRegisterEnabled
+	t.Cleanup(func() { common.InviteCodeRegisterEnabled = previous })
+
+	common.InviteCodeRegisterEnabled = true
+	assert.True(t, pendingActivation(0))
+	assert.False(t, pendingActivation(1))
+
+	common.InviteCodeRegisterEnabled = false
+	assert.False(t, pendingActivation(0))
+	assert.False(t, pendingActivation(1))
+}

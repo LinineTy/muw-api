@@ -65,6 +65,9 @@ const (
 	ErrorCodeChannelResponseTimeExceeded  ErrorCode = "channel:response_time_exceeded"
 
 	// client request error
+	// 激活制下 activated=0 的账号调用 /v1：与封禁同档拦截（403），用户可登录站点
+	// 在激活页填邀请码恢复，不必人工解封。
+	ErrorCodeUserNotActivated      ErrorCode = "user_not_activated"
 	ErrorCodeReadRequestBodyFailed ErrorCode = "read_request_body_failed"
 	ErrorCodeConvertRequestFailed  ErrorCode = "convert_request_failed"
 	ErrorCodeAccessDenied          ErrorCode = "access_denied"

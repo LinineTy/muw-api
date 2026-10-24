@@ -39,6 +39,13 @@ const (
 	dashboardCredentialPAT
 )
 
+// pendingActivation 激活制开启且账号未激活（activated != 1）⇒ 需要拦截。
+// API（TokenAuth / TokenAuthReadOnly）与后台（authHelperCore）同一口径，避免"后台进不去、
+// 但 /v1 还能照常调"的口子；激活后无需人工解封，用户自己在激活页填码即可恢复。
+func pendingActivation(activated int) bool {
+	return common.InviteCodeRegisterEnabled && activated != 1
+}
+
 func validUserInfo(username string, role int) bool {
 	// check username is empty
 	if strings.TrimSpace(username) == "" {
@@ -546,6 +553,16 @@ func TokenAuthReadOnly() func(c *gin.Context) {
 			c.Abort()
 			return
 		}
+		// 只读接口与 /v1 同口径：未激活账号一律拒绝（激活后令牌即可继续用）。
+		if pendingActivation(userCache.Activated) {
+			c.JSON(http.StatusForbidden, gin.H{
+				"success": false,
+				"code":    "AUTH_USER_NOT_ACTIVATED",
+				"message": common.TranslateMessage(c, i18n.MsgUserNotActivated),
+			})
+			c.Abort()
+			return
+		}
 
 		c.Set("id", token.UserId)
 		c.Set("token_id", token.Id)
@@ -643,6 +660,13 @@ func TokenAuth() func(c *gin.Context) {
 		userEnabled := userCache.Status == common.UserStatusEnabled
 		if !userEnabled {
 			abortWithOpenAiMessage(c, http.StatusForbidden, common.TranslateMessage(c, i18n.MsgAuthUserBanned))
+			return
+		}
+		// 激活制下 activated=0 等同封禁：只拦 API，账号本身仍可登录激活页自助填码恢复
+		// （与 dashboard 的 authHelperCore 同口径，只在开启邀请码注册时生效）。
+		if pendingActivation(userCache.Activated) {
+			abortWithOpenAiMessage(c, http.StatusForbidden,
+				common.TranslateMessage(c, i18n.MsgUserNotActivated), types.ErrorCodeUserNotActivated)
 			return
 		}
 
