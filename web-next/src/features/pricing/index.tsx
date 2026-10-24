@@ -21,9 +21,16 @@ import { useCallback, useMemo, useState } from 'react'
 import { PublicLayout } from '@/components/layout'
 import { PageTransition } from '@/components/page-transition'
 
-import { EmptyState, LoadingSkeleton, ModelCardGrid, ModelDetailsDrawer, PricingTable, PricingToolbar } from './components'
-import { EXCLUDED_GROUPS, VIEW_MODES } from './constants'
+import {
+  EmptyState,
+  LoadingSkeleton,
+  ModelCardGrid,
+  ModelDetailsDrawer,
+  PricingTable,
+  PricingToolbar,
+} from './components'
 import { PricingHero } from './components/pricing-hero'
+import { EXCLUDED_GROUPS, VIEW_MODES } from './constants'
 import { useFilters } from './hooks/use-filters'
 import { useModelHealthStatus } from './hooks/use-model-health-status'
 import { usePricingData } from './hooks/use-pricing-data'
@@ -74,8 +81,9 @@ export function Pricing() {
     clearSearch,
   } = useFilters(models || [])
 
-  // 卡片状态点:登录后按 24h 成功率分色,未登录/无数据不渲染
+  // 卡片健康度:登录后按 24h 成功率分档,未登录/整站无健康数据时整行不渲染
   const healthMap = useModelHealthStatus().data
+  const showHealth = Boolean(healthMap && healthMap.size > 0)
 
   const handleModelClick = useCallback((modelName: string) => {
     setSelectedModelName(modelName)
@@ -118,95 +126,98 @@ export function Pricing() {
     <PublicLayout showMainContainer={false}>
       <div className='relative'>
         <PageTransition className='relative mx-auto w-full max-w-[1280px] space-y-8 px-3 pt-16 pb-10 sm:px-6 sm:pt-20 sm:pb-12 xl:px-8'>
-        <PricingHero
-          modelCount={models?.length || 0}
-          vendorCount={vendors?.length || 0}
-          groups={groupRatio || {}}
-        />
+          <PricingHero
+            modelCount={models?.length || 0}
+            vendorCount={vendors?.length || 0}
+            groups={groupRatio || {}}
+          />
 
-        <PricingToolbar
-          searchInput={searchInput}
-          onSearchChange={setSearchInput}
-          sortBy={sortBy}
-          onSortChange={setSortBy}
-          viewMode={viewMode}
-          onViewModeChange={setViewMode}
-          tokenUnit={tokenUnit}
-          onTokenUnitChange={setTokenUnit}
-          showRechargePrice={showRechargePrice}
-          onRechargePriceChange={setShowRechargePrice}
-          quotaTypeFilter={quotaTypeFilter}
-          endpointTypeFilter={endpointTypeFilter}
-          vendorFilter={vendorFilter}
-          groupFilter={groupFilter}
-          tagFilter={tagFilter}
-          onQuotaTypeChange={setQuotaTypeFilter}
-          onEndpointTypeChange={setEndpointTypeFilter}
-          onVendorChange={setVendorFilter}
-          onGroupChange={setGroupFilter}
-          onTagChange={setTagFilter}
-          vendors={vendors || []}
-          groups={availableGroups}
-          groupRatios={groupRatio}
-          tags={availableTags}
-          models={models || []}
-          hasActiveFilters={hasActiveFilters}
-          activeFilterCount={activeFilterCount}
-          onClearFilters={clearFilters}
-        />
+          <PricingToolbar
+            searchInput={searchInput}
+            onSearchChange={setSearchInput}
+            sortBy={sortBy}
+            onSortChange={setSortBy}
+            viewMode={viewMode}
+            onViewModeChange={setViewMode}
+            tokenUnit={tokenUnit}
+            onTokenUnitChange={setTokenUnit}
+            showRechargePrice={showRechargePrice}
+            onRechargePriceChange={setShowRechargePrice}
+            quotaTypeFilter={quotaTypeFilter}
+            endpointTypeFilter={endpointTypeFilter}
+            vendorFilter={vendorFilter}
+            groupFilter={groupFilter}
+            tagFilter={tagFilter}
+            onQuotaTypeChange={setQuotaTypeFilter}
+            onEndpointTypeChange={setEndpointTypeFilter}
+            onVendorChange={setVendorFilter}
+            onGroupChange={setGroupFilter}
+            onTagChange={setTagFilter}
+            vendors={vendors || []}
+            groups={availableGroups}
+            groupRatios={groupRatio}
+            tags={availableTags}
+            models={models || []}
+            hasActiveFilters={hasActiveFilters}
+            activeFilterCount={activeFilterCount}
+            onClearFilters={clearFilters}
+          />
 
-        <main>
-          {filteredModels.length === 0 ? (
-            <EmptyState
-              searchQuery={searchInput}
-              hasActiveFilters={hasActiveFilters}
-              onClearFilters={handleClearAll}
-            />
-          ) : viewMode === VIEW_MODES.TABLE ? (
-            <PricingTable
-              models={filteredModels}
-              priceRate={priceRate}
-              usdExchangeRate={usdExchangeRate}
+          <main>
+            {filteredModels.length === 0 ? (
+              <EmptyState
+                searchQuery={searchInput}
+                hasActiveFilters={hasActiveFilters}
+                onClearFilters={handleClearAll}
+              />
+            ) : viewMode === VIEW_MODES.TABLE ? (
+              <PricingTable
+                models={filteredModels}
+                priceRate={priceRate}
+                usdExchangeRate={usdExchangeRate}
+                tokenUnit={tokenUnit}
+                showRechargePrice={showRechargePrice}
+                selectedGroup={groupFilter}
+                onModelClick={handleModelClick}
+              />
+            ) : (
+              <ModelCardGrid
+                models={filteredModels}
+                onModelClick={handleModelClick}
+                healthMap={healthMap}
+                showHealth={showHealth}
+                priceRate={priceRate}
+                usdExchangeRate={usdExchangeRate}
+                tokenUnit={tokenUnit}
+                showRechargePrice={showRechargePrice}
+                selectedGroup={groupFilter}
+              />
+            )}
+          </main>
+
+          {selectedModel && (
+            <ModelDetailsDrawer
+              open={Boolean(selectedModel)}
+              onOpenChange={(open) => {
+                if (!open) setSelectedModelName(null)
+              }}
+              model={selectedModel}
+              groupRatio={groupRatio || {}}
+              usableGroup={usableGroup || {}}
+              endpointMap={
+                (endpointMap as Record<
+                  string,
+                  { path?: string; method?: string }
+                >) || {}
+              }
+              autoGroups={autoGroups || []}
+              priceRate={priceRate ?? 1}
+              usdExchangeRate={usdExchangeRate ?? 1}
               tokenUnit={tokenUnit}
               showRechargePrice={showRechargePrice}
-              selectedGroup={groupFilter}
-              onModelClick={handleModelClick}
-            />
-          ) : (
-            <ModelCardGrid
-              models={filteredModels}
-              onModelClick={handleModelClick}
-              healthMap={healthMap}
-              priceRate={priceRate}
-              usdExchangeRate={usdExchangeRate}
-              tokenUnit={tokenUnit}
-              showRechargePrice={showRechargePrice}
-              selectedGroup={groupFilter}
             />
           )}
-        </main>
-
-        {selectedModel && (
-          <ModelDetailsDrawer
-            open={Boolean(selectedModel)}
-            onOpenChange={(open) => {
-              if (!open) setSelectedModelName(null)
-            }}
-            model={selectedModel}
-            groupRatio={groupRatio || {}}
-            usableGroup={usableGroup || {}}
-            endpointMap={
-              (endpointMap as Record<string, { path?: string; method?: string }>) ||
-              {}
-            }
-            autoGroups={autoGroups || []}
-            priceRate={priceRate ?? 1}
-            usdExchangeRate={usdExchangeRate ?? 1}
-            tokenUnit={tokenUnit}
-            showRechargePrice={showRechargePrice}
-          />
-        )}
-      </PageTransition>
+        </PageTransition>
       </div>
     </PublicLayout>
   )

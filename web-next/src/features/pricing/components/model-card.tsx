@@ -16,13 +16,16 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
+import { Check, Copy } from 'lucide-react'
 import { memo, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { successRateVariant } from '@/features/model-health/lib/success-rate-tier'
+import { useCopyToClipboard } from '@/hooks/use-copy-to-clipboard'
 import { getLobeIcon } from '@/lib/lobe-icon'
 import { cn } from '@/lib/utils'
 
+import type { ModelHealthPoint } from '../hooks/use-model-health-status'
 import {
   getDynamicDisplayGroupRatio,
   getDynamicPricingSummary,
@@ -32,7 +35,8 @@ import { isTokenBasedModel } from '../lib/model-helpers'
 import { formatFixedPrice, formatGroupPrice } from '../lib/price'
 import { taskPriceLabel } from '../lib/task-price-display'
 import type { PricingModel, TokenUnit } from '../types'
-import { ModelBillingModeBadge } from './model-billing-mode-badge'
+import { EndpointIcon } from './endpoint-icon'
+import { ModelCardSparkline } from './model-card-sparkline'
 
 export interface ModelCardProps {
   model: PricingModel
@@ -40,8 +44,10 @@ export interface ModelCardProps {
   group?: string
   /** Active group filter — falls back to the model's best group price. */
   selectedGroup?: string
-  /** 24h 技术成功率(0-100)。undefined = 无数据/未登录,不渲染状态点。 */
-  healthRate?: number
+  /** 24h 健康度（成功率 + 24 桶折线）。undefined = 该模型无数据。 */
+  health?: ModelHealthPoint
+  /** 是否渲染健康度一行（未登录 / 整站没有健康数据时为 false，不占高度） */
+  showHealth?: boolean
   onClick: () => void
   tokenUnit?: TokenUnit
   showRechargePrice?: boolean
@@ -49,16 +55,24 @@ export interface ModelCardProps {
   usdExchangeRate?: number
 }
 
+/** 分档色与模型健康页 textColorMap 同源：success/info/warning/destructive。 */
+const tierTextClass = {
+  success: 'text-success',
+  info: 'text-info',
+  warning: 'text-warning',
+  danger: 'text-destructive',
+} as const
+
 /**
- * Three-layer model card for the grouped pricing tree:
- * 1. vendor icon + full model name (wraps, never truncates)
- * 2. one-line effective price for the current group
- * 3. billing badge + capability tags + non-default endpoints
- *
- * The whole card is clickable and opens the details drawer.
+ * 模型卡（与设计稿 card-lab 定稿一致）：
+ * 1. 32px 档片 + 模型名（超长截断，给右上复制按钮留位）+ 厂商名
+ * 2. 大字价格（输出/固定价）+ 副行（输入 / 缓存读）
+ * 3. 24h 健康度折线 + 百分比（四档语义色）
+ * 4. 端点图标 + 能力标签
  */
 export const ModelCard = memo(function ModelCard(props: ModelCardProps) {
   const { t, i18n } = useTranslation()
+  const { copyToClipboard, copiedText } = useCopyToClipboard({ notify: false })
   const tokenUnit = props.tokenUnit ?? ('M' as TokenUnit)
   const priceRate = props.priceRate ?? 1
   const usdExchangeRate = props.usdExchangeRate ?? 1
@@ -82,28 +96,25 @@ export const ModelCard = memo(function ModelCard(props: ModelCardProps) {
   const hasCachedPrice = isTokenBased && model.cache_ratio != null
 
   const modelIconKey = model.icon || model.vendor_icon
-  const modelIcon = modelIconKey ? getLobeIcon(modelIconKey, 16) : null
+  const modelIcon = modelIconKey ? getLobeIcon(modelIconKey, 19) : null
   const initial = model.model_name?.charAt(0).toUpperCase() || '?'
 
   const tags = parseTags(model.tags)
   const endpoints = (model.supported_endpoint_types || []).filter(
     (e) => e !== 'openai'
   )
-  const bottomItems = [...tags.slice(0, 3), ...endpoints.slice(0, 2)]
+  const visibleTags = tags.slice(0, 3)
+  const visibleEndpoints = endpoints.slice(0, 2)
   const hiddenCount =
-    Math.max(tags.length - 3, 0) + Math.max(endpoints.length - 2, 0)
+    tags.length -
+    visibleTags.length +
+    (endpoints.length - visibleEndpoints.length)
 
-  // 状态点配色与模型健康页同档(≥99 绿/≥90 蓝/≥70 黄/其余红);
-  // undefined = 未登录或该模型 24h 无记录,不渲染。
-  const healthDotColor =
-    props.healthRate === undefined
-      ? null
-      : {
-          success: 'bg-success',
-          info: 'bg-info',
-          warning: 'bg-warning',
-          danger: 'bg-destructive',
-        }[successRateVariant(props.healthRate)]
+  const health = props.health
+  const healthTier = health ? successRateVariant(health.rate) : null
+  const healthClass = healthTier
+    ? tierTextClass[healthTier]
+    : 'text-muted-foreground/70'
 
   const priceOptions = {
     tokenUnit,
@@ -112,7 +123,13 @@ export const ModelCard = memo(function ModelCard(props: ModelCardProps) {
     usdExchangeRate,
   } as const
 
-  let priceSummary: ReactNode
+  // 大字价格 + 副行（副行只放输入/缓存读；缺字段直接不出现，不写占位符）
+  let bigPrice: string | null = null
+  let bigPriceUnit: string | null = null
+  let subPrices: { label: string; value: string }[] = []
+  // 动态计费里带区间/任务用量/超多条的，保留原来的多条目写法，避免丢信息
+  let complexPrice: ReactNode = null
+
   const dynamicSummary = isDynamicPricing
     ? getDynamicPricingSummary(model, {
         ...priceOptions,
@@ -124,32 +141,22 @@ export const ModelCard = memo(function ModelCard(props: ModelCardProps) {
     : null
 
   if (dynamicSummary?.isSpecialExpression) {
-    priceSummary = (
+    complexPrice = (
       <span className='text-amber-700 dark:text-amber-300'>
         {t('Special billing expression')}
       </span>
     )
-  } else if (dynamicSummary && dynamicSummary.entries.length > 0) {
-    // Dynamic pricing: base entries (input/output) + cache entries (read/write),
-    // joined with the same "·" separator as token-based models. Task-usage
-    // entries carry a schema label (raw field name) instead of an i18n key, so
-    // they resolve through the usage-schema description.
-    const allPriceItems = [
-      ...dynamicSummary.primaryEntries,
-      ...dynamicSummary.secondaryEntries.filter(
-        (entry) => entry.variable?.group === 'cache'
-      ),
-    ]
-    // 价格为 0 的条目（如未配置的缓存写入）不展示；带区间的条目（任务计费，
-    // 例 "0 – 5"）即使末档为 0 也保留。万一全部为 0，退回完整列表，避免价格区空白。
-    const nonZeroPriceItems = allPriceItems.filter(
-      (entry) => Number(entry.value) > 0 || Boolean(entry.formattedRange)
-    )
-    const priceItems =
-      nonZeroPriceItems.length > 0 ? nonZeroPriceItems : allPriceItems
-    priceSummary = (
+  } else if (
+    dynamicSummary &&
+    (dynamicSummary.isTaskUsage ||
+      dynamicSummary.entries.length > 4 ||
+      dynamicSummary.entries.some(
+        (entry) => Boolean(entry.formattedRange) || entry.labelKind === 'schema'
+      ))
+  ) {
+    complexPrice = (
       <>
-        {priceItems.map((entry, index) => (
+        {dynamicSummary.entries.map((entry, index) => (
           <span
             key={entry.key}
             className='flex items-baseline gap-1.5 whitespace-nowrap'
@@ -169,15 +176,46 @@ export const ModelCard = memo(function ModelCard(props: ModelCardProps) {
         ))}
       </>
     )
+  } else if (dynamicSummary && dynamicSummary.entries.length > 0) {
+    const primary =
+      dynamicSummary.primaryEntries.find(
+        (entry) => entry.shortLabel === 'Output'
+      ) ?? dynamicSummary.primaryEntries[0]
+    const rest = [
+      ...dynamicSummary.primaryEntries.filter((entry) => entry !== primary),
+      ...dynamicSummary.secondaryEntries.filter(
+        (entry) => entry.variable?.group === 'cache'
+      ),
+    ]
+    bigPrice = primary?.formatted ?? null
+    if (primary?.unit === 'token') {
+      bigPriceUnit = `${t(primary.shortLabel)} / ${tokenUnit === 'K' ? '1K' : '1M'}`
+    }
+    subPrices = rest.map((entry) => ({
+      label: t(entry.shortLabel),
+      value: entry.formatted,
+    }))
   } else if (dynamicSummary) {
-    priceSummary = (
+    complexPrice = (
       <span className='text-muted-foreground'>{t('Dynamic Pricing')}</span>
     )
   } else if (isTokenBased) {
-    const priceItems = [
+    const unit = `${t('Output')} / ${tokenUnit === 'K' ? '1K' : '1M'}`
+    const output = formatGroupPrice(
+      model,
+      effectiveGroup,
+      'output',
+      tokenUnit,
+      showRechargePrice,
+      priceRate,
+      usdExchangeRate,
+      model.group_ratio || {}
+    )
+    bigPrice = output
+    bigPriceUnit = unit
+    subPrices = [
       {
-        key: 'input',
-        shortLabel: 'Input',
+        label: t('Input'),
         value: formatGroupPrice(
           model,
           effectiveGroup,
@@ -189,25 +227,10 @@ export const ModelCard = memo(function ModelCard(props: ModelCardProps) {
           model.group_ratio || {}
         ),
       },
-      {
-        key: 'output',
-        shortLabel: 'Output',
-        value: formatGroupPrice(
-          model,
-          effectiveGroup,
-          'output',
-          tokenUnit,
-          showRechargePrice,
-          priceRate,
-          usdExchangeRate,
-          model.group_ratio || {}
-        ),
-      },
       ...(hasCachedPrice
         ? [
             {
-              key: 'cache',
-              shortLabel: 'Cached',
+              label: t('Cached'),
               value: formatGroupPrice(
                 model,
                 effectiveGroup,
@@ -222,43 +245,19 @@ export const ModelCard = memo(function ModelCard(props: ModelCardProps) {
           ]
         : []),
     ]
-    priceSummary = (
-      <>
-        {priceItems.map((item, index) => (
-          <span
-            key={item.key}
-            className='flex items-baseline gap-1.5 whitespace-nowrap'
-          >
-            {index > 0 && (
-              <span className='text-muted-foreground/40 -mx-1'>·</span>
-            )}
-            <span className='text-muted-foreground'>
-              {t(item.shortLabel)}{' '}
-              <span className='text-foreground font-mono font-semibold'>
-                {item.value}
-              </span>
-            </span>
-          </span>
-        ))}
-      </>
-    )
   } else {
-    priceSummary = (
-      <span className='whitespace-nowrap'>
-        <span className='text-foreground font-mono font-semibold'>
-          {formatFixedPrice(
-            model,
-            effectiveGroup,
-            showRechargePrice,
-            priceRate,
-            usdExchangeRate,
-            model.group_ratio || {}
-          )}
-        </span>{' '}
-        <span className='text-muted-foreground'>/ {t('request')}</span>
-      </span>
+    bigPrice = formatFixedPrice(
+      model,
+      effectiveGroup,
+      showRechargePrice,
+      priceRate,
+      usdExchangeRate,
+      model.group_ratio || {}
     )
+    bigPriceUnit = `/ ${t('request')}`
   }
+
+  const copied = copiedText === model.model_name
 
   return (
     <div
@@ -272,62 +271,142 @@ export const ModelCard = memo(function ModelCard(props: ModelCardProps) {
         }
       }}
       className={cn(
-        'hover:border-primary/40 relative flex cursor-pointer flex-col gap-1.5 rounded-xl border bg-card p-3.5 transition-all',
-        'hover:shadow-md focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-ring/40'
+        'group/card bg-card relative flex min-h-[214px] cursor-pointer flex-col justify-between gap-2 rounded-xl border p-4 transition-colors',
+        'hover:border-primary/40 hover:shadow-md focus-visible:ring-ring/40 focus-visible:ring-2 focus-visible:outline-none'
       )}
     >
-      {/* 状态点:absolute 钉在卡片右上角,长名字换行也不移位 */}
-      {healthDotColor && (
-        <span
-          aria-hidden
-          title={`${t('24h success rate')}: ${props.healthRate}%`}
-          className={cn(
-            'absolute top-3 right-3 size-1.5 rounded-full',
-            healthDotColor
-          )}
-        />
-      )}
-
-      {/* Layer 1: icon + full model name */}
-      <div className='flex min-w-0 items-center gap-2'>
-        <div className='flex size-6 shrink-0 items-center justify-center'>
+      {/* 1. 档片 + 名称 + 厂商；名称截断并给右上复制按钮留 32px */}
+      <div className='flex min-w-0 items-start gap-2.5'>
+        <div
+          data-shell-surface='tile'
+          className='border-border/40 flex size-8 shrink-0 items-center justify-center rounded-[10px] border bg-[var(--surface-panel)]'
+        >
           {modelIcon || (
             <span className='text-muted-foreground text-xs font-bold'>
               {initial}
             </span>
           )}
         </div>
-        <h3 className='text-foreground min-w-0 flex-1 font-mono text-[13.5px] leading-tight font-semibold break-all'>
-          {model.model_name}
-        </h3>
-      </div>
-
-      {/* Layer 2: one-line effective price for this group */}
-      <div className='flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-[13px]'>
-        {priceSummary}
-        {isTokenBased && (
-          <span className='text-muted-foreground/60 text-[11px]'>
-            /{tokenUnit === 'K' ? '1K' : '1M'}
-          </span>
-        )}
-      </div>
-
-      {/* Layer 3: billing badge + capability tags + endpoints */}
-      <div className='flex min-w-0 flex-wrap items-center gap-1'>
-        <ModelBillingModeBadge model={model} />
-        {bottomItems.map((item) => (
-          <span
-            key={item}
-            className='surface-tint-60 text-muted-foreground rounded-full px-1.5 py-px text-[10px] leading-4'
+        <div className='min-w-0 flex-1 pr-8'>
+          <h3
+            title={model.model_name}
+            className='text-foreground truncate font-mono text-[13.5px] leading-tight font-semibold'
           >
-            {item}
-          </span>
-        ))}
-        {hiddenCount > 0 && (
-          <span className='text-muted-foreground/60 text-[10px]'>
-            +{hiddenCount}
-          </span>
+            {model.model_name}
+          </h3>
+          {model.vendor_name ? (
+            <div className='text-muted-foreground mt-0.5 truncate text-[9.5px] leading-tight'>
+              {model.vendor_name}
+            </div>
+          ) : null}
+        </div>
+      </div>
+
+      <button
+        type='button'
+        title={t('Copy model name')}
+        aria-label={t('Copy model name')}
+        onClick={(e) => {
+          e.stopPropagation()
+          void copyToClipboard(model.model_name)
+        }}
+        className={cn(
+          'text-muted-foreground hover:text-foreground absolute top-4 right-4 flex size-6 items-center justify-center rounded-[7px] border transition-colors',
+          copied && 'text-success border-success/45'
         )}
+      >
+        {copied ? (
+          <Check className='size-3' aria-hidden='true' />
+        ) : (
+          <Copy className='size-3' aria-hidden='true' />
+        )}
+      </button>
+
+      {/* 2. 价格：大字 + 单位，副行只放输入/缓存读 */}
+      <div className='flex min-w-0 flex-col gap-1'>
+        {complexPrice ? (
+          <div className='text-[13px] leading-tight'>
+            <div className='flex flex-wrap items-baseline gap-x-2 gap-y-0.5'>
+              {complexPrice}
+            </div>
+          </div>
+        ) : (
+          <>
+            <div className='flex min-w-0 items-baseline gap-1'>
+              <span className='text-foreground truncate font-mono text-[24px] leading-none font-semibold tracking-tight'>
+                {bigPrice ?? '-'}
+              </span>
+              {bigPriceUnit ? (
+                <span className='text-muted-foreground shrink-0 text-[10px]'>
+                  {bigPriceUnit}
+                </span>
+              ) : null}
+            </div>
+            <div className='text-muted-foreground min-h-[14px] truncate font-mono text-[10.5px] leading-[14px]'>
+              {subPrices.map((item, index) => (
+                <span key={item.label}>
+                  {index > 0 ? <span className='px-1'>·</span> : null}
+                  {item.label}{' '}
+                  <span className='text-foreground text-[11.5px] font-semibold'>
+                    {item.value}
+                  </span>
+                </span>
+              ))}
+            </div>
+          </>
+        )}
+      </div>
+
+      {/* 3. 健康度：24h 折线 + 百分比（无数据 = 虚线 + —） */}
+      {props.showHealth ? (
+        <div className='flex min-w-0 items-end gap-2'>
+          <div className={cn('h-[30px] min-w-0 flex-1', healthClass)}>
+            <ModelCardSparkline series={health?.series} />
+          </div>
+          <span
+            className={cn(
+              'shrink-0 font-mono text-[12.5px] leading-none font-semibold tabular-nums',
+              healthClass
+            )}
+            title={
+              health
+                ? `${t('24h success rate')}: ${health.rate.toFixed(1)}%`
+                : undefined
+            }
+          >
+            {health ? `${health.rate.toFixed(1)}%` : '—'}
+          </span>
+        </div>
+      ) : null}
+
+      {/* 4. 端点（左）+ 标签（右） */}
+      <div className='flex min-w-0 items-center justify-between gap-2'>
+        <div className='flex min-w-0 items-center gap-1'>
+          {visibleEndpoints.map((endpoint) => (
+            <span
+              key={endpoint}
+              title={endpoint}
+              className='text-muted-foreground flex size-[18px] shrink-0 items-center justify-center'
+            >
+              <EndpointIcon endpoint={endpoint} />
+            </span>
+          ))}
+        </div>
+        <div className='flex min-w-0 items-center justify-end gap-1 overflow-hidden'>
+          {visibleTags.map((tag) => (
+            <span
+              key={tag}
+              className='bg-muted border-border text-muted-foreground shrink-0 rounded-full border px-1.5 py-px text-[10px] leading-[14px] whitespace-nowrap'
+            >
+              {tag}
+            </span>
+          ))}
+          {hiddenCount > 0 ? (
+            <span className='text-muted-foreground/60 shrink-0 text-[10px]'>
+              +{hiddenCount}
+            </span>
+          ) : null}
+        </div>
       </div>
     </div>
   )
