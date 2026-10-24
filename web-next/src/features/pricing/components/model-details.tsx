@@ -35,6 +35,7 @@ import { StaticDataTable } from '@/components/data-table'
 import { sideDrawerContentClassName } from '@/components/drawer-layout'
 import { GroupBadge } from '@/components/group-badge'
 import { PublicLayout } from '@/components/layout'
+import { textColorMap } from '@/components/status-badge'
 import { Button } from '@/components/ui/button'
 import {
   Sheet,
@@ -45,6 +46,7 @@ import {
 } from '@/components/ui/sheet'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { successRateVariant } from '@/features/model-health/lib/success-rate-tier'
 import { PluginIcon } from '@/features/task-plugins/components/plugin-icon'
 import { getLobeIcon } from '@/lib/lobe-icon'
 import { cn } from '@/lib/utils'
@@ -52,6 +54,7 @@ import { useSystemConfigStore } from '@/stores/system-config-store'
 
 import { DEFAULT_TOKEN_UNIT } from '../constants'
 import { useBillingTime } from '../hooks/use-billing-time'
+import { useModelHealthStatus } from '../hooks/use-model-health-status'
 import { usePricingData } from '../hooks/use-pricing-data'
 import type { ParsedTaskTier } from '../lib/billing-expr'
 import { formatBillingCondition } from '../lib/billing-expression/condition-display'
@@ -443,7 +446,6 @@ function ModelBackendProviderSection(props: { model: PricingModel }) {
   const model = props.model
   const groups = normalizeCatalogItems(model.enable_groups)
   const endpoints = normalizeCatalogItems(model.supported_endpoint_types)
-  const tags = parseTags(model.tags)
   const cells: React.ReactNode[] = []
 
   if (model.vendor_name) {
@@ -472,14 +474,6 @@ function ModelBackendProviderSection(props: { model: PricingModel }) {
     cells.push(
       <CatalogInfoCell key='endpoints' label={t('Endpoints')}>
         <CatalogPillList items={endpoints} />
-      </CatalogInfoCell>
-    )
-  }
-
-  if (tags.length > 0) {
-    cells.push(
-      <CatalogInfoCell key='tags' label={t('Tags')}>
-        <CatalogPillList items={tags} />
       </CatalogInfoCell>
     )
   }
@@ -524,12 +518,19 @@ function ModelHeader(props: { model: PricingModel }) {
   const modelIconKey = model.icon || model.vendor_icon
   const modelIcon = modelIconKey ? getLobeIcon(modelIconKey, 20) : null
   const description = model.description || model.vendor_description || null
+  const { data: healthMap } = useModelHealthStatus()
+  const health = healthMap?.get(model.model_name)
+  const tags = parseTags(model.tags)
+  // 1/3 屏宽的抽屉里，卡片上已有的事实要第一屏可见；
+  // 只放不重复的几项：厂商 / 计费方式 / 上下文 / 端点 / 健康度。
+  const chipClass =
+    'border-border/70 bg-muted text-muted-foreground inline-flex items-center gap-1 rounded-[5px] border px-1.5 text-[10.5px] leading-[17px]'
 
   return (
-    <header className='pb-4'>
-      <div className='flex items-center gap-2.5'>
+    <header className='pr-9 pb-3'>
+      <div className='flex min-w-0 items-center gap-2.5'>
         {modelIcon}
-        <h1 className='font-mono text-xl font-bold tracking-tight sm:text-2xl'>
+        <h1 className='min-w-0 truncate font-mono text-base font-bold tracking-tight sm:text-lg'>
           {model.model_name}
         </h1>
         <CopyButton
@@ -541,15 +542,33 @@ function ModelHeader(props: { model: PricingModel }) {
           aria-label={t('Copy model name')}
         />
       </div>
-      <div className='mt-1 flex flex-wrap items-center gap-1.5 text-xs'>
+      <div className='mt-1.5 flex flex-wrap items-center gap-1.5'>
         {model.vendor_name && (
-          <span className='text-muted-foreground'>{model.vendor_name}</span>
+          <span className='text-muted-foreground text-[11.5px]'>
+            {model.vendor_name}
+          </span>
         )}
-        <span className='text-muted-foreground/30'>·</span>
         <ModelBillingModeBadge model={model} />
+        {tags.map((tag) => (
+          <span key={tag} className={chipClass}>
+            {tag}
+          </span>
+        ))}
+        {health && (
+          <span
+            title={t('Success rate')}
+            className={cn(
+              chipClass,
+              'border-current/30 bg-transparent font-mono',
+              textColorMap[successRateVariant(health.rate)]
+            )}
+          >
+            {health.rate.toFixed(1)}%
+          </span>
+        )}
       </div>
       {description && (
-        <p className='text-muted-foreground mt-2 text-sm leading-relaxed'>
+        <p className='text-muted-foreground mt-2 line-clamp-3 text-xs leading-relaxed'>
           {description}
         </p>
       )}
@@ -1300,6 +1319,33 @@ function ProviderGroupPricingSection(
       props.groupRatio
     )
 
+  // 只有一个分组且倍率 1x 时，价格跟上面的基础价一字不差，摆一张表等于抄一遍；
+  // 多分组才是真的"按分组定价"，那时才出表/出格。
+  if (availableGroups.length === 1) {
+    const group = availableGroups[0]
+    const ratio = props.groupRatio[group] || 1
+    // 倍率 1x 时价格与基础价完全相同，直接说"与上方一致"，不再抄一遍数字
+    let groupPriceSummary = renderFixedGroupPrice(group)
+    if (ratio === 1) {
+      groupPriceSummary = t('Same as the base price above')
+    } else if (isTokenBased) {
+      groupPriceSummary = `${t('Input')} ${renderGroupPrice(group, 'input')} · ${t('Output')} ${renderGroupPrice(group, 'output')}`
+    }
+    return (
+      <section>
+        {!props.hideTitle && (
+          <SectionTitle>{t('Pricing by Group')}</SectionTitle>
+        )}
+        <AutoGroupChain model={props.model} autoGroups={props.autoGroups} />
+        <div className='flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-xs'>
+          <GroupBadge group={group} size='sm' />
+          <span className='text-muted-foreground font-mono'>{ratio}x</span>
+          <span className='text-muted-foreground'>{groupPriceSummary}</span>
+        </div>
+      </section>
+    )
+  }
+
   return (
     <section>
       {!props.hideTitle && <SectionTitle>{t('Pricing by Group')}</SectionTitle>}
@@ -1417,12 +1463,10 @@ export function ModelDetailsContent(props: ModelDetailsContentProps) {
       <ModelHeader model={props.model} />
 
       <Tabs defaultValue='overview' className='gap-4'>
-        {/* 列数跟 tab 数量走：删掉「性能」后写死 cols-3 会剩一个空格 */}
+        {/* 窄抽屉里整宽两格胶囊太占地方，改下划线式：左对齐、贴着内容走 */}
         <TabsList
-          className='surface-tint-60 grid w-full gap-1 rounded-lg p-1 group-data-horizontal/tabs:h-auto'
-          style={{
-            gridTemplateColumns: `repeat(${TAB_VALUES.length}, minmax(0, 1fr))`,
-          }}
+          variant='line'
+          className='border-border w-full justify-start gap-5 border-b pb-0'
         >
           {TAB_VALUES.map((value) => {
             const Icon = TAB_META[value].icon
@@ -1430,7 +1474,7 @@ export function ModelDetailsContent(props: ModelDetailsContentProps) {
               <TabsTrigger
                 key={value}
                 value={value}
-                className='h-8 min-w-0 gap-1.5 rounded-md px-3 text-xs sm:text-sm'
+                className='h-8 min-w-0 flex-none gap-1.5 rounded-none px-0 text-xs sm:text-sm'
               >
                 <Icon className='size-3.5' />
                 <span className='truncate'>{t(TAB_META[value].labelKey)}</span>
@@ -1440,8 +1484,7 @@ export function ModelDetailsContent(props: ModelDetailsContentProps) {
         </TabsList>
 
         <TabsContent value='overview' className='space-y-6 outline-none'>
-          <section className='bg-card/60 space-y-5 rounded-xl border p-4 shadow-sm'>
-            <SectionTitle>{t('Pricing')}</SectionTitle>
+          <div className='space-y-6'>
             {showBasePrices && (
               <PriceSection
                 model={props.model}
@@ -1472,7 +1515,7 @@ export function ModelDetailsContent(props: ModelDetailsContentProps) {
               tokenUnit={props.tokenUnit}
               showRechargePrice={showRechargePrice}
             />
-          </section>
+          </div>
 
           <ModelBackendDetailsSection model={props.model} />
         </TabsContent>
@@ -1508,14 +1551,14 @@ export function ModelDetailsDrawer(props: ModelDetailsDrawerProps) {
         className={sideDrawerContentClassName(
           // 宽度按屏宽走：桌面 1/3(1440 → 480)，平板一半，手机接近满宽。
           // 原来写死 max-w-2xl→5xl，1440 下占到 2/3，读价格时大半屏是空白。
-          'w-[calc(100%-1.5rem)] sm:w-3/4 sm:max-w-none lg:w-1/2 xl:w-1/3'
+          'bottom-auto h-auto max-h-[calc(100dvh-1.5rem)] w-[calc(100%-1.5rem)] sm:w-3/4 sm:max-w-none lg:w-1/2 xl:w-1/3'
         )}
       >
         <SheetHeader className='sr-only'>
           <SheetTitle>{props.model.model_name}</SheetTitle>
           <SheetDescription>{t('Model details')}</SheetDescription>
         </SheetHeader>
-        <div className='flex-1 overflow-y-auto px-4 pt-11 pb-5 sm:px-6 sm:pt-12 sm:pb-6'>
+        <div className='min-h-0 flex-1 overflow-y-auto px-4 pt-3 pb-5 sm:px-5 sm:pb-6'>
           <ModelDetailsContent {...contentProps} />
         </div>
       </SheetContent>
