@@ -17,26 +17,21 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { useNavigate, useParams, useSearch } from '@tanstack/react-router'
-import {
-  ArrowLeft,
-  CalendarClock,
-  Code2,
-  FileText,
-  Info,
-  Layers,
-  Maximize2,
-  Sparkles,
-} from 'lucide-react'
-import { useMemo } from 'react'
+import { ArrowLeft, ChevronDown, Code2, Info } from 'lucide-react'
+import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { CopyButton } from '@/components/copy-button'
 import { StaticDataTable } from '@/components/data-table'
 import { sideDrawerContentClassName } from '@/components/drawer-layout'
-import { GroupBadge } from '@/components/group-badge'
+import { GroupBadge, GroupMultiplierBadge } from '@/components/group-badge'
 import { PublicLayout } from '@/components/layout'
-import { textColorMap } from '@/components/status-badge'
 import { Button } from '@/components/ui/button'
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from '@/components/ui/collapsible'
 import {
   Sheet,
   SheetContent,
@@ -46,7 +41,6 @@ import {
 } from '@/components/ui/sheet'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { successRateVariant } from '@/features/model-health/lib/success-rate-tier'
 import { PluginIcon } from '@/features/task-plugins/components/plugin-icon'
 import { getLobeIcon } from '@/lib/lobe-icon'
 import { cn } from '@/lib/utils'
@@ -54,7 +48,6 @@ import { useSystemConfigStore } from '@/stores/system-config-store'
 
 import { DEFAULT_TOKEN_UNIT } from '../constants'
 import { useBillingTime } from '../hooks/use-billing-time'
-import { useModelHealthStatus } from '../hooks/use-model-health-status'
 import { usePricingData } from '../hooks/use-pricing-data'
 import type { ParsedTaskTier } from '../lib/billing-expr'
 import { formatBillingCondition } from '../lib/billing-expression/condition-display'
@@ -86,14 +79,8 @@ import {
   taskTierConditions,
   pricingDisplayFallbackKey,
 } from '../lib/task-price-display'
-import type {
-  ModelCapability,
-  PriceType,
-  PricingModel,
-  TokenUnit,
-} from '../types'
+import type { PriceType, PricingModel, TokenUnit } from '../types'
 import { DynamicPricingBreakdown } from './dynamic-pricing-breakdown'
-import { ModelBillingModeBadge } from './model-billing-mode-badge'
 import { ModelDetailsApi } from './model-details-api'
 
 // ----------------------------------------------------------------------------
@@ -174,337 +161,43 @@ function UnconfiguredTaskPricingNotice(props: { model: PricingModel }) {
   )
 }
 
-const CAPABILITY_LABEL_KEYS: Record<ModelCapability, string> = {
-  function_calling: 'Function calling',
-  streaming: 'Streaming',
-  vision: 'Vision',
-  json_mode: 'JSON mode',
-  structured_output: 'Structured output',
-  reasoning: 'Reasoning',
-  tools: 'Tools',
-  system_prompt: 'System prompt',
-  web_search: 'Web search',
-  code_interpreter: 'Code interpreter',
-  caching: 'Prompt caching',
-  embeddings: 'Embeddings',
-}
-
-const MODALITY_LABEL_KEYS: Record<string, string> = {
-  text: 'Text',
-  image: 'Image',
-  audio: 'Audio',
-  video: 'Video',
-  file: 'File',
-}
-
-const TOKEN_FORMAT = new Intl.NumberFormat(undefined, {
-  maximumFractionDigits: 1,
-})
 const MODEL_DETAILS_SKELETON_KEYS = ['first', 'second', 'third', 'fourth']
 
-function formatCatalogTokenCount(tokens: number): string {
-  if (!Number.isFinite(tokens) || tokens <= 0) return ''
-  if (tokens >= 1_000_000) {
-    return `${TOKEN_FORMAT.format(tokens / 1_000_000)}M`
-  }
-  if (tokens >= 1_000) {
-    return `${TOKEN_FORMAT.format(tokens / 1_000)}K`
-  }
-  return TOKEN_FORMAT.format(tokens)
-}
+// ----------------------------------------------------------------------------
+// Model summary (供应商 + 注释)，放在价格上方
+// ----------------------------------------------------------------------------
 
-function formatCatalogYearMonth(value?: string): string {
-  if (!value) return ''
-  const [yearStr, monthStr] = value.split('-')
-  const year = Number(yearStr)
-  const month = Number(monthStr)
-  if (!Number.isFinite(year) || !Number.isFinite(month)) return value
-  const date = new Date(Date.UTC(year, month - 1, 1))
-  return date.toLocaleString(undefined, { year: 'numeric', month: 'short' })
-}
-
-function normalizeCatalogItems(items?: readonly string[]): string[] {
-  if (!items) return []
-  return items.filter((item) => item.trim().length > 0)
-}
-
-function CatalogPillList(props: { items: string[] }) {
-  return (
-    <div className='flex min-w-0 flex-wrap gap-1.5'>
-      {props.items.map((item) => (
-        <span
-          key={item}
-          className='bg-muted text-muted-foreground rounded-md px-2 py-1 text-xs font-medium'
-        >
-          {item}
-        </span>
-      ))}
-    </div>
-  )
-}
-
-function CatalogTextValue(props: { children: React.ReactNode }) {
-  return (
-    <span className='text-foreground min-w-0 truncate text-sm font-semibold'>
-      {props.children}
-    </span>
-  )
-}
-
-function CatalogInfoCell(props: { label: string; children: React.ReactNode }) {
-  return (
-    <div className='bg-card flex min-w-0 flex-col gap-1 px-3 py-2.5'>
-      <span className='text-muted-foreground text-[10px] font-medium tracking-wider uppercase'>
-        {props.label}
-      </span>
-      {props.children}
-    </div>
-  )
-}
-
-function ModalityLabels(props: { items: string[] }) {
-  const { t } = useTranslation()
-  if (props.items.length === 0) return null
-
-  return (
-    <span className='inline-flex items-center gap-1 align-middle'>
-      {props.items.map((item) => (
-        <span key={item} className='font-medium'>
-          {t(MODALITY_LABEL_KEYS[item] ?? item)}
-        </span>
-      ))}
-    </span>
-  )
-}
-
-function ModelBackendQuickStats(props: { model: PricingModel }) {
+function ModelSummarySection(props: { model: PricingModel }) {
   const { t } = useTranslation()
   const model = props.model
-  const inputModalities = normalizeCatalogItems(model.input_modalities)
-  const outputModalities = normalizeCatalogItems(model.output_modalities)
-  const contextLength = model.context_length ?? 0
-  const maxOutput = model.max_output_tokens ?? 0
-  const knowledgeCutoff = formatCatalogYearMonth(model.knowledge_cutoff)
-  const releaseDate = formatCatalogYearMonth(model.release_date)
+  const note = model.description || model.vendor_description || ''
 
-  const stats: {
-    key: string
-    icon: React.ComponentType<{ className?: string }>
-    label: string
-    value: React.ReactNode
-    hint?: string
-  }[] = []
-
-  if (contextLength > 0) {
-    stats.push({
-      key: 'context',
-      icon: Layers,
-      label: t('Context'),
-      value: formatCatalogTokenCount(contextLength),
-      hint: t('Maximum input window'),
-    })
-  }
-
-  if (maxOutput > 0) {
-    stats.push({
-      key: 'max-output',
-      icon: Maximize2,
-      label: t('Max output'),
-      value: formatCatalogTokenCount(maxOutput),
-      hint: t('Maximum tokens per response'),
-    })
-  }
-
-  if (inputModalities.length > 0 || outputModalities.length > 0) {
-    stats.push({
-      key: 'modalities',
-      icon: FileText,
-      label: t('Modalities'),
-      value: (
-        <span className='inline-flex items-center gap-1'>
-          <ModalityLabels items={inputModalities} />
-          {inputModalities.length > 0 && outputModalities.length > 0 && (
-            <span className='text-muted-foreground/40'>→</span>
-          )}
-          <ModalityLabels items={outputModalities} />
-        </span>
-      ),
-    })
-  }
-
-  if (knowledgeCutoff) {
-    stats.push({
-      key: 'knowledge',
-      icon: Sparkles,
-      label: t('Knowledge cutoff'),
-      value: knowledgeCutoff,
-    })
-  }
-
-  if (releaseDate) {
-    stats.push({
-      key: 'release',
-      icon: CalendarClock,
-      label: t('Released'),
-      value: releaseDate,
-    })
-  }
-
-  if (stats.length === 0) return null
-
-  return (
-    <div className='surface-tint-20 grid grid-cols-2 gap-px overflow-hidden rounded-lg border @md/details:grid-cols-3 @2xl/details:grid-cols-5'>
-      {stats.map((stat) => {
-        const Icon = stat.icon
-        return (
-          <div
-            key={stat.key}
-            className='bg-background flex min-w-0 flex-col gap-0.5 px-3 py-2.5'
-          >
-            <span className='text-muted-foreground inline-flex min-w-0 items-center gap-1 text-[10px] font-medium tracking-wider uppercase'>
-              <Icon className='size-3 shrink-0' />
-              <span className='truncate'>{stat.label}</span>
-            </span>
-            <span className='text-foreground truncate text-sm font-semibold tabular-nums'>
-              {stat.value}
-            </span>
-            {stat.hint && (
-              <span className='text-muted-foreground/60 truncate text-[10px]'>
-                {stat.hint}
-              </span>
-            )}
-          </div>
-        )
-      })}
-    </div>
-  )
-}
-
-function ModelBackendSignalsSection(props: { model: PricingModel }) {
-  const { t } = useTranslation()
-  const capabilities = normalizeCatalogItems(props.model.capabilities)
-  const inputModalities = normalizeCatalogItems(props.model.input_modalities)
-  const outputModalities = normalizeCatalogItems(props.model.output_modalities)
-
-  if (
-    capabilities.length === 0 &&
-    inputModalities.length === 0 &&
-    outputModalities.length === 0
-  ) {
-    return null
-  }
-
-  return (
-    <section>
-      <SectionTitle>
-        {t('Capabilities')} / {t('Supported modalities')}
-      </SectionTitle>
-      <div className='grid gap-3 rounded-xl border p-3 @2xl/details:grid-cols-[minmax(0,1.5fr)_minmax(260px,1fr)]'>
-        {capabilities.length > 0 ? (
-          <CatalogPillList
-            items={capabilities.map((capability) =>
-              t(
-                CAPABILITY_LABEL_KEYS[capability as ModelCapability] ??
-                  capability
-              )
-            )}
-          />
-        ) : (
-          <div />
-        )}
-        {(inputModalities.length > 0 || outputModalities.length > 0) && (
-          <div className='grid gap-2 sm:grid-cols-2'>
-            {inputModalities.length > 0 && (
-              <div className='flex items-center justify-between gap-3 rounded-lg border px-3 py-2'>
-                <span className='text-muted-foreground text-xs font-medium'>
-                  {t('Input')}
-                </span>
-                <CatalogTextValue>
-                  <ModalityLabels items={inputModalities} />
-                </CatalogTextValue>
-              </div>
-            )}
-            {outputModalities.length > 0 && (
-              <div className='flex items-center justify-between gap-3 rounded-lg border px-3 py-2'>
-                <span className='text-muted-foreground text-xs font-medium'>
-                  {t('Output')}
-                </span>
-                <CatalogTextValue>
-                  <ModalityLabels items={outputModalities} />
-                </CatalogTextValue>
-              </div>
-            )}
-          </div>
-        )}
-      </div>
-    </section>
-  )
-}
-
-function ModelBackendProviderSection(props: { model: PricingModel }) {
-  const { t } = useTranslation()
-  const model = props.model
-  const groups = normalizeCatalogItems(model.enable_groups)
-  const endpoints = normalizeCatalogItems(model.supported_endpoint_types)
-  const cells: React.ReactNode[] = []
-
-  if (model.vendor_name) {
-    cells.push(
-      <CatalogInfoCell key='provider' label={t('Provider')}>
-        <CatalogTextValue>{model.vendor_name}</CatalogTextValue>
-      </CatalogInfoCell>
-    )
-  }
-
-  cells.push(
-    <CatalogInfoCell key='type' label={t('Type')}>
-      <ModelBillingModeBadge model={model} />
-    </CatalogInfoCell>
-  )
-
-  if (groups.length > 0) {
-    cells.push(
-      <CatalogInfoCell key='groups' label={t('Groups')}>
-        <CatalogPillList items={groups} />
-      </CatalogInfoCell>
-    )
-  }
-
-  if (endpoints.length > 0) {
-    cells.push(
-      <CatalogInfoCell key='endpoints' label={t('Endpoints')}>
-        <CatalogPillList items={endpoints} />
-      </CatalogInfoCell>
-    )
-  }
-
-  if (model.parameter_count) {
-    cells.push(
-      <CatalogInfoCell key='parameters' label={t('Parameters')}>
-        <CatalogTextValue>{model.parameter_count}</CatalogTextValue>
-      </CatalogInfoCell>
-    )
-  }
-
-  if (cells.length === 0) return null
+  if (!model.vendor_name && !note) return null
 
   return (
     <section>
       <SectionTitle>{t('Model')}</SectionTitle>
-      <div className='border-border/60 bg-border/60 grid grid-cols-1 gap-px overflow-hidden rounded-lg border sm:grid-cols-2'>
-        {cells}
-      </div>
+      <dl className='grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-3 gap-y-2'>
+        {model.vendor_name && (
+          <>
+            <dt className='text-muted-foreground text-[11.5px]'>
+              {t('Provider')}
+            </dt>
+            <dd className='min-w-0 text-sm font-semibold'>
+              {model.vendor_name}
+            </dd>
+          </>
+        )}
+        {note && (
+          <>
+            <dt className='text-muted-foreground text-[11.5px]'>{t('Note')}</dt>
+            <dd className='text-muted-foreground min-w-0 text-xs leading-relaxed'>
+              {note}
+            </dd>
+          </>
+        )}
+      </dl>
     </section>
-  )
-}
-
-function ModelBackendDetailsSection(props: { model: PricingModel }) {
-  return (
-    <>
-      <ModelBackendQuickStats model={props.model} />
-      <ModelBackendSignalsSection model={props.model} />
-      <ModelBackendProviderSection model={props.model} />
-    </>
   )
 }
 
@@ -517,12 +210,8 @@ function ModelHeader(props: { model: PricingModel }) {
   const model = props.model
   const modelIconKey = model.icon || model.vendor_icon
   const modelIcon = modelIconKey ? getLobeIcon(modelIconKey, 20) : null
-  const description = model.description || model.vendor_description || null
-  const { data: healthMap } = useModelHealthStatus()
-  const health = healthMap?.get(model.model_name)
   const tags = parseTags(model.tags)
-  // 1/3 屏宽的抽屉里，卡片上已有的事实要第一屏可见；
-  // 只放不重复的几项：厂商 / 计费方式 / 上下文 / 端点 / 健康度。
+  // 名字下方只留标签：厂商与注释都挪进「模型信息」，健康度不进抽屉。
   const chipClass =
     'border-border/70 bg-muted text-muted-foreground inline-flex items-center gap-1 rounded-[5px] border px-1.5 text-[10.5px] leading-[17px]'
 
@@ -542,35 +231,14 @@ function ModelHeader(props: { model: PricingModel }) {
           aria-label={t('Copy model name')}
         />
       </div>
-      <div className='mt-1.5 flex flex-wrap items-center gap-1.5'>
-        {model.vendor_name && (
-          <span className='text-muted-foreground text-[11.5px]'>
-            {model.vendor_name}
-          </span>
-        )}
-        <ModelBillingModeBadge model={model} />
-        {tags.map((tag) => (
-          <span key={tag} className={chipClass}>
-            {tag}
-          </span>
-        ))}
-        {health && (
-          <span
-            title={t('Success rate')}
-            className={cn(
-              chipClass,
-              'border-current/30 bg-transparent font-mono',
-              textColorMap[successRateVariant(health.rate)]
-            )}
-          >
-            {health.rate.toFixed(1)}%
-          </span>
-        )}
-      </div>
-      {description && (
-        <p className='text-muted-foreground mt-2 line-clamp-3 text-xs leading-relaxed'>
-          {description}
-        </p>
+      {tags.length > 0 && (
+        <div className='mt-1.5 flex flex-wrap items-center gap-1.5'>
+          {tags.map((tag) => (
+            <span key={tag} className={chipClass}>
+              {tag}
+            </span>
+          ))}
+        </div>
       )}
     </header>
   )
@@ -867,8 +535,13 @@ function PriceSection(props: {
 // Auto group chain (used inside group pricing section)
 // ----------------------------------------------------------------------------
 
-function AutoGroupChain(props: { model: PricingModel; autoGroups: string[] }) {
+function AutoGroupChain(props: {
+  model: PricingModel
+  autoGroups: string[]
+  groupRatio: Record<string, number>
+}) {
   const { t } = useTranslation()
+  const [open, setOpen] = useState(true)
   const modelEnableGroups = Array.isArray(props.model.enable_groups)
     ? props.model.enable_groups
     : []
@@ -879,18 +552,25 @@ function AutoGroupChain(props: { model: PricingModel; autoGroups: string[] }) {
   if (autoChain.length === 0) return null
 
   return (
-    <div className='text-muted-foreground mb-3 flex flex-wrap items-center gap-1 text-xs'>
-      <span className='font-medium'>{t('Auto Group Chain')}</span>
-      <span className='text-muted-foreground/40'>→</span>
-      {autoChain.map((g, idx) => (
-        <span key={g} className='flex items-center gap-1'>
-          <GroupBadge group={g} size='sm' />
-          {idx < autoChain.length - 1 && (
-            <span className='text-muted-foreground/40'>→</span>
-          )}
-        </span>
-      ))}
-    </div>
+    <Collapsible open={open} onOpenChange={setOpen} className='mb-3'>
+      <CollapsibleTrigger className='text-muted-foreground hover:text-foreground flex items-center gap-1 text-xs font-medium transition-colors'>
+        {t('Auto Group Chain')}
+        <ChevronDown
+          className={cn('size-3.5 transition-transform', open && 'rotate-180')}
+        />
+      </CollapsibleTrigger>
+      <CollapsibleContent>
+        {/* 竖排：每级一行，倍率按秘钥页那颗徽章显示（>1 黄 / <1 蓝） */}
+        <ol className='border-border/60 mt-2 space-y-1.5 border-l pl-3'>
+          {autoChain.map((group) => (
+            <li key={group} className='flex items-center gap-2'>
+              <GroupBadge group={group} size='sm' />
+              <GroupMultiplierBadge ratio={props.groupRatio[group] ?? 1} />
+            </li>
+          ))}
+        </ol>
+      </CollapsibleContent>
+    </Collapsible>
   )
 }
 
@@ -1040,7 +720,11 @@ function ProviderGroupPricingSection(
         {!props.hideTitle && (
           <SectionTitle>{t('Pricing by Group')}</SectionTitle>
         )}
-        <AutoGroupChain model={props.model} autoGroups={props.autoGroups} />
+        <AutoGroupChain
+          model={props.model}
+          autoGroups={props.autoGroups}
+          groupRatio={props.groupRatio}
+        />
         <p className='text-muted-foreground text-sm'>
           {t(
             'This model is not available in any group, or no group pricing information is configured.'
@@ -1072,7 +756,11 @@ function ProviderGroupPricingSection(
           {!props.hideTitle && (
             <SectionTitle>{t('Pricing by Group')}</SectionTitle>
           )}
-          <AutoGroupChain model={props.model} autoGroups={props.autoGroups} />
+          <AutoGroupChain
+            model={props.model}
+            autoGroups={props.autoGroups}
+            groupRatio={props.groupRatio}
+          />
           <div className='rounded-lg border border-amber-200/70 bg-amber-50/70 p-3 dark:border-amber-500/20 dark:bg-amber-500/10'>
             <div className='text-sm font-medium text-amber-800 dark:text-amber-200'>
               {t('Special billing expression')}
@@ -1133,7 +821,11 @@ function ProviderGroupPricingSection(
         {!props.hideTitle && (
           <SectionTitle>{t('Pricing by Group')}</SectionTitle>
         )}
-        <AutoGroupChain model={props.model} autoGroups={props.autoGroups} />
+        <AutoGroupChain
+          model={props.model}
+          autoGroups={props.autoGroups}
+          groupRatio={props.groupRatio}
+        />
         <div className='space-y-3'>
           {availableGroups.map((group) => {
             const ratio = props.groupRatio[group] || 1
@@ -1292,7 +984,11 @@ function ProviderGroupPricingSection(
         {!props.hideTitle && (
           <SectionTitle>{t('Pricing by Group')}</SectionTitle>
         )}
-        <AutoGroupChain model={props.model} autoGroups={props.autoGroups} />
+        <AutoGroupChain
+          model={props.model}
+          autoGroups={props.autoGroups}
+          groupRatio={props.groupRatio}
+        />
         <UnconfiguredTaskPricingNotice model={props.model} />
       </section>
     )
@@ -1324,6 +1020,15 @@ function ProviderGroupPricingSection(
   if (availableGroups.length === 1) {
     const group = availableGroups[0]
     const ratio = props.groupRatio[group] || 1
+    // 链里已经列了这一组时，下面那行就是重复；只有链没覆盖它才补一句结论。
+    const chainCoversGroup = props.autoGroups
+      .filter((g) =>
+        (Array.isArray(props.model.enable_groups)
+          ? props.model.enable_groups
+          : []
+        ).includes(g)
+      )
+      .includes(group)
     // 倍率 1x 时价格与基础价完全相同，直接说"与上方一致"，不再抄一遍数字
     let groupPriceSummary = renderFixedGroupPrice(group)
     if (ratio === 1) {
@@ -1336,12 +1041,18 @@ function ProviderGroupPricingSection(
         {!props.hideTitle && (
           <SectionTitle>{t('Pricing by Group')}</SectionTitle>
         )}
-        <AutoGroupChain model={props.model} autoGroups={props.autoGroups} />
-        <div className='flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-xs'>
-          <GroupBadge group={group} size='sm' />
-          <span className='text-muted-foreground font-mono'>{ratio}x</span>
-          <span className='text-muted-foreground'>{groupPriceSummary}</span>
-        </div>
+        <AutoGroupChain
+          model={props.model}
+          autoGroups={props.autoGroups}
+          groupRatio={props.groupRatio}
+        />
+        {chainCoversGroup ? null : (
+          <div className='flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-xs'>
+            <GroupBadge group={group} size='sm' />
+            <span className='text-muted-foreground font-mono'>{ratio}x</span>
+            <span className='text-muted-foreground'>{groupPriceSummary}</span>
+          </div>
+        )}
       </section>
     )
   }
@@ -1349,7 +1060,11 @@ function ProviderGroupPricingSection(
   return (
     <section>
       {!props.hideTitle && <SectionTitle>{t('Pricing by Group')}</SectionTitle>}
-      <AutoGroupChain model={props.model} autoGroups={props.autoGroups} />
+      <AutoGroupChain
+        model={props.model}
+        autoGroups={props.autoGroups}
+        groupRatio={props.groupRatio}
+      />
       <StaticDataTable
         className='-mx-4 rounded-none border-0 sm:mx-0'
         tableClassName='text-sm'
@@ -1463,18 +1178,14 @@ export function ModelDetailsContent(props: ModelDetailsContentProps) {
       <ModelHeader model={props.model} />
 
       <Tabs defaultValue='overview' className='gap-4'>
-        {/* 窄抽屉里整宽两格胶囊太占地方，改下划线式：左对齐、贴着内容走 */}
-        <TabsList
-          variant='line'
-          className='border-border w-full justify-start gap-5 border-b pb-0'
-        >
+        <TabsList>
           {TAB_VALUES.map((value) => {
             const Icon = TAB_META[value].icon
             return (
               <TabsTrigger
                 key={value}
                 value={value}
-                className='h-8 min-w-0 flex-none gap-1.5 rounded-none px-0 text-xs sm:text-sm'
+                className='h-8 min-w-0 flex-none gap-1.5 px-3 text-xs sm:text-sm'
               >
                 <Icon className='size-3.5' />
                 <span className='truncate'>{t(TAB_META[value].labelKey)}</span>
@@ -1484,6 +1195,7 @@ export function ModelDetailsContent(props: ModelDetailsContentProps) {
         </TabsList>
 
         <TabsContent value='overview' className='space-y-6 outline-none'>
+          <ModelSummarySection model={props.model} />
           <div className='space-y-6'>
             {showBasePrices && (
               <PriceSection
@@ -1516,8 +1228,6 @@ export function ModelDetailsContent(props: ModelDetailsContentProps) {
               showRechargePrice={showRechargePrice}
             />
           </div>
-
-          <ModelBackendDetailsSection model={props.model} />
         </TabsContent>
 
         <TabsContent value='api' className='outline-none'>
@@ -1551,7 +1261,7 @@ export function ModelDetailsDrawer(props: ModelDetailsDrawerProps) {
         className={sideDrawerContentClassName(
           // 宽度按屏宽走：桌面 1/3(1440 → 480)，平板一半，手机接近满宽。
           // 原来写死 max-w-2xl→5xl，1440 下占到 2/3，读价格时大半屏是空白。
-          'bottom-auto h-auto max-h-[calc(100dvh-1.5rem)] w-[calc(100%-1.5rem)] sm:w-3/4 sm:max-w-none lg:w-1/2 xl:w-1/3'
+          'w-[calc(100%-1.5rem)] sm:w-3/4 sm:max-w-none lg:w-1/2 xl:w-1/3'
         )}
       >
         <SheetHeader className='sr-only'>
