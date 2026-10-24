@@ -177,7 +177,7 @@ export function PricingSection({ defaultValues }: PricingSectionProps) {
                       />
                     </FormControl>
                     <FormDescription>
-                      {t('Number of tokens per unit quota')}
+                      {t('Quota amount per unit of display currency')}
                     </FormDescription>
                     <FormMessage />
                   </FormItem>
@@ -354,9 +354,15 @@ export function PricingSection({ defaultValues }: PricingSectionProps) {
               render={({ field }) => (
                 <SettingsSwitchItem>
                   <SettingsSwitchContent>
-                    <FormLabel>{t('Display Token Statistics')}</FormLabel>
+                    <FormLabel>
+                      {t(
+                        'Balance query returns token quota instead of user quota'
+                      )}
+                    </FormLabel>
                     <FormDescription>
-                      {t('Show token usage statistics in the UI')}
+                      {t(
+                        'When on, /dashboard/billing/subscription, /usage and /credit_grants report the token quota; when off, the user quota.'
+                      )}
                     </FormDescription>
                   </SettingsSwitchContent>
                   <FormControl>

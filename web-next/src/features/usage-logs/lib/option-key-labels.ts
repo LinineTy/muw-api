@@ -145,7 +145,8 @@ export const OPTION_KEY_LABELS: Record<string, string> = {
   'general_setting.custom_currency_symbol': 'Custom Currency Symbol',
   'general_setting.custom_currency_exchange_rate': 'Units per USD',
   DisplayInCurrencyEnabled: 'Display in Currency',
-  DisplayTokenStatEnabled: 'Display Token Statistics',
+  DisplayTokenStatEnabled:
+    'Balance query returns token quota instead of user quota',
 
   // ---- 通用 · 偏好策略（general/user-preference-policy-section.tsx）----
   UserPreferencePolicy: 'User Preference Policy',
