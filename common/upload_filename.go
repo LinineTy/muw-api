@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -42,19 +43,25 @@ func uploadSlug(raw string) string {
 	return slug
 }
 
-// BuildUploadFilename 按 `<功能>-<用户名>-<用户ID>-<时间戳>.<扩展名>` 生成落盘文件名。
+// BuildUploadFilename 按 `<功能>-<用户ID>-<时间戳>.<扩展名>` 生成落盘文件名；
+// username 非空时插在功能与用户ID之间（`<功能>-<用户名>-<用户ID>-<时间戳>.<ext>`）。
 //
-// 目的有两个：
-//   - 同一份存储里，光看文件名就知道是谁、什么时候、哪个功能传的，互不串用；
-//   - 文件名带用户与时间，无法像 1.webm 那样被猜到后反复拉取刷流量。
+// ⚠️ 公开可访问的上传（图床媒体、文件区、背景图、头像的 URL 都会出现在页面或接口里）
+// 一律传空 username：文件名带用户名等于把账号（尤其管理员）暴露给任何看到 URL 的人。
+// 需要人肉辨认时看用户ID即可，时间戳仍然保证不撞名、也仍然猜不到。
 //
 // ext 不带点；空扩展名回落成 bin（文件区可能收无扩展名的文件）。
 func BuildUploadFilename(feature, username string, userID int, ext string) string {
 	ext = strings.TrimPrefix(strings.ToLower(strings.TrimSpace(ext)), ".")
-	if ext == "" {
-		return fmt.Sprintf("%s-%s-%d-%s.bin", uploadSlug(feature), uploadSlug(username), userID, time.Now().Format(uploadTimestampLayout))
+	parts := []string{uploadSlug(feature)}
+	if strings.TrimSpace(username) != "" {
+		parts = append(parts, uploadSlug(username))
 	}
-	return fmt.Sprintf("%s-%s-%d-%s.%s", uploadSlug(feature), uploadSlug(username), userID, time.Now().Format(uploadTimestampLayout), uploadSlug(ext))
+	parts = append(parts, strconv.Itoa(userID), time.Now().Format(uploadTimestampLayout))
+	if ext == "" {
+		ext = "bin"
+	}
+	return strings.Join(parts, "-") + "." + uploadSlug(ext)
 }
 
 // UniqueUploadPath 在 dir 下为 filename 找一个不重名的落盘名：

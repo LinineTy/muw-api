@@ -210,6 +210,19 @@
           }
         } catch (e) {}
 
+        // 背景图主色相：后台保存背景图时算好并随 /api/status 下发，这里用上一次的结果
+        // 先涂上 —— 否则首帧用预设的默认蓝，等 React 挂载、status 回来才换成壁纸色，
+        // 每次刷新都闪一下蓝。真正的值由 use-app-background 在拿到配置后覆盖。
+        try {
+          var cachedHue = localStorage.getItem('muw:bg-hue')
+          if (cachedHue && /^\d{1,3}$/.test(cachedHue) && Number(cachedHue) < 360) {
+            document.documentElement.style.setProperty(
+              '--glass-primary-hue',
+              cachedHue
+            )
+          }
+        } catch (e) {}
+
         // 站点名：打包时拿不到后台配置，先读上次 /api/status 的缓存，再退到页面标题
         var cachedName = ''
         try {

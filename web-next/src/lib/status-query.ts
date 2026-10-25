@@ -106,7 +106,10 @@ export function mapStatusDataToConfig(
       const raw = data.background_image_hue
       if (typeof raw !== 'string' || raw.trim() === '') return undefined
       const parsed = Number(raw)
-      return Number.isFinite(parsed) ? parsed : undefined
+      // 负数 = 后端算过但取不到颜色（纯灰/纯黑白），按"没有色相"处理
+      return Number.isFinite(parsed) && parsed >= 0 && parsed < 360
+        ? parsed
+        : undefined
     })(),
     glassMaskOpacity: toNumber(
       data.glass_mask_opacity,

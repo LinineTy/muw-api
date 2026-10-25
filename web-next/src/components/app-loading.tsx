@@ -1,8 +1,8 @@
 // @muw-owned
 import {
-  APP_LOADING_TIMING,
   appLoadingBrandName,
   splashBootRoundPlayed,
+  splashLetterDelayMs,
 } from '@/lib/app-loading'
 import { cn } from '@/lib/utils'
 
@@ -35,17 +35,12 @@ export function AppLoading(props: AppLoadingProps) {
             'app-loading-letter',
             settled && 'app-loading-letter-settled'
           )}
-          // 与 index.html 的内联占位同一条时序:整体延迟 150ms,每字 +40ms(浮起与消失共用)
-          // 接续首屏那一轮时不设延迟(样式里已直接落定)
+          // 与 index.html 的内联占位同一轮:接着它的相位算延迟(负数 = 从中途接上),
+          // 不在首屏半途时从 150ms + 40ms/字 起算。接续已播完那一轮时直接落定。
           style={
             settled
               ? undefined
-              : {
-                  animationDelay: `${
-                    APP_LOADING_TIMING.showDelayMs +
-                    index * APP_LOADING_TIMING.staggerMs
-                  }ms`,
-                }
+              : { animationDelay: `${splashLetterDelayMs(index)}ms` }
           }
         >
           {char === ' ' ? '\u00a0' : char}

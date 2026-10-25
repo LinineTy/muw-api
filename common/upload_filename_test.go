@@ -51,3 +51,18 @@ func TestBuildUploadFilenameFallsBackToBin(t *testing.T) {
 		t.Fatalf("expected .bin fallback, got %s", got)
 	}
 }
+
+// 公开可访问的上传不传用户名：文件名里不许出现账号名（图床/文件区的 URL 是公开的）。
+func TestBuildUploadFilenameOmitsUsernameWhenEmpty(t *testing.T) {
+	got := BuildUploadFilename("image", "", 42, "png")
+	parts := strings.Split(strings.TrimSuffix(got, ".png"), "-")
+	if len(parts) != 5 {
+		t.Fatalf("expected 5 parts (feature-id-YYYYMMDD-HHMMSS-ms), got %d: %s", len(parts), got)
+	}
+	if parts[0] != "image" || parts[1] != "42" {
+		t.Fatalf("unexpected name: %s", got)
+	}
+	if strings.Contains(got, "user") {
+		t.Fatalf("filename must not carry a username placeholder: %s", got)
+	}
+}

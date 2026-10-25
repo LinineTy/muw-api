@@ -126,3 +126,33 @@ export function splashBootRoundPlayed(): boolean {
     performance.now() - round.startedAt >= appLoadingCycleMs(round.letterCount)
   )
 }
+
+/**
+ * 首屏那一轮已经播了多久(相对它的起算点,取模到一个周期)。
+ *
+ * ⚠️ React 里再画一份占位时,它自己的动画是从「挂载这一刻」开始算的,而撤占位的
+ * 闸门是照着内联占位的时钟算的 —— 两份时钟不一致,应用挂载得快时内联那份还在半途,
+ * React 这份却从头浮一遍、还没浮完就被抽走,看上去就是「播了一半就进去了」。
+ * 拿这个相位给 React 那份算负延迟,两份就是同一轮,谁也不吃亏。
+ *
+ * 没有正在进行的首屏轮次(窗口内页面 / 减少动效 / 还没量到首帧)时返回 null。
+ */
+export function splashRoundPhaseMs(): number | null {
+  const round = readSplashRound()
+  if (!round || round.reduced || round.startedAt === null) return null
+  const now = typeof performance !== 'undefined' ? performance.now() : 0
+  const elapsed = now - round.startedAt
+  if (elapsed < 0) return 0
+  return elapsed % APP_LOADING_TIMING.cycleMs
+}
+
+/**
+ * 单个字的 animation-delay:有进行中的首屏轮次就接着它的相位走(负数 = 从中途开始),
+ * 否则从 0 起按 150ms + 40ms/字 排。
+ */
+export function splashLetterDelayMs(index: number): number {
+  const base =
+    APP_LOADING_TIMING.showDelayMs + index * APP_LOADING_TIMING.staggerMs
+  const phase = splashRoundPhaseMs()
+  return phase === null ? base : base - phase
+}

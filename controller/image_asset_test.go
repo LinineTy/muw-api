@@ -199,7 +199,7 @@ func TestUploadImageSavesPng(t *testing.T) {
 
 	// 落盘名按 `<功能>-<用户名>-<用户ID>-<时间戳>.<ext>`：一眼能看出是谁传的，
 	// 也没法像 1.webm 那样被猜到后反复拉取。
-	assert.True(t, strings.HasPrefix(asset.Filename, "image-user-100-"), asset.Filename)
+	assert.True(t, strings.HasPrefix(asset.Filename, "image-100-"), asset.Filename)
 	assert.True(t, strings.HasSuffix(asset.Filename, ".png"), asset.Filename)
 	assert.Equal(t, "/uploads/images/"+asset.Filename, data.Url)
 
@@ -233,7 +233,7 @@ func TestListImagesOrdersNewestFirst(t *testing.T) {
 	require.NoError(t, json.Unmarshal(env.Data, &items))
 	require.Len(t, items, 2)
 	assert.Equal(t, 2, items[0].Id)
-	assert.True(t, strings.HasPrefix(items[0].Url, "/uploads/images/image-user-100-"), items[0].Url)
+	assert.True(t, strings.HasPrefix(items[0].Url, "/uploads/images/image-100-"), items[0].Url)
 	assert.True(t, strings.HasSuffix(items[0].Url, ".png"), items[0].Url)
 	assert.Equal(t, 1, items[1].Id)
 }

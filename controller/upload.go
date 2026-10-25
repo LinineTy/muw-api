@@ -50,8 +50,8 @@ var avatarExtByFormat = map[string]string{
 // masked by the browser cache; the avatar is marked as custom so a later OAuth
 // login no longer overwrites it.
 //
-// 落盘名统一按 `<功能>-<用户名>-<用户ID>-<时间戳>.<ext>`（common.BuildUploadFilename），
-// 一眼能看出是谁什么时候传的，也不会像 1.webm 那样被猜到后反复拉取。
+// 落盘名统一按 `<功能>-<用户ID>-<时间戳>.<ext>`（common.BuildUploadFilename）：
+// 不带用户名（头像 URL 是公开的），但带用户与时间，不像 1.webm 那样能被猜到后刷流量。
 func UploadAvatar(c *gin.Context) {
 	userID := c.GetInt("id")
 	if userID <= 0 {
@@ -111,7 +111,7 @@ func UploadAvatar(c *gin.Context) {
 		previousAvatar = user.Avatar
 	}
 
-	filename := common.UniqueUploadPath(avatarDir, common.BuildUploadFilename("avatar", uploaderName(userID), userID, ext))
+	filename := common.UniqueUploadPath(avatarDir, common.BuildUploadFilename("avatar", "", userID, ext))
 	if err := os.WriteFile(filepath.Join(avatarDir, filename), data, 0o644); err != nil {
 		common.SysError(fmt.Sprintf("failed to write avatar file: %s", err.Error()))
 		common.ApiErrorMsg(c, "头像保存失败")

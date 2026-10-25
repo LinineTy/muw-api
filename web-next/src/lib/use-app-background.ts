@@ -29,6 +29,9 @@ import {
  *
  * 写在 body 内联样式而非组件上,是为了避免 React 更新周期参与一次性的 CSS 变量写入。
  */
+/** 首屏要用的色相缓存键；与 index.html 里读的那份必须是同一个字符串 */
+const BG_HUE_CACHE_KEY = 'muw:bg-hue'
+
 function toCssUrl(value: string | undefined): string {
   const trimmed = value?.trim()
   if (!trimmed) return 'none'
@@ -108,22 +111,41 @@ export function useAppBackground() {
    * 壁纸换了（backgroundImage 变）自然重算；同一张图有缓存，不会重复解码。
    */
   useEffect(() => {
-    const body = document.body
+    // ⚠️ 写在 <html> 上而不是 <body>：首屏那份内联脚本(index.html)在 body 解析完、
+    // 首帧之前就要把上次算好的色相涂上，只有 <html> 是那一刻一定存在的元素。
+    const rootEl = document.documentElement
+    const forget = () => {
+      rootEl.style.removeProperty('--glass-primary-hue')
+      try {
+        window.localStorage.removeItem(BG_HUE_CACHE_KEY)
+      } catch {
+        /* 隐私模式拿不到 localStorage，忽略 */
+      }
+    }
+    const remember = (hue: number) => {
+      rootEl.style.setProperty('--glass-primary-hue', String(Math.round(hue)))
+      // 存一份给下次首屏用：不然刷新时首帧还是默认蓝，等 /api/status 回来才变色。
+      try {
+        window.localStorage.setItem(BG_HUE_CACHE_KEY, String(Math.round(hue)))
+      } catch {
+        /* 同上 */
+      }
+    }
+
     const url = backgroundImage?.trim()
     if (!url) {
-      body.style.removeProperty('--glass-primary-hue')
+      forget()
       return
     }
     // 服务端在保存背景图时已经算好色相：直接用它，页面一渲染就是对的颜色，
     // 不会先闪一下默认蓝再变；只有旧数据没有色相时才回落到浏览器取色。
     if (
       typeof backgroundImageHue === 'number' &&
-      Number.isFinite(backgroundImageHue)
+      Number.isFinite(backgroundImageHue) &&
+      backgroundImageHue >= 0 &&
+      backgroundImageHue < 360
     ) {
-      body.style.setProperty(
-        '--glass-primary-hue',
-        String(Math.round(backgroundImageHue))
-      )
+      remember(backgroundImageHue)
       return
     }
     let cancelled = false
@@ -131,14 +153,14 @@ export function useAppBackground() {
       const hue = await extractWallpaperHue(url)
       if (cancelled) return
       if (hue == null) {
-        body.style.removeProperty('--glass-primary-hue')
+        forget()
         return
       }
-      body.style.setProperty('--glass-primary-hue', String(Math.round(hue)))
+      remember(hue)
     })()
     return () => {
       cancelled = true
-      body.style.removeProperty('--glass-primary-hue')
+      rootEl.style.removeProperty('--glass-primary-hue')
     }
   }, [backgroundImage, backgroundImageHue])
 }

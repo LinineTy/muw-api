@@ -74,15 +74,6 @@ func detectVideoExt(data []byte) (string, bool) {
 	return "", false
 }
 
-// uploaderName 取当前上传者的用户名，用于落盘文件名；取不到时回落 user。
-func uploaderName(userID int) string {
-	user, err := model.GetUserById(userID, false)
-	if err != nil || user == nil || user.Username == "" {
-		return "user"
-	}
-	return user.Username
-}
-
 // imageURL 生成媒体对外访问的相对路径（由现有 /uploads/ 静态路由服务）。
 func imageURL(asset *model.ImageAsset) string {
 	if asset.EffectiveKind() == model.AssetKindFile {
@@ -92,7 +83,8 @@ func imageURL(asset *model.ImageAsset) string {
 }
 
 // persistAsset 入库元数据行并把文件落到对应目录。
-// 默认文件名按 `<功能>-<用户名>-<用户ID>-<时间戳>.<ext>` 生成（见 common.BuildUploadFilename），
+// 默认文件名按 `<功能>-<用户ID>-<时间戳>.<ext>` 生成（见 common.BuildUploadFilename；不带用户名，
+// 因为媒体 URL 是公开的，带用户名等于把账号暴露出去），
 // 调用方显式给了 Filename 时以调用方为准（背景图落本地用）。
 // 任一步失败都回滚已写的 DB 行,避免孤儿记录。
 func persistAsset(asset *model.ImageAsset, data []byte) error {
@@ -101,7 +93,7 @@ func persistAsset(asset *model.ImageAsset, data []byte) error {
 		if asset.EffectiveKind() == model.AssetKindFile {
 			feature = "file"
 		}
-		asset.Filename = common.BuildUploadFilename(feature, uploaderName(asset.UploaderId), asset.UploaderId, asset.Ext)
+		asset.Filename = common.BuildUploadFilename(feature, "", asset.UploaderId, asset.Ext)
 	}
 	if err := model.InsertImageAsset(asset); err != nil {
 		return err

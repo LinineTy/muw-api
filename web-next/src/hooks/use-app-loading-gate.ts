@@ -13,26 +13,21 @@ import {
  * 「一轮播完再放行」的闸门(React 侧)。
  *
  * 首屏那份内联占位由 `routes/__root.tsx` 按内联量到的真实起止撤下；这里是给
- * 应用内部自己渲染占位的场景(如首页内容未就绪)用同一条规则:占位出现后,
- * 至少让这一轮逐字上浮走完再放行,否则就是「刚浮一半就进去了」。
+ * 应用内部自己渲染占位的场景(如首页内容未就绪)用同一条规则。
  *
- * `active` = 当前是否需要占位;返回 true 表示这一轮已经走完、可以放行。
+ * ⚠️ 两条时钟必须一起看：**内容就绪**与**这一轮播完**是两件事。
+ * 早先这里把 `active` 直接当"可以不要占位了"，内容一就绪就放行 ⇒ 刷得快时
+ * 首屏那一轮才浮了一半就被抽走（线上就是「播了一半就进去了」）。
+ * 现在拆成两半：`roundDone` 只由首屏那一轮的相位决定，与内容何时就绪无关。
+ *
+ * 返回 true = 内容可以露面。
  */
-export function useAppLoadingGate(active: boolean): boolean {
-  const [released, setReleased] = useState(!active)
+export function useAppLoadingGate(contentReady: boolean): boolean {
+  const [roundDone, setRoundDone] = useState(() => splashBootRoundPlayed())
 
   useEffect(() => {
-    if (!active) {
-      setReleased(true)
-      return
-    }
+    if (roundDone) return
     const bootRound = readSplashRound()
-    // 首屏那一轮已经播过:这里是它的接续(站点名还在屏上),没有新一轮要等
-    if (splashBootRoundPlayed()) {
-      setReleased(true)
-      return
-    }
-    setReleased(false)
     const letterCount = Array.from(appLoadingBrandName()).length
     let reduced = false
     try {
@@ -51,13 +46,17 @@ export function useAppLoadingGate(active: boolean): boolean {
     let timer: number | undefined
     // 首帧再起算:与逐字上浮动画的时钟对齐(动画也是从首次渲染起算)
     const raf = window.requestAnimationFrame(() => {
-      timer = window.setTimeout(() => setReleased(true), holdFor)
+      if (holdFor <= 0) {
+        setRoundDone(true)
+        return
+      }
+      timer = window.setTimeout(() => setRoundDone(true), holdFor)
     })
     return () => {
       window.cancelAnimationFrame(raf)
       if (timer !== undefined) window.clearTimeout(timer)
     }
-  }, [active])
+  }, [roundDone])
 
-  return released
+  return contentReady && roundDone
 }

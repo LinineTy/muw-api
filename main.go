@@ -339,6 +339,15 @@ func InitResources() error {
 		}
 	}
 	model.InitOptionMap()
+	// 老站升级补算背景图色相：配了图但没存色相时前端只能回落默认蓝。
+	// 只读本地文件，放后台跑，不拖慢启动。
+	if common.IsMasterNode {
+		go func() {
+			if err := service.BackfillBackgroundHue(); err != nil {
+				common.SysError("failed to backfill background hue: " + err.Error())
+			}
+		}()
+	}
 
 	// 清理旧的磁盘缓存文件
 	common.CleanupOldCacheFiles()

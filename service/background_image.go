@@ -17,6 +17,7 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"time"
 
@@ -83,7 +84,7 @@ func LocalizeBackgroundImage(rawURL string, uploaderID int) (string, int, error)
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return "", -1, fmt.Errorf("存储目录不可写：%w", err)
 	}
-	filename := common.UniqueUploadPath(dir, common.BuildUploadFilename("bg", uploaderNameByID(uploaderID), uploaderID, ext))
+	filename := common.UniqueUploadPath(dir, common.BuildUploadFilename("bg", "", uploaderID, ext))
 	if err := os.WriteFile(filepath.Join(dir, filename), data, 0o644); err != nil {
 		return "", -1, fmt.Errorf("背景图保存失败：%w", err)
 	}
@@ -211,11 +212,29 @@ func isPublicIP(ip net.IP) bool {
 	return true
 }
 
-// uploaderNameByID 取用户名用于文件名；取不到回落 user。
-func uploaderNameByID(userID int) string {
-	user, err := model.GetUserById(userID, false)
-	if err != nil || user == nil || user.Username == "" {
-		return "user"
+// BackfillBackgroundHue 给老站补算背景图色相。
+//
+// BackgroundImageHue 是本功能新加的配置键：升级后已有背景图的站（包括本站）
+// 这个键是空的，前端就只能回落默认蓝 —— 正是「刷新还是变蓝」的根因。
+// 启动时若发现「配了图、没色相」，就地算一次存起来（只处理站内 /uploads/ 路径，
+// 外链要联网，留给管理员下次保存背景图时落地）。
+// 取不到颜色（纯灰/纯黑白）存 -1，前端按"没有色相"处理，同时也避免每次启动重算。
+func BackfillBackgroundHue() error {
+	raw := strings.TrimSpace(common.OptionMap["BackgroundImage"])
+	stored := strings.TrimSpace(common.OptionMap["BackgroundImageHue"])
+	if raw == "" || stored != "" {
+		return nil
 	}
-	return user.Username
+	if !strings.HasPrefix(raw, "/") {
+		return nil
+	}
+	filePath, err := resolveLocalUploadPath(raw)
+	if err != nil {
+		return nil
+	}
+	hue, err := hueOfFile(filePath)
+	if err != nil {
+		return nil
+	}
+	return model.UpdateOption("BackgroundImageHue", strconv.Itoa(hue))
 }

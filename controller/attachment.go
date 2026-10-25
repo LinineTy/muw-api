@@ -63,7 +63,7 @@ func UploadAttachment(c *gin.Context) {
 		return
 	}
 
-	filename := common.BuildUploadFilename("file", uploaderName(uploaderID), uploaderID, ext)
+	filename := common.BuildUploadFilename("file", "", uploaderID, ext)
 	path := filepath.Join(dir, filename)
 	out, err := os.Create(path)
 	if err != nil {
