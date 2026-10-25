@@ -2,22 +2,37 @@
 import { readCachedStatus } from '@/lib/status-query'
 
 /**
- * 加载占位(站点名逐字上浮 + 呼吸)的共享定义:时序常量 + 站点名来源。
+ * 加载占位(站点名逐字上浮 → 逐字消失 → 停顿 → 下一轮)的共享定义:时序常量 + 站点名来源。
  *
  * 同一套视觉有三处实现,改一处要同步另外两处:
  * 1. `web/index.html` 内联的 `#app-loading`(打包产物之前就要能画出来,样式只能内联)
  * 2. `src/components/app-loading.tsx`(React 侧,样式在 `src/styles/index.css`)
  * 3. `src/routes/__root.tsx`(路由 idle 后按时序撤下占位)
+ *
+ * 一轮 = 全部字浮起 → 逐字淡出消失。之后到下一轮之间是一段空白停顿。
+ * 撤占位只认「当前这一轮已经全部消失」,不在浮起或消失的半途抽走。
  */
 export const APP_LOADING_TIMING = {
+  /** 占位本身淡入前的延迟 */
   showDelayMs: 150,
-  appearMs: 300,
+  /** 字与字之间错开(浮起、消失共用) */
   staggerMs: 40,
+  /** 单个字浮起 */
   riseMs: 420,
-  settleMs: 150,
-  fadeMs: 240,
+  /** 全部浮起后停留 */
+  holdMs: 900,
+  /** 单个字淡出消失 */
+  outMs: 300,
   /**
-   * 系统要求「减少动效」时没有逐字上浮可等，但站点名也不能一闪而过 ——
+   * 一轮的总周期(含末尾的空白停顿)。
+   * ⚠️ CSS keyframes 的百分比是按它写的:改这里必须同步
+   * `index.html` 的内联样式与 `src/styles/index.css`。
+   */
+  cycleMs: 3000,
+  /** 占位整体淡出(撤下时) */
+  fadeMs: 420,
+  /**
+   * 系统要求「减少动效」时没有逐字动画可等，但站点名也不能一闪而过 ——
    * 至少留这么久再撤(否则就是维护者看到的「闪进」)。
    */
   reducedMotionHoldMs: 900,
@@ -28,15 +43,13 @@ export const APP_LOADING_TIMING = {
  *
  * ⚠️ 动画的时钟从「浏览器第一次渲染占位」开始，而 `performance.now()` 从导航开始 ——
  * 冷加载时两者差上百毫秒到一秒多。撤占位必须以这里为准，不能拿 `performance.now()`
- * 直接减一轮时长，否则这一轮会被截断(2026-09-22 线上实测)。
+ * 直接减一轮时长，否则这一轮会被截断。
  */
 export type SplashRound = {
   letterCount: number
   /** 首帧时刻(ms, performance.now() 口径)，null = 还没画 */
   startedAt: number | null
-  /** 末字落定时刻(animationend)，null = 还没结束/无动画 */
-  endedAt: number | null
-  /** 系统要求减少动效(无逐字上浮) */
+  /** 系统要求减少动效(无逐字动画) */
   reduced: boolean
 }
 
@@ -46,20 +59,10 @@ export function readSplashRound(): SplashRound | null {
   return round && typeof round.letterCount === 'number' ? round : null
 }
 
-/** 这一轮真正可以撤下的时刻(performance.now() 口径)。 */
-export function splashRoundEndAt(round: SplashRound, letterCount: number) {
-  const start = round.startedAt ?? 0
-  if (round.reduced) return start + APP_LOADING_TIMING.reducedMotionHoldMs
-  return (
-    (round.endedAt ?? start + appLoadingCycleMs(letterCount)) +
-    APP_LOADING_TIMING.settleMs
-  )
-}
-
 /**
- * 一轮「站点名逐字上浮」的总时长:首字起浮 → 末字落定 → 余韵。
+ * 一轮里「全部字浮起并逐一消失」需要多久(相对首帧;不含随后的空白停顿)。
  *
- * 用来守住首屏:路由就绪也不许半途抽走占位,必须等当前这一轮播完
+ * 用来守住首屏:路由就绪也不许半途抽走占位,必须等当前这一轮走完
  * (否则就是「字刚浮一半就进去了」)。名字越长每字错开得越开,一轮越久。
  */
 export function appLoadingCycleMs(letterCount: number): number {
@@ -68,8 +71,36 @@ export function appLoadingCycleMs(letterCount: number): number {
     APP_LOADING_TIMING.showDelayMs +
     (letters - 1) * APP_LOADING_TIMING.staggerMs +
     APP_LOADING_TIMING.riseMs +
-    APP_LOADING_TIMING.settleMs
+    APP_LOADING_TIMING.holdMs +
+    APP_LOADING_TIMING.outMs
   )
+}
+
+/**
+ * 距离「当前这一轮全部消失」还有多久。
+ *
+ * - 正处在浮起/停留/消失的半途 → 等到这一轮走完;
+ * - 已经落在两轮之间的空白里 → 0(屏上什么都没演,立刻放行不会截断任何动画);
+ * - 减少动效 / 还没量到首帧 → 退化成整轮时长。
+ */
+export function msUntilRoundGone(
+  round: SplashRound | null,
+  letterCount: number,
+  now: number = typeof performance !== 'undefined' ? performance.now() : 0
+): number {
+  const letters = Math.max(1, letterCount)
+  const full = appLoadingCycleMs(letters)
+  if (!round) return full
+  if (round.reduced) {
+    return Math.max(
+      0,
+      (round.startedAt ?? 0) + APP_LOADING_TIMING.reducedMotionHoldMs - now
+    )
+  }
+  if (round.startedAt === null) return full
+  if (now < round.startedAt) return full
+  const phase = (now - round.startedAt) % APP_LOADING_TIMING.cycleMs
+  return phase < full ? full - phase : 0
 }
 
 /** 站点名:优先已缓存的后台配置,其次页面标题(与 index.html 的取法一致) */
@@ -81,12 +112,17 @@ export function appLoadingBrandName(): string {
 }
 
 /**
- * 首屏那一轮逐字上浮是否已经播过(或本来就没有——减少动效)。
+ * 首屏那一轮逐字动画是否已经走完(或本来就没有——减少动效)。
  *
  * 应用内部再渲染同一个占位时(如首页内容未就绪),它应当是首屏那一屏的**接续**:
- * 站点名已经浮在上面了,不该再浮一次——再浮一次就是「闪一下又重来」。
+ * 站点名已经在屏上,不该再从头浮一遍——再浮一次就是「闪一下又重来」。
  */
 export function splashBootRoundPlayed(): boolean {
   const round = readSplashRound()
-  return Boolean(round && (round.endedAt !== null || round.reduced))
+  if (!round) return false
+  if (round.reduced) return true
+  if (round.startedAt === null) return false
+  return (
+    performance.now() - round.startedAt >= appLoadingCycleMs(round.letterCount)
+  )
 }

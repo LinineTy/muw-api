@@ -830,16 +830,28 @@ html.os-in-window [data-slot='sidebar-gap'] {
  * 原因：元素在跑合成位移动画时浏览器会跳过 backdrop 采样，模糊要等动画停下才出现；
  * 把透明度拉长，那段"还没有模糊"的时间就落在窗口尚未显形的阶段里，观感上不再跳。 */
 @keyframes shell-window-in-scale {
-  from { transform: scale(0.96); }
-  to { transform: none; }
+  from {
+    transform: scale(0.96);
+  }
+  to {
+    transform: none;
+  }
 }
 @keyframes shell-window-in-fade {
-  from { opacity: 0; }
-  to { opacity: 1; }
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
 @keyframes shell-window-out-scale {
-  from { transform: none; }
-  to { transform: scale(0.96); }
+  from {
+    transform: none;
+  }
+  to {
+    transform: scale(0.96);
+  }
 }
 .shell-window-in {
   animation:
@@ -903,9 +915,13 @@ html.os-in-window [data-slot='sidebar-gap'] {
   visibility: hidden;
 }
 
-/* muw-owned: 加载占位视觉(站点名逐字上浮 + 轻微呼吸)。
+/* muw-owned: 加载占位视觉(站点名逐字轮播:浮起 → 停留 → 淡出上飘 → 停顿 → 下一轮)。
    与 index.html 内联的 #app-loading 同套视觉(那份为打包产物之前服务),
-   以及 src/components/app-loading.tsx(React 侧)。改一处记得同步。 */
+   以及 src/components/app-loading.tsx(React 侧)。改一处记得同步。
+
+   ⚠️ 只动 opacity / transform:早先这里带 filter: blur(4px)→0,每个字每帧都要
+   重新栅格化模糊层,十来个字叠起来就是肉眼可见的卡顿。周期 3000ms 与
+   src/lib/app-loading.ts 的 cycleMs 对齐(百分比按它写)。 */
 .app-loading-brand {
   max-width: 100%;
   text-align: center;
@@ -914,32 +930,40 @@ html.os-in-window [data-slot='sidebar-gap'] {
   font-weight: 600;
   letter-spacing: 0.02em;
   color: var(--primary);
-  animation: app-loading-pulse 2.4s ease-in-out 1.4s infinite;
 }
 
 .app-loading-letter {
   display: inline-block;
   opacity: 0;
   transform: translateY(6px);
-  filter: blur(4px);
-  animation: app-loading-rise 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  will-change: opacity, transform;
+  animation: app-loading-cycle 3000ms linear infinite;
 }
 
-@keyframes app-loading-rise {
-  to {
+@keyframes app-loading-cycle {
+  0% {
+    opacity: 0;
+    transform: translateY(6px);
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  14% {
     opacity: 1;
     transform: translateY(0);
-    filter: blur(0);
+    animation-timing-function: linear;
   }
-}
-
-@keyframes app-loading-pulse {
-  0%,
+  44% {
+    opacity: 1;
+    transform: translateY(0);
+    animation-timing-function: cubic-bezier(0.4, 0, 1, 1);
+  }
+  54% {
+    opacity: 0;
+    transform: translateY(-5px);
+    animation-timing-function: linear;
+  }
   100% {
-    transform: scale(1);
-  }
-  50% {
-    transform: scale(1.02);
+    opacity: 0;
+    transform: translateY(-5px);
   }
 }
 
@@ -951,7 +975,6 @@ html.os-in-window [data-slot='sidebar-gap'] {
   .app-loading-letter {
     opacity: 1;
     transform: none;
-    filter: none;
   }
 }
 
@@ -961,23 +984,48 @@ html.os-in-window [data-slot='sidebar-gap'] {
   animation: none;
   opacity: 1;
   transform: none;
-  filter: none;
 }
 
 /* SURFACE-UTILS-BEGIN (generated) */
 /* 语义表面工具类:数值与原来的 bg-muted/N、border-border/N 逐一等价。
  * 想整体调深浅(或让主题改一档),只改这里 —— 特性层不再自己写透明度。 */
-@utility surface-tint-10 { background-color: color-mix(in oklab, var(--muted) 10%, transparent); }
-@utility surface-tint-15 { background-color: color-mix(in oklab, var(--muted) 15%, transparent); }
-@utility surface-tint-20 { background-color: color-mix(in oklab, var(--muted) 20%, transparent); }
-@utility surface-tint-25 { background-color: color-mix(in oklab, var(--muted) 25%, transparent); }
-@utility surface-tint-30 { background-color: color-mix(in oklab, var(--muted) 30%, transparent); }
-@utility surface-tint-35 { background-color: color-mix(in oklab, var(--muted) 35%, transparent); }
-@utility surface-tint-40 { background-color: color-mix(in oklab, var(--muted) 40%, transparent); }
-@utility surface-tint-45 { background-color: color-mix(in oklab, var(--muted) 45%, transparent); }
-@utility surface-tint-50 { background-color: color-mix(in oklab, var(--muted) 50%, transparent); }
-@utility surface-tint-55 { background-color: color-mix(in oklab, var(--muted) 55%, transparent); }
-@utility surface-tint-60 { background-color: color-mix(in oklab, var(--muted) 60%, transparent); }
-@utility surface-tint-70 { background-color: color-mix(in oklab, var(--muted) 70%, transparent); }
-@utility surface-tint-80 { background-color: color-mix(in oklab, var(--muted) 80%, transparent); }
+@utility surface-tint-10 {
+  background-color: color-mix(in oklab, var(--muted) 10%, transparent);
+}
+@utility surface-tint-15 {
+  background-color: color-mix(in oklab, var(--muted) 15%, transparent);
+}
+@utility surface-tint-20 {
+  background-color: color-mix(in oklab, var(--muted) 20%, transparent);
+}
+@utility surface-tint-25 {
+  background-color: color-mix(in oklab, var(--muted) 25%, transparent);
+}
+@utility surface-tint-30 {
+  background-color: color-mix(in oklab, var(--muted) 30%, transparent);
+}
+@utility surface-tint-35 {
+  background-color: color-mix(in oklab, var(--muted) 35%, transparent);
+}
+@utility surface-tint-40 {
+  background-color: color-mix(in oklab, var(--muted) 40%, transparent);
+}
+@utility surface-tint-45 {
+  background-color: color-mix(in oklab, var(--muted) 45%, transparent);
+}
+@utility surface-tint-50 {
+  background-color: color-mix(in oklab, var(--muted) 50%, transparent);
+}
+@utility surface-tint-55 {
+  background-color: color-mix(in oklab, var(--muted) 55%, transparent);
+}
+@utility surface-tint-60 {
+  background-color: color-mix(in oklab, var(--muted) 60%, transparent);
+}
+@utility surface-tint-70 {
+  background-color: color-mix(in oklab, var(--muted) 70%, transparent);
+}
+@utility surface-tint-80 {
+  background-color: color-mix(in oklab, var(--muted) 80%, transparent);
+}
 /* SURFACE-UTILS-END */

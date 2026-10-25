@@ -28,12 +28,12 @@ import {
 import { TanStackRouterDevtools } from '@tanstack/react-router-devtools'
 import { useEffect } from 'react'
 
+import { useInAppInstance } from '@/app/instance-context'
+import type { AppInstanceRouting } from '@/app/instance-navigation'
 import {
   currentOsWindowHref,
   osWindowEscapesToHost,
 } from '@/components/layout/components/os-shell/os-window-policy'
-import { useInAppInstance } from '@/app/instance-context'
-import type { AppInstanceRouting } from '@/app/instance-navigation'
 import { Toaster } from '@/components/ui/sonner'
 import { ThemeCustomizationProvider } from '@/context/theme-customization-provider'
 import { saveAffiliateCode } from '@/features/auth/lib/storage'
@@ -43,9 +43,8 @@ import { getSetupStatus } from '@/features/setup/api'
 import { useSystemConfig } from '@/hooks/use-system-config'
 import {
   APP_LOADING_TIMING,
-  appLoadingCycleMs,
+  msUntilRoundGone,
   readSplashRound,
-  splashRoundEndAt,
 } from '@/lib/app-loading'
 import {
   bootstrapAuthentication,
@@ -88,10 +87,9 @@ function HostRootComponent() {
   // 首屏占位(index.html 里的 #app-loading,os 窗体里则是滚动圆)到这里才撤:
   // 挂载 + 首个路由解析完成前页面只有它,撤早了就是「壁纸全空 + 顶部进度条」。
   //
-  // ⚠️ 一轮「逐字上浮」必须播完再放行(2026-09-22 定):加载再快也不许在
-  // 单轮中途抽走占位——以「首字起浮 → 末字落定(含余韵)」为一轮,不看这是第几次
-  // 打开、第几轮,当前这轮没走完就等它走完。已经在页面里挂了很久(冷启动那种,
-  // 一轮早就过去)则 hold = 0,立刻淡出。
+  // ⚠️ 一轮「逐字轮播」必须播完再放行:加载再快也不许在单轮中途抽走占位 ——
+  // 一轮 = 全部字浮起 + 逐字消失,不看这是第几次打开、第几轮。
+  // 若正好落在两轮之间的空白停顿里(屏上没有动画),则 hold = 0,立刻淡出。
   useEffect(() => {
     if (routerStatus !== 'idle') return
     const splash = document.querySelector<HTMLElement>('#app-loading')
@@ -103,12 +101,9 @@ function HostRootComponent() {
     // reduce-motion 下整轮一闪而过)。无动画时改用最短留屏时长。
     const letterCount = splash.querySelectorAll('.brand span').length
     const round = readSplashRound()
-    const hold = Math.max(
-      0,
-      (round
-        ? splashRoundEndAt(round, letterCount)
-        : appLoadingCycleMs(letterCount)) - performance.now()
-    )
+    // 逐字动画是轮播的:「当前这一轮」= 全部浮起 + 逐字消失。正处在半途就等它走完;
+    // 已经落在两轮之间的空白里,屏上没有动画可截断,立刻放行。
+    const hold = msUntilRoundGone(round, letterCount)
 
     let removeTimer: number | undefined
     const leaveTimer = window.setTimeout(() => {
@@ -200,7 +195,11 @@ export const Route = createRootRouteWithContext<{
 
     // 壳内实例的跳转裁决:目标属于别的应用就交壳切换,本次实例内导航取消
     const instance = context.appInstance
-    if (instance && cause !== 'preload' && instance.requestNavigate(location.href)) {
+    if (
+      instance &&
+      cause !== 'preload' &&
+      instance.requestNavigate(location.href)
+    ) {
       throw redirect({ href: instance.currentHref(), replace: true })
     }
 

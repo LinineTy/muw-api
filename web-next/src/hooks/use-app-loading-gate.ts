@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import {
   APP_LOADING_TIMING,
   appLoadingBrandName,
-  appLoadingCycleMs,
+  msUntilRoundGone,
   readSplashRound,
   splashBootRoundPlayed,
 } from '@/lib/app-loading'
@@ -42,9 +42,11 @@ export function useAppLoadingGate(active: boolean): boolean {
     } catch {
       reduced = Boolean(bootRound?.reduced)
     }
+    // 逐字动画是轮播的:等到「当前这一轮全部消失」再放行(空白停顿里则立刻放行,
+    // 屏上没东西在演,不存在截断动画的问题)。
     const holdFor = reduced
       ? APP_LOADING_TIMING.reducedMotionHoldMs
-      : appLoadingCycleMs(letterCount)
+      : msUntilRoundGone(bootRound, letterCount)
 
     let timer: number | undefined
     // 首帧再起算:与逐字上浮动画的时钟对齐(动画也是从首次渲染起算)
