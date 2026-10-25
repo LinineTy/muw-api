@@ -24,6 +24,20 @@ const (
 	maxVideoSize = 100 << 20 // 100MB
 )
 
+// mediaDir 返回图床媒体（公开访问）的落盘目录。
+func mediaDir() string { return filepath.Join(common.UploadDir, "images") }
+
+// attachmentDir 返回文件区（私有，需登录下载）的落盘目录。
+func attachmentDir() string { return filepath.Join(common.PrivateUploadDir, "files") }
+
+// assetKindDir 按附件类型给出落盘目录。
+func assetKindDir(kind string) string {
+	if kind == model.AssetKindFile {
+		return attachmentDir()
+	}
+	return mediaDir()
+}
+
 // imageExtByFormat maps image.Decode's format name to a stable file extension.
 var imageExtByFormat = map[string]string{
 	"png":  "png",
@@ -60,32 +74,61 @@ func detectVideoExt(data []byte) (string, bool) {
 	return "", false
 }
 
-// imageURL 生成媒体对外访问的相对路径（由现有 /uploads/ 静态路由服务）。
-func imageURL(asset *model.ImageAsset) string {
-	return fmt.Sprintf("/uploads/images/%d.%s", asset.Id, asset.Ext)
+// uploaderName 取当前上传者的用户名，用于落盘文件名；取不到时回落 user。
+func uploaderName(userID int) string {
+	user, err := model.GetUserById(userID, false)
+	if err != nil || user == nil || user.Username == "" {
+		return "user"
+	}
+	return user.Username
 }
 
-// persistImageAsset 入库元数据行并落盘到 <UploadDir>/images/<id>.<ext>。
+// imageURL 生成媒体对外访问的相对路径（由现有 /uploads/ 静态路由服务）。
+func imageURL(asset *model.ImageAsset) string {
+	if asset.EffectiveKind() == model.AssetKindFile {
+		return fmt.Sprintf("/api/files/%d/download", asset.Id)
+	}
+	return "/uploads/images/" + asset.StoredFilename()
+}
+
+// persistAsset 入库元数据行并把文件落到对应目录。
+// 默认文件名按 `<功能>-<用户名>-<用户ID>-<时间戳>.<ext>` 生成（见 common.BuildUploadFilename），
+// 调用方显式给了 Filename 时以调用方为准（背景图落本地用）。
 // 任一步失败都回滚已写的 DB 行,避免孤儿记录。
-func persistImageAsset(asset *model.ImageAsset, data []byte) error {
+func persistAsset(asset *model.ImageAsset, data []byte) error {
+	if asset.Filename == "" {
+		feature := "image"
+		if asset.EffectiveKind() == model.AssetKindFile {
+			feature = "file"
+		}
+		asset.Filename = common.BuildUploadFilename(feature, uploaderName(asset.UploaderId), asset.UploaderId, asset.Ext)
+	}
 	if err := model.InsertImageAsset(asset); err != nil {
 		return err
 	}
-	imageDir := filepath.Join(common.UploadDir, "images")
-	if err := os.MkdirAll(imageDir, 0o755); err != nil {
+	dir := assetKindDir(asset.EffectiveKind())
+	if err := os.MkdirAll(dir, 0o755); err != nil {
 		_ = model.DeleteImageAssetById(asset.Id)
 		return err
 	}
-	filename := fmt.Sprintf("%d.%s", asset.Id, asset.Ext)
-	if err := os.WriteFile(filepath.Join(imageDir, filename), data, 0o644); err != nil {
+	asset.Filename = common.UniqueUploadPath(dir, asset.Filename)
+	if err := os.WriteFile(filepath.Join(dir, asset.Filename), data, 0o644); err != nil {
 		_ = model.DeleteImageAssetById(asset.Id)
 		return err
 	}
 	return nil
 }
 
+// removeAssetFile 尽力删除磁盘文件；文件不存在不算错误。
+func removeAssetFile(asset *model.ImageAsset) {
+	path := filepath.Join(assetKindDir(asset.EffectiveKind()), asset.StoredFilename())
+	if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
+		common.SysError(fmt.Sprintf("failed to remove asset file %s: %s", path, err.Error()))
+	}
+}
+
 // UploadImage 接收 multipart 媒体文件（字段 "file"）,按内容校验为图片或视频后
-// 落盘到 <UploadDir>/images/<id>.<ext> 并写入元数据行。仅 root 可调用（路由层鉴权）。
+// 落盘到 <UploadDir>/images/ 并写入元数据行。仅 root 可调用（路由层鉴权）。
 func UploadImage(c *gin.Context) {
 	uploaderID := c.GetInt("id")
 	if uploaderID <= 0 {
@@ -127,10 +170,11 @@ func UploadImage(c *gin.Context) {
 		asset := &model.ImageAsset{
 			Name:       name,
 			Ext:        ext,
+			Kind:       model.AssetKindMedia,
 			Size:       int64(len(data)),
 			UploaderId: uploaderID,
 		}
-		if err := persistImageAsset(asset, data); err != nil {
+		if err := persistAsset(asset, data); err != nil {
 			common.SysError("failed to save video file: " + err.Error())
 			common.ApiErrorMsg(c, "文件保存失败")
 			return
@@ -158,10 +202,11 @@ func UploadImage(c *gin.Context) {
 	asset := &model.ImageAsset{
 		Name:       name,
 		Ext:        ext,
+		Kind:       model.AssetKindMedia,
 		Size:       int64(len(data)),
 		UploaderId: uploaderID,
 	}
-	if err := persistImageAsset(asset, data); err != nil {
+	if err := persistAsset(asset, data); err != nil {
 		common.SysError("failed to save image file: " + err.Error())
 		common.ApiErrorMsg(c, "文件保存失败")
 		return
@@ -169,27 +214,25 @@ func UploadImage(c *gin.Context) {
 	common.ApiSuccess(c, gin.H{"id": asset.Id, "url": imageURL(asset)})
 }
 
-// ListImages 返回全部图床媒体（最新在前）。
-func ListImages(c *gin.Context) {
-	assets, err := model.GetAllImageAssets()
-	if err != nil {
-		common.ApiError(c, err)
-		return
-	}
-	type imageItem struct {
-		Id          int    `json:"id"`
-		Name        string `json:"name"`
-		Ext         string `json:"ext"`
-		Url         string `json:"url"`
-		Size        int64  `json:"size"`
-		UploaderId  int    `json:"uploader_id"`
-		CreatedTime int64  `json:"created_time"`
-	}
-	items := make([]imageItem, 0, len(assets))
+// imageItem 列表项（媒体与文件共用同一形状）。
+type assetItem struct {
+	Id          int    `json:"id"`
+	Name        string `json:"name"`
+	Kind        string `json:"kind"`
+	Ext         string `json:"ext"`
+	Url         string `json:"url"`
+	Size        int64  `json:"size"`
+	UploaderId  int    `json:"uploader_id"`
+	CreatedTime int64  `json:"created_time"`
+}
+
+func toAssetItems(assets []*model.ImageAsset) []assetItem {
+	items := make([]assetItem, 0, len(assets))
 	for _, asset := range assets {
-		items = append(items, imageItem{
+		items = append(items, assetItem{
 			Id:          asset.Id,
 			Name:        asset.Name,
+			Kind:        asset.EffectiveKind(),
 			Ext:         asset.Ext,
 			Url:         imageURL(asset),
 			Size:        asset.Size,
@@ -197,7 +240,17 @@ func ListImages(c *gin.Context) {
 			CreatedTime: asset.CreatedTime,
 		})
 	}
-	common.ApiSuccess(c, items)
+	return items
+}
+
+// ListImages 返回图床媒体（图片/视频，最新在前）；文件区的条目不在其中。
+func ListImages(c *gin.Context) {
+	assets, err := model.GetImageAssetsByKind(model.AssetKindMedia)
+	if err != nil {
+		common.ApiError(c, err)
+		return
+	}
+	common.ApiSuccess(c, toAssetItems(assets))
 }
 
 // DeleteImage 软删元数据行并尽力删除磁盘文件。软删在前，保证列表不再出现；
@@ -220,9 +273,6 @@ func DeleteImage(c *gin.Context) {
 		return
 	}
 
-	filename := fmt.Sprintf("%d.%s", asset.Id, asset.Ext)
-	if err := os.Remove(filepath.Join(common.UploadDir, "images", filename)); err != nil && !os.IsNotExist(err) {
-		common.SysError(fmt.Sprintf("failed to remove image file %s: %s", filename, err.Error()))
-	}
+	removeAssetFile(asset)
 	common.ApiSuccess(c, nil)
 }

@@ -22,11 +22,7 @@ import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
 import { StatusBadge } from '@/components/status-badge'
-import {
-  Avatar,
-  AvatarFallback,
-  AvatarImage,
-} from '@/components/ui/avatar'
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Card, CardContent } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { getUserAvatarFallback, getUserAvatarStyle } from '@/lib/avatar'
@@ -37,6 +33,7 @@ import { useAuthStore } from '@/stores/auth-store'
 import { uploadAvatar } from '../api'
 import { getDisplayName } from '../lib'
 import type { UserProfile } from '../types'
+import { AvatarCropDialog } from './avatar-crop-dialog'
 
 // ============================================================================
 // Profile Header Component
@@ -58,13 +55,19 @@ export function ProfileHeader({
   const setUser = useAuthStore((s) => s.auth.setUser)
   const fileInputRef = useRef<HTMLInputElement>(null)
   const [uploading, setUploading] = useState(false)
+  // 选完图不直接换：先进裁剪对话框，确认了才真上传，取消就当没选过。
+  const [pendingAvatar, setPendingAvatar] = useState<File | null>(null)
 
-  const handleAvatarChange = async (
-    event: React.ChangeEvent<HTMLInputElement>
-  ) => {
+  const handleAvatarChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0]
     event.target.value = ''
     if (!file) return
+    setPendingAvatar(file)
+  }
+
+  const handleAvatarConfirm = async (blob: Blob) => {
+    const extension = blob.type === 'image/png' ? 'png' : 'jpg'
+    const file = new File([blob], `avatar.${extension}`, { type: blob.type })
 
     setUploading(true)
     try {
@@ -84,8 +87,19 @@ export function ProfileHeader({
       toast.error(t('Avatar upload failed'))
     } finally {
       setUploading(false)
+      setPendingAvatar(null)
     }
   }
+
+  const cropDialog = (
+    <AvatarCropDialog
+      open={pendingAvatar !== null}
+      file={pendingAvatar}
+      busy={uploading}
+      onCancel={() => setPendingAvatar(null)}
+      onConfirm={handleAvatarConfirm}
+    />
+  )
 
   if (loading) {
     return (
@@ -107,6 +121,7 @@ export function ProfileHeader({
             ))}
           </div>
         </CardContent>
+        {cropDialog}
       </Card>
     )
   }
@@ -204,6 +219,7 @@ export function ProfileHeader({
           ))}
         </div>
       </CardContent>
+      {cropDialog}
     </Card>
   )
 }

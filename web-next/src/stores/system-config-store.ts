@@ -44,6 +44,8 @@ export interface SystemConfig {
   footerHtml?: string
   /** 全局背景图 URL,由管理员在系统设置中配置;液态玻璃预设消费为 --app-bg-photo */
   backgroundImage?: string
+  /** 背景图主色相(0~359):保存背景图时服务端算好,前端直接读,取不到则为空 */
+  backgroundImageHue?: number
   /** 玻璃预设背景图遮罩强度(0~0.95),驯服明暗差异较大的照片 */
   glassMaskOpacity: number
   /** 玻璃预设背景图整体亮度(系数,1 = 原样),与遮罩分开调节 */

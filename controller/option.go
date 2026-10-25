@@ -182,6 +182,8 @@ func UpdateOption(c *gin.Context) {
 	}
 	// 供管理操作审计展示具体改了哪个配置项。
 	c.Set("audit_option_key", option.Key)
+	// 背景图落本地时算出的主色相（-1 = 没算/取不到），保存成功后单独写进 option。
+	backgroundHue := -1
 	switch option.Value.(type) {
 	case bool:
 		option.Value = common.Interface2String(option.Value.(bool))
@@ -199,6 +201,16 @@ func UpdateOption(c *gin.Context) {
 		}
 	}
 	switch option.Key {
+	case "BackgroundImage":
+		// 外链先拉到本地再存：跨域图片的像素读不到，前端就永远只能回落默认色；
+		// 落地成同源文件后服务端顺手算好色相，前端直接读，不必再自己画 canvas。
+		localURL, hue, err := service.LocalizeBackgroundImage(option.Value.(string), c.GetInt("id"))
+		if err != nil {
+			common.ApiErrorMsg(c, err.Error())
+			return
+		}
+		option.Value = localURL
+		backgroundHue = hue
 	case "GitHubOAuthEnabled":
 		if option.Value == "true" && common.GitHubClientId == "" {
 			c.JSON(http.StatusOK, gin.H{
@@ -475,6 +487,16 @@ func UpdateOption(c *gin.Context) {
 			common.ApiError(c, err)
 		}
 		return
+	}
+	// 背景图换/清之后，色相同步更新：-1 落成空串，前端据此回落预设色相。
+	if option.Key == "BackgroundImage" {
+		hueValue := ""
+		if backgroundHue >= 0 {
+			hueValue = strconv.Itoa(backgroundHue)
+		}
+		if err := model.UpdateOption("BackgroundImageHue", hueValue); err != nil {
+			common.SysError("failed to persist background hue: " + err.Error())
+		}
 	}
 	// 出于安全考虑只记录被修改的配置项名称，不记录配置值（可能含密钥等敏感信息）。
 	recordManageAudit(c, "option.update", map[string]any{

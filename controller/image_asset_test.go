@@ -187,13 +187,6 @@ func TestUploadImageSavesPng(t *testing.T) {
 		Url string `json:"url"`
 	}
 	require.NoError(t, json.Unmarshal(env.Data, &data))
-	assert.Equal(t, "/uploads/images/1.png", data.Url)
-
-	// 磁盘文件存在且内容一致。
-	diskPath := filepath.Join(common.UploadDir, "images", "1.png")
-	stored, err := os.ReadFile(diskPath)
-	require.NoError(t, err)
-	assert.Equal(t, testPNGBytes(t), stored)
 
 	// DB 行存在且记录元数据。
 	asset, err := model.GetImageAssetById(data.Id)
@@ -202,6 +195,19 @@ func TestUploadImageSavesPng(t *testing.T) {
 	assert.Equal(t, "png", asset.Ext)
 	assert.Equal(t, int64(len(testPNGBytes(t))), asset.Size)
 	assert.Equal(t, 100, asset.UploaderId)
+	assert.Equal(t, model.AssetKindMedia, asset.Kind)
+
+	// 落盘名按 `<功能>-<用户名>-<用户ID>-<时间戳>.<ext>`：一眼能看出是谁传的，
+	// 也没法像 1.webm 那样被猜到后反复拉取。
+	assert.True(t, strings.HasPrefix(asset.Filename, "image-user-100-"), asset.Filename)
+	assert.True(t, strings.HasSuffix(asset.Filename, ".png"), asset.Filename)
+	assert.Equal(t, "/uploads/images/"+asset.Filename, data.Url)
+
+	// 磁盘文件存在且内容一致。
+	diskPath := filepath.Join(common.UploadDir, "images", asset.Filename)
+	stored, err := os.ReadFile(diskPath)
+	require.NoError(t, err)
+	assert.Equal(t, testPNGBytes(t), stored)
 }
 
 // TestListImagesOrdersNewestFirst 列表按 id 倒序返回且带可访问 url。
@@ -227,7 +233,8 @@ func TestListImagesOrdersNewestFirst(t *testing.T) {
 	require.NoError(t, json.Unmarshal(env.Data, &items))
 	require.Len(t, items, 2)
 	assert.Equal(t, 2, items[0].Id)
-	assert.Equal(t, "/uploads/images/2.png", items[0].Url)
+	assert.True(t, strings.HasPrefix(items[0].Url, "/uploads/images/image-user-100-"), items[0].Url)
+	assert.True(t, strings.HasSuffix(items[0].Url, ".png"), items[0].Url)
 	assert.Equal(t, 1, items[1].Id)
 }
 
@@ -237,7 +244,9 @@ func TestDeleteImageRemovesRowAndFile(t *testing.T) {
 	router := newImageTestEngine()
 
 	uploadTestImage(t, router, "hero.png", testPNGBytes(t))
-	diskPath := filepath.Join(common.UploadDir, "images", "1.png")
+	asset, err := model.GetImageAssetById(1)
+	require.NoError(t, err)
+	diskPath := filepath.Join(common.UploadDir, "images", asset.Filename)
 	require.FileExists(t, diskPath)
 
 	req := httptest.NewRequest(http.MethodDelete, "/delete/1", nil)
@@ -249,7 +258,7 @@ func TestDeleteImageRemovesRowAndFile(t *testing.T) {
 	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &env))
 	assert.True(t, env.Success)
 
-	_, err := model.GetImageAssetById(1)
+	_, err = model.GetImageAssetById(1)
 	assert.Error(t, err)
 	_, err = os.Stat(diskPath)
 	assert.ErrorIs(t, err, os.ErrNotExist)

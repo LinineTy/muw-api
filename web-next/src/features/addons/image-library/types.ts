@@ -1,11 +1,14 @@
 // @muw-owned
-// 图床媒体记录(与后端 model.ImageAsset 对应)。ext 决定前端按图片或视频渲染。
+// 附件记录(与后端 model.ImageAsset 对应)。kind 区分媒体(图片/视频,公开访问)
+// 与文件区(任意文件,需登录下载);ext 决定媒体按图片还是视频渲染。
 export type ImageAsset = {
   id: number
   name: string
-  /** 文件扩展名,如 png/mp4/webm */
+  /** media = 图床媒体；file = 通用文件区 */
+  kind: 'media' | 'file'
+  /** 文件扩展名,如 png/mp4/webm/zip */
   ext: string
-  /** 相对路径,如 /uploads/images/1.png */
+  /** 访问路径:媒体是 /uploads/images/...,文件是 /api/files/<id>/download */
   url: string
   size: number
   uploader_id: number

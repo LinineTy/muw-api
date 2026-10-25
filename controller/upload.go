@@ -29,7 +29,6 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
-	"time"
 
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/model"
@@ -50,6 +49,9 @@ var avatarExtByFormat = map[string]string{
 // gets a fresh filename so a re-upload is visible immediately instead of being
 // masked by the browser cache; the avatar is marked as custom so a later OAuth
 // login no longer overwrites it.
+//
+// 落盘名统一按 `<功能>-<用户名>-<用户ID>-<时间戳>.<ext>`（common.BuildUploadFilename），
+// 一眼能看出是谁什么时候传的，也不会像 1.webm 那样被猜到后反复拉取。
 func UploadAvatar(c *gin.Context) {
 	userID := c.GetInt("id")
 	if userID <= 0 {
@@ -103,24 +105,13 @@ func UploadAvatar(c *gin.Context) {
 		return
 	}
 
-	// A stable path would keep serving the cached image, so each upload gets a
-	// unique name; older files of this user are cleaned up afterwards.
-	filename := fmt.Sprintf("%d_%d.%s", userID, time.Now().UnixNano(), ext)
-	if entries, err := os.ReadDir(avatarDir); err == nil {
-		// Covers both the legacy <userId>.<ext> naming and earlier uploads.
-		legacyPrefix := fmt.Sprintf("%d.", userID)
-		prefix := fmt.Sprintf("%d_", userID)
-		for _, entry := range entries {
-			if entry.IsDir() || entry.Name() == filename {
-				continue
-			}
-			name := entry.Name()
-			if strings.HasPrefix(name, prefix) || strings.HasPrefix(name, legacyPrefix) {
-				_ = os.Remove(filepath.Join(avatarDir, name))
-			}
-		}
+	// 记住旧头像：新图写成功后只删这一张，不再按前缀扫目录。
+	previousAvatar := ""
+	if user, err := model.GetUserById(userID, false); err == nil && user != nil {
+		previousAvatar = user.Avatar
 	}
 
+	filename := common.UniqueUploadPath(avatarDir, common.BuildUploadFilename("avatar", uploaderName(userID), userID, ext))
 	if err := os.WriteFile(filepath.Join(avatarDir, filename), data, 0o644); err != nil {
 		common.SysError(fmt.Sprintf("failed to write avatar file: %s", err.Error()))
 		common.ApiErrorMsg(c, "头像保存失败")
@@ -135,6 +126,17 @@ func UploadAvatar(c *gin.Context) {
 		common.SysError(fmt.Sprintf("failed to persist avatar for user %d: %s", userID, err.Error()))
 		common.ApiErrorMsg(c, "头像保存失败")
 		return
+	}
+
+	// 旧头像清理：只处理 /uploads/avatar/ 下的，且不误删刚写的这张。
+	if strings.HasPrefix(previousAvatar, "/uploads/avatar/") {
+		oldName := filepath.Base(previousAvatar)
+		if oldName != "" && oldName != filename {
+			oldPath := filepath.Join(avatarDir, oldName)
+			if err := os.Remove(oldPath); err != nil && !os.IsNotExist(err) {
+				common.SysError(fmt.Sprintf("failed to remove previous avatar %s: %s", oldPath, err.Error()))
+			}
+		}
 	}
 
 	common.ApiSuccess(c, gin.H{"url": url})

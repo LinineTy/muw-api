@@ -201,7 +201,7 @@ export function SidebarModulesSection({
     },
     addon: {
       image_host: {
-        title: t('Image Host'),
+        title: t('Attachment Library'),
         description: t('Upload and manage images used by themes.'),
       },
       risk_control: {

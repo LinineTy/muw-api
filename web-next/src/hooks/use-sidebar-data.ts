@@ -198,7 +198,7 @@ export function useSidebarData(): SidebarData {
         title: t('Add-ons'),
         items: [
           {
-            title: t('Image Host'),
+            title: t('Attachment Library'),
             url: '/addon',
             icon: ImageUp,
             requiredRole: ROLE.SUPER_ADMIN,

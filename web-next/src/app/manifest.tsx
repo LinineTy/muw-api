@@ -434,7 +434,7 @@ export const APP_MANIFEST: AppEntry[] = [
   },
   {
     id: 'image-host',
-    title: 'Image Host',
+    title: 'Attachment Library',
     icon: ImageUp,
     category: 'addon',
     scope: 'admin',

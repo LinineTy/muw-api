@@ -400,6 +400,11 @@ func migrateDB() error {
 	if err := ensureUpstreamSyncSchema(DB); err != nil {
 		return err
 	}
+	// image_assets.filename / kind 列（附件库：可读文件名 + 媒体/文件分区）：
+	// 已有表上的新列，已最新版本库走"跳过 AutoMigrate"路径，必须在这里幂等补齐。
+	if err := ensureImageAssetColumns(DB); err != nil {
+		return err
+	}
 	// tokens.allow_user_quota_query 列（令牌可读所属账号的配额）：已有表上的新列，
 	// 已最新版本库走"跳过 AutoMigrate"路径，必须在这里幂等补齐，否则创建/更新令牌会报
 	// Unknown column 'allow_user_quota_query' in 'field list'。
@@ -1339,6 +1344,25 @@ func ensureRedemptionTrapColumn(db *gorm.DB) error {
 		return nil
 	}
 	return db.Migrator().AddColumn(&Redemption{}, "IsTrap")
+}
+
+// ensureImageAssetColumns 幂等补齐附件库新增列：
+// image_assets.filename（可读落盘名，空 = 早期 <id>.<ext>）与 image_assets.kind（media/file）。
+func ensureImageAssetColumns(db *gorm.DB) error {
+	if !db.Migrator().HasTable(&ImageAsset{}) {
+		return nil
+	}
+	if !db.Migrator().HasColumn(&ImageAsset{}, "filename") {
+		if err := db.Migrator().AddColumn(&ImageAsset{}, "Filename"); err != nil {
+			return err
+		}
+	}
+	if !db.Migrator().HasColumn(&ImageAsset{}, "kind") {
+		if err := db.Migrator().AddColumn(&ImageAsset{}, "Kind"); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // ensureChannelAccountModeColumn 幂等加列:channels.account_mode（绑定账户之间的分配方式，

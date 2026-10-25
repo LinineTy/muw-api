@@ -71,6 +71,9 @@ export function useAppBackground() {
     (state) => state.config.glassBrightness
   )
   const glassBlur = useSystemConfigStore((state) => state.config.glassBlur)
+  const backgroundImageHue = useSystemConfigStore(
+    (state) => state.config.backgroundImageHue
+  )
 
   useEffect(() => {
     const body = document.body
@@ -111,6 +114,18 @@ export function useAppBackground() {
       body.style.removeProperty('--glass-primary-hue')
       return
     }
+    // 服务端在保存背景图时已经算好色相：直接用它，页面一渲染就是对的颜色，
+    // 不会先闪一下默认蓝再变；只有旧数据没有色相时才回落到浏览器取色。
+    if (
+      typeof backgroundImageHue === 'number' &&
+      Number.isFinite(backgroundImageHue)
+    ) {
+      body.style.setProperty(
+        '--glass-primary-hue',
+        String(Math.round(backgroundImageHue))
+      )
+      return
+    }
     let cancelled = false
     void (async () => {
       const hue = await extractWallpaperHue(url)
@@ -125,5 +140,5 @@ export function useAppBackground() {
       cancelled = true
       body.style.removeProperty('--glass-primary-hue')
     }
-  }, [backgroundImage])
+  }, [backgroundImage, backgroundImageHue])
 }

@@ -343,6 +343,17 @@ func SetApiRouter(router *gin.Engine) {
 			imageRoute.DELETE("/:id", controller.DeleteImage)
 		}
 
+		// Attachment file zone (通用文件区): root uploads/lists/deletes, but any
+		// authenticated user may download. Files live under <PrivateUploadDir>/files
+		// and are deliberately NOT served by the public /uploads/ static route.
+		fileRoute := apiRouter.Group("/files")
+		{
+			fileRoute.GET("/", middleware.RootAuth(), controller.ListAttachments)
+			fileRoute.POST("/", middleware.RootAuth(), controller.UploadAttachment)
+			fileRoute.DELETE("/:id", middleware.RootAuth(), controller.DeleteAttachment)
+			fileRoute.GET("/:id/download", middleware.UserAuth(), controller.DownloadAttachment)
+		}
+
 		// Playground image uploads (any authenticated user): files live under
 		// <PrivateUploadDir>/playground-images (NOT under /uploads/), served only
 		// through the ownership-checked GET below. TTL GC + quotas in
