@@ -26,9 +26,9 @@ import (
 	_ "image/jpeg" // register JPEG decoder for format detection
 	_ "image/png"  // register PNG decoder for format detection
 	"io"
+	"net/url"
 	"os"
 	"path/filepath"
-	"strings"
 
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/model"
@@ -45,7 +45,7 @@ var avatarExtByFormat = map[string]string{
 }
 
 // UploadAvatar accepts a multipart image (field "file"), validates it, stores it
-// under <UploadDir>/avatar/ and records the URL on the user row. Every upload
+// under <PrivateUploadDir>/avatars/ and records the URL on the user row. Every upload
 // gets a fresh filename so a re-upload is visible immediately instead of being
 // masked by the browser cache; the avatar is marked as custom so a later OAuth
 // login no longer overwrites it.
@@ -98,17 +98,11 @@ func UploadAvatar(c *gin.Context) {
 		return
 	}
 
-	avatarDir := filepath.Join(common.UploadDir, "avatar")
+	avatarDir := avatarStorageDir()
 	if err := os.MkdirAll(avatarDir, 0o755); err != nil {
 		common.SysError(fmt.Sprintf("failed to create avatar dir: %s", err.Error()))
 		common.ApiErrorMsg(c, "存储目录不可写")
 		return
-	}
-
-	// 记住旧头像：新图写成功后只删这一张，不再按前缀扫目录。
-	previousAvatar := ""
-	if user, err := model.GetUserById(userID, false); err == nil && user != nil {
-		previousAvatar = user.Avatar
 	}
 
 	filename := common.UniqueUploadPath(avatarDir, common.BuildUploadFilename("avatar", "", userID, ext))
@@ -118,7 +112,9 @@ func UploadAvatar(c *gin.Context) {
 		return
 	}
 
-	url := "/uploads/avatar/" + filename
+	// 头像只给本人看：路径里不带用户 id（取的是会话用户自己的那张），
+	// ?v= 是落盘名，既做缓存版本号，也让取图接口能确认「这张是不是你的」。
+	url := "/api/user/avatar?v=" + url.QueryEscape(filename)
 	if err := model.DB.Model(&model.User{}).Where("id = ?", userID).Updates(map[string]interface{}{
 		"avatar":        url,
 		"avatar_custom": true,
@@ -128,16 +124,8 @@ func UploadAvatar(c *gin.Context) {
 		return
 	}
 
-	// 旧头像清理：只处理 /uploads/avatar/ 下的，且不误删刚写的这张。
-	if strings.HasPrefix(previousAvatar, "/uploads/avatar/") {
-		oldName := filepath.Base(previousAvatar)
-		if oldName != "" && oldName != filename {
-			oldPath := filepath.Join(avatarDir, oldName)
-			if err := os.Remove(oldPath); err != nil && !os.IsNotExist(err) {
-				common.SysError(fmt.Sprintf("failed to remove previous avatar %s: %s", oldPath, err.Error()))
-			}
-		}
-	}
+	// 旧头像清理：只清这个用户自己的（文件名前缀 avatar-<uid>-），不误删刚写的这张。
+	removeOtherAvatars(avatarDir, userID, filename)
 
 	common.ApiSuccess(c, gin.H{"url": url})
 }

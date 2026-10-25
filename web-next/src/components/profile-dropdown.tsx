@@ -43,6 +43,7 @@ import { useIsSidebarModuleVisible } from '@/hooks/use-sidebar-config'
 import { useUserDisplay } from '@/hooks/use-user-display'
 import { getUserAvatarFallback, getUserAvatarStyle } from '@/lib/avatar'
 import { ROLE } from '@/lib/roles'
+import { useSelfAvatarSrc } from '@/features/profile/self-avatar'
 import { useAuthStore } from '@/stores/auth-store'
 
 const avatarFallbackClassName = 'font-semibold text-white'
@@ -67,6 +68,7 @@ export function ProfileDropdown({
   const navigate = useNavigate()
   const [open, setOpen] = useDialogState()
   const user = useAuthStore((state) => state.auth.user)
+  const avatarSrc = useSelfAvatarSrc(user?.avatar)
   const { displayName, roleLabel } = useUserDisplay(user)
   const isSuperAdmin = user?.role === ROLE.SUPER_ADMIN
   const isWalletVisible = useIsSidebarModuleVisible('/wallet')
@@ -90,7 +92,7 @@ export function ProfileDropdown({
         >
           <Avatar className='size-6'>
             {user?.avatar ? (
-              <AvatarImage src={user.avatar} alt={displayName} />
+              <AvatarImage src={avatarSrc} alt={displayName} />
             ) : null}
             <AvatarFallback
               className={`${avatarFallbackClassName} text-[11px]`}
@@ -109,7 +111,7 @@ export function ProfileDropdown({
           <div className='flex items-center gap-2 px-1.5 py-1.5'>
             <Avatar className='size-8'>
               {user?.avatar ? (
-                <AvatarImage src={user.avatar} alt={displayName} />
+                <AvatarImage src={avatarSrc} alt={displayName} />
               ) : null}
               <AvatarFallback
                 className={`${avatarFallbackClassName} text-xs`}

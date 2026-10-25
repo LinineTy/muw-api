@@ -1,4 +1,5 @@
 // @muw-owned
+import { useSelfAvatarSrc } from '@/features/profile/self-avatar'
 import { LaptopIcon } from '@hugeicons/core-free-icons'
 import { HugeiconsIcon } from '@hugeicons/react'
 import { useNavigate } from '@tanstack/react-router'
@@ -38,6 +39,7 @@ export function LoginResultScreen(props: { search: LoginResultSearch }) {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const user = useAuthStore((state) => state.auth.user)
+  const avatarSrc = useSelfAvatarSrc(user?.avatar)
   const session = useAuthStore((state) => state.auth.session)
   const [secondsLeft, setSecondsLeft] = useState(LOGIN_RESULT_REDIRECT_SECONDS)
 
@@ -168,7 +170,7 @@ export function LoginResultScreen(props: { search: LoginResultSearch }) {
               <div className='flex items-center gap-3'>
                 <Avatar className='ring-background size-10 shrink-0 rounded-full text-sm ring-1'>
                   {user.avatar ? (
-                    <AvatarImage src={user.avatar} alt={displayName} />
+                    <AvatarImage src={avatarSrc} alt={displayName} />
                   ) : null}
                   <AvatarFallback
                     className='rounded-full text-white'

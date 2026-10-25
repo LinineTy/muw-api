@@ -85,11 +85,9 @@ func InitEnv() {
 	if envPrivateUploadDir := os.Getenv("PRIVATE_UPLOAD_DIR"); envPrivateUploadDir != "" {
 		PrivateUploadDir = envPrivateUploadDir
 	}
-	avatarDir := filepath.Join(UploadDir, "avatar")
-	if _, err := os.Stat(avatarDir); os.IsNotExist(err) {
-		if err := os.MkdirAll(avatarDir, 0o755); err != nil {
-			log.Fatalf("failed to create upload dir %s: %v", avatarDir, err)
-		}
+	// 头像属于私有内容（只有本人能取），落在 PrivateUploadDir；公开根下不再建 avatar 目录。
+	if err := os.MkdirAll(filepath.Join(PrivateUploadDir, "avatars"), 0o755); err != nil {
+		log.Fatalf("failed to create avatar dir: %v", err)
 	}
 	if *LogDir != "" {
 		var err error

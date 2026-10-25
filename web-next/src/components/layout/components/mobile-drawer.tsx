@@ -23,6 +23,7 @@ import { useTranslation } from 'react-i18next'
 
 import { SignOutDialog } from '@/components/sign-out-dialog'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+import { useSelfAvatarSrc } from '@/features/profile/self-avatar'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import useDialogState from '@/hooks/use-dialog'
@@ -82,6 +83,7 @@ function MobileUserProfile({ user, onNavigate }: MobileUserProfileProps) {
   const { t } = useTranslation()
   const [signOutOpen, setSignOutOpen] = useDialogState()
   const { displayName, initials, roleLabel } = useUserDisplay(user)
+  const avatarSrc = useSelfAvatarSrc(user?.avatar)
   const isSecurityVisible = useIsSidebarModuleVisible('/security')
 
   if (!user) return null
@@ -94,7 +96,7 @@ function MobileUserProfile({ user, onNavigate }: MobileUserProfileProps) {
         <div className='border-border flex items-center gap-2.5 border-b p-2.5'>
           <Avatar className='size-9'>
             {user.avatar ? (
-              <AvatarImage src={user.avatar} alt={`@${displayName}`} />
+              <AvatarImage src={avatarSrc} alt={`@${displayName}`} />
             ) : null}
             <AvatarFallback className='text-xs'>{initials}</AvatarFallback>
           </Avatar>

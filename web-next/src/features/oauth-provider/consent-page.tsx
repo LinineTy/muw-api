@@ -1,4 +1,5 @@
 // @muw-owned
+import { useSelfAvatarSrc } from '@/features/profile/self-avatar'
 import { Check, ChevronDown, Globe, PlugZap } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -26,6 +27,7 @@ import { SCOPE_LABELS } from './scopes'
 export function OAuthConsentPage({ request }: { request: string }) {
   const { t } = useTranslation()
   const { auth } = useAuthStore()
+  const avatarSrc = useSelfAvatarSrc(auth.user?.avatar)
   const [preview, setPreview] = useState<OAuthConsentPreview | null>(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -119,7 +121,7 @@ export function OAuthConsentPage({ request }: { request: string }) {
     <div className='border-border/70 flex items-center gap-3 rounded-xl border px-4 py-3'>
       <Avatar className='size-9'>
         {auth.user?.avatar ? (
-          <AvatarImage src={auth.user.avatar} alt={username} />
+          <AvatarImage src={avatarSrc} alt={username} />
         ) : null}
         <AvatarFallback
           className='text-xs font-semibold text-white'

@@ -11,6 +11,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/QuantumNous/new-api/common"
@@ -39,8 +40,13 @@ func TestUploadAvatarStoresEveryUploadUnderAFreshName(t *testing.T) {
 	t.Cleanup(func() { model.DB = originalDB })
 
 	originalUploadDir := common.UploadDir
+	originalPrivateDir := common.PrivateUploadDir
 	common.UploadDir = t.TempDir()
-	t.Cleanup(func() { common.UploadDir = originalUploadDir })
+	common.PrivateUploadDir = t.TempDir()
+	t.Cleanup(func() {
+		common.UploadDir = originalUploadDir
+		common.PrivateUploadDir = originalPrivateDir
+	})
 
 	require.NoError(t, database.Create(&model.User{Id: 7, Username: "avatar-user"}).Error)
 
@@ -78,7 +84,13 @@ func TestUploadAvatarStoresEveryUploadUnderAFreshName(t *testing.T) {
 
 	assert.NotEqual(t, first, second, "同一后缀再次上传也必须换新地址，否则浏览器一直显示缓存的旧图")
 
-	entries, err := os.ReadDir(filepath.Join(common.UploadDir, "avatar"))
+	// 头像落私有目录，公开目录里不该再有 avatar。
+	entries, err := os.ReadDir(filepath.Join(common.PrivateUploadDir, "avatars"))
 	require.NoError(t, err)
 	assert.Len(t, entries, 1, "旧头像文件应被清理，只留当前这一张")
+	_, err = os.Stat(filepath.Join(common.UploadDir, "avatar"))
+	assert.True(t, os.IsNotExist(err), "公开目录里不应再有 avatar")
+
+	// 地址是"取自己的头像"，不带用户 id，带落盘名做版本号。
+	assert.True(t, strings.HasPrefix(first, "/api/user/avatar?v=avatar-7-"), first)
 }

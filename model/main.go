@@ -5,6 +5,8 @@ import (
 	"log"
 	"net/url"
 	"os"
+	"path/filepath"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -403,6 +405,10 @@ func migrateDB() error {
 	// image_assets.filename / kind 列（附件库：可读文件名 + 媒体/文件分区）：
 	// 已有表上的新列，已最新版本库走"跳过 AutoMigrate"路径，必须在这里幂等补齐。
 	if err := ensureImageAssetColumns(DB); err != nil {
+		return err
+	}
+	// 头像从公开目录搬到私有目录（头像只有本人能取）。
+	if err := ensurePrivateAvatars(DB); err != nil {
 		return err
 	}
 	// tokens.allow_user_quota_query 列（令牌可读所属账号的配额）：已有表上的新列，
@@ -1361,6 +1367,58 @@ func ensureImageAssetColumns(db *gorm.DB) error {
 		if err := db.Migrator().AddColumn(&ImageAsset{}, "Kind"); err != nil {
 			return err
 		}
+	}
+	return nil
+}
+
+// ensurePrivateAvatars 把旧版放在公开目录(<UploadDir>/avatar)里的头像搬到
+// <PrivateUploadDir>/avatars，并把 users.avatar 改写成新的取图地址
+// `/api/user/avatar?v=<落盘名>`。文件名统一成 `avatar-<uid>-…` 前缀 —— 取图接口
+// 靠这个前缀确认「这张是不是当前用户的」，所以路径里不需要用户 id。
+//
+// 幂等：只匹配还是 /uploads/avatar/ 开头的记录，跑过一次之后不会再命中。
+func ensurePrivateAvatars(db *gorm.DB) error {
+	var users []User
+	if err := db.Select("id", "avatar").Where("avatar LIKE ?", "/uploads/avatar/%").Find(&users).Error; err != nil {
+		return err
+	}
+	if len(users) == 0 {
+		return nil
+	}
+	legacyDir := filepath.Join(common.UploadDir, "avatar")
+	targetDir := filepath.Join(common.PrivateUploadDir, "avatars")
+	if err := os.MkdirAll(targetDir, 0o755); err != nil {
+		return err
+	}
+	moved := 0
+	for _, user := range users {
+		oldName := filepath.Base(user.Avatar)
+		prefix := "avatar-" + strconv.Itoa(user.Id) + "-"
+		newName := oldName
+		if !strings.HasPrefix(newName, prefix) {
+			newName = prefix + oldName
+		}
+		data, err := os.ReadFile(filepath.Join(legacyDir, oldName))
+		if err != nil {
+			// 文件早就不在了：清空引用，前端渲染首字母兜底
+			if err := db.Model(&User{}).Where("id = ?", user.Id).Update("avatar", "").Error; err != nil {
+				return err
+			}
+			continue
+		}
+		if err := os.WriteFile(filepath.Join(targetDir, newName), data, 0o644); err != nil {
+			common.SysError("failed to move avatar into private storage: " + err.Error())
+			continue
+		}
+		_ = os.Remove(filepath.Join(legacyDir, oldName))
+		if err := db.Model(&User{}).Where("id = ?", user.Id).
+			Update("avatar", "/api/user/avatar?v="+url.QueryEscape(newName)).Error; err != nil {
+			return err
+		}
+		moved++
+	}
+	if moved > 0 {
+		common.SysLog("moved " + strconv.Itoa(moved) + " avatars into private storage")
 	}
 	return nil
 }

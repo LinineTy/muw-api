@@ -22,7 +22,11 @@ import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
 import { StatusBadge } from '@/components/status-badge'
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+import {
+  Avatar,
+  AvatarFallback,
+  AvatarImage,
+} from '@/components/ui/avatar'
 import { Card, CardContent } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { getUserAvatarFallback, getUserAvatarStyle } from '@/lib/avatar'
@@ -33,6 +37,7 @@ import { useAuthStore } from '@/stores/auth-store'
 import { uploadAvatar } from '../api'
 import { getDisplayName } from '../lib'
 import type { UserProfile } from '../types'
+import { useSelfAvatarSrc } from '../self-avatar'
 import { AvatarCropDialog } from './avatar-crop-dialog'
 
 // ============================================================================
@@ -57,6 +62,8 @@ export function ProfileHeader({
   const [uploading, setUploading] = useState(false)
   // 选完图不直接换：先进裁剪对话框，确认了才真上传，取消就当没选过。
   const [pendingAvatar, setPendingAvatar] = useState<File | null>(null)
+  // 头像落私有目录、只有本人能取：<img> 带不上 Authorization，先用 axios 取成 blob
+  const avatarSrc = useSelfAvatarSrc(profile?.avatar)
 
   const handleAvatarChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0]
@@ -154,8 +161,8 @@ export function ProfileHeader({
         <div className='flex items-center gap-3 text-left @md/content:gap-4'>
           <div className='group/avatar-edit relative shrink-0'>
             <Avatar className='ring-background h-12 w-12 rounded-xl text-sm ring-2 @md/content:h-14 @md/content:w-14 @md/content:rounded-2xl @md/content:text-base @md/content:ring-4'>
-              {profile.avatar ? (
-                <AvatarImage src={profile.avatar} alt={displayName} />
+              {avatarSrc ? (
+                <AvatarImage src={avatarSrc} alt={displayName} />
               ) : null}
               <AvatarFallback
                 className='rounded-xl font-semibold text-white @md/content:rounded-2xl'
