@@ -295,9 +295,10 @@ func TestUploadVideoAcceptsMp4(t *testing.T) {
 		Url string `json:"url"`
 	}
 	require.NoError(t, json.Unmarshal(env.Data, &data))
-	assert.Equal(t, "/uploads/images/1.mp4", data.Url)
+	assert.Regexp(t, `^/uploads/images/image-100-\d{8}-\d{6}-\d{3}\.mp4$`, data.Url,
+		"落盘名按 <功能>-<用户ID>-<时间戳> 生成")
 
-	diskPath := filepath.Join(common.UploadDir, "images", "1.mp4")
+	diskPath := filepath.Join(common.UploadDir, "images", filepath.Base(data.Url))
 	stored, err := os.ReadFile(diskPath)
 	require.NoError(t, err)
 	assert.Equal(t, testMP4Bytes("mp42"), stored)
@@ -326,7 +327,8 @@ func TestUploadVideoAcceptsWebm(t *testing.T) {
 		Url string `json:"url"`
 	}
 	require.NoError(t, json.Unmarshal(env.Data, &data))
-	assert.Equal(t, "/uploads/images/1.webm", data.Url)
+	assert.Regexp(t, `^/uploads/images/image-100-\d{8}-\d{6}-\d{3}\.webm$`, data.Url,
+		"落盘名按 <功能>-<用户ID>-<时间戳> 生成")
 
 	asset, err := model.GetImageAssetById(data.Id)
 	require.NoError(t, err)
