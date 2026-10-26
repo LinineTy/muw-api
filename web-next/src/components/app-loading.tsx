@@ -1,7 +1,6 @@
 // @muw-owned
 import {
   appLoadingBrandName,
-  splashBootRoundPlayed,
   splashLetterDelayMs,
 } from '@/lib/app-loading'
 import { cn } from '@/lib/utils'
@@ -9,8 +8,6 @@ import { cn } from '@/lib/utils'
 type AppLoadingProps = {
   className?: string
   name?: string
-  /** 首屏那一轮已经播过时,这里只静态显示(不再逐字上浮),让两屏之间是接续而不是重来 */
-  settled?: boolean
 }
 
 /**
@@ -19,7 +16,6 @@ type AppLoadingProps = {
  */
 export function AppLoading(props: AppLoadingProps) {
   const name = props.name?.trim() || appLoadingBrandName()
-  const settled = props.settled ?? splashBootRoundPlayed()
 
   return (
     <span
@@ -31,17 +27,12 @@ export function AppLoading(props: AppLoadingProps) {
           // 站点名是定长字符串(不会重排),逐字位置就是它的身份
           // oxlint-disable-next-line react/no-array-index-key
           key={`${char}-${index}`}
-          className={cn(
-            'app-loading-letter',
-            settled && 'app-loading-letter-settled'
-          )}
+          className={cn('app-loading-letter')}
           // 与 index.html 的内联占位同一轮:接着它的相位算延迟(负数 = 从中途接上),
-          // 不在首屏半途时从 150ms + 40ms/字 起算。接续已播完那一轮时直接落定。
-          style={
-            settled
-              ? undefined
-              : { animationDelay: `${splashLetterDelayMs(index)}ms` }
-          }
+          // 不在首屏半途时从 150ms + 40ms/字 起算。
+          // ⚠️ 轮播没有终态:不许再做"播完就静态显示"——那会让这份占位在一轮之后冻住
+          // (首屏那份还在转,这里却不动了,看着就是卡死)。
+          style={{ animationDelay: `${splashLetterDelayMs(index)}ms` }}
         >
           {char === ' ' ? '\u00a0' : char}
         </span>

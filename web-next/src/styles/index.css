@@ -980,12 +980,6 @@ html.os-in-window [data-slot='sidebar-gap'] {
 
 /* 接续首屏那一轮:站点名此刻**已经在屏上**(首屏那份占位正在显它),
    所以这里必须直接就位——再淡入一次会让名字"淡出又淡入",看着就是闪。 */
-.app-loading-letter-settled {
-  animation: none;
-  opacity: 1;
-  transform: none;
-}
-
 /* SURFACE-UTILS-BEGIN (generated) */
 /* 语义表面工具类:数值与原来的 bg-muted/N、border-border/N 逐一等价。
  * 想整体调深浅(或让主题改一档),只改这里 —— 特性层不再自己写透明度。 */

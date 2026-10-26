@@ -6,7 +6,6 @@ import {
   appLoadingBrandName,
   msUntilRoundGone,
   readSplashRound,
-  splashBootRoundPlayed,
 } from '@/lib/app-loading'
 
 /**
@@ -23,7 +22,9 @@ import {
  * 返回 true = 内容可以露面。
  */
 export function useAppLoadingGate(contentReady: boolean): boolean {
-  const [roundDone, setRoundDone] = useState(() => splashBootRoundPlayed())
+  // 初始 false:轮播没有终态,不能因为"已经过了多久"就认定可以放行,
+  // 一律按当前相位算出这一轮还剩多久(落在两轮之间的空白里会立刻放行)。
+  const [roundDone, setRoundDone] = useState(false)
 
   useEffect(() => {
     if (roundDone) return

@@ -27,7 +27,7 @@ import { RichContent } from '@/components/rich-content'
 import { ThemeSrcdocFrame } from '@/components/theme-srcdoc-frame'
 import { useTheme } from '@/context/theme-provider'
 import { useAppLoadingGate } from '@/hooks'
-import { splashBootRoundPlayed } from '@/lib/app-loading'
+import { splashContinuationVisible } from '@/lib/app-loading'
 import { isFullHtmlDocument, isLikelyHtml } from '@/lib/content-format'
 import { cn } from '@/lib/utils'
 import { useAuthStore } from '@/stores/auth-store'
@@ -67,8 +67,9 @@ export function Home() {
     }
   }, [isUrl, syncIframePreferences])
 
-  // 首屏占位里那一轮逐字上浮要走完才放行(见 useAppLoadingGate);首页内容就绪但这一轮没完时继续挂着
-  const roundReleased = useAppLoadingGate(!isLoaded)
+  // 首屏占位里那一轮逐字轮播要走完才放行(见 useAppLoadingGate);首页内容就绪但这一轮没完时继续挂着。
+  // ⚠️ 参数是「内容是否就绪」,不是「是否还需要占位」——传 !isLoaded 会让放行条件永远为假(/ 卡死)。
+  const roundReleased = useAppLoadingGate(isLoaded)
   // 外链首页是 iframe 加载的:等它 onLoad(真的画出来了)再交接,
   // 否则占位一撤、iframe 还是白的,看着就是"空一下又刷出来"。8s 兜底防挂死。
   const [frameLoaded, setFrameLoaded] = useState(false)
@@ -83,14 +84,15 @@ export function Home() {
   // - 接续首屏那一轮时,名字**此刻已经在屏上**,浮层直接以不透明就位,绝不能淡入
   //   (淡入 = 名字先淡出再淡入,快网下就是肉眼可见的一闪)
   // - 内容就绪后再让占位淡出 320ms 才卸载,交接做成交叉淡化
-  const bootPlayed = splashBootRoundPlayed()
-  const [entered, setEntered] = useState(bootPlayed)
+  // 首屏那份内联占位还在屏上 = 这份是它的接续,浮层不淡入;已经撤了才淡入。
+  const continuation = splashContinuationVisible()
+  const [entered, setEntered] = useState(continuation)
   const [splashGone, setSplashGone] = useState(false)
   useEffect(() => {
-    if (bootPlayed) return
+    if (continuation) return
     const raf = window.requestAnimationFrame(() => setEntered(true))
     return () => window.cancelAnimationFrame(raf)
-  }, [bootPlayed])
+  }, [continuation])
   useEffect(() => {
     if (!ready) {
       setSplashGone(false)

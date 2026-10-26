@@ -1,0 +1,126 @@
+// @muw-owned
+import { cleanup, render } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+
+import { AppLoading } from '@/components/app-loading'
+import {
+  APP_LOADING_TIMING,
+  msUntilRoundGone,
+  splashContinuationVisible,
+  splashLetterDelayMs,
+  splashRoundPhaseMs,
+  type SplashRound,
+} from '@/lib/app-loading'
+
+const LETTERS = 11
+// 一轮 = 首字起浮 → 末字淡出完成（150 + 10×40 + 420 + 900 + 300 = 2170）
+const ROUND_MS =
+  APP_LOADING_TIMING.showDelayMs +
+  (LETTERS - 1) * APP_LOADING_TIMING.staggerMs +
+  APP_LOADING_TIMING.riseMs +
+  APP_LOADING_TIMING.holdMs +
+  APP_LOADING_TIMING.outMs
+
+/** 容差：`performance.now()` 在断言之间会走几毫秒 */
+function expectNear(actual: number, expected: number, tolerance = 50) {
+  expect(Math.abs(actual - expected)).toBeLessThanOrEqual(tolerance)
+}
+
+function setSplashRound(round: SplashRound | undefined) {
+  ;(window as unknown as { __muwSplash?: SplashRound }).__muwSplash = round
+}
+
+function roundPlayedAgo(ms: number): SplashRound {
+  return {
+    letterCount: LETTERS,
+    startedAt: performance.now() - ms,
+    reduced: false,
+  }
+}
+
+beforeEach(() => {
+  setSplashRound(undefined)
+  document.getElementById('app-loading')?.remove()
+})
+
+afterEach(() => {
+  cleanup()
+  setSplashRound(undefined)
+  document.getElementById('app-loading')?.remove()
+})
+
+describe('msUntilRoundGone', () => {
+  it('轮播中:等到当前这一轮全部消失,而不是从挂载那一刻重算一整轮', () => {
+    expectNear(msUntilRoundGone(roundPlayedAgo(1000), LETTERS), ROUND_MS - 1000)
+  })
+
+  it('第二轮里同样按相位算(取模,不是只看第一轮)', () => {
+    const second = 1000 + APP_LOADING_TIMING.cycleMs
+    expectNear(msUntilRoundGone(roundPlayedAgo(second), LETTERS), ROUND_MS - 1000)
+  })
+
+  it('落在两轮之间的空白停顿里:立刻放行(屏上没有动画可截断)', () => {
+    expect(msUntilRoundGone(roundPlayedAgo(ROUND_MS + 200), LETTERS)).toBe(0)
+  })
+
+  it('量不到首屏那一轮时退化成整轮时长', () => {
+    expect(msUntilRoundGone(null, LETTERS)).toBe(ROUND_MS)
+  })
+
+  it('减少动效:按最短留屏时长从首帧起算', () => {
+    const round: SplashRound = { ...roundPlayedAgo(200), reduced: true }
+    expectNear(
+      msUntilRoundGone(round, LETTERS),
+      APP_LOADING_TIMING.reducedMotionHoldMs - 200
+    )
+  })
+})
+
+describe('splashLetterDelayMs', () => {
+  it('接着首屏那一轮的相位走(负延迟),两份占位才是同一轮', () => {
+    setSplashRound(roundPlayedAgo(500))
+    expectNear(splashRoundPhaseMs() ?? -1, 500)
+    expectNear(splashLetterDelayMs(0), APP_LOADING_TIMING.showDelayMs - 500)
+    expectNear(
+      splashLetterDelayMs(2),
+      APP_LOADING_TIMING.showDelayMs + 2 * APP_LOADING_TIMING.staggerMs - 500
+    )
+  })
+
+  it('没有进行中的首屏轮次时从 0 起按 150ms + 40ms/字 排', () => {
+    expect(splashLetterDelayMs(3)).toBe(
+      APP_LOADING_TIMING.showDelayMs + 3 * APP_LOADING_TIMING.staggerMs
+    )
+  })
+})
+
+describe('splashContinuationVisible', () => {
+  it('首屏内联占位还在屏上 = 接续', () => {
+    const splash = document.createElement('div')
+    splash.id = 'app-loading'
+    document.body.appendChild(splash)
+    expect(splashContinuationVisible()).toBe(true)
+  })
+
+  it('首屏那份已经撤了 = 不是接续', () => {
+    expect(splashContinuationVisible()).toBe(false)
+  })
+})
+
+describe('AppLoading', () => {
+  it('轮播没有终态:过了一轮再渲染也不许冻住(不再有静态落定)', () => {
+    // 首屏那一轮已经绕过去好几轮了
+    setSplashRound(roundPlayedAgo(APP_LOADING_TIMING.cycleMs * 2 + 700))
+    const { container, rerender } = render(<AppLoading name='muwtest字母' />)
+    rerender(<AppLoading name='muwtest字母' />)
+
+    const letters = Array.from(
+      container.querySelectorAll<HTMLElement>('.app-loading-letter')
+    )
+    expect(letters.length).toBe(Array.from('muwtest字母').length)
+    for (const letter of letters) {
+      // 每个字都还在轮播里（有 animation-delay），不是「animation: none 的静态定格」
+      expect(letter.style.animationDelay).toMatch(/ms$/)
+    }
+  })
+})

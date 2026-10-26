@@ -112,19 +112,19 @@ export function appLoadingBrandName(): string {
 }
 
 /**
- * 首屏那一轮逐字动画是否已经走完(或本来就没有——减少动效)。
+ * 首屏那份内联占位是否还在屏上。
  *
- * 应用内部再渲染同一个占位时(如首页内容未就绪),它应当是首屏那一屏的**接续**:
- * 站点名已经在屏上,不该再从头浮一遍——再浮一次就是「闪一下又重来」。
+ * 应用内部再渲染同一个占位时（如首页内容未就绪），要判断这份占位是**接续**首屏
+ * 那一屏（名字此刻已经在屏上），还是一次新的出现：
+ *   - 还在屏上 → 浮层必须直接以不透明就位，且不淡入（淡入 = 名字先淡出再淡入，闪一下）；
+ *   - 已经不在了（首屏占位已撤 / os 窗体里根本没有）→ 正常淡入。
+ *
+ * ⚠️ 不要用「这一轮播完了没有」来判断：现在是轮播，每一轮结束后立刻接下一轮，
+ * 不存在"播完就静止"的终态。
  */
-export function splashBootRoundPlayed(): boolean {
-  const round = readSplashRound()
-  if (!round) return false
-  if (round.reduced) return true
-  if (round.startedAt === null) return false
-  return (
-    performance.now() - round.startedAt >= appLoadingCycleMs(round.letterCount)
-  )
+export function splashContinuationVisible(): boolean {
+  if (typeof document === 'undefined') return false
+  return document.getElementById('app-loading') !== null
 }
 
 /**
