@@ -202,6 +202,7 @@ export function LandingPageThemeSection() {
               name={theme.name}
               selected={selected === theme.id}
               pages={theme.pages}
+              branding={theme.branding}
               preview={theme.preview}
               version={theme.version}
               previewId={theme.id}

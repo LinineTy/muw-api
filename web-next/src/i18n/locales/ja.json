@@ -9192,7 +9192,10 @@
     "Optional share.{png,jpg,jpeg,webp} becomes the link preview image (1200x630 recommended, ≤1MB).": "任意の share.{png,jpg,jpeg,webp}：共有プレビュー画像になります（1200×630 推奨、≤1MB）。",
     "Optional description.txt becomes the site description in search results and link previews (≤300 characters).": "任意の description.txt：検索結果や共有カードに表示されるサイト説明になります（≤300 文字）。",
     "ZIP ≤ 2MB, each page ≤ 500KB, preview image ≤ 200KB, logo ≤ 512KB, share image ≤ 1MB, description ≤ 300 characters.": "ZIP ≤ 2MB、各ページ ≤ 500KB、プレビュー画像 ≤ 200KB、logo ≤ 512KB、共有画像 ≤ 1MB、説明 ≤ 300 文字。",
-    "Selecting a theme also applies its logo, share image and description; switching back to another theme restores your own settings.": "テーマを選択すると、そのテーマのアイコン・共有画像・説明も適用されます。別のテーマに切り替えると元の設定に戻ります。",
-    "Enter an absolute URL or a path starting with /": "完全な URL または / で始まるサイト内パスを入力してください"
+    "Enter an absolute URL or a path starting with /": "完全な URL または / で始まるサイト内パスを入力してください",
+    "A theme can carry a logo, share image and description; they only fill in what the site settings leave empty.": "テーマはロゴ・シェア画像・説明文を持てますが、サイト設定が空のときだけ補います。",
+    "Covered Branding": "カバーするスタイル",
+    "Share image": "シェア画像",
+    "Site settings take precedence when they are filled in.": "設定ページで入力済みの項目が優先され、テーマは未入力のときだけ補います。"
   }
 }

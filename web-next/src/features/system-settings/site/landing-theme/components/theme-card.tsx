@@ -14,6 +14,13 @@ import { DeleteThemeDialog } from './delete-theme-dialog'
 import { ThemePreviewDialog } from './theme-preview-dialog'
 import { ThemeThumbnail } from './theme-thumbnail'
 
+// 覆盖样式：卡片上只给文字，图和原文在预览弹窗里看（点眼睛）。
+const BRANDING_SLUG_LABELS: Record<string, string> = {
+  logo: 'Logo',
+  share_image: 'Share image',
+  description: 'Description',
+}
+
 const PAGE_SLUG_LABELS: Record<string, string> = {
   home: 'Home',
   about: 'About',
@@ -27,6 +34,8 @@ type ThemeCardProps = {
   /** 缩略图 data URI(来自 zip 内 preview 图);缺省走实时渲染或占位。 */
   preview?: string
   pages?: string[]
+  /** 主题自带品牌项的 slug;有值才显示「覆盖样式」那一排 */
+  branding?: string[]
   /** 版本描述(来自 zip 内 version.txt),右下角纯文本展示。 */
   version?: string
   /** 导入主题的 id,用于预览/删除;缺省(Default/手动)不显示。 */
@@ -40,6 +49,7 @@ export function ThemeCard({
   selected,
   preview,
   pages = [],
+  branding = [],
   version,
   previewId,
   onSelect,
@@ -138,6 +148,26 @@ export function ThemeCard({
                       className='text-[10px]'
                     >
                       {t(PAGE_SLUG_LABELS[slug] ?? slug)}
+                    </Badge>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* 第三排:覆盖样式(图标/分享图/描述),只给文字 */}
+            {branding.length > 0 && (
+              <div className='mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1'>
+                <span className='text-muted-foreground text-xs'>
+                  {t('Covered Branding')}
+                </span>
+                <div className='flex flex-wrap gap-1'>
+                  {branding.map((slug) => (
+                    <Badge
+                      key={slug}
+                      variant='secondary'
+                      className='text-[10px]'
+                    >
+                      {t(BRANDING_SLUG_LABELS[slug] ?? slug)}
                     </Badge>
                   ))}
                 </div>

@@ -9192,7 +9192,10 @@
     "Optional share.{png,jpg,jpeg,webp} becomes the link preview image (1200x630 recommended, ≤1MB).": "Optional share.{png,jpg,jpeg,webp} becomes the link preview image (1200x630 recommended, ≤1MB).",
     "Optional description.txt becomes the site description in search results and link previews (≤300 characters).": "Optional description.txt becomes the site description in search results and link previews (≤300 characters).",
     "ZIP ≤ 2MB, each page ≤ 500KB, preview image ≤ 200KB, logo ≤ 512KB, share image ≤ 1MB, description ≤ 300 characters.": "ZIP ≤ 2MB, each page ≤ 500KB, preview image ≤ 200KB, logo ≤ 512KB, share image ≤ 1MB, description ≤ 300 characters.",
-    "Selecting a theme also applies its logo, share image and description; switching back to another theme restores your own settings.": "Selecting a theme also applies its logo, share image and description; switching back to another theme restores your own settings.",
-    "Enter an absolute URL or a path starting with /": "Enter an absolute URL or a path starting with /"
+    "Enter an absolute URL or a path starting with /": "Enter an absolute URL or a path starting with /",
+    "A theme can carry a logo, share image and description; they only fill in what the site settings leave empty.": "A theme can carry a logo, share image and description; they only fill in what the site settings leave empty.",
+    "Covered Branding": "Covered Branding",
+    "Share image": "Share image",
+    "Site settings take precedence when they are filled in.": "Site settings take precedence when they are filled in."
   }
 }

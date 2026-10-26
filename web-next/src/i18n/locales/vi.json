@@ -9192,7 +9192,10 @@
     "Optional share.{png,jpg,jpeg,webp} becomes the link preview image (1200x630 recommended, ≤1MB).": "Tùy chọn share.{png,jpg,jpeg,webp} trở thành ảnh xem trước liên kết (khuyến nghị 1200×630, ≤1MB).",
     "Optional description.txt becomes the site description in search results and link previews (≤300 characters).": "Tùy chọn description.txt trở thành mô tả trang trong kết quả tìm kiếm và thẻ xem trước (≤300 ký tự).",
     "ZIP ≤ 2MB, each page ≤ 500KB, preview image ≤ 200KB, logo ≤ 512KB, share image ≤ 1MB, description ≤ 300 characters.": "ZIP ≤ 2MB, mỗi trang ≤ 500KB, ảnh xem trước ≤ 200KB, logo ≤ 512KB, ảnh chia sẻ ≤ 1MB, mô tả ≤ 300 ký tự.",
-    "Selecting a theme also applies its logo, share image and description; switching back to another theme restores your own settings.": "Chọn chủ đề cũng áp dụng biểu tượng, ảnh chia sẻ và mô tả của chủ đề đó; chuyển sang chủ đề khác sẽ khôi phục cài đặt của bạn.",
-    "Enter an absolute URL or a path starting with /": "Nhập URL đầy đủ hoặc đường dẫn bắt đầu bằng /"
+    "Enter an absolute URL or a path starting with /": "Nhập URL đầy đủ hoặc đường dẫn bắt đầu bằng /",
+    "A theme can carry a logo, share image and description; they only fill in what the site settings leave empty.": "Giao diện có thể kèm logo, ảnh chia sẻ và mô tả; chúng chỉ bổ sung khi cấu hình site còn trống.",
+    "Covered Branding": "Phong cách áp dụng",
+    "Share image": "Ảnh chia sẻ",
+    "Site settings take precedence when they are filled in.": "Cấu hình trong phần cài đặt được ưu tiên; giao diện chỉ bổ sung phần còn trống."
   }
 }

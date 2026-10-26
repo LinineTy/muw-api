@@ -9192,7 +9192,10 @@
     "Optional share.{png,jpg,jpeg,webp} becomes the link preview image (1200x630 recommended, ≤1MB).": "share.{png,jpg,jpeg,webp} facultatif : devient l’image d’aperçu du lien (1200×630 recommandé, ≤1 Mo).",
     "Optional description.txt becomes the site description in search results and link previews (≤300 characters).": "description.txt facultatif : devient la description du site dans les résultats de recherche et les aperçus de lien (≤300 caractères).",
     "ZIP ≤ 2MB, each page ≤ 500KB, preview image ≤ 200KB, logo ≤ 512KB, share image ≤ 1MB, description ≤ 300 characters.": "ZIP ≤ 2 Mo, page ≤ 500 Ko, aperçu ≤ 200 Ko, logo ≤ 512 Ko, image de partage ≤ 1 Mo, description ≤ 300 caractères.",
-    "Selecting a theme also applies its logo, share image and description; switching back to another theme restores your own settings.": "Sélectionner un thème applique aussi son icône, son image de partage et sa description ; revenir à un autre thème rétablit vos propres réglages.",
-    "Enter an absolute URL or a path starting with /": "Saisissez une URL complète ou un chemin commençant par /"
+    "Enter an absolute URL or a path starting with /": "Saisissez une URL complète ou un chemin commençant par /",
+    "A theme can carry a logo, share image and description; they only fill in what the site settings leave empty.": "Un thème peut fournir un logo, une image de partage et une description ; ils ne complètent que les réglages encore vides.",
+    "Covered Branding": "Styles couverts",
+    "Share image": "Image de partage",
+    "Site settings take precedence when they are filled in.": "Les réglages du site priment lorsqu’ils sont renseignés ; le thème ne complète que les champs vides."
   }
 }

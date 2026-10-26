@@ -59,7 +59,8 @@ export function ThemePreviewDialog({
     retry: false,
   })
 
-  const content = (themeQuery.data?.[activeTab] as string | undefined) ?? ''
+  const theme = themeQuery.data
+  const content = (theme?.[activeTab] as string | undefined) ?? ''
   const isUrl = isHttpUrl(content.trim())
 
   let previewArea
@@ -135,6 +136,44 @@ export function ThemePreviewDialog({
             {previewArea}
           </TabsContent>
         </Tabs>
+
+        {/* 主题自带的样式：这里给图和描述原文，卡片上只给文字 */}
+        {(theme?.logo || theme?.share_image || theme?.description) && (
+          <div className='bg-muted/40 flex flex-col gap-2 rounded-md border p-3'>
+            <div className='flex flex-wrap items-center gap-4'>
+              {theme?.logo && (
+                <figure className='flex flex-col items-start gap-1'>
+                  <img
+                    src={theme.logo}
+                    alt=''
+                    className='size-10 rounded-sm border object-contain'
+                  />
+                  <figcaption className='text-muted-foreground text-xs'>
+                    {t('Logo')}
+                  </figcaption>
+                </figure>
+              )}
+              {theme?.share_image && (
+                <figure className='flex flex-col items-start gap-1'>
+                  <img
+                    src={theme.share_image}
+                    alt=''
+                    className='h-10 w-[84px] rounded-sm border object-cover'
+                  />
+                  <figcaption className='text-muted-foreground text-xs'>
+                    {t('Share image')}
+                  </figcaption>
+                </figure>
+              )}
+              {theme?.description && (
+                <p className='max-w-md text-sm'>{theme.description}</p>
+              )}
+            </div>
+            <p className='text-muted-foreground text-xs'>
+              {t('Site settings take precedence when they are filled in.')}
+            </p>
+          </div>
+        )}
 
         <DialogFooter>
           <DialogClose render={<Button variant='outline' />}>

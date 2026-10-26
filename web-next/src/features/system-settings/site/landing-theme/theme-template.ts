@@ -83,7 +83,7 @@ Only \`home.html\` is required; file names are fixed, other files are ignored.
 - Pages can be full HTML documents; external CSS/JS is allowed (rendered in a sandboxed iframe).
 - No preview image? The card auto-renders a live thumbnail of the home page.
 - Importing a theme selects it immediately. Empty pages fall back to the built-in view.
-- A theme that carries \`logo\`, \`share\` or \`description.txt\` also applies them on select; switching to another theme restores the previous site settings.
+- A theme that carries \`logo\`, \`share\` or \`description.txt\` only fills in the site settings that are still empty; settings you filled in yourself always win.
 
 ## Limits
 
@@ -117,7 +117,7 @@ Only \`home.html\` is required; file names are fixed, other files are ignored.
 - 页面可以是完整 HTML 文档;允许外部 CSS/JS(在沙箱 iframe 中渲染)。
 - 不带缩略图时,卡片会自动实时渲染首页作为缩略图。
 - 导入后立即选中生效。空页面回退到内置页面。
-- 主题自带 \`logo\`/\`share\`/\`description.txt\` 时,选中会一并应用;切到别的主题会还原站点原有设置。
+- 主题自带 \`logo\`/\`share\`/\`description.txt\` 时,只在站点设置为空处补位;设置页填了的一律以设置页为准。
 
 ## 限制
 

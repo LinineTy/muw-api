@@ -122,7 +122,7 @@ export function ThemeHelpDialog({ open, onOpenChange }: ThemeHelpDialogProps) {
               <li>{t('Importing a theme selects it immediately.')}</li>
               <li>
                 {t(
-                  'Selecting a theme also applies its logo, share image and description; switching back to another theme restores your own settings.'
+                  'A theme can carry a logo, share image and description; they only fill in what the site settings leave empty.'
                 )}
               </li>
             </ul>

@@ -9192,7 +9192,10 @@
     "Optional share.{png,jpg,jpeg,webp} becomes the link preview image (1200x630 recommended, ≤1MB).": "Необязательный share.{png,jpg,jpeg,webp} становится изображением превью ссылки (рекомендуется 1200×630, ≤1 МБ).",
     "Optional description.txt becomes the site description in search results and link previews (≤300 characters).": "Необязательный description.txt становится описанием сайта в поиске и превью ссылок (≤300 символов).",
     "ZIP ≤ 2MB, each page ≤ 500KB, preview image ≤ 200KB, logo ≤ 512KB, share image ≤ 1MB, description ≤ 300 characters.": "ZIP ≤ 2 МБ, страница ≤ 500 КБ, превью ≤ 200 КБ, logo ≤ 512 КБ, изображение для превью ≤ 1 МБ, описание ≤ 300 символов.",
-    "Selecting a theme also applies its logo, share image and description; switching back to another theme restores your own settings.": "При выборе темы применяются её иконка, изображение для превью и описание; при переключении на другую тему ваши настройки восстанавливаются.",
-    "Enter an absolute URL or a path starting with /": "Укажите полный URL или путь, начинающийся с /"
+    "Enter an absolute URL or a path starting with /": "Укажите полный URL или путь, начинающийся с /",
+    "A theme can carry a logo, share image and description; they only fill in what the site settings leave empty.": "Тема может содержать логотип, изображение для соцсетей и описание; они заполняют только пустые настройки сайта.",
+    "Covered Branding": "Затронутые стили",
+    "Share image": "Изображение для соцсетей",
+    "Site settings take precedence when they are filled in.": "Настройки сайта имеют приоритет, если заполнены; тема дополняет только пустые."
   }
 }
