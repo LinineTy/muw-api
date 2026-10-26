@@ -1378,6 +1378,12 @@ func ensureImageAssetColumns(db *gorm.DB) error {
 //
 // 幂等：只匹配还是 /uploads/avatar/ 开头的记录，跑过一次之后不会再命中。
 func ensurePrivateAvatars(db *gorm.DB) error {
+	// 全新库 / 只带部分表的库（TestMigrateDBAdoptsForeignHeadEndToEnd 这类路径）里
+	// users 还不存在、或者还是加 avatar 列之前的旧表结构（TestAuditDatabaseMatrix）。
+	// 这里是迁移过程中的早调用，必须自己确认表与列都在，否则直接报 no such table/column。
+	if !db.Migrator().HasTable(&User{}) || !db.Migrator().HasColumn(&User{}, "avatar") {
+		return nil
+	}
 	var users []User
 	if err := db.Select("id", "avatar").Where("avatar LIKE ?", "/uploads/avatar/%").Find(&users).Error; err != nil {
 		return err
