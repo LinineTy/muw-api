@@ -91,6 +91,8 @@ func TestUploadAvatarStoresEveryUploadUnderAFreshName(t *testing.T) {
 	_, err = os.Stat(filepath.Join(common.UploadDir, "avatar"))
 	assert.True(t, os.IsNotExist(err), "公开目录里不应再有 avatar")
 
-	// 地址是"取自己的头像"，不带用户 id，带落盘名做版本号。
-	assert.True(t, strings.HasPrefix(first, "/api/user/avatar?v=avatar-7-"), first)
+	// 地址是"取自己的头像"，不带用户 id，带落盘名做版本号；
+	// 落盘名是 <avatar>-<时间戳>-<随机串>，不带用户 ID（归属只认 users.avatar）。
+	assert.True(t, strings.HasPrefix(first, "/api/user/avatar?v=avatar-"), first)
+	assert.NotContains(t, first, "-7-", "头像文件名里不该出现用户 ID")
 }

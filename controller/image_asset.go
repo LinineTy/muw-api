@@ -93,7 +93,7 @@ func persistAsset(asset *model.ImageAsset, data []byte) error {
 		if asset.EffectiveKind() == model.AssetKindFile {
 			feature = "file"
 		}
-		asset.Filename = common.BuildUploadFilename(feature, "", asset.UploaderId, asset.Ext)
+		asset.Filename = common.BuildUploadFilename(feature, asset.Ext)
 	}
 	dir := assetKindDir(asset.EffectiveKind())
 	if err := os.MkdirAll(dir, 0o755); err != nil {

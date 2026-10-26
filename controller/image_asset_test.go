@@ -199,7 +199,8 @@ func TestUploadImageSavesPng(t *testing.T) {
 
 	// 落盘名按 `<功能>-<用户名>-<用户ID>-<时间戳>.<ext>`：一眼能看出是谁传的，
 	// 也没法像 1.webm 那样被猜到后反复拉取。
-	assert.True(t, strings.HasPrefix(asset.Filename, "image-100-"), asset.Filename)
+	assert.Regexp(t, `^image-\d{8}-\d{6}-\d{3}-[0-9a-f]{8}\.png$`, asset.Filename,
+		"落盘名是 <功能>-<时间戳>-<随机串>，不带用户 ID")
 	assert.True(t, strings.HasSuffix(asset.Filename, ".png"), asset.Filename)
 	assert.Equal(t, "/uploads/images/"+asset.Filename, data.Url)
 
@@ -233,7 +234,7 @@ func TestListImagesOrdersNewestFirst(t *testing.T) {
 	require.NoError(t, json.Unmarshal(env.Data, &items))
 	require.Len(t, items, 2)
 	assert.Equal(t, 2, items[0].Id)
-	assert.True(t, strings.HasPrefix(items[0].Url, "/uploads/images/image-100-"), items[0].Url)
+	assert.Regexp(t, `^/uploads/images/image-\d{8}-\d{6}-\d{3}-[0-9a-f]{8}\.png$`, items[0].Url)
 	assert.True(t, strings.HasSuffix(items[0].Url, ".png"), items[0].Url)
 	assert.Equal(t, 1, items[1].Id)
 }
@@ -295,8 +296,8 @@ func TestUploadVideoAcceptsMp4(t *testing.T) {
 		Url string `json:"url"`
 	}
 	require.NoError(t, json.Unmarshal(env.Data, &data))
-	assert.Regexp(t, `^/uploads/images/image-100-\d{8}-\d{6}-\d{3}\.mp4$`, data.Url,
-		"落盘名按 <功能>-<用户ID>-<时间戳> 生成")
+	assert.Regexp(t, `^/uploads/images/image-\d{8}-\d{6}-\d{3}-[0-9a-f]{8}\.mp4$`, data.Url,
+		"落盘名按 <功能>-<时间戳>-<随机串> 生成")
 
 	diskPath := filepath.Join(common.UploadDir, "images", filepath.Base(data.Url))
 	stored, err := os.ReadFile(diskPath)
@@ -327,8 +328,8 @@ func TestUploadVideoAcceptsWebm(t *testing.T) {
 		Url string `json:"url"`
 	}
 	require.NoError(t, json.Unmarshal(env.Data, &data))
-	assert.Regexp(t, `^/uploads/images/image-100-\d{8}-\d{6}-\d{3}\.webm$`, data.Url,
-		"落盘名按 <功能>-<用户ID>-<时间戳> 生成")
+	assert.Regexp(t, `^/uploads/images/image-\d{8}-\d{6}-\d{3}-[0-9a-f]{8}\.webm$`, data.Url,
+		"落盘名按 <功能>-<时间戳>-<随机串> 生成")
 
 	asset, err := model.GetImageAssetById(data.Id)
 	require.NoError(t, err)

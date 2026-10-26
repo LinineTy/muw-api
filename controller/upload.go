@@ -105,7 +105,8 @@ func UploadAvatar(c *gin.Context) {
 		return
 	}
 
-	filename := common.UniqueUploadPath(avatarDir, common.BuildUploadFilename("avatar", "", userID, ext))
+	// 落盘名是 `<avatar>-<时间戳>-<随机串>.<ext>`：不带用户 ID/用户名，归属只认 users.avatar。
+	filename := common.UniqueUploadPath(avatarDir, common.BuildUploadFilename("avatar", ext))
 	if err := os.WriteFile(filepath.Join(avatarDir, filename), data, 0o644); err != nil {
 		common.SysError(fmt.Sprintf("failed to write avatar file: %s", err.Error()))
 		common.ApiErrorMsg(c, "头像保存失败")
@@ -113,7 +114,12 @@ func UploadAvatar(c *gin.Context) {
 	}
 
 	// 头像只给本人看：路径里不带用户 id（取的是会话用户自己的那张），
-	// ?v= 是落盘名，既做缓存版本号，也让取图接口能确认「这张是不是你的」。
+	// ?v= 是落盘名，既做缓存版本号，也是取图接口核对「这家的是不是这张」的依据。
+	// 归属不靠文件名：接口只认 users.avatar 这一行写了什么。
+	previousAvatar := ""
+	if user, err := model.GetUserById(userID, false); err == nil && user != nil {
+		previousAvatar = user.Avatar
+	}
 	url := "/api/user/avatar?v=" + url.QueryEscape(filename)
 	if err := model.DB.Model(&model.User{}).Where("id = ?", userID).Updates(map[string]interface{}{
 		"avatar":        url,
@@ -124,8 +130,8 @@ func UploadAvatar(c *gin.Context) {
 		return
 	}
 
-	// 旧头像清理：只清这个用户自己的（文件名前缀 avatar-<uid>-），不误删刚写的这张。
-	removeOtherAvatars(avatarDir, userID, filename)
+	// 旧头像清理：只删更新前这一行指向的那张（上一版按前缀 glob 清，会误删别人同前缀的文件）。
+	removePreviousAvatar(avatarDir, previousAvatar, filename)
 
 	common.ApiSuccess(c, gin.H{"url": url})
 }

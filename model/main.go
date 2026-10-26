@@ -1373,8 +1373,10 @@ func ensureImageAssetColumns(db *gorm.DB) error {
 
 // ensurePrivateAvatars 把旧版放在公开目录(<UploadDir>/avatar)里的头像搬到
 // <PrivateUploadDir>/avatars，并把 users.avatar 改写成新的取图地址
-// `/api/user/avatar?v=<落盘名>`。文件名统一成 `avatar-<uid>-…` 前缀 —— 取图接口
-// 靠这个前缀确认「这张是不是当前用户的」，所以路径里不需要用户 id。
+// `/api/user/avatar?v=<落盘名>`。
+//
+// 落盘名用统一的 `<功能>-<时间戳>-<随机串>.<ext>`：不带用户 ID —— 归属只认 users.avatar
+// 这一行（取图接口从行里取文件名），从文件名反推归属既冗余又容易写错。
 //
 // 幂等：只匹配还是 /uploads/avatar/ 开头的记录，跑过一次之后不会再命中。
 func ensurePrivateAvatars(db *gorm.DB) error {
@@ -1399,11 +1401,8 @@ func ensurePrivateAvatars(db *gorm.DB) error {
 	moved := 0
 	for _, user := range users {
 		oldName := filepath.Base(user.Avatar)
-		prefix := "avatar-" + strconv.Itoa(user.Id) + "-"
-		newName := oldName
-		if !strings.HasPrefix(newName, prefix) {
-			newName = prefix + oldName
-		}
+		ext := strings.TrimPrefix(filepath.Ext(oldName), ".")
+		newName := common.UniqueUploadPath(targetDir, common.BuildUploadFilename("avatar", ext))
 		data, err := os.ReadFile(filepath.Join(legacyDir, oldName))
 		if err != nil {
 			// 文件早就不在了：清空引用，前端渲染首字母兜底

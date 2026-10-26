@@ -84,7 +84,7 @@ func LocalizeBackgroundImage(rawURL string, uploaderID int) (string, int, error)
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return "", -1, fmt.Errorf("存储目录不可写：%w", err)
 	}
-	filename := common.UniqueUploadPath(dir, common.BuildUploadFilename("bg", "", uploaderID, ext))
+	filename := common.UniqueUploadPath(dir, common.BuildUploadFilename("bg", ext))
 	if err := os.WriteFile(filepath.Join(dir, filename), data, 0o644); err != nil {
 		return "", -1, fmt.Errorf("背景图保存失败：%w", err)
 	}

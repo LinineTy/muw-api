@@ -11,7 +11,6 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
-	"strconv"
 	"strings"
 
 	"github.com/QuantumNous/new-api/common"
@@ -28,26 +27,40 @@ func avatarStorageDir() string {
 	return filepath.Join(common.PrivateUploadDir, "avatars")
 }
 
-// avatarFilePrefix 单个用户头像的文件名前缀：`avatar-<uid>-`。
-func avatarFilePrefix(userID int) string {
-	return "avatar-" + strconv.Itoa(userID) + "-"
+// localAvatarFilename 从 `users.avatar` 里取出本机落盘名；外链、空值、或任何带路径
+// 分量的取值一律返回空（只接受裸文件名，挡目录穿越）。
+//
+// ⚠️ 归属只认「库里这一行写了什么」，不解析文件名里的任何片段：文件名只是随机串，
+// 它不携带身份，也就不存在"解析错了就取到别人的图"这种失效模式。
+func localAvatarFilename(avatar string) string {
+	avatar = strings.TrimSpace(avatar)
+	if !strings.HasPrefix(avatar, "/api/user/avatar?") {
+		return ""
+	}
+	_, value, ok := strings.Cut(avatar, "?v=")
+	if !ok {
+		return ""
+	}
+	name, err := url.QueryUnescape(value)
+	if err != nil {
+		return ""
+	}
+	if name == "" || name != filepath.Base(name) || strings.ContainsAny(name, `/\\`) {
+		return ""
+	}
+	return name
 }
 
-// removeOtherAvatars 清掉该用户除 keep 之外的历史头像文件。
-func removeOtherAvatars(dir string, userID int, keep string) {
-	entries, err := os.ReadDir(dir)
-	if err != nil {
+// removePreviousAvatar 删掉这个用户上一张头像（按更新前的 `users.avatar` 定位），
+// 新文件与旧文件同一张时不删。
+func removePreviousAvatar(dir, previousAvatar, keep string) {
+	name := localAvatarFilename(previousAvatar)
+	if name == "" || name == keep {
 		return
 	}
-	prefix := avatarFilePrefix(userID)
-	for _, entry := range entries {
-		if entry.IsDir() || entry.Name() == keep || !strings.HasPrefix(entry.Name(), prefix) {
-			continue
-		}
-		path := filepath.Join(dir, entry.Name())
-		if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
-			common.SysError("failed to remove previous avatar " + path + ": " + err.Error())
-		}
+	path := filepath.Join(dir, name)
+	if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
+		common.SysError("failed to remove previous avatar " + path + ": " + err.Error())
 	}
 }
 
@@ -56,7 +69,8 @@ func removeOtherAvatars(dir string, userID int, keep string) {
 // 三种取值：
 //   - 空 → 404（前端渲染首字母兜底）；
 //   - http(s) 外链（第三方登录带回来的）→ 302 跳过去；
-//   - `/api/user/avatar?v=<落盘名>` → 校验文件名确实属于当前用户后从私有目录读出。
+//   - `/api/user/avatar?v=<落盘名>` → 只认**当前用户这一行里记录的那个文件名**，
+//     客户端传别的名字一律当没有。
 func GetSelfAvatar(c *gin.Context) {
 	userID := c.GetInt("id")
 	if userID <= 0 {
@@ -79,13 +93,8 @@ func GetSelfAvatar(c *gin.Context) {
 	}
 
 	// 只认自己那条记录里的落盘名；客户端传别的名字一律当没有。
-	expected := ""
-	if _, value, ok := strings.Cut(avatar, "?v="); ok {
-		if decoded, err := url.QueryUnescape(value); err == nil {
-			expected = decoded
-		}
-	}
-	if expected == "" || !strings.HasPrefix(expected, avatarFilePrefix(userID)) {
+	expected := localAvatarFilename(avatar)
+	if expected == "" {
 		c.AbortWithStatus(http.StatusNotFound)
 		return
 	}

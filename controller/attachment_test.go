@@ -84,7 +84,8 @@ func TestUploadAttachmentAcceptsArbitraryFile(t *testing.T) {
 	asset, err := model.GetImageAssetById(data.Id)
 	require.NoError(t, err)
 	assert.Equal(t, model.AssetKindFile, asset.Kind)
-	assert.True(t, strings.HasPrefix(asset.Filename, "file-100-"), asset.Filename)
+	assert.Regexp(t, `^file-\d{8}-\d{6}-\d{3}-[0-9a-f]{8}\.zip$`, asset.Filename,
+		"落盘名是 <功能>-<时间戳>-<随机串>，不带用户 ID")
 	assert.True(t, strings.HasSuffix(asset.Filename, ".zip"), asset.Filename)
 
 	// 落私有目录，而不是公开的 /uploads/。

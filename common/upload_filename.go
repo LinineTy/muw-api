@@ -2,6 +2,8 @@
 package common
 
 import (
+	"crypto/rand"
+	"encoding/hex"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -11,10 +13,12 @@ import (
 )
 
 const (
-	// uploadSlugMaxLen 限制用户名片段长度：文件名要给人看，太长反而难认。
+	// uploadSlugMaxLen 限制功能名片段长度：文件名要给人看，太长反而难认。
 	uploadSlugMaxLen = 20
-	// uploadTimestampLayout 精确到毫秒：同一用户同一功能连点两次也不会撞名。
+	// uploadTimestampLayout 精确到毫秒，方便运维按时间排文件。
 	uploadTimestampLayout = "20060102-150405-000"
+	// uploadTokenBytes 文件名里随机串的长度来源（4 字节 = 8 位十六进制）。
+	uploadTokenBytes = 4
 )
 
 // uploadSlug 把任意文本压成文件名安全的小写片段：只留 a-z0-9，
@@ -43,25 +47,33 @@ func uploadSlug(raw string) string {
 	return slug
 }
 
-// BuildUploadFilename 按 `<功能>-<用户ID>-<时间戳>.<扩展名>` 生成落盘文件名；
-// username 非空时插在功能与用户ID之间（`<功能>-<用户名>-<用户ID>-<时间戳>.<ext>`）。
+// BuildUploadFilename 按 `<功能>-<时间戳>-<随机串>.<扩展名>` 生成落盘文件名。
 //
-// ⚠️ 公开可访问的上传（图床媒体、文件区、背景图、头像的 URL 都会出现在页面或接口里）
-// 一律传空 username：文件名带用户名等于把账号（尤其管理员）暴露给任何看到 URL 的人。
-// 需要人肉辨认时看用户ID即可，时间戳仍然保证不撞名、也仍然猜不到。
+// 文件名只承担「唯一 + 猜不到」，**不承载身份**：
+//   - 归属关系一律看表（图床/附件看 `image_assets.uploader_id`，头像看 `users.avatar`，
+//     背景图看 option `BackgroundImage`）。把用户 ID 编进文件名既是冗余，也会诱导出
+//     「解析文件名来判断这张属于谁」这类脆弱逻辑（头像取图接口曾靠 `avatar-<uid>-`
+//     前缀鉴权，正是这种错）；
+//   - 时间戳只是给运维 `ls` 排序用；4 字节随机串保证同一毫秒内也不会撞名。
 //
 // ext 不带点；空扩展名回落成 bin（文件区可能收无扩展名的文件）。
-func BuildUploadFilename(feature, username string, userID int, ext string) string {
+func BuildUploadFilename(feature, ext string) string {
 	ext = strings.TrimPrefix(strings.ToLower(strings.TrimSpace(ext)), ".")
-	parts := []string{uploadSlug(feature)}
-	if strings.TrimSpace(username) != "" {
-		parts = append(parts, uploadSlug(username))
-	}
-	parts = append(parts, strconv.Itoa(userID), time.Now().Format(uploadTimestampLayout))
 	if ext == "" {
 		ext = "bin"
 	}
-	return strings.Join(parts, "-") + "." + uploadSlug(ext)
+	return uploadSlug(feature) + "-" + time.Now().Format(uploadTimestampLayout) +
+		"-" + uploadRandomToken() + "." + uploadSlug(ext)
+}
+
+// uploadRandomToken 返回 4 字节加密随机的十六进制串（8 位）。
+func uploadRandomToken() string {
+	var b [uploadTokenBytes]byte
+	if _, err := rand.Read(b[:]); err != nil {
+		// rand 失败极罕见；退化成纳秒时间片，仍然不重名（只是不再是加密随机）。
+		return strconv.FormatInt(time.Now().UnixNano()&0xffffffff, 16)
+	}
+	return hex.EncodeToString(b[:])
 }
 
 // UniqueUploadPath 在 dir 下为 filename 找一个不重名的落盘名：

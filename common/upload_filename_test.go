@@ -2,6 +2,7 @@
 package common
 
 import (
+	"regexp"
 	"strings"
 	"testing"
 )
@@ -28,41 +29,41 @@ func TestUploadSlug(t *testing.T) {
 	}
 }
 
+// 落盘名 = <功能>-<时间戳>-<随机串>.<扩展名>：不带用户名、不带用户 ID。
 func TestBuildUploadFilename(t *testing.T) {
-	name := BuildUploadFilename("Avatar", "XiaoMu", 7, ".PNG")
-	if !strings.HasPrefix(name, "avatar-maintainer-7-") {
-		t.Fatalf("unexpected prefix: %s", name)
+	name := BuildUploadFilename("Avatar", ".PNG")
+	if !regexp.MustCompile(`^avatar-\d{8}-\d{6}-\d{3}-[0-9a-f]{8}\.png$`).MatchString(name) {
+		t.Fatalf("unexpected name: %s", name)
 	}
-	if !strings.HasSuffix(name, ".png") {
-		t.Fatalf("unexpected suffix: %s", name)
-	}
-	// <feature>-<slug>-<id>-YYYYMMDD-HHMMSS-mmm.<ext>
-	parts := strings.Split(strings.TrimSuffix(name, ".png"), "-")
-	if len(parts) != 6 {
-		t.Fatalf("expected 6 dash-separated parts, got %d: %s", len(parts), name)
-	}
-	if len(parts[3]) != 8 || len(parts[4]) != 6 || len(parts[5]) != 3 {
-		t.Fatalf("unexpected timestamp segment: %s", name)
+	if strings.Contains(name, "-7-") {
+		t.Fatalf("filename must not carry a user id: %s", name)
 	}
 }
 
 func TestBuildUploadFilenameFallsBackToBin(t *testing.T) {
-	if got := BuildUploadFilename("file", "root", 1, ""); !strings.HasSuffix(got, ".bin") {
+	if got := BuildUploadFilename("file", ""); !strings.HasSuffix(got, ".bin") {
 		t.Fatalf("expected .bin fallback, got %s", got)
 	}
 }
 
-// 公开可访问的上传不传用户名：文件名里不许出现账号名（图床/文件区的 URL 是公开的）。
-func TestBuildUploadFilenameOmitsUsernameWhenEmpty(t *testing.T) {
-	got := BuildUploadFilename("image", "", 42, "png")
-	parts := strings.Split(strings.TrimSuffix(got, ".png"), "-")
-	if len(parts) != 5 {
-		t.Fatalf("expected 5 parts (feature-id-YYYYMMDD-HHMMSS-ms), got %d: %s", len(parts), got)
+// 随机串是防撞名与防猜的全部依据：同一毫秒连续生成也必须互不相同。
+func TestBuildUploadFilenameIsUniqueWithinSameMillisecond(t *testing.T) {
+	seen := make(map[string]struct{}, 200)
+	for i := 0; i < 200; i++ {
+		name := BuildUploadFilename("image", "png")
+		if _, dup := seen[name]; dup {
+			t.Fatalf("duplicate name generated: %s", name)
+		}
+		seen[name] = struct{}{}
 	}
-	if parts[0] != "image" || parts[1] != "42" {
-		t.Fatalf("unexpected name: %s", got)
-	}
-	if strings.Contains(got, "user") {
-		t.Fatalf("filename must not carry a username placeholder: %s", got)
+}
+
+// 随机串只含小写十六进制（大小写不敏感的文件系统下也不会撞名）。
+func TestBuildUploadFilenameTokenIsHex(t *testing.T) {
+	name := BuildUploadFilename("bg", "jpg")
+	token := strings.Split(strings.TrimSuffix(name, ".jpg"), "-")
+	last := token[len(token)-1]
+	if !regexp.MustCompile(`^[0-9a-f]{8}$`).MatchString(last) {
+		t.Fatalf("unexpected token %q in %s", last, name)
 	}
 }
