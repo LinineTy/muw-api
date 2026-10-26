@@ -769,6 +769,74 @@ func advanceDynamicWindows(sub *UserSubscription, windows []ResetWindow, now int
 	return changed
 }
 
+// subscriptionWindowSweepCursor 是维护任务扫描 active 订阅的 id 游标（重启归零）。
+var subscriptionWindowSweepCursor int64
+
+// AdvanceActiveSubscriptionWindows 把一批 active 且未到期的订阅动态窗口推进到 now，
+// 返回实际写回的条数。按 id 游标分批轮转，扫到末尾自动绕回开头。
+//
+// 为什么需要它：窗口状态原先只在预扣（真发请求）时推进，读接口返回的是库里的原样快照
+// —— 于是"打开页面刷新"永远读到同一份过期状态（续费后周窗口还停在封顶态、重置时间停在
+// 过去）。展示层现在会按 now 推进一份**副本**（只读，不改库），所以显示永远是对的；
+// 这个任务让**库**也随时间收敛，供逻辑路径（剩余额度、管理端统计、直接查库排查）读到
+// 真实状态。
+//
+// 单写者约定：必须带行锁推进，否则会和预扣/续费那条路径互相覆盖 cycle_used。先在不带锁
+// 的副本上试探，只有真的要变才开事务重读并写回 —— 绝大多数订阅每轮都是空转，不起事务。
+func AdvanceActiveSubscriptionWindows(batchSize int) (int, error) {
+	if batchSize <= 0 {
+		batchSize = 200
+	}
+	now := common.GetTimestamp()
+	query := DB.Where("status = ? AND end_time > ?", "active", now)
+	if subscriptionWindowSweepCursor > 0 {
+		query = query.Where("id > ?", subscriptionWindowSweepCursor)
+	}
+	var subs []UserSubscription
+	if err := query.Order("id asc").Limit(batchSize).Find(&subs).Error; err != nil {
+		return 0, err
+	}
+	if len(subs) == 0 {
+		subscriptionWindowSweepCursor = 0
+		return 0, nil
+	}
+	if len(subs) < batchSize {
+		// 这一批之后已经没有更多行：下一轮从最小 id 重新开始。
+		subscriptionWindowSweepCursor = 0
+	} else {
+		subscriptionWindowSweepCursor = int64(subs[len(subs)-1].Id)
+	}
+
+	advanced := 0
+	for i := range subs {
+		sub := subs[i]
+		plan, err := GetSubscriptionPlanById(sub.PlanId)
+		if err != nil || plan == nil {
+			continue
+		}
+		probe := sub
+		if !advanceSubscriptionWindows(&probe, plan, now) {
+			continue
+		}
+		err = DB.Transaction(func(tx *gorm.DB) error {
+			var locked UserSubscription
+			if err := lockForUpdate(tx).Where("id = ?", sub.Id).First(&locked).Error; err != nil {
+				return err
+			}
+			// 拿到锁后重新判一次：期间可能有预扣/续费把状态推进过了。
+			if !advanceSubscriptionWindows(&locked, plan, now) {
+				return nil
+			}
+			advanced++
+			return tx.Save(&locked).Error
+		})
+		if err != nil {
+			return advanced, err
+		}
+	}
+	return advanced, nil
+}
+
 // addWindowUsage 把 amount 累加到订阅的全部动态窗口计数（预扣成功时调用）。
 func addWindowUsage(sub *UserSubscription, windows []ResetWindow, amount int64) {
 	states := sub.WindowStates()
