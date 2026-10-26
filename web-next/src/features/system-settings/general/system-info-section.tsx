@@ -106,7 +106,16 @@ export function SystemInfoSection({ defaultValues }: SystemInfoSectionProps) {
           'Enter an absolute HTTP(S) URL without credentials, query parameters, or fragments'
         ),
     }),
-    Logo: z.string().url().optional().or(z.literal('')),
+    // 主题自带的图标存的是站内路径（/uploads/theme/<id>/logo.png）：除绝对 URL，
+    // 这里也要接受以 / 开头的路径，否则选过带图标的主题后整个表单会校验失败。
+    Logo: z
+      .string()
+      .refine(
+        (value) =>
+          value === '' || value.startsWith('/') || /^https?:\/\//.test(value),
+        { error: () => t('Enter an absolute URL or a path starting with /') }
+      )
+      .optional(),
     ShareImage: z.string().optional(),
     SiteDescription: z.string().optional(),
     BackgroundImage: z.string().optional(),
@@ -114,9 +123,9 @@ export function SystemInfoSection({ defaultValues }: SystemInfoSectionProps) {
     GlassBrightness: z.string().optional(),
     GlassBlur: z.string().optional(),
     Footer: z.string().optional(),
-  general_setting: z.object({
-    docs_link: z.string(),
-  }),
+    general_setting: z.object({
+      docs_link: z.string(),
+    }),
   })
 
   const { form, handleSubmit, handleReset, isDirty, isSubmitting } =

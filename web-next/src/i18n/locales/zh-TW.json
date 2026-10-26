@@ -9192,6 +9192,7 @@
     "Optional share.{png,jpg,jpeg,webp} becomes the link preview image (1200x630 recommended, ≤1MB).": "可選 share.{png,jpg,jpeg,webp}：作為分享預覽圖（建議 1200×630，≤1MB）。",
     "Optional description.txt becomes the site description in search results and link previews (≤300 characters).": "可選 description.txt：作為搜尋結果與分享卡片裡的網站描述（≤300 字）。",
     "ZIP ≤ 2MB, each page ≤ 500KB, preview image ≤ 200KB, logo ≤ 512KB, share image ≤ 1MB, description ≤ 300 characters.": "ZIP ≤ 2MB，每頁 ≤ 500KB，預覽圖 ≤ 200KB，logo ≤ 512KB，分享圖 ≤ 1MB，描述 ≤ 300 字。",
-    "Selecting a theme also applies its logo, share image and description; switching back to another theme restores your own settings.": "選中主題會一併套用它自帶的圖示、分享圖與描述；切到別的主題會還原網站原有的這三項。"
+    "Selecting a theme also applies its logo, share image and description; switching back to another theme restores your own settings.": "選中主題會一併套用它自帶的圖示、分享圖與描述；切到別的主題會還原網站原有的這三項。",
+    "Enter an absolute URL or a path starting with /": "填寫完整 URL 或以 / 開頭的站內路徑"
   }
 }
