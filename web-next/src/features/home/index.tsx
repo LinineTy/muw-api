@@ -87,6 +87,14 @@ export function Home() {
   // 首屏那份内联占位还在屏上 = 这份是它的接续,浮层不淡入;已经撤了才淡入。
   const continuation = splashContinuationVisible()
   const [entered, setEntered] = useState(continuation)
+  // 浮层迟到 140ms 才出现:内容若在这之前就绪(应用内切回首页的常见情形),一个名字都
+  // 不闪;真的等久了才把它请出来,免得"闪一下又没"。
+  const [placeholderShown, setPlaceholderShown] = useState(continuation)
+  useEffect(() => {
+    if (ready || placeholderShown) return
+    const timer = window.setTimeout(() => setPlaceholderShown(true), 140)
+    return () => window.clearTimeout(timer)
+  }, [ready, placeholderShown])
   const [splashGone, setSplashGone] = useState(false)
   useEffect(() => {
     if (continuation) return
@@ -101,7 +109,7 @@ export function Home() {
     const timer = window.setTimeout(() => setSplashGone(true), 320)
     return () => window.clearTimeout(timer)
   }, [ready])
-  const splashVisible = !ready || !splashGone
+  const splashVisible = placeholderShown && (!ready || !splashGone)
   const splashLeaving = ready && !splashGone
 
   const renderBody = () => {

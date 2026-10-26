@@ -1,8 +1,9 @@
 // @muw-owned
-import { cleanup, render } from '@testing-library/react'
+import { cleanup, render, renderHook, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { AppLoading } from '@/components/app-loading'
+import { useAppLoadingGate } from '@/hooks/use-app-loading-gate'
 import {
   APP_LOADING_TIMING,
   msUntilRoundGone,
@@ -28,6 +29,12 @@ function expectNear(actual: number, expected: number, tolerance = 50) {
 
 function setSplashRound(round: SplashRound | undefined) {
   ;(window as unknown as { __muwSplash?: SplashRound }).__muwSplash = round
+}
+
+function addInlineSplash() {
+  const splash = document.createElement('div')
+  splash.id = 'app-loading'
+  document.body.appendChild(splash)
 }
 
 function roundPlayedAgo(ms: number): SplashRound {
@@ -78,6 +85,7 @@ describe('msUntilRoundGone', () => {
 
 describe('splashLetterDelayMs', () => {
   it('接着首屏那一轮的相位走(负延迟),两份占位才是同一轮', () => {
+    addInlineSplash()
     setSplashRound(roundPlayedAgo(500))
     expectNear(splashRoundPhaseMs() ?? -1, 500)
     expectNear(splashLetterDelayMs(0), APP_LOADING_TIMING.showDelayMs - 500)
@@ -91,6 +99,29 @@ describe('splashLetterDelayMs', () => {
     expect(splashLetterDelayMs(3)).toBe(
       APP_LOADING_TIMING.showDelayMs + 3 * APP_LOADING_TIMING.staggerMs
     )
+  })
+})
+
+describe('切回首页(无内联占位)', () => {
+  it('没有内联占位在屏上时相位为空:新的挂载从 0 起播,不从半途接上', () => {
+    // 几小时前那一轮的时钟还在 window 上,但首屏占位早撤了
+    setSplashRound(roundPlayedAgo(APP_LOADING_TIMING.cycleMs * 40 + 1700))
+    expect(splashRoundPhaseMs()).toBeNull()
+    expect(splashLetterDelayMs(0)).toBe(APP_LOADING_TIMING.showDelayMs)
+  })
+
+  it('闸门不再白等一轮:内容就绪即可放行', () => {
+    const { result } = renderHook(() => useAppLoadingGate(true))
+    expect(result.current).toBe(true)
+  })
+
+  it('首屏那一轮还在屏上时仍然要等这一轮走完', async () => {
+    addInlineSplash()
+    // 这一轮只剩 ~100ms 就全部消失
+    setSplashRound(roundPlayedAgo(ROUND_MS - 100))
+    const { result } = renderHook(() => useAppLoadingGate(true))
+    expect(result.current).toBe(false)
+    await waitFor(() => expect(result.current).toBe(true), { timeout: 2000 })
   })
 })
 

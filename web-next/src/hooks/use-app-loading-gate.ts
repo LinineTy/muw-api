@@ -6,6 +6,7 @@ import {
   appLoadingBrandName,
   msUntilRoundGone,
   readSplashRound,
+  splashContinuationVisible,
 } from '@/lib/app-loading'
 
 /**
@@ -22,9 +23,9 @@ import {
  * 返回 true = 内容可以露面。
  */
 export function useAppLoadingGate(contentReady: boolean): boolean {
-  // 初始 false:轮播没有终态,不能因为"已经过了多久"就认定可以放行,
-  // 一律按当前相位算出这一轮还剩多久(落在两轮之间的空白里会立刻放行)。
-  const [roundDone, setRoundDone] = useState(false)
+  // 首屏那一轮还在屏上才守它(那是"播完再放行"的本意);应用内切回首页是新的挂载,
+  // 没有首屏轮次要保护 —— 若照样等一轮,每点一次首页都要白等 ~2.2s。
+  const [roundDone, setRoundDone] = useState(() => !splashContinuationVisible())
 
   useEffect(() => {
     if (roundDone) return

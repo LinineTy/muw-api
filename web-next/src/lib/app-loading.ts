@@ -138,6 +138,10 @@ export function splashContinuationVisible(): boolean {
  * 没有正在进行的首屏轮次(窗口内页面 / 减少动效 / 还没量到首帧)时返回 null。
  */
 export function splashRoundPhaseMs(): number | null {
+  // ⚠️ 只有首屏那份内联占位**还在屏上**时,相位才有意义。
+  // 应用内从别的页面切回首页是全新的挂载,`window.__muwSplash` 还是几小时前那一轮:
+  // 沿用它会从任意相位接上 —— 名字一出现就是整块浮好的,只演后半段(没有入场)。
+  if (!splashContinuationVisible()) return null
   const round = readSplashRound()
   if (!round || round.reduced || round.startedAt === null) return null
   const now = typeof performance !== 'undefined' ? performance.now() : 0
