@@ -67,7 +67,7 @@ func GetStatus(c *gin.Context) {
 		"telegram_bot_name":              common.TelegramBotName,
 		"theme":                          "default",
 		"system_name":                    common.SystemName,
-		"logo":                           common.Logo,
+		"logo":                           service.SiteLogo(),
 		"footer_html":                    common.Footer,
 		// 全局背景图(液态玻璃主题等前端消费),由管理员在系统设置中配置
 		"background_image": common.OptionMap["BackgroundImage"],

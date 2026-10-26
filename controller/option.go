@@ -488,13 +488,6 @@ func UpdateOption(c *gin.Context) {
 		}
 		return
 	}
-	// 手动保存品牌三项 ⇒ 它们成为站点自己的设置，清掉主题留下的还原快照，
-	// 否则下次从别的主题切回来会被旧快照覆盖。
-	if option.Key == "Logo" || option.Key == "ShareImage" || option.Key == "SiteDescription" {
-		if err := model.UpdateOption(themeBrandBackupOptionKey, ""); err != nil {
-			common.SysError("failed to clear theme brand backup: " + err.Error())
-		}
-	}
 	// 背景图换/清之后，色相同步更新：-1 落成空串，前端据此回落预设色相。
 	if option.Key == "BackgroundImage" {
 		hueValue := ""

@@ -265,44 +265,36 @@ func TestParseThemeZipBranding(t *testing.T) {
 	require.Error(t, err)
 }
 
-// 连带：带品牌的主题把三项写进 option；切回不带品牌的来源时还原成主题之前的设置。
-func TestMergeThemeBranding(t *testing.T) {
-	previousLogo, previousMap := common.Logo, common.OptionMap
+// 主题品牌只写兜底键：站点自己填的图标/分享图/描述一个字都不动。
+func TestApplyThemeBranding(t *testing.T) {
+	previousMap := common.OptionMap
 	common.OptionMap = map[string]string{}
-	t.Cleanup(func() {
-		common.Logo = previousLogo
-		common.OptionMap = previousMap
-	})
-
-	common.Logo = "/uploads/images/own-logo.png"
-	common.OptionMap["ShareImage"] = "/uploads/images/own-share.png"
-	common.OptionMap["SiteDescription"] = "本站自己的描述"
-	common.OptionMap[themeBrandBackupOptionKey] = ""
+	t.Cleanup(func() { common.OptionMap = previousMap })
 
 	themes := []HomePageTheme{
 		{ID: "branded", Content: "h", Logo: "/uploads/theme/branded/logo.png", ShareImage: "/uploads/theme/branded/share.png", Description: "主题带的描述"},
 		{ID: "plain", Content: "h"},
 	}
 
-	values := map[string]string{}
-	mergeThemeBranding(values, themes, "branded")
-	assert.Equal(t, "/uploads/theme/branded/logo.png", values["Logo"])
-	assert.Equal(t, "/uploads/theme/branded/share.png", values["ShareImage"])
-	assert.Equal(t, "主题带的描述", values["SiteDescription"])
-	assert.NotEmpty(t, values[themeBrandBackupOptionKey], "首次连带前要留下站点原有设置")
+	values := map[string]string{"Logo": "/uploads/images/own-logo.png"}
+	applyThemeBranding(values, themes, "branded")
+	assert.Equal(t, "/uploads/theme/branded/logo.png", values[themeLogoOptionKey])
+	assert.Equal(t, "/uploads/theme/branded/share.png", values[themeShareImageOptionKey])
+	assert.Equal(t, "主题带的描述", values[themeDescriptionOptionKey])
+	assert.Equal(t, "/uploads/images/own-logo.png", values["Logo"], "站点自己的图标不能被主题覆盖")
+	assert.NotContains(t, values, "ShareImage")
+	assert.NotContains(t, values, "SiteDescription")
 
-	// 模拟已生效：把 option 内存值换成主题的
-	common.OptionMap[themeBrandBackupOptionKey] = values[themeBrandBackupOptionKey]
-	common.Logo = themes[0].Logo
-	common.OptionMap["ShareImage"] = themes[0].ShareImage
-	common.OptionMap["SiteDescription"] = themes[0].Description
+	// 切到不带品牌的来源：兜底键清空，站点设置依旧不动。
+	cleared := map[string]string{}
+	applyThemeBranding(cleared, themes, "plain")
+	assert.Equal(t, "", cleared[themeLogoOptionKey])
+	assert.Equal(t, "", cleared[themeShareImageOptionKey])
+	assert.Equal(t, "", cleared[themeDescriptionOptionKey])
 
-	restore := map[string]string{}
-	mergeThemeBranding(restore, themes, "plain")
-	assert.Equal(t, "/uploads/images/own-logo.png", restore["Logo"])
-	assert.Equal(t, "/uploads/images/own-share.png", restore["ShareImage"])
-	assert.Equal(t, "本站自己的描述", restore["SiteDescription"])
-	assert.Equal(t, "", restore[themeBrandBackupOptionKey])
+	// 卡片「覆盖样式」那一排的数据来源。
+	assert.Equal(t, []string{"logo", "share_image", "description"}, homePageThemeBranding(&themes[0]))
+	assert.Empty(t, homePageThemeBranding(&themes[1]))
 }
 
 func TestHomePageThemeJSONRoundTrip(t *testing.T) {

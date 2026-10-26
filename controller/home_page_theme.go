@@ -46,11 +46,15 @@ const (
 	maxThemePreviewBytes       = 200 * 1024      // zip 内预览图大小上限(base64 后存库)
 	maxThemeVersionLen         = 200             // zip 内 version.txt 大小上限
 	// 主题自带的品牌资产（可选）：让"换主题 = 换整套外观"，三项都能随包带走。
-	maxThemeLogoBytes         = 512 * 1024  // zip 内 logo.* 大小上限
-	maxThemeShareBytes        = 1024 * 1024 // zip 内 share.*（推荐 1200x630）大小上限
-	maxThemeDescriptionRunes  = 300         // zip 内 description.txt 字符数上限
-	themeBrandDirName         = "theme"     // 落盘目录 <UploadDir>/theme/<主题ID>/
-	themeBrandBackupOptionKey = "HomePageThemeBrandBackup"
+	maxThemeLogoBytes        = 512 * 1024  // zip 内 logo.* 大小上限
+	maxThemeShareBytes       = 1024 * 1024 // zip 内 share.*（推荐 1200x630）大小上限
+	maxThemeDescriptionRunes = 300         // zip 内 description.txt 字符数上限
+	themeBrandDirName        = "theme"     // 落盘目录 <UploadDir>/theme/<主题ID>/
+	// 主题自带的品牌三项各自单独存一份：它们只是「站点自己没有设置时」的兜底，
+	// 设置页填的 Logo / ShareImage / SiteDescription 永远优先（见 service.ResolveSiteBranding）。
+	themeLogoOptionKey        = "HomePageThemeLogo"
+	themeShareImageOptionKey  = "HomePageThemeShareImage"
+	themeDescriptionOptionKey = "HomePageThemeDescription"
 )
 
 // 并发导入/选择/删除/手动保存都是"读整库 → 计算 → 整库覆写",用包级互斥锁避免同进程并发丢更新。
@@ -76,7 +80,8 @@ type HomePageThemeSummary struct {
 	ID        string   `json:"id"`
 	Name      string   `json:"name"`
 	CreatedAt int64    `json:"created_at"`
-	Pages     []string `json:"pages"` // 非空页面的 slug(home/about/user_agreement/privacy_policy)
+	Pages     []string `json:"pages"`    // 非空页面的 slug(home/about/user_agreement/privacy_policy)
+	Branding  []string `json:"branding"` // 主题自带的品牌项 slug(logo/share_image/description)
 	Preview   string   `json:"preview,omitempty"`
 	Version   string   `json:"version,omitempty"`
 }
@@ -218,59 +223,22 @@ func writeHomePageThemeLibrary(themes []HomePageTheme, selected string, manual H
 	values := homePageThemeContentValues(themes, selected, manual)
 	values[homePageThemesOptionKey] = string(themesJSON)
 	values[homePageThemeSelectedKey] = selected
-	mergeThemeBranding(values, themes, selected)
+	applyThemeBranding(values, themes, selected)
 	return model.UpdateOptionsBulk(values)
 }
 
-// themeBrandBackup 记录"应用主题品牌之前"的三项站点设置，切回自带品牌的来源时还原。
-type themeBrandBackup struct {
-	Logo            string `json:"logo"`
-	ShareImage      string `json:"share_image"`
-	SiteDescription string `json:"site_description"`
-}
-
-// mergeThemeBranding 实现"连带"：主题自带品牌三项时一起写进 option；
-// 切换到不带品牌的来源（default / manual / 无品牌的旧主题）时，把之前那份还原回去。
-// 首次连带前先把站点原有设置快照进 HomePageThemeBrandBackup，用户手动改这三项时由
-// option 保存流程清掉快照（手动设置优先）。
-func mergeThemeBranding(values map[string]string, themes []HomePageTheme, selected string) {
-	backupRaw := strings.TrimSpace(common.OptionMap[themeBrandBackupOptionKey])
-	theme, ok := findHomePageTheme(themes, selected)
-	carries := ok && (theme.Logo != "" || theme.ShareImage != "" || theme.Description != "")
-	if carries {
-		if backupRaw == "" {
-			snapshot, err := common.Marshal(themeBrandBackup{
-				Logo:            common.Logo,
-				ShareImage:      common.OptionMap["ShareImage"],
-				SiteDescription: common.OptionMap["SiteDescription"],
-			})
-			if err == nil {
-				values[themeBrandBackupOptionKey] = string(snapshot)
-			}
-		}
-		if theme.Logo != "" {
-			values["Logo"] = theme.Logo
-		}
-		if theme.ShareImage != "" {
-			values["ShareImage"] = theme.ShareImage
-		}
-		if theme.Description != "" {
-			values["SiteDescription"] = theme.Description
-		}
-		return
+// applyThemeBranding 把选中主题自带的品牌三项写进独立的 HomePageTheme* 选项。
+// 这三个键只是「站点自己没有设置时」的兜底：设置页填的 Logo / ShareImage /
+// SiteDescription 永远优先（见 service.ResolveSiteBranding）。所以选中或切走主题
+// 都不会改动站点自己的设置，也就不需要快照与还原；没有品牌的主题把兜底键清空。
+func applyThemeBranding(values map[string]string, themes []HomePageTheme, selected string) {
+	site, ok := findHomePageTheme(themes, selected)
+	if !ok {
+		site = &HomePageTheme{}
 	}
-	if backupRaw == "" {
-		return
-	}
-	var backup themeBrandBackup
-	if err := common.UnmarshalJsonStr(backupRaw, &backup); err != nil {
-		values[themeBrandBackupOptionKey] = ""
-		return
-	}
-	values["Logo"] = backup.Logo
-	values["ShareImage"] = backup.ShareImage
-	values["SiteDescription"] = backup.SiteDescription
-	values[themeBrandBackupOptionKey] = ""
+	values[themeLogoOptionKey] = site.Logo
+	values[themeShareImageOptionKey] = site.ShareImage
+	values[themeDescriptionOptionKey] = site.Description
 }
 
 // writeThemeBrandFiles 把主题自带的图标与分享图落到 <UploadDir>/theme/<主题ID>/，
@@ -331,6 +299,21 @@ func homePageThemePages(theme *HomePageTheme) []string {
 		pages = append(pages, "privacy_policy")
 	}
 	return pages
+}
+
+// homePageThemeBranding 返回主题自带品牌项的 slug，卡片「覆盖样式」那一排用。
+func homePageThemeBranding(theme *HomePageTheme) []string {
+	branding := make([]string, 0, 3)
+	if theme.Logo != "" {
+		branding = append(branding, "logo")
+	}
+	if theme.ShareImage != "" {
+		branding = append(branding, "share_image")
+	}
+	if theme.Description != "" {
+		branding = append(branding, "description")
+	}
+	return branding
 }
 
 // ============================================================================
@@ -538,6 +521,7 @@ func GetHomePageThemes(c *gin.Context) {
 			Name:      themes[i].Name,
 			CreatedAt: themes[i].CreatedAt,
 			Pages:     homePageThemePages(&themes[i]),
+			Branding:  homePageThemeBranding(&themes[i]),
 			Preview:   themes[i].Preview,
 			Version:   themes[i].Version,
 		})
