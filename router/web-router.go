@@ -8,6 +8,7 @@ import (
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/controller"
 	"github.com/QuantumNous/new-api/middleware"
+	"github.com/QuantumNous/new-api/service"
 	"github.com/gin-contrib/gzip"
 	"github.com/gin-contrib/static"
 	"github.com/gin-gonic/gin"
@@ -45,7 +46,23 @@ func SetWebRouter(router *gin.Engine, assets WebAssets, pluginDispatcher gin.Han
 				return
 			}
 			c.Header("Cache-Control", "no-cache")
-			c.Data(http.StatusOK, "text/html; charset=utf-8", assets.IndexPage)
+			// 首页的标题/描述/图标/分享图按后台配置重写：抓取器不跑 JS，
+			// 只在浏览器里改 title 对它们无效。
+			c.Data(http.StatusOK, "text/html; charset=utf-8",
+				service.InjectIndexMeta(assets.IndexPage, requestOrigin(c), c.Request.URL.Path))
 		},
 	)
+}
+
+// requestOrigin 返回请求来源（协议 + 主机），只作兜底：配了 Server Address 时
+// InjectIndexMeta 会优先用它，避免反代后面拼出内网地址。
+func requestOrigin(c *gin.Context) string {
+	scheme := "http"
+	if c.Request.TLS != nil {
+		scheme = "https"
+	}
+	if proto := c.GetHeader("X-Forwarded-Proto"); proto == "https" || proto == "http" {
+		scheme = proto
+	}
+	return scheme + "://" + c.Request.Host
 }

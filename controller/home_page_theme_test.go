@@ -145,7 +145,7 @@ func TestParseThemeZip(t *testing.T) {
 	}
 
 	t.Run("valid zip extracts pages", func(t *testing.T) {
-		manual, _, _, err := parseThemeZip(makeZip(map[string]string{
+		manual, _, err := parseThemeZip(makeZip(map[string]string{
 			"home.html":      "<h1>home</h1>",
 			"about.html":     "<p>about</p>",
 			"agreement.html": "<p>agreement</p>",
@@ -159,7 +159,7 @@ func TestParseThemeZip(t *testing.T) {
 	})
 
 	t.Run("ignores macos/ds_store/other files", func(t *testing.T) {
-		manual, _, _, err := parseThemeZip(makeZip(map[string]string{
+		manual, _, err := parseThemeZip(makeZip(map[string]string{
 			"home.html":          "<h1>home</h1>",
 			"__MACOSX/home.html": "junk",
 			".DS_Store":          "junk",
@@ -172,25 +172,25 @@ func TestParseThemeZip(t *testing.T) {
 	})
 
 	t.Run("extracts preview image", func(t *testing.T) {
-		_, preview, _, err := parseThemeZip(makeZip(map[string]string{
+		_, assets, err := parseThemeZip(makeZip(map[string]string{
 			"home.html":   "<h1>home</h1>",
 			"preview.png": "fake-image-bytes",
 		}))
 		require.NoError(t, err)
-		assert.Equal(t, "data:image/png;base64,ZmFrZS1pbWFnZS1ieXRlcw==", preview)
+		assert.Equal(t, "data:image/png;base64,ZmFrZS1pbWFnZS1ieXRlcw==", assets.Preview)
 	})
 
 	t.Run("extracts version file", func(t *testing.T) {
-		_, _, version, err := parseThemeZip(makeZip(map[string]string{
+		_, assets, err := parseThemeZip(makeZip(map[string]string{
 			"home.html":   "<h1>home</h1>",
 			"version.txt": "1.2.0",
 		}))
 		require.NoError(t, err)
-		assert.Equal(t, "1.2.0", version)
+		assert.Equal(t, "1.2.0", assets.Version)
 	})
 
 	t.Run("oversized version rejected", func(t *testing.T) {
-		_, _, _, err := parseThemeZip(makeZip(map[string]string{
+		_, _, err := parseThemeZip(makeZip(map[string]string{
 			"home.html":   "<h1>home</h1>",
 			"version.txt": strings.Repeat("v", maxThemeVersionLen+1),
 		}))
@@ -198,12 +198,12 @@ func TestParseThemeZip(t *testing.T) {
 	})
 
 	t.Run("missing home rejected", func(t *testing.T) {
-		_, _, _, err := parseThemeZip(makeZip(map[string]string{"about.html": "<p>about</p>"}))
+		_, _, err := parseThemeZip(makeZip(map[string]string{"about.html": "<p>about</p>"}))
 		require.Error(t, err)
 	})
 
 	t.Run("zip slip rejected", func(t *testing.T) {
-		_, _, _, err := parseThemeZip(makeZip(map[string]string{
+		_, _, err := parseThemeZip(makeZip(map[string]string{
 			"home.html":    "<h1>home</h1>",
 			"../evil.html": "evil",
 		}))
@@ -211,16 +211,98 @@ func TestParseThemeZip(t *testing.T) {
 	})
 
 	t.Run("oversized file rejected", func(t *testing.T) {
-		_, _, _, err := parseThemeZip(makeZip(map[string]string{
+		_, _, err := parseThemeZip(makeZip(map[string]string{
 			"home.html": strings.Repeat("a", maxHomePageThemeContentLen+1),
 		}))
 		require.Error(t, err)
 	})
 
 	t.Run("not a zip rejected", func(t *testing.T) {
-		_, _, _, err := parseThemeZip([]byte("not a zip"))
+		_, _, err := parseThemeZip([]byte("not a zip"))
 		require.Error(t, err)
 	})
+}
+
+// 主题包可选带品牌三项：logo / share / description，随主题一起应用。
+func TestParseThemeZipBranding(t *testing.T) {
+	makeZip := func(files map[string][]byte) []byte {
+		var buf bytes.Buffer
+		zw := zip.NewWriter(&buf)
+		for name, content := range files {
+			w, err := zw.Create(name)
+			if err != nil {
+				panic(err)
+			}
+			_, _ = w.Write(content)
+		}
+		_ = zw.Close()
+		return buf.Bytes()
+	}
+
+	_, assets, err := parseThemeZip(makeZip(map[string][]byte{
+		"home.html":       []byte("<h1>home</h1>"),
+		"logo.jpeg":       []byte("logo-bytes"),
+		"share.webp":      []byte("share-bytes"),
+		"description.txt": []byte("  一个开放的公益 API 站点  "),
+	}))
+	require.NoError(t, err)
+	assert.Equal(t, []byte("logo-bytes"), assets.Logo)
+	assert.Equal(t, "jpg", assets.LogoExt)
+	assert.Equal(t, []byte("share-bytes"), assets.ShareImage)
+	assert.Equal(t, "webp", assets.ShareExt)
+	assert.Equal(t, "一个开放的公益 API 站点", assets.Description)
+
+	_, _, err = parseThemeZip(makeZip(map[string][]byte{
+		"home.html": []byte("<h1>home</h1>"),
+		"logo.png":  bytes.Repeat([]byte("a"), maxThemeLogoBytes+1),
+	}))
+	require.Error(t, err)
+
+	_, _, err = parseThemeZip(makeZip(map[string][]byte{
+		"home.html":       []byte("<h1>home</h1>"),
+		"description.txt": []byte(strings.Repeat("描", maxThemeDescriptionRunes+1)),
+	}))
+	require.Error(t, err)
+}
+
+// 连带：带品牌的主题把三项写进 option；切回不带品牌的来源时还原成主题之前的设置。
+func TestMergeThemeBranding(t *testing.T) {
+	previousLogo, previousMap := common.Logo, common.OptionMap
+	common.OptionMap = map[string]string{}
+	t.Cleanup(func() {
+		common.Logo = previousLogo
+		common.OptionMap = previousMap
+	})
+
+	common.Logo = "/uploads/images/own-logo.png"
+	common.OptionMap["ShareImage"] = "/uploads/images/own-share.png"
+	common.OptionMap["SiteDescription"] = "本站自己的描述"
+	common.OptionMap[themeBrandBackupOptionKey] = ""
+
+	themes := []HomePageTheme{
+		{ID: "branded", Content: "h", Logo: "/uploads/theme/branded/logo.png", ShareImage: "/uploads/theme/branded/share.png", Description: "主题带的描述"},
+		{ID: "plain", Content: "h"},
+	}
+
+	values := map[string]string{}
+	mergeThemeBranding(values, themes, "branded")
+	assert.Equal(t, "/uploads/theme/branded/logo.png", values["Logo"])
+	assert.Equal(t, "/uploads/theme/branded/share.png", values["ShareImage"])
+	assert.Equal(t, "主题带的描述", values["SiteDescription"])
+	assert.NotEmpty(t, values[themeBrandBackupOptionKey], "首次连带前要留下站点原有设置")
+
+	// 模拟已生效：把 option 内存值换成主题的
+	common.OptionMap[themeBrandBackupOptionKey] = values[themeBrandBackupOptionKey]
+	common.Logo = themes[0].Logo
+	common.OptionMap["ShareImage"] = themes[0].ShareImage
+	common.OptionMap["SiteDescription"] = themes[0].Description
+
+	restore := map[string]string{}
+	mergeThemeBranding(restore, themes, "plain")
+	assert.Equal(t, "/uploads/images/own-logo.png", restore["Logo"])
+	assert.Equal(t, "/uploads/images/own-share.png", restore["ShareImage"])
+	assert.Equal(t, "本站自己的描述", restore["SiteDescription"])
+	assert.Equal(t, "", restore[themeBrandBackupOptionKey])
 }
 
 func TestHomePageThemeJSONRoundTrip(t *testing.T) {
