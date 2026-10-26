@@ -9187,6 +9187,11 @@
     "Image shown when the site is shared in chats or social apps (1200x630 recommended)": "Image affichée lorsque le site est partagé dans des messageries ou réseaux sociaux (1200×630 recommandé)",
     "Site description": "Description du site",
     "One line shown in search results and link previews (meta description)": "Une ligne affichée dans les résultats de recherche et les aperçus de lien (meta description)",
-    "https://example.com/share.png": "https://example.com/share.png"
+    "https://example.com/share.png": "https://example.com/share.png",
+    "Optional logo.{png,jpg,jpeg,webp} replaces the site icon while this theme is selected (≤512KB).": "logo.{png,jpg,jpeg,webp} facultatif : remplace l’icône du site tant que ce thème est sélectionné (≤512 Ko).",
+    "Optional share.{png,jpg,jpeg,webp} becomes the link preview image (1200x630 recommended, ≤1MB).": "share.{png,jpg,jpeg,webp} facultatif : devient l’image d’aperçu du lien (1200×630 recommandé, ≤1 Mo).",
+    "Optional description.txt becomes the site description in search results and link previews (≤300 characters).": "description.txt facultatif : devient la description du site dans les résultats de recherche et les aperçus de lien (≤300 caractères).",
+    "ZIP ≤ 2MB, each page ≤ 500KB, preview image ≤ 200KB, logo ≤ 512KB, share image ≤ 1MB, description ≤ 300 characters.": "ZIP ≤ 2 Mo, page ≤ 500 Ko, aperçu ≤ 200 Ko, logo ≤ 512 Ko, image de partage ≤ 1 Mo, description ≤ 300 caractères.",
+    "Selecting a theme also applies its logo, share image and description; switching back to another theme restores your own settings.": "Sélectionner un thème applique aussi son icône, son image de partage et sa description ; revenir à un autre thème rétablit vos propres réglages."
   }
 }

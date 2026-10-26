@@ -72,6 +72,9 @@ A starter for a public-site theme. Zip it up and import it in
 | privacy.html | — | Privacy Policy |
 | preview.{png,jpg,jpeg,webp} | — | Card thumbnail (≤200KB) |
 | version.txt | — | Version text shown on the card |
+| logo.{png,jpg,jpeg,webp} | — | Site icon while this theme is selected (≤512KB) |
+| share.{png,jpg,jpeg,webp} | — | Link preview image (1200x630 recommended, ≤1MB) |
+| description.txt | — | Site description for search results and link previews (≤300 characters) |
 
 Only \`home.html\` is required; file names are fixed, other files are ignored.
 
@@ -80,10 +83,12 @@ Only \`home.html\` is required; file names are fixed, other files are ignored.
 - Pages can be full HTML documents; external CSS/JS is allowed (rendered in a sandboxed iframe).
 - No preview image? The card auto-renders a live thumbnail of the home page.
 - Importing a theme selects it immediately. Empty pages fall back to the built-in view.
+- A theme that carries \`logo\`, \`share\` or \`description.txt\` also applies them on select; switching to another theme restores the previous site settings.
 
 ## Limits
 
 - ZIP ≤ 2MB, each page ≤ 500KB, preview image ≤ 200KB, version.txt ≤ 200 bytes.
+- logo ≤ 512KB, share image ≤ 1MB, description ≤ 300 characters.
 
 ---
 
@@ -101,6 +106,9 @@ Only \`home.html\` is required; file names are fixed, other files are ignored.
 | privacy.html | — | 隐私政策 |
 | preview.{png,jpg,jpeg,webp} | — | 卡片缩略图(≤200KB) |
 | version.txt | — | 卡片右下角展示的版本文字 |
+| logo.{png,jpg,jpeg,webp} | — | 选中该主题时替换站点图标(≤512KB) |
+| share.{png,jpg,jpeg,webp} | — | 分享预览图(建议 1200×630,≤1MB) |
+| description.txt | — | 搜索结果与分享卡片里的站点描述(≤300 字) |
 
 只有 \`home.html\` 必填;页名固定,其它文件会被忽略。
 
@@ -109,10 +117,12 @@ Only \`home.html\` is required; file names are fixed, other files are ignored.
 - 页面可以是完整 HTML 文档;允许外部 CSS/JS(在沙箱 iframe 中渲染)。
 - 不带缩略图时,卡片会自动实时渲染首页作为缩略图。
 - 导入后立即选中生效。空页面回退到内置页面。
+- 主题自带 \`logo\`/\`share\`/\`description.txt\` 时,选中会一并应用;切到别的主题会还原站点原有设置。
 
 ## 限制
 
 - ZIP ≤ 2MB,每页 ≤ 500KB,预览图 ≤ 200KB,version.txt ≤ 200 字节。
+- logo ≤ 512KB,分享图 ≤ 1MB,描述 ≤ 300 字。
 `
 
 export const THEME_TEMPLATE_FILES: Record<string, string> = {
@@ -131,6 +141,8 @@ export const THEME_TEMPLATE_FILES: Record<string, string> = {
     'Edit this page, or remove the file if this theme should not cover the Privacy Policy page.'
   ),
   'version.txt': '1.0.0',
+  'description.txt':
+    'A short description shown in search results and link previews. Keep it to one line.',
 }
 
 // 前端现生成模板 zip 并触发下载。

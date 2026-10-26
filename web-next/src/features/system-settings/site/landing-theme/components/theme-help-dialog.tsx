@@ -81,13 +81,30 @@ export function ThemeHelpDialog({ open, onOpenChange }: ThemeHelpDialogProps) {
                   'Optional version.txt shows the version in the card corner.'
                 )}
               </li>
+              <li>
+                {t(
+                  'Optional logo.{png,jpg,jpeg,webp} replaces the site icon while this theme is selected (≤512KB).'
+                )}
+              </li>
+              <li>
+                {t(
+                  'Optional share.{png,jpg,jpeg,webp} becomes the link preview image (1200x630 recommended, ≤1MB).'
+                )}
+              </li>
+              <li>
+                {t(
+                  'Optional description.txt becomes the site description in search results and link previews (≤300 characters).'
+                )}
+              </li>
             </ul>
           </section>
 
           <section className='space-y-1'>
             <h4 className='text-sm font-semibold'>{t('Limits')}</h4>
             <p className='text-muted-foreground text-sm'>
-              {t('ZIP ≤ 2MB, each page ≤ 500KB, preview image ≤ 200KB.')}
+              {t(
+                'ZIP ≤ 2MB, each page ≤ 500KB, preview image ≤ 200KB, logo ≤ 512KB, share image ≤ 1MB, description ≤ 300 characters.'
+              )}
             </p>
           </section>
 
@@ -103,6 +120,11 @@ export function ThemeHelpDialog({ open, onOpenChange }: ThemeHelpDialogProps) {
                 {t('A single .html import only covers the landing page.')}
               </li>
               <li>{t('Importing a theme selects it immediately.')}</li>
+              <li>
+                {t(
+                  'Selecting a theme also applies its logo, share image and description; switching back to another theme restores your own settings.'
+                )}
+              </li>
             </ul>
           </section>
         </div>

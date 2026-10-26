@@ -9187,6 +9187,11 @@
     "Image shown when the site is shared in chats or social apps (1200x630 recommended)": "站点被分享到聊天或社交平台时展示的图片（建议 1200×630）",
     "Site description": "站点描述",
     "One line shown in search results and link previews (meta description)": "搜索结果与分享卡片里的一句话简介（meta description）",
-    "https://example.com/share.png": "https://example.com/share.png"
+    "https://example.com/share.png": "https://example.com/share.png",
+    "Optional logo.{png,jpg,jpeg,webp} replaces the site icon while this theme is selected (≤512KB).": "可选 logo.{png,jpg,jpeg,webp}：选中该主题时替换站点图标（≤512KB）。",
+    "Optional share.{png,jpg,jpeg,webp} becomes the link preview image (1200x630 recommended, ≤1MB).": "可选 share.{png,jpg,jpeg,webp}：作为分享预览图（建议 1200×630，≤1MB）。",
+    "Optional description.txt becomes the site description in search results and link previews (≤300 characters).": "可选 description.txt：作为搜索结果与分享卡片里的站点描述（≤300 字）。",
+    "ZIP ≤ 2MB, each page ≤ 500KB, preview image ≤ 200KB, logo ≤ 512KB, share image ≤ 1MB, description ≤ 300 characters.": "ZIP ≤ 2MB，每页 ≤ 500KB，预览图 ≤ 200KB，logo ≤ 512KB，分享图 ≤ 1MB，描述 ≤ 300 字。",
+    "Selecting a theme also applies its logo, share image and description; switching back to another theme restores your own settings.": "选中主题会一并应用它自带的图标、分享图与描述；切到别的主题会还原站点原有的这三项。"
   }
 }

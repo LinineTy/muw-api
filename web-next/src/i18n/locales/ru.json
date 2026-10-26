@@ -9187,6 +9187,11 @@
     "Image shown when the site is shared in chats or social apps (1200x630 recommended)": "Изображение, которое показывается при публикации ссылки в чатах и соцсетях (рекомендуется 1200×630)",
     "Site description": "Описание сайта",
     "One line shown in search results and link previews (meta description)": "Одна строка для результатов поиска и превью ссылок (meta description)",
-    "https://example.com/share.png": "https://example.com/share.png"
+    "https://example.com/share.png": "https://example.com/share.png",
+    "Optional logo.{png,jpg,jpeg,webp} replaces the site icon while this theme is selected (≤512KB).": "Необязательный logo.{png,jpg,jpeg,webp} заменяет иконку сайта, пока выбрана эта тема (≤512 КБ).",
+    "Optional share.{png,jpg,jpeg,webp} becomes the link preview image (1200x630 recommended, ≤1MB).": "Необязательный share.{png,jpg,jpeg,webp} становится изображением превью ссылки (рекомендуется 1200×630, ≤1 МБ).",
+    "Optional description.txt becomes the site description in search results and link previews (≤300 characters).": "Необязательный description.txt становится описанием сайта в поиске и превью ссылок (≤300 символов).",
+    "ZIP ≤ 2MB, each page ≤ 500KB, preview image ≤ 200KB, logo ≤ 512KB, share image ≤ 1MB, description ≤ 300 characters.": "ZIP ≤ 2 МБ, страница ≤ 500 КБ, превью ≤ 200 КБ, logo ≤ 512 КБ, изображение для превью ≤ 1 МБ, описание ≤ 300 символов.",
+    "Selecting a theme also applies its logo, share image and description; switching back to another theme restores your own settings.": "При выборе темы применяются её иконка, изображение для превью и описание; при переключении на другую тему ваши настройки восстанавливаются."
   }
 }

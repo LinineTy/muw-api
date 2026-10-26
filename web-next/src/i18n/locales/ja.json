@@ -9187,6 +9187,11 @@
     "Image shown when the site is shared in chats or social apps (1200x630 recommended)": "チャットや SNS で共有されたときに表示される画像（1200×630 推奨）",
     "Site description": "サイトの説明",
     "One line shown in search results and link previews (meta description)": "検索結果や共有カードに表示される一行の説明（meta description）",
-    "https://example.com/share.png": "https://example.com/share.png"
+    "https://example.com/share.png": "https://example.com/share.png",
+    "Optional logo.{png,jpg,jpeg,webp} replaces the site icon while this theme is selected (≤512KB).": "任意の logo.{png,jpg,jpeg,webp}：このテーマを選択中はサイトアイコンとして使われます（≤512KB）。",
+    "Optional share.{png,jpg,jpeg,webp} becomes the link preview image (1200x630 recommended, ≤1MB).": "任意の share.{png,jpg,jpeg,webp}：共有プレビュー画像になります（1200×630 推奨、≤1MB）。",
+    "Optional description.txt becomes the site description in search results and link previews (≤300 characters).": "任意の description.txt：検索結果や共有カードに表示されるサイト説明になります（≤300 文字）。",
+    "ZIP ≤ 2MB, each page ≤ 500KB, preview image ≤ 200KB, logo ≤ 512KB, share image ≤ 1MB, description ≤ 300 characters.": "ZIP ≤ 2MB、各ページ ≤ 500KB、プレビュー画像 ≤ 200KB、logo ≤ 512KB、共有画像 ≤ 1MB、説明 ≤ 300 文字。",
+    "Selecting a theme also applies its logo, share image and description; switching back to another theme restores your own settings.": "テーマを選択すると、そのテーマのアイコン・共有画像・説明も適用されます。別のテーマに切り替えると元の設定に戻ります。"
   }
 }

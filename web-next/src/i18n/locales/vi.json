@@ -9187,6 +9187,11 @@
     "Image shown when the site is shared in chats or social apps (1200x630 recommended)": "Ảnh hiển thị khi chia sẻ trang trên ứng dụng chat hoặc mạng xã hội (khuyến nghị 1200×630)",
     "Site description": "Mô tả trang",
     "One line shown in search results and link previews (meta description)": "Một dòng mô tả hiển thị trong kết quả tìm kiếm và thẻ xem trước liên kết (meta description)",
-    "https://example.com/share.png": "https://example.com/share.png"
+    "https://example.com/share.png": "https://example.com/share.png",
+    "Optional logo.{png,jpg,jpeg,webp} replaces the site icon while this theme is selected (≤512KB).": "Tùy chọn logo.{png,jpg,jpeg,webp} thay thế biểu tượng trang khi chọn chủ đề này (≤512KB).",
+    "Optional share.{png,jpg,jpeg,webp} becomes the link preview image (1200x630 recommended, ≤1MB).": "Tùy chọn share.{png,jpg,jpeg,webp} trở thành ảnh xem trước liên kết (khuyến nghị 1200×630, ≤1MB).",
+    "Optional description.txt becomes the site description in search results and link previews (≤300 characters).": "Tùy chọn description.txt trở thành mô tả trang trong kết quả tìm kiếm và thẻ xem trước (≤300 ký tự).",
+    "ZIP ≤ 2MB, each page ≤ 500KB, preview image ≤ 200KB, logo ≤ 512KB, share image ≤ 1MB, description ≤ 300 characters.": "ZIP ≤ 2MB, mỗi trang ≤ 500KB, ảnh xem trước ≤ 200KB, logo ≤ 512KB, ảnh chia sẻ ≤ 1MB, mô tả ≤ 300 ký tự.",
+    "Selecting a theme also applies its logo, share image and description; switching back to another theme restores your own settings.": "Chọn chủ đề cũng áp dụng biểu tượng, ảnh chia sẻ và mô tả của chủ đề đó; chuyển sang chủ đề khác sẽ khôi phục cài đặt của bạn."
   }
 }
