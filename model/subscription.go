@@ -705,6 +705,10 @@ func advanceSubscriptionWindows(sub *UserSubscription, plan *SubscriptionPlan, n
 	return changed
 }
 
+// maxWindowCatchUpCycles 是"补课"循环的上限：维护任务停摆再久，这里最多顺延这么多个
+// 周期（每轮严格递增，正常几轮就追上 now），越界则退回按 now 重锚的兜底分支。
+const maxWindowCatchUpCycles = 1000
+
 // advanceWindowState 推进单个动态窗口的状态机，返回是否变更。
 //   - 状态 1：从未武装（cycle_start_at==0 && next_reset_at==0）→ 从 now 武装。
 //   - 状态 2：封顶态（next_reset_at==0 && cycle_start_at>0）→ 重算边界；续费让 EndTime
@@ -736,7 +740,29 @@ func advanceWindowState(w ResetWindow, s *WindowState, now int64, endUnix int64,
 		return true
 	}
 	if s.NextResetAt > 0 && s.NextResetAt <= now {
+		// 到期：以**上一次边界**为基准顺延整数个周期，而不是从 now 重新锚。
+		// now 是维护任务跑到的那一刻（tick 10s，任务停摆或批次积压时更晚），拿它当
+		// 基准等于每个周期都把边界往后推一点：6 小时窗一年能滑出将近两小时，任务停
+		// 一次几小时则永久后移。从边界顺延则永远落在原来的时间网格上，停摆后由下面的
+		// 循环一次性追平（跨过多个周期），不会把下一轮重置排到"刚刚过去"的位置。
 		s.CycleUsed = 0
+		base := s.NextResetAt
+		for i := 0; i < maxWindowCatchUpCycles; i++ {
+			next := calcWindowNextReset(w, base, endUnix, plan, subStartUnix)
+			if next == 0 {
+				// 顺延后越过订阅 EndTime：本轮封顶，计数从这个边界继续累计。
+				s.CycleStartAt = base
+				s.NextResetAt = 0
+				return true
+			}
+			if next > now {
+				s.CycleStartAt = base
+				s.NextResetAt = next
+				return true
+			}
+			base = next
+		}
+		// 兜底：每轮边界严格递增，正常走不到这里；真到了就从 now 重新锚，别让状态卡死。
 		s.CycleStartAt = now
 		s.NextResetAt = calcWindowNextReset(w, now, endUnix, plan, subStartUnix)
 		return true
