@@ -95,15 +95,16 @@ func persistAsset(asset *model.ImageAsset, data []byte) error {
 		}
 		asset.Filename = common.BuildUploadFilename(feature, "", asset.UploaderId, asset.Ext)
 	}
+	dir := assetKindDir(asset.EffectiveKind())
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return err
+	}
+	// ⚠️ 去重必须在入库**之前**：入库后再改名，行里存的是旧名、磁盘上是带序号的新名，
+	// 返回给前端的 URL 与库里的记录都对不上（同一毫秒撞名时就是一张 404 的图）。
+	asset.Filename = common.UniqueUploadPath(dir, asset.Filename)
 	if err := model.InsertImageAsset(asset); err != nil {
 		return err
 	}
-	dir := assetKindDir(asset.EffectiveKind())
-	if err := os.MkdirAll(dir, 0o755); err != nil {
-		_ = model.DeleteImageAssetById(asset.Id)
-		return err
-	}
-	asset.Filename = common.UniqueUploadPath(dir, asset.Filename)
 	if err := os.WriteFile(filepath.Join(dir, asset.Filename), data, 0o644); err != nil {
 		_ = model.DeleteImageAssetById(asset.Id)
 		return err

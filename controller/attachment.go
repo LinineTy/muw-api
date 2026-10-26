@@ -63,7 +63,8 @@ func UploadAttachment(c *gin.Context) {
 		return
 	}
 
-	filename := common.BuildUploadFilename("file", "", uploaderID, ext)
+	// 同一毫秒连传两次同名文件时追加序号，别把上一份覆盖掉（os.Create 会截断）。
+	filename := common.UniqueUploadPath(dir, common.BuildUploadFilename("file", "", uploaderID, ext))
 	path := filepath.Join(dir, filename)
 	out, err := os.Create(path)
 	if err != nil {
