@@ -43,6 +43,7 @@ import { getSetupStatus } from '@/features/setup/api'
 import { useSystemConfig } from '@/hooks/use-system-config'
 import {
   APP_LOADING_TIMING,
+  msUntilLettersGone,
   msUntilRoundGone,
   readSplashRound,
 } from '@/lib/app-loading'
@@ -103,7 +104,10 @@ function HostRootComponent() {
     const round = readSplashRound()
     // 逐字动画是轮播的:「当前这一轮」= 全部浮起 + 逐字消失。正处在半途就等它走完;
     // 已经落在两轮之间的空白里,屏上没有动画可截断,立刻放行。
-    const hold = msUntilRoundGone(round, letterCount)
+    // ⚠️ 优先按字自己跑到哪一帧量（WAAPI）：按 wall clock 推算会差出上百毫秒，
+    // 撤场的 420ms 淡出里就会露出还没淡完的字（「底透了、字还在飘」）。量不到（减少动效 /
+    // 环境不支持）再退回时钟估算。
+    const hold = msUntilLettersGone() ?? msUntilRoundGone(round, letterCount)
 
     let removeTimer: number | undefined
     const leaveTimer = window.setTimeout(() => {

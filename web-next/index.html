@@ -77,6 +77,13 @@
       #app-loading.app-loading-leave {
         animation: app-loading-vanish 0.42s ease-out forwards;
       }
+      /* 首屏占位不参与壁纸：玻璃主题的 --background 只有 10% 白，占位底下会透出
+         body::before 的壁纸 —— 肉眼就是「先纯色，然后背景图浮上来」。占位在屏时
+         把背景层整块摘掉，撤占位那一刻才和内容一起出现。
+         （与 src/styles/index.css 同一规则，改一处要同步另一处。） */
+      html:has(#app-loading) body::before {
+        background-image: none;
+      }
       @keyframes app-loading-appear {
         to {
           opacity: 1;

@@ -133,6 +133,13 @@ For commercial licensing, please contact support@quantumnous.com
     background-size: cover;
   }
 
+  /* 首屏占位在屏期间不画壁纸：占位底色是半透明的主题色（玻璃只有 10% 白），
+   * 壁纸会透进来 —— 用户看到「先是纯色、随后背景图浮现」。撤占位后才露出背景。
+   * ⚠️ 与 index.html 内联样式里的同一条规则保持同步。 */
+  html:has(#app-loading) body::before {
+    background-image: none;
+  }
+
   /* Keep sticky headers stable while primitives lock body scrolling. */
   body[data-scroll-locked] {
     overflow: unset !important;

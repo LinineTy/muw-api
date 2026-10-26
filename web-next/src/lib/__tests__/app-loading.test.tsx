@@ -6,6 +6,7 @@ import { AppLoading } from '@/components/app-loading'
 import { useAppLoadingGate } from '@/hooks/use-app-loading-gate'
 import {
   APP_LOADING_TIMING,
+  msUntilLettersGone,
   msUntilRoundGone,
   splashContinuationVisible,
   splashLetterDelayMs,
@@ -83,6 +84,18 @@ describe('msUntilRoundGone', () => {
       msUntilRoundGone(round, LETTERS),
       APP_LOADING_TIMING.reducedMotionHoldMs - 200
     )
+  })
+})
+
+describe('msUntilLettersGone（按字自身的动画进度量）', () => {
+  it('占位不在屏上时返回 null（交给调用方兜底）', () => {
+    expect(msUntilLettersGone()).toBeNull()
+  })
+
+  it('字没有动画（减少动效 / 环境不支持）时返回 null', () => {
+    document.body.innerHTML =
+      '<div id="app-loading"><span class="brand"><span>M</span></span></div>'
+    expect(msUntilLettersGone()).toBeNull()
   })
 })
 

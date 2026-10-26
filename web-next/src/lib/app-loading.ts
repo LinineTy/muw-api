@@ -103,6 +103,46 @@ export function msUntilRoundGone(
   return phase < full ? full - phase : 0
 }
 
+/**
+ * 距离「屏上这些字全部消失」还有多久（毫秒）；量不到返回 null。
+ *
+ * ⚠️ 为什么不用时钟算（`msUntilRoundGone`）：那条路依赖「动画起始时刻」的推算，而真实
+ * 起点受字体/CSS 到货、rAF 起算点影响，能差出一两百毫秒。差的这一段正好落在撤场的
+ * 420ms 淡出里 —— 用户看到的就是「底色已经透了，字还在飘」。这里直接问浏览器每个字
+ * 当前跑到哪一帧（WAAPI），缺口是最小值而不是估算值。
+ *
+ * 判据与 keyframes 对齐：一轮里 54% 是消失段结束，超过 54% 的字在本轮已不可见。
+ * 还没浮起的字（进度 < 14%）也要算进来 —— 否则撤场瞬间它会冒出来，再随底色一起消失。
+ */
+export function msUntilLettersGone(): number | null {
+  if (typeof document === 'undefined') return null
+  const splash = document.getElementById('app-loading')
+  if (!splash) return null
+  const letters = Array.from(
+    splash.querySelectorAll<HTMLElement>('.brand span')
+  )
+  if (letters.length === 0) return null
+  const goneAt = 0.54
+  let hold = 0
+  for (const letter of letters) {
+    const animations = letter.getAnimations?.() ?? []
+    if (animations.length === 0) return null // 无动画（减少动效/环境不支持）→ 交给时钟兜底
+    const animation = animations[0]
+    const timing = animation.effect?.getComputedTiming()
+    const progress = timing?.progress
+    if (typeof progress !== 'number') return null
+    if (progress >= goneAt) continue // 本轮已消失
+    const duration = Number(timing?.duration)
+    const cycle =
+      Number.isFinite(duration) && duration > 0
+        ? duration
+        : APP_LOADING_TIMING.cycleMs
+    const remaining = (goneAt - progress) * cycle
+    if (remaining > hold) hold = remaining
+  }
+  return Math.round(hold)
+}
+
 /** 站点名:优先已缓存的后台配置,其次页面标题(与 index.html 的取法一致) */
 export function appLoadingBrandName(): string {
   const cached = readCachedStatus()?.system_name
