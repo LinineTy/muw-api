@@ -207,6 +207,10 @@ func muwAPIWindowStatesOf(raw string) map[int]muwAPIWindowState {
 
 // muwAPIWindowName 窗口短名 = 时长本身(hour→h / day→d / week→w / month→mo)。
 func muwAPIWindowName(w muwAPIWindow) string {
+	if strings.EqualFold(strings.TrimSpace(w.Unit), "period") {
+		// 当期上限没有时长：前端按 window_unit 本地化成「当前计费周期上限」。
+		return "period"
+	}
 	suffix := map[string]string{
 		"hour":  "h",
 		"day":   "d",

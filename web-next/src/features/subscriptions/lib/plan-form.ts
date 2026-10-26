@@ -54,7 +54,8 @@ export function getPlanFormSchema(t: TFunction, kind: PlanKind = 'plan') {
         z.object({
           // 表单内稳定行 key（创建时生成、编辑期间不变）；不落库，序列化时剥掉。
           id: z.string(),
-          unit: z.enum(['hour', 'day', 'week', 'month']),
+          // period = 当期上限：没有时长概念，value 固定 1，必须排在所有时长窗口之后。
+          unit: z.enum(['hour', 'day', 'week', 'month', 'period']),
           value: z.coerce.number().min(1),
           limit: z.coerce.number().min(0),
         })
@@ -72,6 +73,19 @@ export function getPlanFormSchema(t: TFunction, kind: PlanKind = 'plan') {
           })
         }
         return
+      }
+      // 当期上限窗口没有时长：数值固定为 1。
+      for (const row of values.reset_windows) {
+        if (row.unit === 'period' && row.value !== 1) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: ['reset_windows'],
+            message: t(
+              'The billing period window has a fixed duration value of 1.'
+            ),
+          })
+          break
+        }
       }
       // 严格递增：后一个窗口时长必须大于前一个，保证列表天然按时长升序。
       let prev = -1
@@ -136,7 +150,9 @@ export function planToFormValues(plan: SubscriptionPlan): PlanFormValues {
     duration_unit: plan.duration_unit || 'month',
     duration_value: Number(plan.duration_value || 1),
     custom_seconds: Number(plan.custom_seconds || 0),
-    max_cumulative_days: Math.round(Number(plan.max_cumulative_seconds || 0) / 86400),
+    max_cumulative_days: Math.round(
+      Number(plan.max_cumulative_seconds || 0) / 86400
+    ),
     exclusive_group: plan.exclusive_group || '',
     allowed_groups: parseAllowedGroups(plan.allowed_groups),
     priority: Number(plan.priority || 0),
@@ -166,7 +182,8 @@ export function formValuesToPlanPayload(values: PlanFormValues): PlanPayload {
       currency: 'USD',
       duration_value: Number(values.duration_value || 0),
       custom_seconds: Number(values.custom_seconds || 0),
-      max_cumulative_seconds: Math.round(Number(values.max_cumulative_days || 0)) * 86400,
+      max_cumulative_seconds:
+        Math.round(Number(values.max_cumulative_days || 0)) * 86400,
       exclusive_group: values.exclusive_group?.trim() || '',
       // 空选择序列化为空串（而非 "[]"），保持「空 = 全部组允许」的后端语义。
       allowed_groups:
@@ -235,7 +252,10 @@ export function resetWindowsRawEqual(a: string, b: string): boolean {
 }
 
 // 窗口行时长 → 秒（前端估算，月按 30 天，与 planDurationSeconds 一致）。
-export function windowRowDurationSeconds(row: { unit?: string; value?: number }): number {
+export function windowRowDurationSeconds(row: {
+  unit?: string
+  value?: number
+}): number {
   const v = Number(row?.value || 0)
   switch (row?.unit) {
     case 'month':
@@ -246,6 +266,9 @@ export function windowRowDurationSeconds(row: { unit?: string; value?: number })
       return v * 86400
     case 'hour':
       return v * 3600
+    case 'period':
+      // 当期上限没有固定时长：排序时视为最大，必须排在最后。
+      return Number.MAX_SAFE_INTEGER
     default:
       return 0
   }

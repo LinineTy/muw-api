@@ -3,9 +3,10 @@ import type { TFunction } from 'i18next'
 
 import type { SubscriptionPlan, UserSubscription } from '../types'
 import {
-  formatWindowPeriod,
   formatWindowPeriodLabel,
   isCapWindow,
+  isPeriodCapWindow,
+  windowRowLabel,
   parsePlanResetWindows,
   parseWindowStates,
 } from './format'
@@ -47,19 +48,19 @@ export function buildLimitRows(
   return resetWindows
     .map((w, i) => ({ w, state: states[i] }))
     .sort(
-      (a, b) =>
-        windowRowDurationSeconds(a.w) - windowRowDurationSeconds(b.w)
+      (a, b) => windowRowDurationSeconds(a.w) - windowRowDurationSeconds(b.w)
     )
     .map(({ w, state }) => {
       // 封顶判定优先用后端实际窗口状态（next_reset_at==0 && cycle_start_at>0 = 订阅内
       // 不再刷新，limit 即本订阅总上限）；状态缺失（新购/数据异常）才回退到套餐时长估算。
       const backendCapped =
         !!state && state.next_reset_at === 0 && state.cycle_start_at > 0
+      const isPeriod = isPeriodCapWindow(w)
       const isCap = backendCapped || (state ? false : isCapWindow(w, plan))
       return {
         rowKey: `${w.unit}-${w.value}`,
-        label: isCap ? t('Total cap') : formatWindowPeriod(w, t),
-        period: isCap ? undefined : formatWindowPeriodLabel(w, t),
+        label: windowRowLabel(w, isCap, t),
+        period: isCap || isPeriod ? undefined : formatWindowPeriodLabel(w, t),
         used: state?.cycle_used || 0,
         total: w.limit || 0,
         resetAt: state?.next_reset_at || 0,

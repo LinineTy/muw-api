@@ -9196,6 +9196,10 @@
     "A theme can carry a logo, share image and description; they only fill in what the site settings leave empty.": "主题可以自带图标、分享图与描述；它们只在站点设置为空时补位。",
     "Covered Branding": "覆盖样式",
     "Share image": "分享图",
-    "Site settings take precedence when they are filled in.": "设置页填了就以设置为准，主题只在没填时补位。"
+    "Site settings take precedence when they are filled in.": "设置页填了就以设置为准，主题只在没填时补位。",
+    "Current period cap": "当期上限",
+    "Billing period": "计费周期",
+    "{{amount}} per billing period": "每计费周期 {{amount}}",
+    "The billing period window has a fixed duration value of 1.": "当期上限窗口的时长数值固定为 1。"
   }
 }

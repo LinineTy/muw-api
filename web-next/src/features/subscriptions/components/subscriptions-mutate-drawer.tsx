@@ -190,6 +190,7 @@ export function SubscriptionsMutateDrawer({
     { value: 'day', label: t('Days') },
     { value: 'week', label: t('Weeks') },
     { value: 'month', label: t('Months') },
+    { value: 'period', label: t('Billing period') },
   ]
 
   const addWindow = () => {
@@ -842,6 +843,8 @@ export function SubscriptionsMutateDrawer({
                                     v !== null &&
                                     updateWindow(index, {
                                       unit: v as ResetWindowFormRow['unit'],
+                                      // 当期上限没有时长：切过去时把数值钉成 1。
+                                      ...(v === 'period' ? { value: 1 } : {}),
                                     })
                                   }
                                 >
@@ -876,6 +879,7 @@ export function SubscriptionsMutateDrawer({
                                   type='number'
                                   min={1}
                                   value={row.value}
+                                  disabled={row.unit === 'period'}
                                   aria-invalid={windowOrderBad.has(index)}
                                   onChange={(e) =>
                                     updateWindow(index, {

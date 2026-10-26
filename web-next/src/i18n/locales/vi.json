@@ -9196,6 +9196,10 @@
     "A theme can carry a logo, share image and description; they only fill in what the site settings leave empty.": "Giao diện có thể kèm logo, ảnh chia sẻ và mô tả; chúng chỉ bổ sung khi cấu hình site còn trống.",
     "Covered Branding": "Phong cách áp dụng",
     "Share image": "Ảnh chia sẻ",
-    "Site settings take precedence when they are filled in.": "Cấu hình trong phần cài đặt được ưu tiên; giao diện chỉ bổ sung phần còn trống."
+    "Site settings take precedence when they are filled in.": "Cấu hình trong phần cài đặt được ưu tiên; giao diện chỉ bổ sung phần còn trống.",
+    "Current period cap": "Hạn mức kỳ hiện tại",
+    "Billing period": "Kỳ thanh toán",
+    "{{amount}} per billing period": "{{amount}} mỗi kỳ thanh toán",
+    "The billing period window has a fixed duration value of 1.": "Cửa sổ hạn mức kỳ hiện tại luôn có giá trị thời lượng là 1."
   }
 }

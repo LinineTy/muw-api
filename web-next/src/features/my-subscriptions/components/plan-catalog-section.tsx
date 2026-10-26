@@ -1,32 +1,31 @@
+import { useQueryClient } from '@tanstack/react-query'
 // @muw-owned
 import { ArrowLeftRight, CheckCircle2, Pin, Sparkles } from 'lucide-react'
 import { Fragment, useCallback, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useQueryClient } from '@tanstack/react-query'
 
-import { Button } from '@/components/ui/button'
 import { GroupBadge } from '@/components/group-badge'
+import { Button } from '@/components/ui/button'
 import { Separator } from '@/components/ui/separator'
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
 } from '@/components/ui/tooltip'
-import { ProductPurchaseDialog } from '@/features/subscriptions/components/dialogs/product-purchase-dialog'
-import { SubscriptionPurchaseDialog } from '@/features/subscriptions/components/dialogs/subscription-purchase-dialog'
-import { GroupCollapsibleSection } from '@/features/subscriptions/components/group-collapsible-section'
-import {
-  formatDuration,
-  formatWindowPeriodLabel,
-  isCapWindow,
-  parsePlanResetWindows,
-  planRecordFromGroupPinProduct,
-} from '@/features/subscriptions/lib'
 import {
   purchaseGroupPinBalance,
   purchaseGroupPinEpay,
   type GroupPinProduct,
 } from '@/features/subscriptions/api'
+import { ProductPurchaseDialog } from '@/features/subscriptions/components/dialogs/product-purchase-dialog'
+import { SubscriptionPurchaseDialog } from '@/features/subscriptions/components/dialogs/subscription-purchase-dialog'
+import { GroupCollapsibleSection } from '@/features/subscriptions/components/group-collapsible-section'
+import {
+  formatDuration,
+  windowAllowanceLabel,
+  parsePlanResetWindows,
+  planRecordFromGroupPinProduct,
+} from '@/features/subscriptions/lib'
 import type {
   PlanRecord,
   SubscriptionPlan,
@@ -36,9 +35,9 @@ import { getCurrencyDisplay } from '@/lib/currency'
 import { formatQuota } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
-import { useMySubscriptions } from './my-subscriptions-provider'
 import { classifySubscriptionStatus, getEpayMethods } from '../lib/helpers'
 import { SwitchPlanDialog } from './dialogs/switch-plan-dialog'
+import { useMySubscriptions } from './my-subscriptions-provider'
 
 function parseAllowedGroups(raw?: string): string[] {
   if (!raw) return []
@@ -219,13 +218,10 @@ function CatalogPlanCard({
       benefits.push(t('Unlimited'))
     } else {
       resetWindows.forEach((w) => {
-        const period = formatWindowPeriodLabel(w, t)
         const amount = formatQuota(w.limit || 0)
         benefits.push(
-          // 封顶窗口（周期 >= 有效期）只显示总额度，不暴露周期（如 "12 个月"）。
-          isCapWindow(w, plan)
-            ? t('{{amount}} total', { amount })
-            : t('{{amount}} every {{period}}', { amount, period })
+          // 封顶窗口（周期 >= 有效期）只显示总额度；当期上限单独一套文案。
+          windowAllowanceLabel(w, plan, amount, t)
         )
       })
     }
@@ -291,7 +287,7 @@ function CatalogPlanCard({
         </div>
 
         {/* 虚线分隔 */}
-        <div className='border-t border-dashed border-border/70 pt-3' />
+        <div className='border-border/70 border-t border-dashed pt-3' />
 
         {/* 权益列表：双列排布压缩卡片高度 */}
         <ul className='grid grid-cols-2 gap-x-3 gap-y-1.5'>
@@ -374,9 +370,7 @@ export function PlanCatalogSection({ grouped }: { grouped: boolean }) {
         // 优先用订阅创建时的互斥组快照；为空时回退到该订阅对应套餐当前的互斥组，
         // 兼容互斥组配置之后才创建/分配的订阅（快照缺失）。
         const subGroup =
-          sub.exclusive_group ||
-          planMap.get(sub.plan_id)?.exclusive_group ||
-          ''
+          sub.exclusive_group || planMap.get(sub.plan_id)?.exclusive_group || ''
         if (!subGroup || subGroup !== targetPlan.exclusive_group) continue
         if (!classifySubscriptionStatus(s).isActive) continue
         return { sub, oldPlan: planMap.get(sub.plan_id) || null }
@@ -519,9 +513,7 @@ export function PlanCatalogSection({ grouped }: { grouped: boolean }) {
     setSwitchTarget({ plan })
   }, [])
 
-  const switchInfo = switchTarget
-    ? findSameGroupSub(switchTarget.plan)
-    : null
+  const switchInfo = switchTarget ? findSameGroupSub(switchTarget.plan) : null
 
   if (plans.length === 0 && pinRecords.length === 0) {
     return (

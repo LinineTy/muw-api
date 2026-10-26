@@ -25,8 +25,7 @@ import { formatQuota } from '@/lib/format'
 import { paySubscriptionEpay, paySubscriptionBalance } from '../../api'
 import {
   formatDuration,
-  formatWindowPeriodLabel,
-  isCapWindow,
+  windowAllowanceLabel,
   parsePlanResetWindows,
 } from '../../lib'
 import type { PlanRecord } from '../../types'
@@ -65,21 +64,15 @@ export function SubscriptionPurchaseDialog(props: Props) {
   // 动态窗口套餐：额度由各窗口定义，展示窗口摘要；全部窗口额度 0 = 无限额度。
   const resetWindows = parsePlanResetWindows(plan.reset_windows)
   const unlimited =
-    resetWindows.length > 0 &&
-    resetWindows.every((w) => Number(w.limit) <= 0)
+    resetWindows.length > 0 && resetWindows.every((w) => Number(w.limit) <= 0)
   let planQuotaLabel: string
   if (unlimited) {
     planQuotaLabel = t('Unlimited')
   } else {
     planQuotaLabel = resetWindows
       .map((w) =>
-        // 封顶窗口（周期 >= 有效期）只显示总额度，不暴露周期（如 "12 个月"）。
-        isCapWindow(w, plan)
-          ? t('{{amount}} total', { amount: formatQuota(w.limit || 0) })
-          : t('{{amount}} every {{period}}', {
-              amount: formatQuota(w.limit || 0),
-              period: formatWindowPeriodLabel(w, t),
-            })
+        // 封顶窗口（周期 >= 有效期）只显示总额度；当期上限单独一套文案。
+        windowAllowanceLabel(w, plan, formatQuota(w.limit || 0), t)
       )
       .join(' / ')
   }

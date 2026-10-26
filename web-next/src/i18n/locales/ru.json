@@ -9196,6 +9196,10 @@
     "A theme can carry a logo, share image and description; they only fill in what the site settings leave empty.": "Тема может содержать логотип, изображение для соцсетей и описание; они заполняют только пустые настройки сайта.",
     "Covered Branding": "Затронутые стили",
     "Share image": "Изображение для соцсетей",
-    "Site settings take precedence when they are filled in.": "Настройки сайта имеют приоритет, если заполнены; тема дополняет только пустые."
+    "Site settings take precedence when they are filled in.": "Настройки сайта имеют приоритет, если заполнены; тема дополняет только пустые.",
+    "Current period cap": "Лимит текущего периода",
+    "Billing period": "Платёжный период",
+    "{{amount}} per billing period": "{{amount}} за платёжный период",
+    "The billing period window has a fixed duration value of 1.": "У окна «лимит текущего периода» длительность всегда равна 1."
   }
 }

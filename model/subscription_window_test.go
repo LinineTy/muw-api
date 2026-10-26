@@ -461,18 +461,69 @@ func TestWindowDynamicMaintainsCalendarMonthCounter(t *testing.T) {
 	assert.Zero(t, after.WeekUsed)
 }
 
-// 窗口比计费周期长 ⇒ 按周期边界重置（2026-10-17 定稿规格）：重置点 = 当前周期
-// 结束的下一秒（periodEnd+1s，此刻已属下一周期），limit 每周期各一份。
-func TestCalcWindowNextResetResetsPerBillingPeriod(t *testing.T) {
+// 时长窗口只按自己的时长走：跨过计费周期边界也不被钳到本期结束
+// （2026-10-27 定稿：否则会出现"买 7 天不到就重置"）。
+func TestCalcWindowNextResetLengthWindowIgnoresBillingBoundary(t *testing.T) {
 	plan := &SubscriptionPlan{DurationUnit: SubscriptionDurationMonth, DurationValue: 1}
 	start := time.Date(2026, 1, 10, 0, 0, 0, 0, time.UTC).Unix()
 	subEnd := time.Date(2027, 1, 10, 0, 0, 0, 0, time.UTC).Unix()
-	w := ResetWindow{Unit: SubscriptionWindowUnitMonth, Value: 12, Limit: 100}
+	w := ResetWindow{Unit: SubscriptionWindowUnitWeek, Value: 1, Limit: 100}
 
-	// 落在第二期（02-10 ~ 03-10）内 ⇒ 重置点应为 03-10 00:00:01。
+	// 03-05 起算，本期 03-10 结束：自然边界 03-12 不被钳位。
+	base := time.Date(2026, 3, 5, 0, 0, 0, 0, time.UTC).Unix()
+	assert.Equal(t, base+7*24*3600, calcWindowNextReset(w, base, subEnd, plan, start))
+}
+
+// 当期上限窗口：重置点 = 当前计费周期结束的下一秒，每个周期各给一份。
+func TestCalcWindowNextResetPeriodWindowResetsAtPeriodEnd(t *testing.T) {
+	plan := &SubscriptionPlan{DurationUnit: SubscriptionDurationMonth, DurationValue: 1}
+	start := time.Date(2026, 1, 10, 0, 0, 0, 0, time.UTC).Unix()
+	subEnd := time.Date(2027, 1, 10, 0, 0, 0, 0, time.UTC).Unix()
+	w := ResetWindow{Unit: SubscriptionWindowUnitPeriod, Value: 1, Limit: 100}
+
 	base := time.Date(2026, 3, 5, 0, 0, 0, 0, time.UTC).Unix()
 	assert.Equal(t, time.Date(2026, 3, 10, 0, 0, 1, 0, time.UTC).Unix(),
 		calcWindowNextReset(w, base, subEnd, plan, start))
+}
+
+// 最后一期：当期上限的边界越过 EndTime ⇒ 封顶（0）。
+func TestCalcWindowNextResetPeriodWindowCappedInLastPeriod(t *testing.T) {
+	plan := &SubscriptionPlan{DurationUnit: SubscriptionDurationMonth, DurationValue: 1}
+	start := time.Date(2026, 1, 10, 0, 0, 0, 0, time.UTC).Unix()
+	subEnd := time.Date(2026, 3, 9, 0, 0, 0, 0, time.UTC).Unix()
+	w := ResetWindow{Unit: SubscriptionWindowUnitPeriod, Value: 1, Limit: 100}
+	base := time.Date(2026, 3, 5, 0, 0, 0, 0, time.UTC).Unix()
+	assert.Zero(t, calcWindowNextReset(w, base, subEnd, plan, start))
+}
+
+// 套餐里比周期还长的窗口按新语义改写为当期上限：额度原样保留、时长窗口不动；幂等。
+func TestMigrateWindowPeriodUnit(t *testing.T) {
+	truncateTables(t)
+	plan := SubscriptionPlan{
+		Title:           "migrate",
+		DurationUnit:    SubscriptionDurationMonth,
+		DurationValue:   1,
+		ResetWindowsRaw: `[{"unit":"hour","value":6,"limit":10},{"unit":"week","value":1,"limit":20},{"unit":"month","value":12,"limit":30}]`,
+	}
+	seedQuotaPlan(t, 7901, &plan)
+	require.NoError(t, migrateWindowPeriodUnit(DB))
+
+	var after SubscriptionPlan
+	require.NoError(t, DB.First(&after, plan.Id).Error)
+	windows := after.ResetWindows()
+	require.Len(t, windows, 3)
+	assert.Equal(t, SubscriptionWindowUnitHour, windows[0].Unit)
+	assert.Equal(t, SubscriptionWindowUnitWeek, windows[1].Unit)
+	assert.Equal(t, SubscriptionWindowUnitPeriod, windows[2].Unit)
+	assert.Equal(t, 1, windows[2].Value)
+	assert.Equal(t, int64(30), windows[2].Limit)
+
+	// 幂等：再跑一次不重复改写。
+	first := after.ResetWindowsRaw
+	require.NoError(t, migrateWindowPeriodUnit(DB))
+	var again SubscriptionPlan
+	require.NoError(t, DB.First(&again, plan.Id).Error)
+	assert.Equal(t, first, again.ResetWindowsRaw)
 }
 
 // 比周期短的窗口不受影响：仍按自己的长度重置（小时窗口 5h）。
@@ -519,20 +570,20 @@ func TestSubscriptionPeriodBoundsMonthEndOverflow(t *testing.T) {
 
 // 回归：24 个月窗口 + 月付套餐在旧实现里"订阅内永不重置"（封顶态永久保持），
 // 现在跨过周期边界即恢复额度。
-func TestLongWindowRecoversAfterPeriodBoundary(t *testing.T) {
+func TestPeriodWindowRecoversAfterPeriodBoundary(t *testing.T) {
 	truncateTables(t)
 
 	now := GetDBTimestamp()
 	start := now - 45*86400 // 已跨过一个整月周期
 	seedQuotaPlan(t, 7951, &SubscriptionPlan{
-		Title: "long-window", PriceAmount: 10,
+		Title: "period-window", PriceAmount: 10,
 		DurationUnit: SubscriptionDurationMonth, DurationValue: 1,
-		ResetWindowsRaw: `[{"unit":"month","value":24,"limit":100}]`,
+		ResetWindowsRaw: `[{"unit":"period","value":1,"limit":100}]`,
 	})
 	seedQuotaSub(t, 7952, &UserSubscription{
 		UserId: 795, PlanId: 7951, Status: "active",
 		StartTime: start, EndTime: start + 365*86400,
-		// 封顶态：next_reset_at=0、计数已满、cycle_start 在订阅起点。
+		// 封顶态：next_reset_at=0、计数已满、cycle_start 停在已过期的周期里。
 		WindowState: windowStateJSON(windowEntry(0, 100, start, 0)),
 	})
 

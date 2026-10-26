@@ -19,8 +19,7 @@ import { Separator } from '@/components/ui/separator'
 import {
   formatDuration,
   formatDurationSeconds,
-  formatWindowPeriodLabel,
-  isCapWindow,
+  windowAllowanceLabel,
   parsePlanResetWindows,
   parseRenewTerms,
 } from '@/features/subscriptions/lib'
@@ -82,13 +81,8 @@ export function RenewSubscriptionDialog(props: Props) {
     }
     return windows
       .map((w) =>
-        // 封顶窗口（周期 >= 有效期）只显示总额度，不暴露周期（如 "12 个月"）。
-        isCapWindow(w, plan)
-          ? t('{{amount}} total', { amount: formatQuota(w.limit || 0) })
-          : t('{{amount}} every {{period}}', {
-              amount: formatQuota(w.limit || 0),
-              period: formatWindowPeriodLabel(w, t),
-            })
+        // 封顶窗口（周期 >= 有效期）只显示总额度；当期上限单独一套文案。
+        windowAllowanceLabel(w, plan, formatQuota(w.limit || 0), t)
       )
       .join(' / ')
   })()
@@ -251,9 +245,7 @@ export function RenewSubscriptionDialog(props: Props) {
               </span>
               <span className='flex items-center gap-1 text-right text-sm'>
                 <Package className='h-3.5 w-3.5 shrink-0' />
-                <span className='max-w-[220px] truncate'>
-                  {planQuotaLabel}
-                </span>
+                <span className='max-w-[220px] truncate'>{planQuotaLabel}</span>
               </span>
             </div>
             <Separator />
@@ -312,8 +304,8 @@ export function RenewSubscriptionDialog(props: Props) {
                 >
                   <SelectTrigger className='flex-1'>
                     <SelectValue>
-                      {epayMethods.find((m) => m.type === selectedEpayMethod)?.name ||
-                        selectedEpayMethod}
+                      {epayMethods.find((m) => m.type === selectedEpayMethod)
+                        ?.name || selectedEpayMethod}
                     </SelectValue>
                   </SelectTrigger>
                   <SelectContent alignItemWithTrigger={false}>

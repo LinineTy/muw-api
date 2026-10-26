@@ -78,6 +78,7 @@ function tierLabel(
   if (name === 'weekly_limit') return t('Weekly')
   if (name === 'monthly_limit') return t('Monthly')
   if (name === 'daily_limit') return t('Daily')
+  if (window?.window_unit === 'period') return t('Current period cap')
   if (window?.is_cap) return t('Total cap')
   if (window?.window_unit) {
     const label = formatWindowDuration(

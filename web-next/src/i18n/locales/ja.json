@@ -9196,6 +9196,10 @@
     "A theme can carry a logo, share image and description; they only fill in what the site settings leave empty.": "テーマはロゴ・シェア画像・説明文を持てますが、サイト設定が空のときだけ補います。",
     "Covered Branding": "カバーするスタイル",
     "Share image": "シェア画像",
-    "Site settings take precedence when they are filled in.": "設定ページで入力済みの項目が優先され、テーマは未入力のときだけ補います。"
+    "Site settings take precedence when they are filled in.": "設定ページで入力済みの項目が優先され、テーマは未入力のときだけ補います。",
+    "Current period cap": "当期上限",
+    "Billing period": "課金期間",
+    "{{amount}} per billing period": "課金期間ごとに {{amount}}",
+    "The billing period window has a fixed duration value of 1.": "当期上限ウィンドウの期間値は 1 固定です。"
   }
 }

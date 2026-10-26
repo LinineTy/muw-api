@@ -12,8 +12,9 @@ import (
 // （用户看到同一张订阅卡上出现两个「总上限」）。
 // 列表接口应在返回的副本上把窗口推进到 now，且**不落库**。
 //
-// 后端契约（calcWindowNextReset）：比计费周期长的窗口按周期边界重置，limit 每期一份；
-// 只有最后一期（周期结束点超出 EndTime）才是封顶（next_reset_at=0）。
+// 后端契约（calcWindowNextReset）：当期上限窗口（period）重置点 = 本计费周期结束的下一秒，
+// limit 每期一份；只有最后一期（周期结束点超出 EndTime）才是封顶（next_reset_at=0）。
+// 时长窗口按自身时长走，不被计费周期钳位。
 func TestSubscriptionSummaryReArmsStaleWindows(t *testing.T) {
 	truncateTables(t)
 
@@ -22,7 +23,7 @@ func TestSubscriptionSummaryReArmsStaleWindows(t *testing.T) {
 	plan := &SubscriptionPlan{
 		Title: "nebula", PriceAmount: 10,
 		DurationUnit: SubscriptionDurationMonth, DurationValue: 1,
-		ResetWindowsRaw: `[{"unit":"hour","value":6,"limit":1000},{"unit":"week","value":1,"limit":2000},{"unit":"month","value":12,"limit":3000}]`,
+		ResetWindowsRaw: `[{"unit":"hour","value":6,"limit":1000},{"unit":"week","value":1,"limit":2000},{"unit":"period","value":1,"limit":3000}]`,
 	}
 	seedQuotaPlan(t, planID, plan)
 	start := now - 10*86400
@@ -48,10 +49,10 @@ func TestSubscriptionSummaryReArmsStaleWindows(t *testing.T) {
 	// 周窗口：边界早在 EndTime 之内，应恢复按周重置。
 	assert.Greater(t, states[1].NextResetAt, now, "续费后的周窗口应恢复重置")
 
-	// 12 个月窗口：比计费周期长 ⇒ 重置点 = 当前周期结束的下一秒（不是 0）。
+	// 当期上限窗口：重置点 = 当前周期结束的下一秒（不是 0）。
 	_, periodEnd, ok := subscriptionPeriodBounds(now, plan, start)
 	require.True(t, ok)
-	assert.EqualValues(t, periodEnd+1, states[2].NextResetAt, "长窗口按周期边界重置")
+	assert.EqualValues(t, periodEnd+1, states[2].NextResetAt, "当期上限按周期边界重置")
 
 	// 只读推进：库里的状态不该被列表接口改写（写回由预扣那条带行锁的路径负责）。
 	persisted := getSubByID(t, subID)
@@ -70,7 +71,7 @@ func TestSubscriptionSummaryKeepsLongWindowCappedInLastPeriod(t *testing.T) {
 	seedQuotaPlan(t, planID, &SubscriptionPlan{
 		Title: "nebula-last", PriceAmount: 10,
 		DurationUnit: SubscriptionDurationMonth, DurationValue: 1,
-		ResetWindowsRaw: `[{"unit":"week","value":1,"limit":2000},{"unit":"month","value":12,"limit":3000}]`,
+		ResetWindowsRaw: `[{"unit":"week","value":1,"limit":2000},{"unit":"period","value":1,"limit":3000}]`,
 	})
 	seedQuotaSub(t, subID, &UserSubscription{
 		UserId: userID, PlanId: planID, Status: "active",

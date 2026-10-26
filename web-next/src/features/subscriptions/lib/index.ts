@@ -25,6 +25,9 @@ export {
   formatWindowPeriod,
   formatWindowPeriodLabel,
   isCapWindow,
+  isPeriodCapWindow,
+  windowAllowanceLabel,
+  windowRowLabel,
   parsePlanResetWindows,
   parseRenewTerms,
   parseWindowStates,
@@ -48,7 +51,4 @@ export {
   planRecordFromGroupPinProduct,
   planValuesToGroupPinPayload,
 } from './group-pin'
-export {
-  buildLimitRows,
-  type WindowUsageRow,
-} from './window-usage'
+export { buildLimitRows, type WindowUsageRow } from './window-usage'

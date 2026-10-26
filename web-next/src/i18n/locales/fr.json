@@ -9196,6 +9196,10 @@
     "A theme can carry a logo, share image and description; they only fill in what the site settings leave empty.": "Un thème peut fournir un logo, une image de partage et une description ; ils ne complètent que les réglages encore vides.",
     "Covered Branding": "Styles couverts",
     "Share image": "Image de partage",
-    "Site settings take precedence when they are filled in.": "Les réglages du site priment lorsqu’ils sont renseignés ; le thème ne complète que les champs vides."
+    "Site settings take precedence when they are filled in.": "Les réglages du site priment lorsqu’ils sont renseignés ; le thème ne complète que les champs vides.",
+    "Current period cap": "Plafond de la période en cours",
+    "Billing period": "Période de facturation",
+    "{{amount}} per billing period": "{{amount}} par période de facturation",
+    "The billing period window has a fixed duration value of 1.": "La fenêtre « plafond de la période » a une durée fixe de 1."
   }
 }

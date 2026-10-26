@@ -27,6 +27,9 @@ type SubscriptionBalancePayRequest struct {
 	PlanId int `json:"plan_id"`
 }
 
+// periodWindowSortSeconds 是当期上限窗口在递增校验里的排序哨兵（比任何时长窗口都大）。
+const periodWindowSortSeconds = int64(1) << 62
+
 // validateResetWindows 校验动态重置窗口列表：单位白名单、时长 > 0、额度 >= 0、无重复定义。
 func validateResetWindows(raw string) error {
 	raw = strings.TrimSpace(raw)
@@ -43,6 +46,11 @@ func validateResetWindows(raw string) error {
 		switch w.Unit {
 		case model.SubscriptionWindowUnitHour, model.SubscriptionWindowUnitDay,
 			model.SubscriptionWindowUnitWeek, model.SubscriptionWindowUnitMonth:
+		case model.SubscriptionWindowUnitPeriod:
+			// 当期上限没有时长概念，数值固定为 1。
+			if w.Value != 1 {
+				return fmt.Errorf("第 %d 个窗口是当期上限，时长数值固定为 1", i+1)
+			}
 		default:
 			return fmt.Errorf("第 %d 个窗口时长单位无效", i+1)
 		}
@@ -60,19 +68,15 @@ func validateResetWindows(raw string) error {
 		// 严格递增：后一个窗口时长必须大于前一个（月按 30 天估，与前端校验一致），
 		// 保证窗口列表天然按时长升序，展示与状态索引不依赖顺序调整。
 		secs := int64(0)
-		switch w.Unit {
-		case model.SubscriptionWindowUnitHour:
-			secs = int64(w.Value) * 3600
-		case model.SubscriptionWindowUnitDay:
-			secs = int64(w.Value) * 86400
-		case model.SubscriptionWindowUnitWeek:
-			secs = int64(w.Value) * 7 * 86400
-		case model.SubscriptionWindowUnitMonth:
-			secs = int64(w.Value) * 30 * 86400
+		if w.Unit == model.SubscriptionWindowUnitPeriod {
+			// 当期上限没有固定时长，排序时视为最大：必须排在所有时长窗口之后。
+			secs = periodWindowSortSeconds
+		} else if d, ok := model.WindowDurationSeconds(w); ok {
+			secs = d
 		}
 		// 上界：窗口时长 ≤ 一年（约 366 天）。既保证 calcWindowNextReset 的
 		// time.Duration(w.Value)*unit 不溢出（int64 纳秒），也避免管理端误配巨大窗口。
-		if secs > 366*86400 {
+		if w.Unit != model.SubscriptionWindowUnitPeriod && secs > 366*86400 {
 			return fmt.Errorf("第 %d 个窗口时长不能超过一年（约 366 天）", i+1)
 		}
 		if i > 0 && secs <= prevSeconds {

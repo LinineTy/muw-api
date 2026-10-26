@@ -34,6 +34,9 @@ const (
 	SubscriptionWindowUnitDay   = "day"
 	SubscriptionWindowUnitWeek  = "week"
 	SubscriptionWindowUnitMonth = "month"
+	// SubscriptionWindowUnitPeriod 是「当期上限」窗口：它没有固定时长，重置点就是当前
+	// 计费周期结束的下一秒 —— 也就是每个计费周期各给一份 limit。value 固定为 1。
+	SubscriptionWindowUnitPeriod = "period"
 )
 
 var (
@@ -234,7 +237,7 @@ func (p *SubscriptionPlan) NormalizeDefaults() {
 // 窗口订阅相对（锚定订阅生效日/最近重置点）；窗口时长 ≥ 剩余有效期的窗口订阅内不刷新，
 // 其 limit 成为本订阅的封顶上限。
 type ResetWindow struct {
-	Unit  string `json:"unit"` // hour/day/week/month
+	Unit  string `json:"unit"` // hour/day/week/month/period
 	Value int    `json:"value"`
 	Limit int64  `json:"limit"`
 }
@@ -849,14 +852,90 @@ func addWindowUsage(sub *UserSubscription, windows []ResetWindow, amount int64) 
 	sub.SetWindowStates(states)
 }
 
-// calcWindowNextReset 返回动态窗口 w 从 baseUnix 起的下一次重置时刻（秒）。月按日历
-// AddDate（与 calcPlanEndTime 一致，订阅相对锚定）、周=7天、天=24小时、小时=1小时。
-// 窗口比计费周期长时（如月付套餐配 12 个月窗口）按周期边界重置：窗口在周期走完前
-// 不会自然到期，重置点取当前周期的结束点 periodEnd+1s（那一刻已属下一周期），
-// limit 每周期各一份。周期取自订阅计费周期，与 calcPlanEndTime 同一套日历算术。
-// 若边界超出订阅 EndTime 返回 0 = 封顶（最后一期不再重置，limit 即剩余总额度）。
+// WindowDurationSeconds 返回时长窗口的时长（秒）。当期窗口（period）没有固定时长，
+// 返回 ok=false —— 调用方应按"不可比较、排在最后"处理。
+func WindowDurationSeconds(w ResetWindow) (int64, bool) {
+	switch w.Unit {
+	case SubscriptionWindowUnitHour:
+		return int64(w.Value) * 3600, true
+	case SubscriptionWindowUnitDay:
+		return int64(w.Value) * 86400, true
+	case SubscriptionWindowUnitWeek:
+		return int64(w.Value) * 7 * 86400, true
+	case SubscriptionWindowUnitMonth:
+		return int64(w.Value) * 30 * 86400, true
+	}
+	return 0, false
+}
+
+// migrateWindowPeriodUnit 把套餐里"比整个计费周期还长"的窗口改写成当期上限窗口：
+// 它们要表达的本来就是「每个计费周期各给一份」，只是以前借用 12 个月窗口来写。
+// 额度原样保留，订阅侧窗口状态不动（窗口个数不变，下标照旧）。幂等。
+func migrateWindowPeriodUnit(db *gorm.DB) error {
+	var plans []SubscriptionPlan
+	if err := db.Find(&plans).Error; err != nil {
+		return err
+	}
+	now := common.GetTimestamp()
+	for i := range plans {
+		plan := &plans[i]
+		windows := plan.ResetWindows()
+		if len(windows) == 0 {
+			continue
+		}
+		duration := planDurationSeconds(plan, now)
+		if duration <= 0 {
+			continue
+		}
+		changed := false
+		for j := range windows {
+			if windows[j].Unit == SubscriptionWindowUnitPeriod {
+				continue
+			}
+			d, ok := WindowDurationSeconds(windows[j])
+			if !ok || d <= duration {
+				continue
+			}
+			windows[j] = ResetWindow{Unit: SubscriptionWindowUnitPeriod, Value: 1, Limit: windows[j].Limit}
+			changed = true
+		}
+		if !changed {
+			continue
+		}
+		raw, err := common.Marshal(windows)
+		if err != nil {
+			return err
+		}
+		if err := db.Model(&SubscriptionPlan{}).Where("id = ?", plan.Id).
+			Update("reset_windows", string(raw)).Error; err != nil {
+			return err
+		}
+		InvalidateSubscriptionPlanCache(plan.Id)
+		common.SysLog(common.LogText("window longer than the plan period now uses the period unit: plan %d", plan.Id))
+	}
+	return nil
+}
+
+// calcWindowNextReset 返回动态窗口 w 从 baseUnix 起的下一次重置时刻（秒）；0 = 封顶
+// （边界超出订阅 EndTime，本订阅期内不再重置，limit 即剩余总额度）。
+//   - 时长窗口（hour/day/week/month）：只按自身时长走，月按日历 AddDate（与
+//     calcPlanEndTime 同一套算术、订阅相对锚定），跨过计费周期边界也不钳位 ——
+//     否则续费点会把「每周」窗口提前清零（7 天不到就重置）。
+//   - 当期上限窗口（period）：重置点 = 当前计费周期结束的下一秒，每个周期各一份。
 func calcWindowNextReset(w ResetWindow, baseUnix int64, endUnix int64, plan *SubscriptionPlan, subStartUnix int64) int64 {
-	if baseUnix <= 0 || w.Value <= 0 || endUnix <= 0 {
+	if baseUnix <= 0 || endUnix <= 0 {
+		return 0
+	}
+	if w.Unit == SubscriptionWindowUnitPeriod {
+		// 当期上限：边界就是基准时刻所在的计费周期结束（不看窗口时长），
+		// 越过订阅 EndTime 即封顶 ⇒ 0。
+		_, periodEnd, ok := subscriptionPeriodBounds(baseUnix, plan, subStartUnix)
+		if !ok || periodEnd+1 > endUnix {
+			return 0
+		}
+		return periodEnd + 1
+	}
+	if w.Value <= 0 {
 		return 0
 	}
 	base := time.Unix(baseUnix, 0)
@@ -873,13 +952,8 @@ func calcWindowNextReset(w ResetWindow, baseUnix int64, endUnix int64, plan *Sub
 	default:
 		return 0
 	}
-	if plan != nil && subStartUnix > 0 {
-		if _, periodEnd, ok := subscriptionPeriodBounds(baseUnix, plan, subStartUnix); ok {
-			if next.Unix() > periodEnd {
-				next = time.Unix(periodEnd+1, 0)
-			}
-		}
-	}
+	// 时长窗口只按自己的时长走：跨过计费周期边界也照常，不因为续费或周期边界
+	// 被提前重置（否则会出现"买 7 天不到就被清零"）。只有越过订阅 EndTime 才封顶。
 	if next.Unix() > endUnix {
 		return 0
 	}

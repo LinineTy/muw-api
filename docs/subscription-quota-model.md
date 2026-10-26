@@ -19,7 +19,7 @@
 ## 模型语义
 
 - **额度全部来自套餐的窗口列表**：`reset_windows`（JSON 数组，`ResetWindow{unit,value,limit}`，
-  unit: hour/day/week/month）。每个窗口独立计数、按各自 cadence 刷新。
+  unit: hour/day/week/month/period）。每个窗口独立计数、按各自 cadence 刷新。
 - **订阅计数**：`window_state`（`WindowState{idx,cycle_used,cycle_start_at,next_reset_at}`
   数组，按 index 对应套餐窗口）。`period_used` 是单期账本（当前预付期内累计消耗，quota
   units，续费清零）——只供退款 clamp 与审计，不是额度上限；`week_used`/`month_used`
@@ -27,8 +27,14 @@
 - **剩余额度**：`subscriptionRemainingWindows` = 所有窗口 `limit − cycle_used` 取最小。
 - **无限额度**：全部窗口 `limit ≤ 0` → `subscriptionRemainingWindows` 返回 `math.MaxInt64`，
   预扣不设额度门。运行时天然支持，校验层也放行（见下）。
-- **封顶语义**：窗口时长 ≥ 订阅剩余有效期 → `next_reset_at=0` 封顶，该窗口 limit 即本订阅
-  总上限（订阅期内不刷新；续费拉长 EndTime 后可能恢复按 cadence 重置）。
+- **窗口两种形态**（2026-10-27 定稿）：
+  - **时长窗口**（hour/day/week/month）：只按自身时长重置，**跨过计费周期边界也不钳位**
+    （否则续费点会把「每周」提前清零，出现"7 天不到就重置"）。
+  - **当期上限窗口**（`period`，value 固定 1）：没有时长概念，重置点 = 当前计费周期结束的
+    下一秒，**每个计费周期各给一份** limit。它和"封顶"是两件事：前者每期刷新，后者整订阅不再刷新。
+- **封顶语义**：窗口的下一次边界越过订阅 EndTime → `next_reset_at=0` 封顶，该窗口 limit
+  即本订阅总上限（订阅期内不刷新；续费拉长 EndTime 后可能恢复按 cadence 重置）。
+  时长窗口"长于整个计费周期"在语义上等于当期上限，升级迁移会把它们改写成 `period`。
 - **续费**：延长 `end_time`、清零 `period_used`（开启新预付期），不累加、不清空窗口
   （不吞掉下一次重置）。
 - **单期账本与退款 clamp**：`period_used` 与窗口计数是两本账——窗口计数响应运营操作
@@ -86,7 +92,9 @@
   逐窗口渲染用量（套餐快照 `reset_windows` + 订阅 `window_state`）。`period_used` 是
   单期账本，不是展示额度。管理列表接口在 `AdminUserSubscriptionSummary`
   里附带完整套餐快照（`plan`），套餐被删时缺省并按 `Unlimited` 显示。
-- 目录/弹窗窗口摘要：`{{amount}} every {{period}}`（普通窗口）/ `{{amount}} total`（封顶）。
+- 目录/弹窗窗口摘要：`{{amount}} every {{period}}`（时长窗口）/ `{{amount}} per billing
+  period`（当期上限）/ `{{amount}} total`（封顶）；行标题同理：`Total cap` / `Current
+  period cap` / `Every {{period}}`。当期上限行不显示独立周期（它的周期就是计费周期）。
 - 行 key 用 `unit-value`，多个封顶窗口不会 key 冲突。
 
 ## 钱包「订阅抵扣」统计口径

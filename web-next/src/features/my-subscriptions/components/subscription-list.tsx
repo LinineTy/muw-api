@@ -29,7 +29,7 @@ import {
 import {
   formatCompactTimestamp,
   formatTimestamp,
-  formatWindowPeriod,
+  windowRowLabel,
   isCapWindow,
   parsePlanResetWindows,
   parseWindowStates,
@@ -43,10 +43,7 @@ import { formatQuota } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
 import { setSubscriptionAutoRenew, setSubscriptionPriority } from '../api'
-import {
-  classifySubscriptionStatus,
-  getRemainingDays,
-} from '../lib/helpers'
+import { classifySubscriptionStatus, getRemainingDays } from '../lib/helpers'
 import { CancelSubscriptionDialog } from './dialogs/cancel-subscription-dialog'
 import { RenewSubscriptionDialog } from './dialogs/renew-subscription-dialog'
 import { useMySubscriptions } from './my-subscriptions-provider'
@@ -269,7 +266,9 @@ function SubscriptionItem({
       <div className='flex flex-1 flex-col gap-3 px-4 py-3'>
         {unlimited ? (
           <div className='flex items-center gap-2'>
-            <span className='font-mono text-3xl font-bold tracking-tight'>∞</span>
+            <span className='font-mono text-3xl font-bold tracking-tight'>
+              ∞
+            </span>
             <span className='text-muted-foreground text-xs'>
               {t('Unlimited')}
             </span>
@@ -282,17 +281,17 @@ function SubscriptionItem({
               return (
                 <LimitMiniCard
                   key={`${w.unit}-${w.value}`}
-                  label={
-                    isCap ? t('Total cap') : formatWindowPeriod(w, t)
-                  }
+                  label={windowRowLabel(w, isCap, t)}
                   used={state?.cycle_used || 0}
                   total={w.limit || 0}
                   resetAt={state?.next_reset_at || 0}
-                  noReset={!!(
-                    state &&
-                    state.next_reset_at === 0 &&
-                    state.cycle_start_at > 0
-                  )}
+                  noReset={
+                    !!(
+                      state &&
+                      state.next_reset_at === 0 &&
+                      state.cycle_start_at > 0
+                    )
+                  }
                   isCap={isCap}
                 />
               )
@@ -439,7 +438,9 @@ export function SubscriptionList({
     // 单个订阅时全宽大卡片（一般只同时持有一个，规则多也不怕）；多个时才并排。
     <div
       className={`grid grid-cols-1 gap-3 @md/content:gap-4 ${
-        subscriptions.length > 1 ? '@lg/content:grid-cols-2 @2xl/content:grid-cols-3' : ''
+        subscriptions.length > 1
+          ? '@lg/content:grid-cols-2 @2xl/content:grid-cols-3'
+          : ''
       }`}
     >
       {subscriptions.map((sub) => {

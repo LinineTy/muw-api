@@ -9196,6 +9196,10 @@
     "A theme can carry a logo, share image and description; they only fill in what the site settings leave empty.": "A theme can carry a logo, share image and description; they only fill in what the site settings leave empty.",
     "Covered Branding": "Covered Branding",
     "Share image": "Share image",
-    "Site settings take precedence when they are filled in.": "Site settings take precedence when they are filled in."
+    "Site settings take precedence when they are filled in.": "Site settings take precedence when they are filled in.",
+    "Current period cap": "Current period cap",
+    "Billing period": "Billing period",
+    "{{amount}} per billing period": "{{amount}} per billing period",
+    "The billing period window has a fixed duration value of 1.": "The billing period window has a fixed duration value of 1."
   }
 }

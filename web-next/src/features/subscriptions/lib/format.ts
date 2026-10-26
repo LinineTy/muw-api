@@ -175,6 +175,50 @@ export function formatWindowPeriod(
   return t('every {{period}}', { period })
 }
 
+// 当期上限窗口（period）：不是时长窗口 —— 重置点就是当前计费周期的结束，每个周期各一份。
+export function isPeriodCapWindow(
+  w: { unit?: string } | null | undefined
+): boolean {
+  return (w?.unit || '') === 'period'
+}
+
+// 窗口行的标题：整订阅封顶优先，其次是当期上限，其余按时长周期。
+export function windowRowLabel(
+  w: { unit?: string; value?: number },
+  isCap: boolean,
+  t: TFunction
+): string {
+  // 当期上限永远叫这个名：即使本期之后没有下一期（状态封顶），它也是「当期」的上限，
+  // 不是整订阅总上限。
+  if (isPeriodCapWindow(w)) {
+    return t('Current period cap')
+  }
+  if (isCap) {
+    return t('Total cap')
+  }
+  return formatWindowPeriod(w, t)
+}
+
+// 套餐权益 / 续费摘要里的额度短语：
+// {{amount}} total（封顶）/ {{amount}} per billing period（当期上限）/ {{amount}} every {{period}}
+export function windowAllowanceLabel(
+  w: ResetWindow,
+  plan: Partial<SubscriptionPlan> | null | undefined,
+  amount: string,
+  t: TFunction
+): string {
+  if (isCapWindow(w, plan)) {
+    return t('{{amount}} total', { amount })
+  }
+  if (isPeriodCapWindow(w)) {
+    return t('{{amount}} per billing period', { amount })
+  }
+  return t('{{amount}} every {{period}}', {
+    amount,
+    period: formatWindowPeriodLabel(w, t),
+  })
+}
+
 // 动态窗口是否作为本订阅封顶上限（时长 > 套餐有效期）。
 //
 // ⚠️ 这只是**拿不到后端窗口状态时**的兜底估算，不是封顶的权威判据。后端
@@ -187,6 +231,10 @@ export function isCapWindow(
   w: ResetWindow,
   plan?: Partial<SubscriptionPlan> | null
 ): boolean {
+  // 当期上限不是「整订阅封顶」：每个计费周期各给一份，永远按周期展示。
+  if (isPeriodCapWindow(w)) {
+    return false
+  }
   const validity = planDurationSeconds(plan)
   if (validity <= 0) return false
   let duration = 0
