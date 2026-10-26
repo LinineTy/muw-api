@@ -171,9 +171,13 @@ export function formatWindowPeriod(
 }
 
 // 动态窗口是否作为本订阅封顶上限（时长 > 套餐有效期）。
-// 与后端 calcWindowNextReset 语义对齐：后端在 next_reset 超出 EndTime（严格大于）
-// 时返回 0 = 封顶；边界相等（如 1 天窗口 + 1 天套餐）不封顶。时长估算：月按 30 天
-// 近似（无订阅锚点，无法用日历 AddDate），仅影响边界月份的展示标签。
+//
+// ⚠️ 这只是**拿不到后端窗口状态时**的兜底估算，不是封顶的权威判据。后端
+// calcWindowNextReset 的契约是：比计费周期长的窗口按周期边界重置（limit 每期各一份），
+// 只有边界超出 EndTime 才是封顶。所以「12 个月窗口 + 月付套餐」在订阅中段是**每个
+// 计费周期重发一份**，只有最后一期才真的封顶 —— 有窗口状态时一律以状态为准
+// （见 buildLimitRows 的 backendCapped）。
+// 时长估算：月按 30 天近似（无订阅锚点，无法用日历 AddDate），仅影响边界月份的展示标签。
 export function isCapWindow(
   w: ResetWindow,
   plan?: Partial<SubscriptionPlan> | null

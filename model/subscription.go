@@ -2360,12 +2360,21 @@ func buildSubscriptionSummaries(subs []UserSubscription) []SubscriptionSummary {
 			plans[found[i].Id] = &found[i]
 		}
 	}
+	now := common.GetTimestamp()
 	result := make([]SubscriptionSummary, 0, len(subs))
 	for _, sub := range subs {
 		subCopy := sub
 		summary := SubscriptionSummary{Subscription: &subCopy}
 		if p, ok := plans[sub.PlanId]; ok {
 			summary.Plan = p
+			// 展示前在内存里把动态窗口推进到 now：窗口状态原先只在预扣时推进，续费或
+			// 长时间不用的订阅读到的是一份过期快照 —— 重置时间停在过去，本该按周重置
+			// 的窗口还被判成「总上限」（续费后最明显：周窗口的上一次边界超出旧 EndTime
+			// 被标成封顶，续费把 EndTime 拉长后没有请求就不会恢复）。
+			// 只推进这份副本、不落库：写回仍由预扣那条带行锁的路径负责，读接口不写库。
+			if subCopy.Status == "active" && subCopy.EndTime > now {
+				advanceSubscriptionWindows(&subCopy, p, now)
+			}
 		}
 		result = append(result, summary)
 	}
@@ -2515,6 +2524,7 @@ func GetAllSubscriptionsByAdmin(status string, userKeyword string, planId int, s
 		}
 	}
 
+	now := common.GetTimestamp()
 	result := make([]AdminUserSubscriptionSummary, 0, len(subs))
 	for _, sub := range subs {
 		subCopy := sub
@@ -2529,6 +2539,11 @@ func GetAllSubscriptionsByAdmin(status string, userKeyword string, planId int, s
 		if plan, ok := planMap[sub.PlanId]; ok {
 			item.PlanTitle = plan.Title
 			item.Plan = plan
+			// 与 buildSubscriptionSummaries 同口径：展示前在副本上推进窗口状态，
+			// 否则管理端看到的仍是"重置时间停在过去 / 周窗口被标成总上限"的过期快照。
+			if subCopy.Status == "active" && subCopy.EndTime > now {
+				advanceSubscriptionWindows(&subCopy, plan, now)
+			}
 		}
 		result = append(result, item)
 	}
