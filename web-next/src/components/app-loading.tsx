@@ -1,8 +1,12 @@
 // @muw-owned
+import { useState } from 'react'
+
 import {
   appLoadingBrandName,
   splashLetterDelayMs,
+  splashRoundPhaseMs,
 } from '@/lib/app-loading'
+
 import { cn } from '@/lib/utils'
 
 type AppLoadingProps = {
@@ -16,6 +20,10 @@ type AppLoadingProps = {
  */
 export function AppLoading(props: AppLoadingProps) {
   const name = props.name?.trim() || appLoadingBrandName()
+  // ⚠️ 相位只在挂载时取一次：每次渲染现取会让 animation-delay 变化，动画随即跳到
+  // 另一个相位 —— 内容就绪那一次重渲染正好和占位开始淡出挤在同一帧，于是「整块名字
+  // 突然出现在半透明浮层里、随后 300ms 一动不动」。挂载时取一次，之后就是同一轮。
+  const [phase] = useState(() => splashRoundPhaseMs())
 
   return (
     <span
@@ -32,7 +40,7 @@ export function AppLoading(props: AppLoadingProps) {
           // 不在首屏半途时从 150ms + 40ms/字 起算。
           // ⚠️ 轮播没有终态:不许再做"播完就静态显示"——那会让这份占位在一轮之后冻住
           // (首屏那份还在转,这里却不动了,看着就是卡死)。
-          style={{ animationDelay: `${splashLetterDelayMs(index)}ms` }}
+          style={{ animationDelay: `${splashLetterDelayMs(index, phase)}ms` }}
         >
           {char === ' ' ? '\u00a0' : char}
         </span>

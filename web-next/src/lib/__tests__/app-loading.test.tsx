@@ -123,4 +123,24 @@ describe('AppLoading', () => {
       expect(letter.style.animationDelay).toMatch(/ms$/)
     }
   })
+
+  it('重渲染不改变 animation-delay:相位只在挂载时取一次', async () => {
+    // 首屏那一轮跑在中途
+    setSplashRound(roundPlayedAgo(400))
+    const { container, rerender } = render(<AppLoading name='muwtest字母' />)
+    const readDelays = () =>
+      Array.from(
+        container.querySelectorAll<HTMLElement>('.app-loading-letter')
+      ).map((letter) => letter.style.animationDelay)
+
+    const first = readDelays()
+    expect(first[0]).not.toBe('')
+
+    // 等一段时间再触发重渲染：若每次渲染都现取相位,这里的延迟会整块平移,
+    // 运行中的动画随之跳到另一个相位 —— 就是「交接时闪现一个不动的站点名」。
+    await new Promise((resolve) => setTimeout(resolve, 120))
+    rerender(<AppLoading name='muwtest字母' />)
+
+    expect(readDelays()).toEqual(first)
+  })
 })

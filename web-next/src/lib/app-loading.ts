@@ -149,10 +149,18 @@ export function splashRoundPhaseMs(): number | null {
 /**
  * 单个字的 animation-delay:有进行中的首屏轮次就接着它的相位走(负数 = 从中途开始),
  * 否则从 0 起按 150ms + 40ms/字 排。
+ *
+ * ⚠️ `phase` 必须由调用方在**挂载时**取一次并一直传回来,不要每次渲染现取
+ * （`splashRoundPhaseMs()` 每次都读当前时间）：animation-delay 一变，运行中的
+ * 无限动画就会跳到另一个相位，肉眼看到的就是「交接那一瞬整块名字突然出现、然后不动」
+ * —— 正是首页占位淡出那 300ms 里闪的那一下。
  */
-export function splashLetterDelayMs(index: number): number {
+export function splashLetterDelayMs(
+  index: number,
+  phase?: number | null
+): number {
   const base =
     APP_LOADING_TIMING.showDelayMs + index * APP_LOADING_TIMING.staggerMs
-  const phase = splashRoundPhaseMs()
-  return phase === null ? base : base - phase
+  const offset = phase === undefined ? splashRoundPhaseMs() : phase
+  return offset === null ? base : base - offset
 }
