@@ -51,6 +51,8 @@ const _systemInfoSchema = z.object({
   ServerAddress: z.string().optional(),
   TaskPublicAddress: z.string().refine(isValidTaskPublicAddress),
   Logo: z.string().url().optional().or(z.literal('')),
+  ShareImage: z.string().optional(),
+  SiteDescription: z.string().optional(),
   BackgroundImage: z.string().optional(),
   GlassMaskOpacity: z.string().optional(),
   GlassBrightness: z.string().optional(),
@@ -81,6 +83,8 @@ export function SystemInfoSection({ defaultValues }: SystemInfoSectionProps) {
     ServerAddress: normalizeValue(defaultValues.ServerAddress),
     TaskPublicAddress: normalizeValue(defaultValues.TaskPublicAddress),
     Logo: normalizeValue(defaultValues.Logo),
+    ShareImage: normalizeValue(defaultValues.ShareImage),
+    SiteDescription: normalizeValue(defaultValues.SiteDescription),
     BackgroundImage: normalizeValue(defaultValues.BackgroundImage),
     GlassMaskOpacity: normalizeValue(defaultValues.GlassMaskOpacity) || '0.35',
     GlassBrightness: normalizeValue(defaultValues.GlassBrightness) || '1',
@@ -103,6 +107,8 @@ export function SystemInfoSection({ defaultValues }: SystemInfoSectionProps) {
         ),
     }),
     Logo: z.string().url().optional().or(z.literal('')),
+    ShareImage: z.string().optional(),
+    SiteDescription: z.string().optional(),
     BackgroundImage: z.string().optional(),
     GlassMaskOpacity: z.string().optional(),
     GlassBrightness: z.string().optional(),
@@ -222,6 +228,52 @@ export function SystemInfoSection({ defaultValues }: SystemInfoSectionProps) {
                     </FormControl>
                     <FormDescription>
                       {t('URL to your logo image (optional)')}
+                    </FormDescription>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name='ShareImage'
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>{t('Link preview image URL')}</FormLabel>
+                    <FormControl>
+                      <Input
+                        placeholder={t('https://example.com/share.png')}
+                        {...field}
+                      />
+                    </FormControl>
+                    <FormDescription>
+                      {t(
+                        'Image shown when the site is shared in chats or social apps (1200x630 recommended)'
+                      )}
+                    </FormDescription>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name='SiteDescription'
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>{t('Site description')}</FormLabel>
+                    <FormControl>
+                      <Input
+                        placeholder={t(
+                          'An open AI API platform that better suits personal preferences.'
+                        )}
+                        {...field}
+                      />
+                    </FormControl>
+                    <FormDescription>
+                      {t(
+                        'One line shown in search results and link previews (meta description)'
+                      )}
                     </FormDescription>
                     <FormMessage />
                   </FormItem>

@@ -39,6 +39,8 @@ const SITE_SECTIONS = [
         defaultValues={{
           SystemName: settings.SystemName,
           Logo: settings.Logo,
+          ShareImage: settings.ShareImage,
+          SiteDescription: settings.SiteDescription,
           BackgroundImage: settings.BackgroundImage,
           GlassMaskOpacity: settings.GlassMaskOpacity,
           GlassBrightness: settings.GlassBrightness,

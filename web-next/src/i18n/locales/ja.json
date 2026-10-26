@@ -9182,6 +9182,11 @@
     "Prefill group updated": "プリフィルグループを更新しました",
     "Prefill group created": "プリフィルグループを作成しました",
     "Address": "アドレス",
-    "Length": "長さ"
+    "Length": "長さ",
+    "Link preview image URL": "共有プレビュー画像の URL",
+    "Image shown when the site is shared in chats or social apps (1200x630 recommended)": "チャットや SNS で共有されたときに表示される画像（1200×630 推奨）",
+    "Site description": "サイトの説明",
+    "One line shown in search results and link previews (meta description)": "検索結果や共有カードに表示される一行の説明（meta description）",
+    "https://example.com/share.png": "https://example.com/share.png"
   }
 }

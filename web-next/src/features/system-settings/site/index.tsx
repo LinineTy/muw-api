@@ -28,6 +28,8 @@ const defaultSiteSettings: SiteSettings = {
   Notice: '',
   SystemName: 'New API',
   Logo: '',
+  ShareImage: '',
+  SiteDescription: '',
   BackgroundImage: '',
   GlassMaskOpacity: '0.35',
   GlassBrightness: '1',

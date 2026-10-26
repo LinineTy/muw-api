@@ -9182,6 +9182,11 @@
     "Prefill group updated": "預填充分組已更新",
     "Prefill group created": "預填充分組已建立",
     "Address": "位址",
-    "Length": "長度"
+    "Length": "長度",
+    "Link preview image URL": "分享預覽圖 URL",
+    "Image shown when the site is shared in chats or social apps (1200x630 recommended)": "網站被分享到聊天或社群平台時顯示的圖片（建議 1200×630）",
+    "Site description": "網站描述",
+    "One line shown in search results and link previews (meta description)": "搜尋結果與分享卡片裡的一句話簡介（meta description）",
+    "https://example.com/share.png": "https://example.com/share.png"
   }
 }

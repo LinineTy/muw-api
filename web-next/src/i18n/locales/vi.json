@@ -9182,6 +9182,11 @@
     "Prefill group updated": "Đã cập nhật nhóm điền sẵn",
     "Prefill group created": "Đã tạo nhóm điền sẵn",
     "Address": "Địa chỉ",
-    "Length": "Độ dài"
+    "Length": "Độ dài",
+    "Link preview image URL": "URL ảnh xem trước",
+    "Image shown when the site is shared in chats or social apps (1200x630 recommended)": "Ảnh hiển thị khi chia sẻ trang trên ứng dụng chat hoặc mạng xã hội (khuyến nghị 1200×630)",
+    "Site description": "Mô tả trang",
+    "One line shown in search results and link previews (meta description)": "Một dòng mô tả hiển thị trong kết quả tìm kiếm và thẻ xem trước liên kết (meta description)",
+    "https://example.com/share.png": "https://example.com/share.png"
   }
 }

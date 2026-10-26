@@ -9182,6 +9182,11 @@
     "Prefill group updated": "Groupe de préremplissage mis à jour",
     "Prefill group created": "Groupe de préremplissage créé",
     "Address": "Adresse",
-    "Length": "Longueur"
+    "Length": "Longueur",
+    "Link preview image URL": "URL de l’image d’aperçu",
+    "Image shown when the site is shared in chats or social apps (1200x630 recommended)": "Image affichée lorsque le site est partagé dans des messageries ou réseaux sociaux (1200×630 recommandé)",
+    "Site description": "Description du site",
+    "One line shown in search results and link previews (meta description)": "Une ligne affichée dans les résultats de recherche et les aperçus de lien (meta description)",
+    "https://example.com/share.png": "https://example.com/share.png"
   }
 }

@@ -9182,6 +9182,11 @@
     "Prefill group updated": "Группа предзаполнения обновлена",
     "Prefill group created": "Группа предзаполнения создана",
     "Address": "Адрес",
-    "Length": "Длина"
+    "Length": "Длина",
+    "Link preview image URL": "URL изображения для превью",
+    "Image shown when the site is shared in chats or social apps (1200x630 recommended)": "Изображение, которое показывается при публикации ссылки в чатах и соцсетях (рекомендуется 1200×630)",
+    "Site description": "Описание сайта",
+    "One line shown in search results and link previews (meta description)": "Одна строка для результатов поиска и превью ссылок (meta description)",
+    "https://example.com/share.png": "https://example.com/share.png"
   }
 }

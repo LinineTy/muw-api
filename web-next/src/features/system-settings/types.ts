@@ -133,6 +133,10 @@ export type SiteSettings = {
   Notice: string
   SystemName: string
   Logo: string
+  /** 分享预览图 URL(聊天/社交平台抓取时展示),存 option key ShareImage */
+  ShareImage: string
+  /** 站点描述(搜索结果与分享卡片的一句简介),存 option key SiteDescription */
+  SiteDescription: string
   /** 全局背景图 URL(液态玻璃主题等消费),存 option key BackgroundImage */
   BackgroundImage: string
   /** 玻璃预设背景图遮罩强度(0~0.95 小数串),存 option key GlassMaskOpacity */

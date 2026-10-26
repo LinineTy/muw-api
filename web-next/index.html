@@ -5,13 +5,34 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="google" content="notranslate" />
 
-    <!-- Primary Meta Tags -->
-    <title>Muw API Dev</title>
-    <meta name="title" content="Muw API Dev" />
+    <!-- Primary Meta Tags
+         块内是默认值：服务端吐首页时会用后台配置整块重写（见 service/index_meta.go），
+         抓取器只读这里，不会跑 JS，所以别把标题/图标只放在 JS 里。 -->
+    <!--muw:meta:start-->
+    <title>Muw API</title>
+    <meta name="title" content="Muw API" />
     <meta
       name="description"
       content="An open AI API platform that better suits personal preferences."
     />
+    <link rel="icon" href="/logo.png" />
+    <link rel="apple-touch-icon" href="/logo.png" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Muw API" />
+    <meta property="og:title" content="Muw API" />
+    <meta
+      property="og:description"
+      content="An open AI API platform that better suits personal preferences."
+    />
+    <meta property="og:image" content="/og.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Muw API" />
+    <meta
+      name="twitter:description"
+      content="An open AI API platform that better suits personal preferences."
+    />
+    <meta name="twitter:image" content="/og.png" />
+    <!--muw:meta:end-->
 
     <meta name="theme-color" content="#fff" />
     <link rel="stylesheet" href="/fonts/misans/misans.css" />
