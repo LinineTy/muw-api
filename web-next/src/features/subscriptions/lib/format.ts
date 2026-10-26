@@ -149,6 +149,10 @@ export function formatWindowDuration(
       return `${v} ${t(v === 1 ? 'day' : 'days')}`
     case 'hour':
       return `${v} ${t(v === 1 ? 'hour' : 'hours')}`
+    // 当期上限窗口没有时长：跨度恒为一个计费周期。以前这里落到 default 返回空串，
+    // 目录/卡片拼出来的就是「裸数字」（如 "20 / 100 / 240"），看着像漏了单位。
+    case 'period':
+      return t('Billing period')
     default:
       return ''
   }

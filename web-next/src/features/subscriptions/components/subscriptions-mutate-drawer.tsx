@@ -19,7 +19,7 @@ For commercial licensing, please contact support@quantumnous.com
 import { zodResolver } from '@hookform/resolvers/zod'
 import { CalendarClock, Plus, RefreshCw, Settings2, Trash2 } from 'lucide-react'
 import { nanoid } from 'nanoid'
-import { useEffect, useState } from 'react'
+import { Fragment, useEffect, useState } from 'react'
 import { useForm, type FieldErrors, type Resolver } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
@@ -825,13 +825,16 @@ export function SubscriptionsMutateDrawer({
 
                 <TooltipProvider delay={100}>
                   <div className='space-y-2'>
-                    {(resetWindows || []).map((row, index) => {
-                      const isCap =
-                        windowRowDurationSeconds(row) >
-                        planValiditySeconds(form.getValues())
-                      return (
-                        <div key={row.id} className='space-y-1'>
-                          <div className='grid grid-cols-[minmax(0,80px)_minmax(0,64px)_minmax(0,1fr)_auto] items-center gap-2'>
+                    {/* 单位列按内容撑开：中文「计费周期」比「周」宽得多，写死 80px 会被截成
+                        「计费周」，换成别的语言（"Période de facturation"）截得更狠。所有行共用
+                        同一个网格，列宽取各行最大值 ⇒ 既不被截断，数值也仍然对得齐。 */}
+                    <div className='grid grid-cols-[max-content_minmax(0,4rem)_minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1'>
+                      {(resetWindows || []).map((row, index) => {
+                        const isCap =
+                          windowRowDurationSeconds(row) >
+                          planValiditySeconds(form.getValues())
+                        return (
+                          <Fragment key={row.id}>
                             <Tooltip>
                               <TooltipTrigger
                                 render={<div className='min-w-0' />}
@@ -941,17 +944,17 @@ export function SubscriptionsMutateDrawer({
                               </TooltipTrigger>
                               <TooltipContent>{t('Delete')}</TooltipContent>
                             </Tooltip>
-                          </div>
-                          {isCap && (
-                            <span className='text-xs text-amber-700 dark:text-amber-300'>
-                              {t(
-                                'Covers the whole validity · acts as the subscription total cap'
-                              )}
-                            </span>
-                          )}
-                        </div>
-                      )
-                    })}
+                            {isCap && (
+                              <span className='col-span-full text-xs text-amber-700 dark:text-amber-300'>
+                                {t(
+                                  'Covers the whole validity · acts as the subscription total cap'
+                                )}
+                              </span>
+                            )}
+                          </Fragment>
+                        )
+                      })}
+                    </div>
                   </div>
                   {windowOrderBad.size > 0 && (
                     <p className='text-destructive text-xs'>
