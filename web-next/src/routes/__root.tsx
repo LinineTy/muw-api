@@ -113,6 +113,8 @@ function HostRootComponent() {
     const leaveTimer = window.setTimeout(() => {
       const el = document.querySelector<HTMLElement>('#app-loading')
       if (!el) return
+      // 占位底色不透明、壁纸一直画在它底下（见 index.css 的 .app-loading-backdrop 说明）：
+      // 这里只负责淡出，不再临时开关背景层 —— 中途开关会让壁纸晚一帧才画出来，看着像「跳」。
       el.classList.add('app-loading-leave')
       removeTimer = window.setTimeout(() => {
         document.querySelector('#app-loading')?.remove()

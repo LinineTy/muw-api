@@ -824,6 +824,13 @@ body[data-theme-radius='xl'] {
       oklch(0.94 0.008 285),
       oklch(0.92 0.008 200)
     );
+  /* 首屏占位底（不透明）：就是上面这条「无壁纸」极光渐变。占位若是半透明，
+   * 壁纸会透进来，撤场时又整块跳出来（见 index.css 的 .app-loading-backdrop）。 */
+  --app-splash-bg: linear-gradient(
+    160deg,
+    oklch(0.94 0.008 285),
+    oklch(0.92 0.008 200)
+  );
 
   /* Canvas 底色:降到 10% 白,与内容区/main 一致——弹窗里、页面上所有用
    * bg-background 的容器(图标框、分组、步骤导航、编辑器等)不再叠出 55% 的白块,
@@ -939,6 +946,11 @@ body[data-theme-radius='xl'] {
       oklch(0.17 0.012 290),
       oklch(0.16 0.012 205)
     );
+  --app-splash-bg: linear-gradient(
+    160deg,
+    oklch(0.17 0.012 290),
+    oklch(0.16 0.012 205)
+  );
 
   --background: oklch(0.13 0 0 / var(--glass-a-canvas));
   --foreground: oklch(0.97 0 0);

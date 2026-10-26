@@ -133,13 +133,6 @@ For commercial licensing, please contact support@quantumnous.com
     background-size: cover;
   }
 
-  /* 首屏占位在屏期间不画壁纸：占位底色是半透明的主题色（玻璃只有 10% 白），
-   * 壁纸会透进来 —— 用户看到「先是纯色、随后背景图浮现」。撤占位后才露出背景。
-   * ⚠️ 与 index.html 内联样式里的同一条规则保持同步。 */
-  html:has(#app-loading) body::before {
-    background-image: none;
-  }
-
   /* Keep sticky headers stable while primitives lock body scrolling. */
   body[data-scroll-locked] {
     overflow: unset !important;
@@ -929,6 +922,13 @@ html.os-in-window [data-slot='sidebar-gap'] {
    ⚠️ 只动 opacity / transform:早先这里带 filter: blur(4px)→0,每个字每帧都要
    重新栅格化模糊层,十来个字叠起来就是肉眼可见的卡顿。周期 3000ms 与
    src/lib/app-loading.ts 的 cycleMs 对齐(百分比按它写)。 */
+/* 占位底色：必须不透明。沿用半透明的主题画布色（玻璃主题只有 10% 白）时，
+ * 壁纸会从上下面透进来 —— 用户先看到纯色、随后照片浮现，撤场那一下照片又整块跳出来。
+ * --app-splash-bg 由各主题提供「无壁纸底」（玻璃 = 不透明极光渐变），没有则回落画布色。 */
+.app-loading-backdrop {
+  background: var(--app-splash-bg, var(--background, #fafafa));
+}
+
 .app-loading-brand {
   max-width: 100%;
   text-align: center;

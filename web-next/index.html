@@ -70,19 +70,18 @@
         align-items: center;
         justify-content: center;
         padding: 0 24px;
-        background: var(--background, #fafafa);
-        opacity: 0;
-        animation: app-loading-appear 0.3s ease-out 0.15s forwards;
+        /* ⚠️ 必须**不透明**：沿用半透明的主题画布色(玻璃主题只有 10% 白)时，
+           壁纸会从它底下透上来 —— 先是纯色、随后照片浮现；撤场那一刻又突然整张照片
+           出现。--app-splash-bg 是各主题给的「无壁纸底」(玻璃=不透明极光渐变)，
+           没有该变量的主题回落到自己的 --background。 */
+        background: var(--app-splash-bg, var(--background, #fafafa));
+        /* ⚠️ 直接不透明出现，**不要淡入**：淡入那 300ms 占位是半透明的，底下的壁纸
+           会先露一脸再被盖住。壁纸本身一直画在占位底下（不藏），所以撤场就是纯淡出 ——
+           底色 → 页面，中间没有任何一层需要临时加载或临时开关。 */
+        opacity: 1;
       }
       #app-loading.app-loading-leave {
         animation: app-loading-vanish 0.42s ease-out forwards;
-      }
-      /* 首屏占位不参与壁纸：玻璃主题的 --background 只有 10% 白，占位底下会透出
-         body::before 的壁纸 —— 肉眼就是「先纯色，然后背景图浮上来」。占位在屏时
-         把背景层整块摘掉，撤占位那一刻才和内容一起出现。
-         （与 src/styles/index.css 同一规则，改一处要同步另一处。） */
-      html:has(#app-loading) body::before {
-        background-image: none;
       }
       @keyframes app-loading-appear {
         to {
