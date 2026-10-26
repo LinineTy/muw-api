@@ -22,11 +22,7 @@ import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
 import { StatusBadge } from '@/components/status-badge'
-import {
-  Avatar,
-  AvatarFallback,
-  AvatarImage,
-} from '@/components/ui/avatar'
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Card, CardContent } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { getUserAvatarFallback, getUserAvatarStyle } from '@/lib/avatar'
@@ -36,8 +32,8 @@ import { useAuthStore } from '@/stores/auth-store'
 
 import { uploadAvatar } from '../api'
 import { getDisplayName } from '../lib'
-import type { UserProfile } from '../types'
 import { useSelfAvatarSrc } from '../self-avatar'
+import type { UserProfile } from '../types'
 import { AvatarCropDialog } from './avatar-crop-dialog'
 
 // ============================================================================

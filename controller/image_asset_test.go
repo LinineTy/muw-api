@@ -197,8 +197,8 @@ func TestUploadImageSavesPng(t *testing.T) {
 	assert.Equal(t, 100, asset.UploaderId)
 	assert.Equal(t, model.AssetKindMedia, asset.Kind)
 
-	// 落盘名按 `<功能>-<用户名>-<用户ID>-<时间戳>.<ext>`：一眼能看出是谁传的，
-	// 也没法像 1.webm 那样被猜到后反复拉取。
+	// 落盘名按 `<功能>-<时间戳>-<随机串>.<ext>`：不带身份，只保证唯一且猜不到，
+	// 不会像 1.webm 那样被猜到后反复拉取。
 	assert.Regexp(t, `^image-\d{8}-\d{6}-\d{3}-[0-9a-f]{8}\.png$`, asset.Filename,
 		"落盘名是 <功能>-<时间戳>-<随机串>，不带用户 ID")
 	assert.True(t, strings.HasSuffix(asset.Filename, ".png"), asset.Filename)

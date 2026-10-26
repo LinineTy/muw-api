@@ -27,7 +27,8 @@ import {
  * - data-has-bg-photo: 有配图时挂到 body,通知 CSS 在照片层上方插入遮罩层;
  *   无配图时移除,避免遮罩压到 preset 自带的 aurora 渐变上。
  *
- * 写在 body 内联样式而非组件上,是为了避免 React 更新周期参与一次性的 CSS 变量写入。
+ * 写在根元素内联样式而非组件上,是为了避免 React 更新周期参与一次性的 CSS 变量写入
+ * (背景图这组变量写 body;色相变量写 <html>,理由见下面那个 effect)。
  */
 /** 首屏要用的色相缓存键；与 index.html 里读的那份必须是同一个字符串 */
 const BG_HUE_CACHE_KEY = 'muw:bg-hue'
@@ -105,7 +106,8 @@ export function useAppBackground() {
   }, [backgroundImage, glassMaskOpacity, glassBrightness, glassBlur])
 
   /**
-   * 琉璃主题的按钮色随壁纸色相走：把 --glass-primary-hue 写到 body 内联样式，
+   * 琉璃主题的按钮色随壁纸色相走：把 --glass-primary-hue 写到 <html> 内联样式
+   * （不是 body：首屏内联脚本涂色那一刻 body 可能还没解析出来），
    * 预设里的 --primary/--ring 用 var(--glass-primary-hue, 250) 消费它。
    * 取不到颜色（没配图 / 灰图 / 加载失败 / 跨域污染）就把变量摘掉，回落到默认蓝。
    * 壁纸换了（backgroundImage 变）自然重算；同一张图有缓存，不会重复解码。

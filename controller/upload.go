@@ -50,8 +50,9 @@ var avatarExtByFormat = map[string]string{
 // masked by the browser cache; the avatar is marked as custom so a later OAuth
 // login no longer overwrites it.
 //
-// 落盘名统一按 `<功能>-<用户ID>-<时间戳>.<ext>`（common.BuildUploadFilename）：
-// 不带用户名（头像 URL 是公开的），但带用户与时间，不像 1.webm 那样能被猜到后刷流量。
+// 落盘名统一按 `<功能>-<时间戳>-<随机串>.<ext>`（common.BuildUploadFilename）：
+// 不带用户名也不带用户 ID（头像 URL 只有本人能取，但归属同样不该编进文件名），
+// 8 位随机串是「猜不到」的全部依据，时间戳只是给运维 ls 排序用。
 func UploadAvatar(c *gin.Context) {
 	userID := c.GetInt("id")
 	if userID <= 0 {

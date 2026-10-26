@@ -63,7 +63,10 @@ describe('msUntilRoundGone', () => {
 
   it('第二轮里同样按相位算(取模,不是只看第一轮)', () => {
     const second = 1000 + APP_LOADING_TIMING.cycleMs
-    expectNear(msUntilRoundGone(roundPlayedAgo(second), LETTERS), ROUND_MS - 1000)
+    expectNear(
+      msUntilRoundGone(roundPlayedAgo(second), LETTERS),
+      ROUND_MS - 1000
+    )
   })
 
   it('落在两轮之间的空白停顿里:立刻放行(屏上没有动画可截断)', () => {

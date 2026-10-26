@@ -14,7 +14,8 @@ export async function getImages(): Promise<ImageListResponse> {
 }
 
 // 上传媒体:multipart 字段 file,后端按内容校验并落到 <UploadDir>/images/,
-// 文件名统一为 <image>-<用户ID>-<时间戳>.<ext>(不带用户名:媒体 URL 是公开的)。
+// 落盘名是 <image>-<时间戳>-<随机串>.<ext>(不带用户名/用户 ID:媒体 URL 是公开的,
+// 文件名只承担唯一与猜不到,归属看 image_assets.uploader_id)。
 export async function uploadImage(file: File): Promise<UploadImageResponse> {
   const formData = new FormData()
   formData.append('file', file)

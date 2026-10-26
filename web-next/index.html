@@ -37,7 +37,7 @@
 
     <!-- muw-owned: 首屏加载占位（打包产物之前就要能画出来，所以样式内联）。
          与 src/styles/index.css 的 .app-loading-* / 组件 src/components/app-loading.tsx
-         同一套视觉，时序常量也在 routes/__root.tsx —— 改一处要同步另外两处。
+         同一套视觉，时序常量在 src/lib/app-loading.ts —— 改一处要同步另外两处。
          站点名逐字上浮 → 逐字消失 → 停顿 → 下一轮（自带 150ms 延迟，缓存命中时不闪）；
          路由进入 idle 后，等当前这一轮走完，再由 routes/__root.tsx 淡出撤下。 -->
     <style>
@@ -215,7 +215,11 @@
         // 每次刷新都闪一下蓝。真正的值由 use-app-background 在拿到配置后覆盖。
         try {
           var cachedHue = localStorage.getItem('muw:bg-hue')
-          if (cachedHue && /^\d{1,3}$/.test(cachedHue) && Number(cachedHue) < 360) {
+          if (
+            cachedHue &&
+            /^\d{1,3}$/.test(cachedHue) &&
+            Number(cachedHue) < 360
+          ) {
             document.documentElement.style.setProperty(
               '--glass-primary-hue',
               cachedHue
@@ -244,12 +248,14 @@
         // 冷加载时能差上百毫秒到一秒多 —— 只按 performance.now() 减一轮时长会把这一轮截断。
         var reduced = false
         try {
-          reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+          reduced = window.matchMedia(
+            '(prefers-reduced-motion: reduce)'
+          ).matches
         } catch (e) {}
         var round = {
           letterCount: letters.length,
           startedAt: null,
-          reduced: reduced
+          reduced: reduced,
         }
         window.__muwSplash = round
         requestAnimationFrame(function () {

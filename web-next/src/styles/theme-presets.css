@@ -844,7 +844,7 @@ body[data-theme-radius='xl'] {
   --accent-foreground: oklch(0.3 0 0);
 
   /* 按钮色随壁纸走(2026-09-11):色相抽成变量 --glass-primary-hue,由
-   * use-app-background 从后台配的壁纸图里取"主色相"后写到 body 内联样式;
+   * use-app-background 从后台配的壁纸图里取"主色相"后写到 <html> 内联样式;
    * 取不到(没配图/灰图/加载失败)就回落到原来的 250(蓝)。只换色相、亮度彩度
    * 保持预设原值,所以按钮上的白字对比度不受影响。
    * 注意 --info 是语义色(信息=蓝),不参与跟随。侧栏聚焦圈 --sidebar-ring 一并跟随

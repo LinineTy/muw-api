@@ -1,5 +1,5 @@
 // @muw-owned
-import { useSelfAvatarSrc } from '@/features/profile/self-avatar'
+
 import { Check, ChevronDown, Globe, PlugZap } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { AuthLayout } from '@/features/auth/auth-layout'
 import { AuthCard } from '@/features/auth/components/auth-card'
+import { useSelfAvatarSrc } from '@/features/profile/self-avatar'
 import { getUserAvatarFallback, getUserAvatarStyle } from '@/lib/avatar'
 import { cn } from '@/lib/utils'
 import { useAuthStore } from '@/stores/auth-store'
@@ -185,7 +186,9 @@ export function OAuthConsentPage({ request }: { request: string }) {
   )
 
   return (
-    <AuthLayout contentWidthClassName={expanded ? '@md/content:max-w-[720px]' : undefined}>
+    <AuthLayout
+      contentWidthClassName={expanded ? '@md/content:max-w-[720px]' : undefined}
+    >
       <div className='flex flex-col gap-5'>
         <div className='flex flex-col items-center gap-3 text-center'>
           {preview.client_icon_url ? (
@@ -214,7 +217,9 @@ export function OAuthConsentPage({ request }: { request: string }) {
         </div>
 
         {/* 收起时只有左卡（居中）；展开后桌面上变左右双卡，窄屏在下方堆叠 */}
-        <div className={cn('grid gap-3.5', expanded && '@xl/content:grid-cols-2')}>
+        <div
+          className={cn('grid gap-3.5', expanded && '@xl/content:grid-cols-2')}
+        >
           <Card data-card-hover='false' className='gap-0 py-0'>
             <CardContent className='grid gap-3.5 px-[22px] pt-6 pb-6'>
               {identity}

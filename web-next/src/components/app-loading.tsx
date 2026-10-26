@@ -6,7 +6,6 @@ import {
   splashLetterDelayMs,
   splashRoundPhaseMs,
 } from '@/lib/app-loading'
-
 import { cn } from '@/lib/utils'
 
 type AppLoadingProps = {

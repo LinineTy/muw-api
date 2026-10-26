@@ -5,7 +5,7 @@ import { readCachedStatus } from '@/lib/status-query'
  * 加载占位(站点名逐字上浮 → 逐字消失 → 停顿 → 下一轮)的共享定义:时序常量 + 站点名来源。
  *
  * 同一套视觉有三处实现,改一处要同步另外两处:
- * 1. `web/index.html` 内联的 `#app-loading`(打包产物之前就要能画出来,样式只能内联)
+ * 1. `web-next/index.html` 内联的 `#app-loading`(打包产物之前就要能画出来,样式只能内联)
  * 2. `src/components/app-loading.tsx`(React 侧,样式在 `src/styles/index.css`)
  * 3. `src/routes/__root.tsx`(路由 idle 后按时序撤下占位)
  *

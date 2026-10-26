@@ -37,7 +37,7 @@ type CropState = {
  * 取消就是把这张图和取景一起丢掉 —— 后悔还来得及。
  *
  * 输出 512×512：PNG 源保透明出 PNG，其余一律 JPEG（体积小得多）。
- * GIF 动图在这里会变成静态图，所以父组件对 GIF 直接跳过裁剪、只做确认。
+ * GIF 动图裁一刀就变静态图，所以这个对话框对 GIF 不做裁剪，点确认即原图上传。
  */
 export function AvatarCropDialog({
   open,

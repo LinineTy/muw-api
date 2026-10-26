@@ -20,7 +20,12 @@ import type { TFunction } from 'i18next'
 
 import dayjs from '@/lib/dayjs'
 
-import type { RenewTermsSnapshot, ResetWindow, SubscriptionPlan, WindowState } from '../types'
+import type {
+  RenewTermsSnapshot,
+  ResetWindow,
+  SubscriptionPlan,
+  WindowState,
+} from '../types'
 
 export function formatDuration(
   plan: Partial<SubscriptionPlan>,

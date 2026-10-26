@@ -59,7 +59,7 @@ func uploadTestFile(t *testing.T, router *gin.Engine, filename string, content [
 	return rec
 }
 
-// 文件区不做内容校验：任意二进制都能进，落私有目录，命名同样带用户与时间。
+// 文件区不做内容校验：任意二进制都能进，落私有目录，落盘名与媒体同一规则（时间戳 + 随机串）。
 func TestUploadAttachmentAcceptsArbitraryFile(t *testing.T) {
 	privateDir := setupAttachmentTestEnv(t)
 	router := newAttachmentTestEngine()

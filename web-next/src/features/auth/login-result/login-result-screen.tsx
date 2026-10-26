@@ -1,5 +1,5 @@
 // @muw-owned
-import { useSelfAvatarSrc } from '@/features/profile/self-avatar'
+
 import { LaptopIcon } from '@hugeicons/core-free-icons'
 import { HugeiconsIcon } from '@hugeicons/react'
 import { useNavigate } from '@tanstack/react-router'
@@ -10,6 +10,7 @@ import { useTranslation } from 'react-i18next'
 
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Card, CardContent } from '@/components/ui/card'
+import { useSelfAvatarSrc } from '@/features/profile/self-avatar'
 import {
   loginMethodLabel,
   sessionDevice,
