@@ -213,11 +213,11 @@ func BackfillModelGroupsFromLegacy(db *gorm.DB) error {
 		return err
 	}
 	for _, r := range rows {
-		existing[r.Name] = r.Id
+		existing[groupNameSyncKey(r.Name)] = r.Id
 	}
 	var toCreate []ModelGroup
 	for _, n := range names {
-		if _, ok := existing[n]; !ok {
+		if _, ok := existing[groupNameSyncKey(n)]; !ok {
 			toCreate = append(toCreate, ModelGroup{Name: n, DisplayName: n, Enabled: true})
 		}
 	}
@@ -230,7 +230,7 @@ func BackfillModelGroupsFromLegacy(db *gorm.DB) error {
 		}
 		existing = map[string]int{}
 		for _, r := range rows {
-			existing[r.Name] = r.Id
+			existing[groupNameSyncKey(r.Name)] = r.Id
 		}
 	}
 	// 2) 模型组挂的模型 + 3) 渠道 × 模型组 × 模型 分配（都源自 abilities）
@@ -241,13 +241,16 @@ func BackfillModelGroupsFromLegacy(db *gorm.DB) error {
 	if len(abil) == 0 {
 		return nil
 	}
+	assignSeenKey := func(gid int, model string, channelId int) string {
+		return fmt.Sprintf("%s\x00%d", groupModelSyncKey(gid, model), channelId)
+	}
 	pairSeen := map[string]bool{}
 	var pairRows []ModelGroupModel
 	if err := db.Find(&pairRows).Error; err != nil {
 		return err
 	}
 	for _, r := range pairRows {
-		pairSeen[fmt.Sprintf("%d\x00%s", r.ModelGroupId, r.ModelName)] = true
+		pairSeen[groupModelSyncKey(r.ModelGroupId, r.ModelName)] = true
 	}
 	assignSeen := map[string]bool{}
 	var assignRows []ChannelModelAssignment
@@ -255,21 +258,21 @@ func BackfillModelGroupsFromLegacy(db *gorm.DB) error {
 		return err
 	}
 	for _, r := range assignRows {
-		assignSeen[fmt.Sprintf("%d\x00%s\x00%d", r.ModelGroupId, r.ModelName, r.ChannelId)] = true
+		assignSeen[assignSeenKey(r.ModelGroupId, r.ModelName, r.ChannelId)] = true
 	}
 	var newPairs []ModelGroupModel
 	var newAssigns []ChannelModelAssignment
 	for _, a := range abil {
-		gid, ok := existing[strings.TrimSpace(a.Group)]
+		gid, ok := existing[groupNameSyncKey(a.Group)]
 		if !ok {
 			continue
 		}
-		pk := fmt.Sprintf("%d\x00%s", gid, a.Model)
+		pk := groupModelSyncKey(gid, a.Model)
 		if !pairSeen[pk] {
 			pairSeen[pk] = true
 			newPairs = append(newPairs, ModelGroupModel{ModelGroupId: gid, ModelName: a.Model, Enabled: true})
 		}
-		ak := fmt.Sprintf("%d\x00%s\x00%d", gid, a.Model, a.ChannelId)
+		ak := assignSeenKey(gid, a.Model, a.ChannelId)
 		if !assignSeen[ak] {
 			assignSeen[ak] = true
 			newAssigns = append(newAssigns, ChannelModelAssignment{
@@ -430,6 +433,20 @@ func desiredAssignmentsForChannel(channel *Channel) [][2]string {
 	return pairs
 }
 
+// groupModelSyncKey 是「模型组 × 模型」在库里的同一性判据。
+// 唯一索引（idx_cma_triple / idx_mgm_pair）建在 utf8mb4_0900_ai_ci 上 —— 大小写不敏感，
+// 所以 `MiMo-V2.6-Flash` 与 `Mimo-V2.6-Flash` 在库里是同一条。Go 侧按字节精确比较会把它们
+// 当成两条，于是重复 INSERT 直接撞 1062。所有"这条是不是已经有了"的判断都必须过这个键。
+// 只归一大小写：模型清单里的写法差异实际只有大小写，重音之类不会出现。
+func groupModelSyncKey(groupId int, model string) string {
+	return fmt.Sprintf("%d\x00%s", groupId, strings.ToLower(model))
+}
+
+// groupNameSyncKey 同上，用于模型组名（idx_model_groups_name 同样是 ci 索引）。
+func groupNameSyncKey(name string) string {
+	return strings.ToLower(strings.TrimSpace(name))
+}
+
 // SyncAssignmentsForChannel 让分配表跟上渠道的 Group/Models 字段：
 // 缺的补一条（enabled）、多的删掉，**已存在的保留其 enabled**（手工关掉的那条不该被渠道保存重新打开）。
 func SyncAssignmentsForChannel(tx *gorm.DB, channel *Channel) error {
@@ -444,33 +461,50 @@ func SyncAssignmentsForChannel(tx *gorm.DB, channel *Channel) error {
 	if err != nil {
 		return err
 	}
-	existing := map[string]bool{}
+	existing := map[string]ChannelModelAssignment{}
 	var rows []ChannelModelAssignment
 	if err := useDB.Where("channel_id = ?", channel.Id).Find(&rows).Error; err != nil {
 		return err
 	}
 	for _, r := range rows {
-		existing[fmt.Sprintf("%d\x00%s", r.ModelGroupId, r.ModelName)] = true
+		existing[groupModelSyncKey(r.ModelGroupId, r.ModelName)] = r
 	}
 	want := map[string]bool{}
 	wantedMounts := map[string]ModelGroupModel{}
 	var toCreate []ChannelModelAssignment
+	var toRename []ChannelModelAssignment
 	for _, p := range desiredAssignmentsForChannel(channel) {
-		gid, ok := groupIds[p[0]]
+		gid, ok := groupIds[groupNameSyncKey(p[0])]
 		if !ok {
 			// 渠道声明了一个还没有对应模型组的组名：建出来（组名空间以渠道声明为准之一）
 			mg := ModelGroup{Name: p[0], DisplayName: p[0], Enabled: true}
 			if err := useDB.Create(&mg).Error; err != nil {
 				return err
 			}
-			groupIds[p[0]] = mg.Id
+			groupIds[groupNameSyncKey(p[0])] = mg.Id
 			gid = mg.Id
 		}
-		k := fmt.Sprintf("%d\x00%s", gid, p[1])
+		k := groupModelSyncKey(gid, p[1])
+		if want[k] {
+			// 同一份声明里再出现只差大小写的同名模型：库里认它们是同一条，不能插两次。
+			continue
+		}
 		want[k] = true
 		wantedMounts[k] = ModelGroupModel{ModelGroupId: gid, ModelName: p[1], Enabled: true}
-		if !existing[k] {
-			toCreate = append(toCreate, ChannelModelAssignment{ChannelId: channel.Id, ModelGroupId: gid, ModelName: p[1], Enabled: true})
+		if r, ok := existing[k]; ok {
+			// 已经有了、只是写法不同：以渠道声明为准把存量拼写改过来，
+			// 否则两种写法会一直并存（渠道页显示一套、分配表存一套）。
+			if r.ModelName != p[1] {
+				toRename = append(toRename, ChannelModelAssignment{Id: r.Id, ModelName: p[1]})
+			}
+			continue
+		}
+		toCreate = append(toCreate, ChannelModelAssignment{ChannelId: channel.Id, ModelGroupId: gid, ModelName: p[1], Enabled: true})
+	}
+	for _, r := range toRename {
+		if err := useDB.Model(&ChannelModelAssignment{}).Where("id = ?", r.Id).
+			Update("model_name", r.ModelName).Error; err != nil {
+			return err
 		}
 	}
 	if len(toCreate) > 0 {
@@ -495,14 +529,26 @@ func SyncAssignmentsForChannel(tx *gorm.DB, channel *Channel) error {
 		if err := useDB.Where("model_group_id IN ?", gids).Find(&mounted).Error; err != nil {
 			return err
 		}
-		have := map[string]bool{}
+		have := map[string]ModelGroupModel{}
 		for _, mount := range mounted {
-			have[fmt.Sprintf("%d\x00%s", mount.ModelGroupId, mount.ModelName)] = true
+			have[groupModelSyncKey(mount.ModelGroupId, mount.ModelName)] = mount
 		}
 		var toMount []ModelGroupModel
+		var toRenameMounts []ModelGroupModel
 		for k, mount := range wantedMounts {
-			if !have[k] {
-				toMount = append(toMount, mount)
+			if row, ok := have[k]; ok {
+				// 同一条挂载（ci 索引）只是写法不同：跟着渠道声明改写法，不再插一条。
+				if row.ModelName != mount.ModelName {
+					toRenameMounts = append(toRenameMounts, ModelGroupModel{Id: row.Id, ModelName: mount.ModelName})
+				}
+				continue
+			}
+			toMount = append(toMount, mount)
+		}
+		for _, mount := range toRenameMounts {
+			if err := useDB.Model(&ModelGroupModel{}).Where("id = ?", mount.Id).
+				Update("model_name", mount.ModelName).Error; err != nil {
+				return err
 			}
 		}
 		if len(toMount) > 0 {
@@ -513,7 +559,7 @@ func SyncAssignmentsForChannel(tx *gorm.DB, channel *Channel) error {
 	}
 	affected := map[int]bool{}
 	for _, r := range rows {
-		if !want[fmt.Sprintf("%d\x00%s", r.ModelGroupId, r.ModelName)] {
+		if !want[groupModelSyncKey(r.ModelGroupId, r.ModelName)] {
 			if err := useDB.Where("id = ?", r.Id).Delete(&ChannelModelAssignment{}).Error; err != nil {
 				return err
 			}
@@ -536,6 +582,9 @@ func SyncAssignmentsForChannel(tx *gorm.DB, channel *Channel) error {
 	return nil
 }
 
+// modelGroupIdsByName 返回「组名（归一大小写后）→ 组 id」。
+// 组名唯一索引 idx_model_groups_name 同样建在 ci 排序规则上，所以查表必须按归一后的名字：
+// 否则渠道把组名写成 `Entirety` 时会被当成"没这个组"，再去建一条，直接撞 1062。
 func modelGroupIdsByName(db *gorm.DB) (map[string]int, error) {
 	var groups []ModelGroup
 	if err := db.Find(&groups).Error; err != nil {
@@ -543,7 +592,7 @@ func modelGroupIdsByName(db *gorm.DB) (map[string]int, error) {
 	}
 	ids := make(map[string]int, len(groups))
 	for _, g := range groups {
-		ids[g.Name] = g.Id
+		ids[groupNameSyncKey(g.Name)] = g.Id
 	}
 	return ids, nil
 }
@@ -558,7 +607,7 @@ func SetAssignmentEnabled(channelId int, groupName, modelName string, enabled bo
 	if err != nil {
 		return err
 	}
-	gid, ok := ids[groupName]
+	gid, ok := ids[groupNameSyncKey(groupName)]
 	if !ok {
 		return fmt.Errorf("model group %q not found", groupName)
 	}
@@ -622,13 +671,13 @@ func ReconcileModelGroupMountsForGroups(tx *gorm.DB, groupIds []int) error {
 		}
 		servedSet := make(map[string]bool, len(served))
 		for _, n := range served {
-			servedSet[n] = true
+			servedSet[groupModelSyncKey(gid, n)] = true
 		}
 		declared := make(map[string]bool, len(mounts))
 		removeIds := make([]int, 0, len(mounts))
 		for _, m := range mounts {
-			declared[m.ModelName] = true
-			if !servedSet[m.ModelName] {
+			declared[groupModelSyncKey(gid, m.ModelName)] = true
+			if !servedSet[groupModelSyncKey(gid, m.ModelName)] {
 				removeIds = append(removeIds, m.Id)
 			}
 		}
@@ -639,7 +688,7 @@ func ReconcileModelGroupMountsForGroups(tx *gorm.DB, groupIds []int) error {
 		}
 		add := make([]ModelGroupModel, 0, len(served))
 		for _, n := range served {
-			if !declared[n] {
+			if !declared[groupModelSyncKey(gid, n)] {
 				add = append(add, ModelGroupModel{ModelGroupId: gid, ModelName: n, Enabled: true})
 			}
 		}

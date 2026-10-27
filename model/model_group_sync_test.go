@@ -148,3 +148,49 @@ func TestSyncAssignmentsForChannelMountsModels(t *testing.T) {
 	require.NoError(t, db.Model(&ChannelModelAssignment{}).Where("channel_id = ?", ch.Id).Count(&assignments).Error)
 	require.Equal(t, int64(1), assignments)
 }
+
+// 存量拼写与渠道声明只差大小写：唯一索引在 MySQL 上是 ci 的（idx_cma_triple / idx_mgm_pair），
+// 两者在库里是同一条 ⇒ 必须认出来并把写法收敛到渠道声明，而不是再插一条（生产上就是 1062）。
+func TestSyncAssignmentsForChannelConvergesModelNameCase(t *testing.T) {
+	db := setupModelGroupDB(t, true)
+	ch := &Channel{Id: 7, Name: "c7", Key: "sk-c7", Group: "entirety", Models: "Mimo-V2.6-Flash"}
+	require.NoError(t, db.Create(ch).Error)
+	require.NoError(t, ensureModelGroupTables(db))
+	require.NoError(t, SyncAssignmentsForChannel(nil, ch))
+
+	var assigns int64
+	require.NoError(t, db.Model(&ChannelModelAssignment{}).Count(&assigns).Error)
+	require.Equal(t, int64(1), assigns)
+
+	// 渠道侧改成官方写法，再保存一次
+	ch.Models = "MiMo-V2.6-Flash"
+	require.NoError(t, SyncAssignmentsForChannel(nil, ch))
+	require.NoError(t, db.Model(&ChannelModelAssignment{}).Count(&assigns).Error)
+	require.Equal(t, int64(1), assigns, "只差大小写的同名模型不该再插一条")
+
+	var got ChannelModelAssignment
+	require.NoError(t, db.Where("channel_id = ?", 7).First(&got).Error)
+	require.Equal(t, "MiMo-V2.6-Flash", got.ModelName, "存量写法要跟着渠道声明收敛")
+	require.True(t, got.Enabled)
+
+	var mounts []ModelGroupModel
+	require.NoError(t, db.Find(&mounts).Error)
+	require.Len(t, mounts, 1, "挂载清单同样只该有一条")
+	require.Equal(t, "MiMo-V2.6-Flash", mounts[0].ModelName)
+}
+
+// 同一份声明里写了只差大小写的两个同名模型：库里认它们是同一条，只能落一条。
+func TestSyncAssignmentsForChannelDedupesModelNameCase(t *testing.T) {
+	db := setupModelGroupDB(t, true)
+	ch := &Channel{Id: 8, Name: "c8", Key: "sk-c8", Group: "entirety", Models: "MiMo-V2.6-Flash,mimo-v2.6-flash"}
+	require.NoError(t, db.Create(ch).Error)
+	require.NoError(t, ensureModelGroupTables(db))
+	require.NoError(t, SyncAssignmentsForChannel(nil, ch))
+
+	var assigns int64
+	require.NoError(t, db.Model(&ChannelModelAssignment{}).Count(&assigns).Error)
+	require.Equal(t, int64(1), assigns)
+	var mounts int64
+	require.NoError(t, db.Model(&ModelGroupModel{}).Count(&mounts).Error)
+	require.Equal(t, int64(1), mounts)
+}
