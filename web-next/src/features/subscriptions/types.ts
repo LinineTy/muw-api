@@ -52,9 +52,11 @@ export const subscriptionPlanSchema = z.object({
 
 export type SubscriptionPlan = z.infer<typeof subscriptionPlanSchema>
 
-// 动态重置窗口定义（与后端 model.ResetWindow 对应）。unit: hour/day/week/month。
+// 动态重置窗口定义（与后端 model.ResetWindow 对应）。
+// unit: hour/day/week/month 是时长窗口；period 是「当期上限」窗口（跨度恒为一个计费周期，
+// 见 model.SubscriptionWindowUnitPeriod），没有时长语义。
 export interface ResetWindow {
-  unit: 'hour' | 'day' | 'week' | 'month'
+  unit: 'hour' | 'day' | 'week' | 'month' | 'period'
   value: number
   limit: number
 }

@@ -39,7 +39,7 @@ describe('窗口时长的措辞', () => {
       reset_windows: '[]',
       duration_unit: 'month',
       duration_value: 1,
-    }
+    } as const
     expect(
       windowAllowanceLabel(
         { unit: 'period', value: 1, limit: 240 },
