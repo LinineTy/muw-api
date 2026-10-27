@@ -37,6 +37,7 @@ import {
   messagesSchema,
   parameterEnabledSchema,
   playgroundConfigSchema,
+  conversationSchema,
   conversationsSchema,
 } from './storage-schema'
 
@@ -444,7 +445,7 @@ export function saveConversations(conversations: Conversation[]): void {
     const valid: Conversation[] = []
     for (const conversation of conversations) {
       try {
-        const parsed = conversationsSchema.parse({
+        const parsed = conversationSchema.parse({
           ...conversation,
           messages: trimMessages(conversation.messages),
         }) as unknown as Conversation
