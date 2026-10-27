@@ -33,7 +33,7 @@ function Avatar({
       data-slot='avatar'
       data-size={size}
       className={cn(
-        'group/avatar after:border-border relative flex size-8 shrink-0 rounded-sm select-none after:absolute after:inset-0 after:rounded-sm after:border after:mix-blend-darken data-[size=lg]:size-10 data-[size=sm]:size-6 dark:after:mix-blend-lighten',
+        'group/avatar after:border-border relative flex size-8 shrink-0 rounded-sm select-none after:absolute after:inset-0 after:rounded-[inherit] after:border after:mix-blend-darken data-[size=lg]:size-10 data-[size=sm]:size-6 dark:after:mix-blend-lighten',
         className
       )}
       {...props}
@@ -46,7 +46,9 @@ function AvatarImage({ className, ...props }: AvatarPrimitive.Image.Props) {
     <AvatarPrimitive.Image
       data-slot='avatar-image'
       className={cn(
-        'aspect-square size-full rounded-sm object-cover',
+        // 圆角跟随容器：消费者常给根节点换 rounded-xl / rounded-2xl，写死
+        // rounded-sm 会让图片直角穿透圆角框（个人资料头像实测）。
+        'aspect-square size-full rounded-[inherit] object-cover',
         className
       )}
       {...props}
@@ -62,7 +64,7 @@ function AvatarFallback({
     <AvatarPrimitive.Fallback
       data-slot='avatar-fallback'
       className={cn(
-        'bg-muted text-muted-foreground flex size-full items-center justify-center rounded-sm text-sm group-data-[size=sm]/avatar:text-xs',
+        'bg-muted text-muted-foreground flex size-full items-center justify-center rounded-[inherit] text-sm group-data-[size=sm]/avatar:text-xs',
         className
       )}
       {...props}
