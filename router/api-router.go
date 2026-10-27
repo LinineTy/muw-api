@@ -374,7 +374,9 @@ func SetApiRouter(router *gin.Engine) {
 			playgroundUploadRoute.POST("/space/epay/pay", middleware.CriticalRateLimit(), middleware.DisableCache(), controller.RequestPlaygroundSpaceEpay)
 			playgroundUploadRoute.GET("/space/orders", middleware.DisableCache(), controller.GetUserPlaygroundSpaceOrders)
 			playgroundUploadRoute.GET("/conversations", middleware.DisableCache(), controller.ListPlaygroundConversations)
-			playgroundUploadRoute.PUT("/conversations/:clientId", middleware.CriticalRateLimit(), middleware.DisableCache(), controller.SavePlaygroundConversation)
+			// 按用户限流：会话保存与 /auth/refresh、/login 共用 per-IP 的
+			// CriticalRateLimit 会互相挤兑，把已登录用户踢下线（见 rate-limit.go 同名注释）。
+			playgroundUploadRoute.PUT("/conversations/:clientId", middleware.UserCriticalRateLimit("playground-conversation"), middleware.DisableCache(), controller.SavePlaygroundConversation)
 			playgroundUploadRoute.DELETE("/conversations/:clientId", controller.DeletePlaygroundConversation)
 		}
 

@@ -43,6 +43,8 @@ interface UseChatHandlerOptions {
   config: PlaygroundConfig
   parameterEnabled: ParameterEnabled
   onMessageUpdate: (updater: (prev: Message[]) => Message[]) => void
+  /** 一轮请求收尾（完成 / 出错 / 中止）后回调：用于把整轮结果一次性同步到服务端。 */
+  onGenerationSettled?: () => void
 }
 
 const KNOWN_ERROR_MESSAGES = new Set<string>(Object.values(ERROR_MESSAGES))
@@ -72,6 +74,7 @@ export function useChatHandler({
   config,
   parameterEnabled,
   onMessageUpdate,
+  onGenerationSettled,
 }: UseChatHandlerOptions) {
   const { t } = useTranslation()
   const { sendStreamRequest, stopStream, isStreaming } = useStreamRequest()
@@ -217,8 +220,9 @@ export function useChatHandler({
           return usage ? { ...finalized, usage } : finalized
         })
       })
+      onGenerationSettled?.()
     },
-    [flushStreamUpdates, onMessageUpdate]
+    [flushStreamUpdates, onMessageUpdate, onGenerationSettled]
   )
 
   // Handle stream error
@@ -239,8 +243,9 @@ export function useChatHandler({
           errorTitle
         )
       })
+      onGenerationSettled?.()
     },
-    [flushStreamUpdates, getDisplayError, onMessageUpdate, t]
+    [flushStreamUpdates, getDisplayError, onMessageUpdate, onGenerationSettled, t]
   )
 
   // Send streaming chat request
@@ -349,6 +354,7 @@ export function useChatHandler({
         if (requestGenerationRef.current === generation) {
           abortControllerRef.current = null
           setIsRequesting(false)
+          onGenerationSettled?.()
         }
       }
     },
@@ -360,6 +366,7 @@ export function useChatHandler({
       onMessageUpdate,
       handleStreamError,
       notifyAttachmentFailures,
+      onGenerationSettled,
     ]
   )
 
@@ -394,11 +401,13 @@ export function useChatHandler({
           : message
       )
     })
+    onGenerationSettled?.()
   }, [
     stopStream,
     flushStreamUpdates,
     discardPendingStreamUpdates,
     onMessageUpdate,
+    onGenerationSettled,
   ])
 
   return {

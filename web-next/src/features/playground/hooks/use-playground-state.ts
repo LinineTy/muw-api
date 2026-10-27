@@ -109,6 +109,8 @@ export function usePlaygroundState() {
   const lastPushedUpdatedAtRef = useRef<Map<string, number>>(new Map())
   const flushPushRef = useRef<() => Promise<void>>(async () => {})
   const pushRetryCountRef = useRef(0)
+  // 只在本地改过、还没推到服务端的会话（流式期间每 50ms 一次改动，不能都推）。
+  const unsyncedClientIdsRef = useRef<Set<string>>(new Set())
   const lastPullAtRef = useRef(0)
   // 是否还没完成首次成功拉取：用于「空新对话自动切到最近会话」的首次拉取门控。
   const initialPullRef = useRef(true)
@@ -170,6 +172,7 @@ export function usePlaygroundState() {
         // 或清空后的会话在服务端堆积/被其他设备复活。
         if (conversation.messages.length === 0) {
           dirty.delete(conversation.id)
+          unsyncedClientIdsRef.current.delete(conversation.id)
           lastPushedUpdatedAtRef.current.set(
             conversation.id,
             conversation.updatedAt
@@ -186,6 +189,7 @@ export function usePlaygroundState() {
         ).length
         if (payloadSize > MAX_SYNC_PAYLOAD_BYTES) {
           dirty.delete(conversation.id)
+          unsyncedClientIdsRef.current.delete(conversation.id)
           lastPushedUpdatedAtRef.current.set(
             conversation.id,
             conversation.updatedAt
@@ -207,6 +211,7 @@ export function usePlaygroundState() {
         }
         lastPushedUpdatedAtRef.current.set(conversation.id, conversation.updatedAt)
         dirty.delete(conversation.id)
+        unsyncedClientIdsRef.current.delete(conversation.id)
       }
     } catch {
       // 网络/服务端失败：保留脏标记，按退避重试。
@@ -323,18 +328,28 @@ export function usePlaygroundState() {
   }, [schedulePush])
 
   const persistConversations = useCallback(
-    (conversationsToSave: Conversation[]) => {
+    (conversationsToSave: Conversation[], sync = false) => {
       latestConversationsRef.current = conversationsToSave
 
       if (!hasLoadedConversationsRef.current) {
         return
       }
 
-      // 服务端同步：标记脏会话并防抖推送（flush 只推 updatedAt 变化的）。
-      for (const conversation of conversationsToSave) {
-        dirtyClientIdsRef.current.add(conversation.id)
+      // 服务端同步：默认只写本地缓存。流式输出期间每次 flush 都会走到这里，
+      // 按变化推服务端会把 per-IP 的 CriticalRateLimit 桶打满并连带踢掉登录态，
+      // 因此只在「这一轮对话结束」时由 syncActiveConversation 统一推一次。
+      if (sync) {
+        for (const conversation of conversationsToSave) {
+          dirtyClientIdsRef.current.add(conversation.id)
+        }
+        unsyncedClientIdsRef.current.clear()
+        schedulePush()
+      } else {
+        const activeId = activeConversationIdRef.current
+        if (activeId) {
+          unsyncedClientIdsRef.current.add(activeId)
+        }
       }
-      schedulePush()
 
       if (conversationsSaveTimerRef.current !== null) {
         window.clearTimeout(conversationsSaveTimerRef.current)
@@ -394,7 +409,11 @@ export function usePlaygroundState() {
       if (pushTimerRef.current !== null) {
         window.clearTimeout(pushTimerRef.current)
       }
-      // 尽力推送剩余脏会话（卸载场景 fire-and-forget）。
+      // 流式途中关页/切走：把未同步的会话补成脏，尽力推一次（fire-and-forget）。
+      for (const id of unsyncedClientIdsRef.current) {
+        dirtyClientIdsRef.current.add(id)
+      }
+      unsyncedClientIdsRef.current.clear()
       void flushPushRef.current()
     },
     []
@@ -426,23 +445,33 @@ export function usePlaygroundState() {
 
   // Update active conversation messages with automatic save
   const updateMessages = useCallback(
-    (updater: MessageStateUpdater) => {
+    (updater: MessageStateUpdater, sync = false) => {
       setConversations((prev) => {
         const next = updateActiveConversationMessages(
           prev,
           activeConversationId,
           updater
         )
-        persistConversations(next)
+        persistConversations(next, sync)
         return next
       })
     },
     [activeConversationId, persistConversations]
   )
 
+  // 一轮对话结束（完成 / 出错 / 中止）后统一推一次服务端。
+  const syncActiveConversation = useCallback(() => {
+    const activeId = activeConversationIdRef.current
+    if (activeId) {
+      dirtyClientIdsRef.current.add(activeId)
+      unsyncedClientIdsRef.current.delete(activeId)
+    }
+    schedulePush()
+  }, [schedulePush])
+
   // Clear all messages in the active conversation
   const clearMessages = useCallback(() => {
-    updateMessages([])
+    updateMessages([], true)
   }, [updateMessages])
 
   // Create a new empty conversation and switch to it
@@ -452,7 +481,7 @@ export function usePlaygroundState() {
     setConversations(next)
     setActiveConversationId(conversation.id)
     saveActiveConversationId(conversation.id)
-    persistConversations(next)
+    persistConversations(next, true)
   }, [conversations, persistConversations, t])
 
   // Switch the active conversation
@@ -461,14 +490,16 @@ export function usePlaygroundState() {
     saveActiveConversationId(id)
   }, [])
 
-  // Rename a conversation by id
+  // Rename a conversation by id。`sync=false` 用于「发消息时自动起标题」这类
+  // 紧跟在一轮对话之前的小改动：标题会随这一轮结束时的统一推送一起上去，
+  // 不必单独再发一次 PUT。
   const renameConversation = useCallback(
-    (id: string, title: string) => {
+    (id: string, title: string, sync = true) => {
       const trimmed = title.trim()
       if (!trimmed) return
       setConversations((prev) => {
         const next = renameConversationById(prev, id, trimmed)
-        persistConversations(next)
+        persistConversations(next, sync)
         return next
       })
     },
@@ -524,14 +555,17 @@ export function usePlaygroundState() {
           )
         }
         return [createSystemMessage(trimmed), ...prev]
-      })
+      }, true)
     },
     [updateMessages]
   )
 
   // Remove all system messages from the active conversation
   const clearSystemMessage = useCallback(() => {
-    updateMessages((prev) => prev.filter((message) => message.from !== 'system'))
+    updateMessages(
+      (prev) => prev.filter((message) => message.from !== 'system'),
+      true
+    )
   }, [updateMessages])
 
   // Reset config to defaults
@@ -570,6 +604,7 @@ export function usePlaygroundState() {
     updateConfig,
     updateParameterEnabled,
     updateMessages,
+    syncActiveConversation,
     clearMessages,
     resetConfig,
   }

@@ -57,6 +57,7 @@ export function Playground() {
     activeConversationId,
     activeConversation,
     updateMessages,
+    syncActiveConversation,
     setModels,
     setGroups,
     updateConfig,
@@ -78,6 +79,7 @@ export function Playground() {
     config,
     parameterEnabled,
     onMessageUpdate: updateMessages,
+    onGenerationSettled: syncActiveConversation,
   })
 
   const {
@@ -112,7 +114,7 @@ export function Playground() {
           t('New chat')
         )
         if (title) {
-          renameConversation(activeConversation.id, title)
+          renameConversation(activeConversation.id, title, false)
         }
       }
       handleSendMessage(text, attachments)

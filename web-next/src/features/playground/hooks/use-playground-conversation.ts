@@ -29,7 +29,8 @@ import type { Message } from '../types'
 type UsePlaygroundConversationOptions = {
   messages: Message[]
   updateMessages: (
-    updater: Message[] | ((prev: Message[]) => Message[])
+    updater: Message[] | ((prev: Message[]) => Message[]),
+    sync?: boolean
   ) => void
   sendChat: (messages: Message[]) => void
 }
@@ -97,8 +98,9 @@ export function usePlaygroundConversation({
 
   const handleDeleteMessage = useCallback(
     (message: Message) => {
-      updateMessages((previousMessages) =>
-        removeMessageByKey(previousMessages, message.key)
+      updateMessages(
+        (previousMessages) => removeMessageByKey(previousMessages, message.key),
+        true
       )
     },
     [updateMessages]
