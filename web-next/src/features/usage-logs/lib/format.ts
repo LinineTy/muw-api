@@ -647,6 +647,8 @@ export const AUDIT_TEMPLATES: Record<string, string> = {
   // Subscriptions
   'subscription.plan_create': 'Created a subscription plan',
   'subscription.plan_update': 'Updated a subscription plan',
+  'subscription.plan_auto_renew_disabled':
+    'Turned off auto-renew for {{affected_count}} of {{active_count}} active subscriptions of plan {{plan_id}}',
   'subscription.plan_status_update':
     'Updated subscription plan status (ID: {{id}})',
   'subscription.plan_delete': 'Deleted subscription plan (ID: {{id}})',

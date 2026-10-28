@@ -9216,11 +9216,15 @@
     "Renewal not allowed": "Продление запрещено",
     "Not allowed": "Запрещено",
     "This plan cannot be renewed.": "Этот тариф нельзя продлить.",
-    "{{count}} active subscriptions on this plan still have auto-renew on. They will simply expire after the switch is off.": "У {{count}} активных подписок этого тарифа всё ещё включено автопродление. После выключения они просто истекут.",
     "Turn auto-renew off for them": "Отключить автопродление для них",
     "Turn off auto-renew for these subscriptions?": "Отключить автопродление для этих подписок?",
-    "Auto-renew will be switched off for {{count}} subscriptions. Users can turn it back on themselves while the plan still allows renewal.": "Автопродление будет отключено для подписок: {{count}}. Пользователи могут включить его снова, пока тариф допускает продление.",
     "Turn off": "Отключить",
-    "Auto-renew turned off for {{count}} subscriptions": "Автопродление отключено для подписок: {{count}}"
+    "Active subscriptions with auto-renew still on: {{count}}. They will simply expire once this switch is off.": "Активных подписок с включённым автопродлением: {{count}}. После выключения они просто истекут.",
+    "Auto-renew will be switched off. Affected subscriptions: {{count}}. Users can turn it back on themselves while the plan still allows renewal.": "Автопродление будет отключено. Затронуто подписок: {{count}}. Пользователи могут включить его снова, пока тариф допускает продление.",
+    "Auto-renew turned off. Affected subscriptions: {{count}}": "Автопродление отключено. Затронуто подписок: {{count}}",
+    "Verify to manage this account": "Подтвердите личность, чтобы управлять этим аккаунтом",
+    "Use Passkey or 2FA to confirm your identity before changing another account.": "Прежде чем изменять другой аккаунт, подтвердите личность с помощью ключа доступа или двухфакторной проверки.",
+    "An open AI API platform that better suits personal preferences.": "Открытая платформа AI API, лучше подходящая под ваши предпочтения.",
+    "Turned off auto-renew for {{affected_count}} of {{active_count}} active subscriptions of plan {{plan_id}}": "Автопродление отключено для {{affected_count}} из {{active_count}} активных подписок тарифа {{plan_id}}"
   }
 }

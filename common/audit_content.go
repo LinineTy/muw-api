@@ -70,6 +70,7 @@ var auditContentTemplates = map[string]string{
 	"subscription.plan_reset":                   "Reset active subscriptions for plan ${plan_id}",
 	"subscription.user_plan_reset":              "Reset active plan ${plan_id} subscriptions for user ${target_user_id}",
 	"subscription.window_reset":                 "Reset window ${window_index} (${window_unit} ${window_value}, limit ${window_limit}) of subscription ${subscription_id} for user ${target_user_id}, freed ${freed_quota}",
+	"subscription.plan_auto_renew_disabled":     "Turned off auto-renew for ${affected_count} of ${active_count} active subscriptions of plan ${plan_id}",
 	"subscription.plan_status_update":           "Updated subscription plan status (ID: ${id})",
 	"subscription.plan_delete":                  "Deleted subscription plan (ID: ${id})",
 	"subscription.user_subscription_create":     "Created a subscription for user (ID: ${id})",

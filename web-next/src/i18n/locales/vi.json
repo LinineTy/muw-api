@@ -9216,11 +9216,15 @@
     "Renewal not allowed": "Không được gia hạn",
     "Not allowed": "Không được phép",
     "This plan cannot be renewed.": "Gói này không thể gia hạn.",
-    "{{count}} active subscriptions on this plan still have auto-renew on. They will simply expire after the switch is off.": "{{count}} đăng ký đang hoạt động của gói này vẫn bật tự động gia hạn. Sau khi tắt, chúng sẽ chỉ hết hạn.",
     "Turn auto-renew off for them": "Tắt tự động gia hạn cho các đăng ký này",
     "Turn off auto-renew for these subscriptions?": "Tắt tự động gia hạn cho các đăng ký này?",
-    "Auto-renew will be switched off for {{count}} subscriptions. Users can turn it back on themselves while the plan still allows renewal.": "Sẽ tắt tự động gia hạn cho {{count}} đăng ký. Người dùng có thể tự bật lại khi gói vẫn cho phép gia hạn.",
     "Turn off": "Tắt",
-    "Auto-renew turned off for {{count}} subscriptions": "Đã tắt tự động gia hạn cho {{count}} đăng ký"
+    "Active subscriptions with auto-renew still on: {{count}}. They will simply expire once this switch is off.": "Đăng ký đang hoạt động vẫn bật tự động gia hạn: {{count}}. Sau khi tắt, chúng sẽ chỉ hết hạn.",
+    "Auto-renew will be switched off. Affected subscriptions: {{count}}. Users can turn it back on themselves while the plan still allows renewal.": "Sẽ tắt tự động gia hạn. Số đăng ký bị ảnh hưởng: {{count}}. Người dùng có thể tự bật lại khi gói vẫn cho phép gia hạn.",
+    "Auto-renew turned off. Affected subscriptions: {{count}}": "Đã tắt tự động gia hạn. Số đăng ký bị ảnh hưởng: {{count}}",
+    "Verify to manage this account": "Xác minh danh tính để quản lý tài khoản này",
+    "Use Passkey or 2FA to confirm your identity before changing another account.": "Hãy dùng passkey hoặc xác thực hai lớp để xác nhận danh tính trước khi thay đổi tài khoản khác.",
+    "An open AI API platform that better suits personal preferences.": "Nền tảng AI API mở, phù hợp hơn với sở thích cá nhân.",
+    "Turned off auto-renew for {{affected_count}} of {{active_count}} active subscriptions of plan {{plan_id}}": "Đã tắt tự động gia hạn cho {{affected_count}} trên {{active_count}} đăng ký đang hoạt động của gói {{plan_id}}"
   }
 }

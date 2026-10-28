@@ -717,7 +717,7 @@ export function SubscriptionsMutateDrawer({
                     <div className='border-warning/30 bg-warning/10 rounded-lg border px-3 py-2 text-xs'>
                       <p className='text-foreground/80'>
                         {t(
-                          '{{count}} active subscriptions on this plan still have auto-renew on. They will simply expire after the switch is off.',
+                          'Active subscriptions with auto-renew still on: {{count}}. They will simply expire once this switch is off.',
                           { count: renewStat?.auto_renew_count ?? 0 }
                         )}
                       </p>
@@ -1275,7 +1275,7 @@ export function SubscriptionsMutateDrawer({
         onOpenChange={setConfirmDisableRenew}
         title={t('Turn off auto-renew for these subscriptions?')}
         desc={t(
-          'Auto-renew will be switched off for {{count}} subscriptions. Users can turn it back on themselves while the plan still allows renewal.',
+          'Auto-renew will be switched off. Affected subscriptions: {{count}}. Users can turn it back on themselves while the plan still allows renewal.',
           { count: renewStat?.auto_renew_count ?? 0 }
         )}
         confirmText={t('Turn off')}
@@ -1287,7 +1287,7 @@ export function SubscriptionsMutateDrawer({
             const res = await disablePlanAutoRenew(editingPlanId)
             if (res.success) {
               toast.success(
-                t('Auto-renew turned off for {{count}} subscriptions', {
+                t('Auto-renew turned off. Affected subscriptions: {{count}}', {
                   count: res.data?.affected_count ?? 0,
                 })
               )

@@ -82,6 +82,39 @@
 > 判等用语义比较（解析后逐项比对），键序/空白/美元额度浮点往返差异不算窗口变化，避免
 > "只改标题"就清空所有用户的当期额度。前端确认弹窗同样用 `resetWindowsRawEqual`。
 
+## 续费门（套餐级 `allow_renew`）
+
+- `subscription_plans.allow_renew` 是**策略性开关**（指针 bool，`NULL` / 缺失 = 允许）。它不进续费条款
+  快照，续费时读套餐当前配置，因此改动对存量订阅立即生效。
+- 拒绝点三处：余额续费事务 `renewSubscriptionWithBalanceTx`（同时覆盖手动余额续费与自动续费任务）、
+  epay 续费下单、开启自动续费 `SubscriptionUpdateAutoRenew`。
+- **epay 回调不拒单**：订单可能在开关关闭前创建、支付后才回到服务端，此时拒单会造出「已付款未交付」。
+  回调只记 SysLog，开关的作用域是「新下单 + 自动续费」。
+- **有效期 ≤ 24 小时的套餐不支持自动续费**（`SubscriptionShortPeriodMaxSeconds`）：到期窗口判据
+  `now < end_time <= now + 24h` 含等号，一天订阅创建即命中，10 秒一跳的维护任务会立刻续期。
+  写入端拒绝开启；`AutoRenewDueSubscriptions` 再兜一道，命中时只关 `auto_renew`、不置
+  `auto_renew_failed`（否则用户会看到一条并不存在的「续费失败」）。
+- 关闭续费前的影响面：`GET /api/subscription/admin/plans/:id/auto_renew` 返回活跃订阅数与仍开着
+  自动续费的数量；`POST .../auto_renew/disable` 批量清 `auto_renew`（只动开关，不动状态与账本，可逆，
+  记审计 `subscription.plan_auto_renew_disabled`）。
+
+## 套餐校验补充（`validatePlanCumulativeCap`）
+
+- `max_cumulative_seconds`（续费后累计剩余时长上限）：`0` = 不限；**大于**有效期合法（提前续费叠时用）；
+  **小于**有效期拒绝 —— 否则单次购买就超过上限，运行时在单期判定里报「该套餐单次最长时长超过累计上限」，
+  而建套餐时不报错，管理员看不出问题。
+- 前端「累计时长上限」按整天录入，`86400` 是 1 天的最小合法值。
+
+## 管理端单窗口重置（补偿操作）
+
+- `POST /api/subscription/admin/user_subscriptions/:id/reset_window`，按 `plan.reset_windows` 的**原始下标**
+  定位窗口（展示可能按周期排序，寻址必须用原始下标）。
+- 只清该窗口的 `cycle_used`，用 `calcWindowNextReset` 重锚 `cycle_start_at` / `next_reset_at`。
+- ⚠️ **`next_reset_at` 不可写 0**：0 是「封顶」语义（下一次重置超出 `EndTime`），写成 0 会把时长窗口
+  变成硬顶上限。
+- ⚠️ **`period_used` 绝不动**：退款 clamp 依赖它折算，清零等于「重置 → 烧满 → 退款」套利。
+- 行锁 + 拿锁后重判 + 审计 `subscription.window_reset`；当期上限窗口的重置等于当场再发一个周期额度。
+
 ## 前端展示
 
 - 钱包订阅卡 / 我的订阅 `buildLimitRows`：动态逐窗口渲染 `used/total`；全部窗口额度 0 =
