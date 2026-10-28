@@ -10,6 +10,7 @@ import (
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/logger"
 	"github.com/QuantumNous/new-api/model"
+	"github.com/QuantumNous/new-api/relaykit/dto"
 )
 
 const (
@@ -142,6 +143,12 @@ func accountIds(accounts []*model.Account) []int {
 // model.Channel.getNextKeyAcrossAccounts）。只有当渠道绑定的账户**全部**不可用时，
 // 才把渠道自己也置为不可用，保持"渠道不可用"的对外语义（单账户渠道行为与旧版一致）。
 func DisableAccountWithChannels(ctx context.Context, account *model.Account, members []*model.Channel, reason string) bool {
+	// 自动控制不覆盖手动禁用：账户不是可用状态时，保持原状态与原原因不动。
+	// 手动禁用的账户仍可能被渠道测试等路径命中停用规则；若在这里改写，状态会
+	// 变成自动禁用，随后被恢复探测当作自己的战果自动启用。
+	if account.Status != common.ChannelStatusEnabled {
+		return false
+	}
 	changed := false
 	// 账户置禁用 + 状态原因(滞回判据)。
 	info := account.GetOtherInfo()
@@ -155,7 +162,12 @@ func DisableAccountWithChannels(ctx context.Context, account *model.Account, mem
 	}
 	logger.LogInfo(ctx, fmt.Sprintf("coding plan auto-control: disabled account_id=%d name=%s", account.Id, account.Name))
 	// 渠道侧：绑定的账户还有能用的就只跳过本账户；全不可用才禁用渠道。
+	// 只联动原本可用的渠道：手动禁用的渠道保持手动禁用。
+	disabledChannels := 0
 	for _, ch := range members {
+		if ch.Status != common.ChannelStatusEnabled {
+			continue
+		}
 		usable, err := model.HasUsableBoundAccount(ch.Id)
 		if err != nil {
 			logger.LogWarn(ctx, fmt.Sprintf("coding plan auto-control: check channel accounts failed: channel_id=%d err=%v", ch.Id, err))
@@ -167,15 +179,21 @@ func DisableAccountWithChannels(ctx context.Context, account *model.Account, mem
 		}
 		if model.UpdateChannelStatus(ch.Id, "", common.ChannelStatusAutoDisabled, reason) {
 			changed = true
+			disabledChannels++
 			logger.LogInfo(ctx, fmt.Sprintf("coding plan auto-control: channel disabled (all bound accounts unusable): account_id=%d channel_id=%d name=%s", account.Id, ch.Id, ch.Name))
 		}
 	}
+	notifyAccountStatusChange(ctx, account, false, reason, disabledChannels)
 	return changed
 }
 
 // enableAccountWithChannels 恢复:恢复账户 + 只恢复由本任务禁用的渠道
 // (status_reason == 套餐恢复/耗尽标记);手动禁用与 relay 错误禁用的渠道不动。
 func EnableAccountWithChannels(ctx context.Context, account *model.Account, members []*model.Channel, disableReason string, recoverReason string) bool {
+	// 只恢复由自动控制停用的账户；手动禁用即便原因串残留也不动。
+	if account.Status != common.ChannelStatusAutoDisabled {
+		return false
+	}
 	changed := false
 	info := account.GetOtherInfo()
 	info["status_reason"] = recoverReason
@@ -187,6 +205,7 @@ func EnableAccountWithChannels(ctx context.Context, account *model.Account, memb
 		return false
 	}
 	logger.LogInfo(ctx, fmt.Sprintf("coding plan auto-control: re-enabled account_id=%d name=%s", account.Id, account.Name))
+	recoveredChannels := 0
 	for _, ch := range members {
 		// 只恢复自己禁的:渠道状态是自动禁用且原因匹配套餐标记。
 		if ch.Status != common.ChannelStatusAutoDisabled {
@@ -197,10 +216,30 @@ func EnableAccountWithChannels(ctx context.Context, account *model.Account, memb
 		}
 		if model.UpdateChannelStatus(ch.Id, "", common.ChannelStatusEnabled, recoverReason) {
 			changed = true
+			recoveredChannels++
 			logger.LogInfo(ctx, fmt.Sprintf("coding plan auto-control: linked channel re-enabled: account_id=%d channel_id=%d name=%s", account.Id, ch.Id, ch.Name))
 		}
 	}
+	notifyAccountStatusChange(ctx, account, true, recoverReason, recoveredChannels)
 	return changed
+}
+
+// notifyAccountStatusChange 账户被自动停用/启用时通知管理员。
+// 只在状态真的发生改变时调用（调用点都在写入成功之后），不会随轮询重复推送。
+func notifyAccountStatusChange(ctx context.Context, account *model.Account, enabled bool, reason string, channels int) {
+	var subject, body string
+	if enabled {
+		subject = fmt.Sprintf("账户已自动启用：#%d %s", account.Id, account.Name)
+		body = fmt.Sprintf("账户 %s（#%d）已恢复可用。\n恢复原因：%s\n同步恢复的渠道：%d 个（仅限由自动控制停用的渠道；手动禁用的渠道不受影响）。",
+			account.Name, account.Id, reason, channels)
+	} else {
+		subject = fmt.Sprintf("账户已自动停用：#%d %s", account.Id, account.Name)
+		body = fmt.Sprintf("账户 %s（#%d）已被自动控制停用。\n停用原因：%s\n同步停用的渠道：%d 个（仅限原本可用的渠道；手动禁用的渠道不受影响）。\n条件恢复后会自动启用。",
+			account.Name, account.Id, reason, channels)
+	}
+	if sent := NotifyAdmins(dto.NotifyTypeAccountStatus, subject, body); sent == 0 {
+		logger.LogWarn(ctx, fmt.Sprintf("coding plan auto-control: account status notify sent to no admin: account_id=%d enabled=%v", account.Id, enabled))
+	}
 }
 
 // CodingPlanAutoControlInterval 暴露给系统任务框架的调度节拍（沿用原自起循环的 tick 值）。

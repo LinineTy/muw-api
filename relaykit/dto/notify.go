@@ -15,6 +15,8 @@ const (
 	NotifyTypeChannelTest   = "channel_test"
 	// NotifyTypeAccountProbe 账户恢复探测连续失败（管理员收）
 	NotifyTypeAccountProbe = "account_probe"
+	// NotifyTypeAccountStatus 账户被自动控制停用/启用（管理员收）
+	NotifyTypeAccountStatus = "account_status"
 )
 
 func NewNotify(t string, title string, content string, values []any) Notify {
