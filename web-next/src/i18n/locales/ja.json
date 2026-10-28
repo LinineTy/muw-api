@@ -9207,6 +9207,9 @@
     "Window reset": "ウィンドウをリセットしました",
     "Resetting clears the used amount of this window and starts a fresh cycle from now. Continue?": "このウィンドウの使用量を消去し、現在から新しい期間を開始します。続行しますか？",
     "Resetting the total cap window hands out a new period allowance immediately — treat it as a grant, not a refund.": "「期間上限」ウィンドウのリセットは、その期間分の枠を即座に再付与します。返金ではなく付与として扱ってください。",
-    "Reset subscription window {{window_index}} ({{window_unit}} {{window_value}}) for user {{target_user_id}}": "サブスクリプションのウィンドウ {{window_index}} をリセット（{{window_unit}} {{window_value}}、ユーザー {{target_user_id}}）"
+    "Reset subscription window {{window_index}} ({{window_unit}} {{window_value}}) for user {{target_user_id}}": "サブスクリプションのウィンドウ {{window_index}} をリセット（{{window_unit}} {{window_value}}、ユーザー {{target_user_id}}）",
+    "Reset quota window": "クォータウィンドウをリセット",
+    "Each window is metered on its own. Resetting clears the used amount of one window only and leaves the subscription ledger untouched.": "各ウィンドウは個別に計測されます。リセットは選択したウィンドウの使用量のみを消去し、サブスクリプションの台帳には触れません。",
+    "No further reset this period": "本期はこれ以上リセットされません"
   }
 }

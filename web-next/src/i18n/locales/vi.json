@@ -9207,6 +9207,9 @@
     "Window reset": "Đã đặt lại cửa sổ",
     "Resetting clears the used amount of this window and starts a fresh cycle from now. Continue?": "Đặt lại sẽ xóa mức đã dùng của cửa sổ này và bắt đầu chu kỳ mới từ bây giờ. Tiếp tục?",
     "Resetting the total cap window hands out a new period allowance immediately — treat it as a grant, not a refund.": "Đặt lại cửa sổ giới hạn tổng sẽ cấp ngay một hạn mức của kỳ mới; hãy coi đây là tặng thêm, không phải hoàn tiền.",
-    "Reset subscription window {{window_index}} ({{window_unit}} {{window_value}}) for user {{target_user_id}}": "Đã đặt lại cửa sổ {{window_index}} của gói đăng ký ({{window_unit}} {{window_value}}, người dùng {{target_user_id}})"
+    "Reset subscription window {{window_index}} ({{window_unit}} {{window_value}}) for user {{target_user_id}}": "Đã đặt lại cửa sổ {{window_index}} của gói đăng ký ({{window_unit}} {{window_value}}, người dùng {{target_user_id}})",
+    "Reset quota window": "Đặt lại cửa sổ hạn mức",
+    "Each window is metered on its own. Resetting clears the used amount of one window only and leaves the subscription ledger untouched.": "Mỗi cửa sổ được tính riêng. Đặt lại chỉ xóa mức đã dùng của cửa sổ được chọn và không động tới sổ của gói đăng ký.",
+    "No further reset this period": "Kỳ này không đặt lại nữa"
   }
 }

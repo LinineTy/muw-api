@@ -1,5 +1,5 @@
 // @muw-owned
-import { Ban, Trash2 } from 'lucide-react'
+import { Ban, RefreshCw, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button'
 
 import { deleteUserSubscription, invalidateUserSubscription } from '../api'
 import type { AdminUserSubscriptionSummary } from '../types'
+import { SubscriptionWindowResetDialog } from './dialogs/subscription-window-reset-dialog'
 import { useSubscriptions } from './subscriptions-provider'
 
 // 单条订阅的管理操作：作废（保留记录，转为 cancelled）/ 删除（软删，保留在历史订阅）。
@@ -21,6 +22,7 @@ export function SubscriptionAdminActions({
   const { triggerRefresh } = useSubscriptions()
   const [action, setAction] = useState<'invalidate' | 'delete' | null>(null)
   const [loading, setLoading] = useState(false)
+  const [windowResetOpen, setWindowResetOpen] = useState(false)
 
   // 已删除的订阅只出现在历史视图，不再提供操作。
   if (summary.subscription.status === 'deleted') return null
@@ -59,6 +61,14 @@ export function SubscriptionAdminActions({
         <Button
           variant='ghost'
           size='icon-sm'
+          onClick={() => setWindowResetOpen(true)}
+          aria-label={t('Reset quota window')}
+        >
+          <RefreshCw />
+        </Button>
+        <Button
+          variant='ghost'
+          size='icon-sm'
           onClick={() => setAction('invalidate')}
           aria-label={t('Invalidate')}
         >
@@ -74,6 +84,11 @@ export function SubscriptionAdminActions({
           <Trash2 />
         </Button>
       </div>
+      <SubscriptionWindowResetDialog
+        open={windowResetOpen}
+        onOpenChange={setWindowResetOpen}
+        summary={summary}
+      />
       <ConfirmDialog
         open={action !== null}
         onOpenChange={(v) => !v && setAction(null)}

@@ -9210,6 +9210,9 @@
     "Window reset": "窗口已重置",
     "Resetting clears the used amount of this window and starts a fresh cycle from now. Continue?": "重置会清空这个窗口的已用量，并从现在重新开始一个周期。继续？",
     "Resetting the total cap window hands out a new period allowance immediately — treat it as a grant, not a refund.": "重置「当期上限」窗口等于立刻再发一份当期额度，请当作赠送而非退款。",
-    "Reset subscription window {{window_index}} ({{window_unit}} {{window_value}}) for user {{target_user_id}}": "重置订阅窗口 {{window_index}}（{{window_unit}} {{window_value}}，用户 {{target_user_id}}）"
+    "Reset subscription window {{window_index}} ({{window_unit}} {{window_value}}) for user {{target_user_id}}": "重置订阅窗口 {{window_index}}（{{window_unit}} {{window_value}}，用户 {{target_user_id}}）",
+    "Reset quota window": "重置额度窗口",
+    "Each window is metered on its own. Resetting clears the used amount of one window only and leaves the subscription ledger untouched.": "每个窗口独立计量。重置只清空选中窗口的已用量，不动订阅账本（退款折算依据）。",
+    "No further reset this period": "本期内不再重置"
   }
 }
