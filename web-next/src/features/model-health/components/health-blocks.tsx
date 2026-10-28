@@ -115,50 +115,53 @@ export function HealthBlocks({
                 }
               />
               <TooltipContent side='top' className='max-w-xs'>
-                <p className='font-mono text-xs'>
-                  {bucketSeconds > 0
-                    ? `${formatClock(bucket.start, locale)} – ${formatClock(
-                        bucket.start + bucketSeconds,
-                        locale
-                      )}`
-                    : formatClock(bucket.start, locale)}
-                </p>
-                {empty ? (
-                  <p className='text-muted-foreground text-xs'>
-                    {t('No data')}
-                  </p>
-                ) : (
-                  <>
-                    <p className='font-mono text-xs'>
-                      {t(
-                        bucket.test_count === 1 ? '{{n}} test' : '{{n}} tests',
-                        { n: formatNumber(bucket.test_count) }
-                      )}
-                      {rate === null ? '' : ` · ${rate.toFixed(1)}%`}
-                      {!hideLatency && bucket.avg_response_time > 0
-                        ? ` · ${bucket.avg_response_time}ms`
-                        : ''}
-                    </p>
-                    {bucket.client_error_count > 0 ? (
-                      <p className='text-muted-foreground font-mono text-[11px]'>
-                        {formatNumber(bucket.client_error_count)} ×{' '}
-                        {t('Bad request (client)')}
-                      </p>
-                    ) : null}
-                    {bucket.upstream_error_count > 0 ? (
-                      <p className='text-muted-foreground font-mono text-[11px]'>
-                        {formatNumber(bucket.upstream_error_count)} ×{' '}
-                        {t('Upstream error')}
-                      </p>
-                    ) : null}
-                    {bucket.moderation_count > 0 ? (
-                      <p className='text-muted-foreground font-mono text-[11px]'>
-                        {formatNumber(bucket.moderation_count)} ×{' '}
-                        {t('Content moderation')}
-                      </p>
-                    ) : null}
-                  </>
-                )}
+                {/* 竖排：时间、次数、成功率、延迟各占一行，窄 tooltip 里不折行也好读 */}
+                <div className='flex flex-col gap-0.5 font-mono text-xs'>
+                  <span>
+                    {bucketSeconds > 0
+                      ? `${formatClock(bucket.start, locale)} – ${formatClock(
+                          bucket.start + bucketSeconds,
+                          locale
+                        )}`
+                      : formatClock(bucket.start, locale)}
+                  </span>
+                  {empty ? (
+                    <span className='text-muted-foreground'>
+                      {t('No data')}
+                    </span>
+                  ) : (
+                    <>
+                      <span>
+                        {t(
+                          bucket.test_count === 1 ? '{{n}} test' : '{{n}} tests',
+                          { n: formatNumber(bucket.test_count) }
+                        )}
+                      </span>
+                      {rate === null ? null : <span>{rate.toFixed(1)}%</span>}
+                      {!hideLatency && bucket.avg_response_time > 0 ? (
+                        <span>{bucket.avg_response_time}ms</span>
+                      ) : null}
+                      {bucket.client_error_count > 0 ? (
+                        <span className='text-muted-foreground text-[11px]'>
+                          {formatNumber(bucket.client_error_count)} ×{' '}
+                          {t('Bad request (client)')}
+                        </span>
+                      ) : null}
+                      {bucket.upstream_error_count > 0 ? (
+                        <span className='text-muted-foreground text-[11px]'>
+                          {formatNumber(bucket.upstream_error_count)} ×{' '}
+                          {t('Upstream error')}
+                        </span>
+                      ) : null}
+                      {bucket.moderation_count > 0 ? (
+                        <span className='text-muted-foreground text-[11px]'>
+                          {formatNumber(bucket.moderation_count)} ×{' '}
+                          {t('Content moderation')}
+                        </span>
+                      ) : null}
+                    </>
+                  )}
+                </div>
               </TooltipContent>
             </Tooltip>
           )
