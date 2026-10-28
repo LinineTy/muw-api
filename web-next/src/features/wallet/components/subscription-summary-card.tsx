@@ -12,6 +12,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
+import { BadgeChip } from '@/components/badge-chip'
 import { StatusBadge } from '@/components/status-badge'
 import { Button } from '@/components/ui/button'
 import {
@@ -33,7 +34,6 @@ import {
 import { CancelSubscriptionDialog } from '@/features/my-subscriptions/components/dialogs/cancel-subscription-dialog'
 import { RenewSubscriptionDialog } from '@/features/my-subscriptions/components/dialogs/renew-subscription-dialog'
 import { useMySubscriptions } from '@/features/my-subscriptions/components/my-subscriptions-provider'
-import { BadgeChip } from '@/features/my-subscriptions/components/subscription-list'
 import {
   classifySubscriptionStatus,
   getRemainingDays,
@@ -275,6 +275,15 @@ export function SubscriptionSummaryCard() {
             </div>
           )}
         </div>
+
+        {/* 自动续费失败：只在开关仍开着时提示 —— 关掉之后这条标记会留着，不该再喊失败 */}
+        {sub?.auto_renew === true && sub?.auto_renew_failed === true && (
+          <div className='bg-destructive/10 text-destructive mx-4 mb-1 rounded-md px-3 py-1.5 text-xs @md/content:mx-5'>
+            {t(
+              'Auto-renew failed: insufficient balance or plan unavailable. Please top up or renew manually.'
+            )}
+          </div>
+        )}
 
         {/* 操作区：续费/取消/自动续费 + 右侧状态小徽标（已停售/到期取消） */}
         <div className='flex flex-wrap items-center gap-2 px-4 pt-2 pb-4 @md/content:px-5 @md/content:pb-5'>
