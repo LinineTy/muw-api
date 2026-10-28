@@ -285,6 +285,7 @@ func SetApiRouter(router *gin.Engine) {
 			subscriptionAdminRoute.POST("/users/:id/subscriptions", controller.AdminCreateUserSubscription)
 			subscriptionAdminRoute.POST("/users/:id/subscriptions/reset", controller.AdminResetUserSubscriptionsByPlan)
 			subscriptionAdminRoute.POST("/user_subscriptions/:id/invalidate", controller.AdminInvalidateUserSubscription)
+			subscriptionAdminRoute.POST("/user_subscriptions/:id/reset_window", controller.AdminResetUserSubscriptionWindow)
 			subscriptionAdminRoute.DELETE("/user_subscriptions/:id", controller.AdminDeleteUserSubscription)
 			subscriptionAdminRoute.POST("/user_subscriptions/:id/purge", controller.AdminPurgeUserSubscription)
 			subscriptionAdminRoute.GET("/orders", middleware.DisableCache(), controller.AdminListSubscriptionOrders)

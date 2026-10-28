@@ -9200,6 +9200,13 @@
     "Current period cap": "当期上限",
     "Billing period": "課金期間",
     "{{amount}} per billing period": "課金期間ごとに {{amount}}",
-    "The billing period window has a fixed duration value of 1.": "当期上限ウィンドウの期間値は 1 固定です。"
+    "The billing period window has a fixed duration value of 1.": "当期上限ウィンドウの期間値は 1 固定です。",
+    "Allow renewal": "更新を許可",
+    "Reset this window": "このウィンドウをリセット",
+    "Reset window": "ウィンドウをリセット",
+    "Window reset": "ウィンドウをリセットしました",
+    "Resetting clears the used amount of this window and starts a fresh cycle from now. Continue?": "このウィンドウの使用量を消去し、現在から新しい期間を開始します。続行しますか？",
+    "Resetting the total cap window hands out a new period allowance immediately — treat it as a grant, not a refund.": "「期間上限」ウィンドウのリセットは、その期間分の枠を即座に再付与します。返金ではなく付与として扱ってください。",
+    "Reset subscription window {{window_index}} ({{window_unit}} {{window_value}}) for user {{target_user_id}}": "サブスクリプションのウィンドウ {{window_index}} をリセット（{{window_unit}} {{window_value}}、ユーザー {{target_user_id}}）"
   }
 }

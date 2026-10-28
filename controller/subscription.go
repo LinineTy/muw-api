@@ -103,6 +103,21 @@ func validatePlanResetWindows(p model.SubscriptionPlan) error {
 	return nil
 }
 
+// validatePlanCumulativeCap 校验「累计时长上限」与套餐有效期的关系：0 = 不限，大于
+// 有效期允许（提前续费叠时用），但不能小于有效期 —— 小于时单次购买就会超过上限，
+// 运行时在 model/subscription.go 的单期判定里被拒，报错还挂在"单次最长时长超过累计
+// 上限"上，建套餐时不报错、等用户下单才炸，管理员看不懂。
+func validatePlanCumulativeCap(p model.SubscriptionPlan) error {
+	if p.MaxCumulativeSeconds <= 0 {
+		return nil
+	}
+	duration := model.PlanDurationSeconds(&p, common.GetTimestamp())
+	if duration > 0 && p.MaxCumulativeSeconds < duration {
+		return fmt.Errorf("累计时长上限不能小于套餐时长（当前套餐时长 %d 天）", (duration+86399)/86400)
+	}
+	return nil
+}
+
 // ---- User APIs ----
 
 func GetSubscriptionPlans(c *gin.Context) {
@@ -265,6 +280,18 @@ func SubscriptionUpdateAutoRenew(c *gin.Context) {
 			common.ApiErrorMsg(c, "该套餐不允许余额支付，无法开启自动续费")
 			return
 		}
+		// 套餐级续费开关：关掉后连手动续费都不行，自动续费自然也不允许。
+		if !plan.RenewAllowed() {
+			common.ApiErrorMsg(c, "该套餐已关闭续费，无法开启自动续费")
+			return
+		}
+		// 短周期（一期 ≤ 24h）订阅不允许自动续费：到期窗口含等号，这类订阅一建好就落在
+		// 候选集里，10 秒后就会被续一期，"一天有效"直接变两天。写入端拒绝，任务端还有
+		// 一道兜底（防止存量行或直接改库）。
+		if terms := sub.RenewTermsOrPlan(plan); terms.DurationSeconds > 0 && terms.DurationSeconds <= model.SubscriptionShortPeriodMaxSeconds {
+			common.ApiErrorMsg(c, "该套餐有效期不超过 24 小时，不支持自动续费")
+			return
+		}
 	}
 	if err := model.DB.Model(&model.UserSubscription{}).
 		Where("id = ? AND user_id = ?", req.SubscriptionId, userId).
@@ -383,6 +410,9 @@ func AdminCreateSubscriptionPlan(c *gin.Context) {
 	if req.Plan.AllowWalletOverflow == nil {
 		req.Plan.AllowWalletOverflow = common.GetPointer(true)
 	}
+	if req.Plan.AllowRenew == nil {
+		req.Plan.AllowRenew = common.GetPointer(true)
+	}
 	if req.Plan.DurationUnit == "" {
 		req.Plan.DurationUnit = model.SubscriptionDurationMonth
 	}
@@ -425,6 +455,10 @@ func AdminCreateSubscriptionPlan(c *gin.Context) {
 	}
 	req.Plan.AllowedGroups = model.NormalizeSubscriptionPlanAllowedGroups(req.Plan.AllowedGroups)
 	if err := validatePlanResetWindows(req.Plan); err != nil {
+		common.ApiErrorMsg(c, err.Error())
+		return
+	}
+	if err := validatePlanCumulativeCap(req.Plan); err != nil {
 		common.ApiErrorMsg(c, err.Error())
 		return
 	}
@@ -511,6 +545,10 @@ func AdminUpdateSubscriptionPlan(c *gin.Context) {
 		common.ApiErrorMsg(c, err.Error())
 		return
 	}
+	if err := validatePlanCumulativeCap(req.Plan); err != nil {
+		common.ApiErrorMsg(c, err.Error())
+		return
+	}
 
 	err := model.DB.Transaction(func(tx *gorm.DB) error {
 		// 读取旧 reset_windows，判断窗口列表是否变化（转换/编辑 → 重置活跃订阅）。
@@ -546,6 +584,9 @@ func AdminUpdateSubscriptionPlan(c *gin.Context) {
 		}
 		if req.Plan.AllowWalletOverflow != nil {
 			updateMap["allow_wallet_overflow"] = *req.Plan.AllowWalletOverflow
+		}
+		if req.Plan.AllowRenew != nil {
+			updateMap["allow_renew"] = *req.Plan.AllowRenew
 		}
 		if err := tx.Model(&model.SubscriptionPlan{}).Where("id = ?", id).Updates(updateMap).Error; err != nil {
 			return err
@@ -783,6 +824,44 @@ func AdminResetPlanSubscriptions(c *gin.Context) {
 		"reset_count":        result.ResetCount,
 		"user_count":         result.UserCount,
 		"advance_reset_time": result.AdvanceResetTime,
+	})
+	common.ApiSuccess(c, result)
+}
+
+type AdminResetSubscriptionWindowRequest struct {
+	WindowIndex int `json:"window_index"`
+}
+
+// AdminResetUserSubscriptionWindow resets one dynamic reset window of a user
+// subscription (customer-service compensation). Money-adjacent: audited.
+func AdminResetUserSubscriptionWindow(c *gin.Context) {
+	subId, _ := strconv.Atoi(c.Param("id"))
+	if subId <= 0 {
+		common.ApiErrorMsg(c, "无效的订阅ID")
+		return
+	}
+	var req AdminResetSubscriptionWindowRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		common.ApiErrorMsg(c, "参数错误")
+		return
+	}
+	result, err := model.AdminResetUserSubscriptionWindow(subId, req.WindowIndex)
+	if err != nil {
+		common.ApiError(c, err)
+		return
+	}
+	common.SysLog(fmt.Sprintf("admin reset subscription window: sub=%d user=%d plan=%d window=%d freed=%d",
+		result.SubscriptionId, result.UserId, result.PlanId, result.WindowIndex, result.FreedQuota))
+	recordManageAuditFor(c, result.UserId, "subscription.window_reset", map[string]any{
+		"subscription_id": result.SubscriptionId,
+		"plan_id":         result.PlanId,
+		"plan_title":      result.PlanTitle,
+		"window_index":    result.WindowIndex,
+		"window_unit":     result.WindowUnit,
+		"window_value":    result.WindowValue,
+		"window_limit":    result.WindowLimit,
+		"freed_quota":     result.FreedQuota,
+		"next_reset_at":   result.NextResetAt,
 	})
 	common.ApiSuccess(c, result)
 }

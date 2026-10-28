@@ -248,6 +248,9 @@ var migrations = []Migration{
 	// 套餐里比计费周期还长的窗口（如月付套餐的 12 个月窗口）改写成当期上限窗口：
 	// 额度不变、订阅状态不动，只把「每周期各一份」的语义写对。
 	{Name: "261027-window-period-unit", Up: migrateWindowPeriodUnit},
+	// subscription_plans.allow_renew 列（套餐级「允许续费」开关）：已有表上的新列，
+	// 存量库走"跳过 AutoMigrate"路径，由 ensureSubscriptionPlanAllowRenewColumn 幂等补齐。
+	{Name: "261028-plan-allow-renew", Up: func(db *gorm.DB) error { return nil }},
 }
 
 // ensureSchemaMigrationsTable 用纯 SQL 建 schema_migrations（主键 name，自带日期前缀），

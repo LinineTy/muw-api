@@ -9200,6 +9200,13 @@
     "Current period cap": "Hạn mức kỳ hiện tại",
     "Billing period": "Kỳ thanh toán",
     "{{amount}} per billing period": "{{amount}} mỗi kỳ thanh toán",
-    "The billing period window has a fixed duration value of 1.": "Cửa sổ hạn mức kỳ hiện tại luôn có giá trị thời lượng là 1."
+    "The billing period window has a fixed duration value of 1.": "Cửa sổ hạn mức kỳ hiện tại luôn có giá trị thời lượng là 1.",
+    "Allow renewal": "Cho phép gia hạn",
+    "Reset this window": "Đặt lại cửa sổ này",
+    "Reset window": "Đặt lại cửa sổ",
+    "Window reset": "Đã đặt lại cửa sổ",
+    "Resetting clears the used amount of this window and starts a fresh cycle from now. Continue?": "Đặt lại sẽ xóa mức đã dùng của cửa sổ này và bắt đầu chu kỳ mới từ bây giờ. Tiếp tục?",
+    "Resetting the total cap window hands out a new period allowance immediately — treat it as a grant, not a refund.": "Đặt lại cửa sổ giới hạn tổng sẽ cấp ngay một hạn mức của kỳ mới; hãy coi đây là tặng thêm, không phải hoàn tiền.",
+    "Reset subscription window {{window_index}} ({{window_unit}} {{window_value}}) for user {{target_user_id}}": "Đã đặt lại cửa sổ {{window_index}} của gói đăng ký ({{window_unit}} {{window_value}}, người dùng {{target_user_id}})"
   }
 }

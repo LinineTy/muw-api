@@ -131,6 +131,12 @@ func SubscriptionRequestEpay(c *gin.Context) {
 			common.ApiErrorMsg(c, "订阅不存在或已失效")
 			return
 		}
+		// 套餐级续费开关：关闭后不再接受新的续费订单（含 epay）。已创建的订单在支付回调
+		// 处照常交付，理由见 model/subscription.go 的 CompleteSubscriptionOrder。
+		if !plan.RenewAllowed() {
+			common.ApiErrorMsg(c, "该套餐已停止续费")
+			return
+		}
 		// 续费按订阅快照的旧条款计价（价格来自购买时的套餐），订单金额对齐实际扣款。
 		terms := target.RenewTermsOrPlan(plan)
 		if terms.DurationSeconds <= 0 {

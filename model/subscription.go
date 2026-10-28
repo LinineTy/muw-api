@@ -178,6 +178,13 @@ type SubscriptionPlan struct {
 
 	AllowBalancePay *bool `json:"allow_balance_pay"`
 
+	// AllowRenew 是「允许续费」的策略性开关（指针 bool，nil = 允许）。与 AllowBalancePay
+	// 同构但不共用：AllowBalancePay 卡的是「能不能用余额买/领」，它在首次购买与续费两处
+	// 都生效；本开关只卡续费（手动余额续费、epay 下单、自动续费），不影响首次购买 ——
+	// 因此拿 AllowBalancePay 兼职「不许续费」会把领取免费套餐一起关掉。策略性开关，
+	// 不进续费条款快照，读套餐当前配置。
+	AllowRenew *bool `json:"allow_renew"`
+
 	// Allow falling back to wallet balance after subscription quota is exhausted (empty = true)
 	AllowWalletOverflow *bool `json:"allow_wallet_overflow"`
 
@@ -231,6 +238,15 @@ func (p *SubscriptionPlan) NormalizeDefaults() {
 	if p.AllowWalletOverflow == nil {
 		p.AllowWalletOverflow = common.GetPointer(true)
 	}
+	if p.AllowRenew == nil {
+		p.AllowRenew = common.GetPointer(true)
+	}
+}
+
+// RenewAllowed 报告该套餐是否允许续费。nil / 缺失一律按允许处理（策略性开关的默认值
+// 必须是"不改变存量行为"，否则新列一上线全站停续）。
+func (p *SubscriptionPlan) RenewAllowed() bool {
+	return p == nil || p.AllowRenew == nil || *p.AllowRenew
 }
 
 // ResetWindow 是订阅的动态重置窗口定义：每 unit 个 value 周期内最多消耗 limit 额度。
@@ -620,6 +636,12 @@ func planDurationSeconds(plan *SubscriptionPlan, startUnix int64) int64 {
 		return 0
 	}
 	return endUnix - startUnix
+}
+
+// PlanDurationSeconds 返回套餐自 startUnix 起算的一期有效时长（秒）；配置非法返回 0。
+// 导出给控制器做套餐保存校验（累计时长上限不得小于时长），与内部算术保持单一来源。
+func PlanDurationSeconds(plan *SubscriptionPlan, startUnix int64) int64 {
+	return planDurationSeconds(plan, startUnix)
 }
 
 // SnapshotRenewTerms 把当前套餐条款写入订阅快照（购买时调用）。续费/升降配估值据此
@@ -1517,6 +1539,12 @@ func CompleteSubscriptionOrder(tradeNo string, providerPayload string, expectedP
 				First(&target).Error; err != nil {
 				return errors.New("续费目标订阅不存在")
 			}
+			// 续费开关关闭后不再接受新订单（下单处已拦）。订单可能是关闭前创建、支付后才
+			// 回来，此时照常交付并留一条日志：拒单会造出「已付款未交付」的订单，得人工退
+			// 款，代价比多给一期大。开关的作用域是「新下单 + 自动续费」。
+			if !plan.RenewAllowed() {
+				common.SysLog(common.LogText("subscription order %s completes a renewal for plan %d (user %d) after its renewal switch was turned off; delivered as ordered", order.TradeNo, plan.Id, order.UserId))
+			}
 			if err := RenewSubscriptionTx(tx, &target, plan, now); err != nil {
 				return err
 			}
@@ -2190,6 +2218,11 @@ func renewSubscriptionWithBalanceTx(tx *gorm.DB, userId int, plan *SubscriptionP
 	if terms.PriceAmount < 0 {
 		return 0, 0, errors.New("套餐价格不能为负数")
 	}
+	// 续费门沿用套餐当前配置（策略性开关，不算续费条款）。拦在这里同时覆盖
+	// 「用户主动续费」与「自动续费任务」——两者最后都汇聚到本函数。
+	if !plan.RenewAllowed() {
+		return 0, 0, errors.New("该套餐已停止续费")
+	}
 	// 余额支付门沿用套餐当前配置（策略性开关，不算续费条款）。
 	if plan.AllowBalancePay != nil && !*plan.AllowBalancePay {
 		return 0, 0, errors.New("该套餐不允许使用余额兑换")
@@ -2354,6 +2387,19 @@ func flagAutoRenewFailed(tx *gorm.DB, subId int) {
 		}).Error
 }
 
+// SubscriptionShortPeriodMaxSeconds 是"短周期订阅"的判据：一期时长不超过 24 小时。
+// 这类订阅的到期窗口与自动续费候选窗口重合，自动续费一开就等于永不到期。
+const SubscriptionShortPeriodMaxSeconds = 24 * 3600
+
+// clearSubscriptionAutoRenewTx 关掉某条订阅的自动续费开关（不置失败标记）。
+func clearSubscriptionAutoRenewTx(tx *gorm.DB, subId int) {
+	_ = tx.Model(&UserSubscription{}).Where("id = ?", subId).
+		Updates(map[string]interface{}{
+			"auto_renew": false,
+			"updated_at": common.GetTimestamp(),
+		}).Error
+}
+
 // AutoRenewDueSubscriptions automatically renews subscriptions that are active,
 // have auto-renew enabled and are within 24h of expiry. The renewal is paid from
 // the user's wallet balance; on failure the subscription is flagged so the task
@@ -2388,6 +2434,22 @@ func AutoRenewDueSubscriptions(limit int) (int, error) {
 				Where("id = ? AND auto_renew = ? AND auto_renew_failed = ?", subCopy.Id, true, false).
 				First(&locked).Error; err != nil {
 				return nil // already handled by another worker
+			}
+			// 短周期订阅（一期 ≤ 24h）不允许自动续费：到期窗口判据是
+			// end_time <= now+24h 且含等号，这类订阅刚建好就落在候选集里，下一跳（10s）
+			// 就会被续一期 —— "一天有效"直接变成两天。写入端已拒绝开启，这里是最后防线：
+			// 存量行或直接改库都炸不了。不置 auto_renew_failed（那是给用户看的脏标记），
+			// 直接把开关关掉，省得每跳重复扫到它。
+			if terms := locked.RenewTermsOrPlan(plan); terms.DurationSeconds > 0 && terms.DurationSeconds <= SubscriptionShortPeriodMaxSeconds {
+				clearSubscriptionAutoRenewTx(tx, locked.Id)
+				common.SysLog(common.LogText("auto-renew disabled for short-period subscription %d (plan %d, period %ds)", locked.Id, plan.Id, terms.DurationSeconds))
+				return nil
+			}
+			// 套餐已关闭续费：同样只关开关不置失败标记。
+			if !plan.RenewAllowed() {
+				clearSubscriptionAutoRenewTx(tx, locked.Id)
+				common.SysLog(common.LogText("auto-renew disabled for subscription %d: plan %d no longer allows renewal", locked.Id, plan.Id))
+				return nil
 			}
 			// The user group whitelist still applies to auto-renewal.
 			if userGroup, gerr := getUserGroupByIdTx(tx, locked.UserId); gerr != nil {
@@ -2719,6 +2781,101 @@ func GetAllSubscriptionsByAdmin(status string, userKeyword string, planId int, s
 }
 
 // AdminInvalidateUserSubscription marks a user subscription as cancelled and ends it immediately.
+// SubscriptionWindowResetResult 描述一次单窗口重置的结果，供审计与前端提示使用。
+type SubscriptionWindowResetResult struct {
+	SubscriptionId int    `json:"subscription_id"`
+	UserId         int    `json:"user_id"`
+	PlanId         int    `json:"plan_id"`
+	PlanTitle      string `json:"plan_title"`
+	WindowIndex    int    `json:"window_index"`
+	WindowUnit     string `json:"window_unit"`
+	WindowValue    int    `json:"window_value"`
+	WindowLimit    int64  `json:"window_limit"`
+	FreedQuota     int64  `json:"freed_quota"`
+	NextResetAt    int64  `json:"next_reset_at"`
+}
+
+// AdminResetUserSubscriptionWindow 把某条订阅的**单个**动态窗口计数清零并重锚（客服补偿
+// 用：用户撞上周窗口或本期上限时提前放行）。窗口按 plan.reset_windows 的下标寻址。
+//
+// 只动 cycle_used / cycle_start_at / next_reset_at，**不动 period_used** —— 后者是钱账
+// （退款 clamp 按"当期快照价 − period_used"折算已消耗），跟着清零会把「重置 → 烧满 →
+// 降级退款」变成套利路径。重置释放的是额度，不是已经发生的消费。
+//
+// 写入必须走行锁并在拿锁后重判：window_state 的推进有三处合法写者（预扣、维护任务、
+// 读接口只写副本），这是第四处，无锁写会和预扣互相覆盖 cycle_used。
+func AdminResetUserSubscriptionWindow(userSubscriptionId int, windowIndex int) (*SubscriptionWindowResetResult, error) {
+	if userSubscriptionId <= 0 {
+		return nil, errors.New("invalid userSubscriptionId")
+	}
+	if windowIndex < 0 {
+		return nil, errors.New("无效的窗口序号")
+	}
+	now := GetDBTimestamp()
+	var result *SubscriptionWindowResetResult
+	err := DB.Transaction(func(tx *gorm.DB) error {
+		var sub UserSubscription
+		if err := lockForUpdate(tx).Where("id = ?", userSubscriptionId).First(&sub).Error; err != nil {
+			return errors.New("订阅不存在")
+		}
+		if sub.Status != "active" || sub.EndTime <= now {
+			return errors.New("订阅已失效，无法重置窗口")
+		}
+		plan, err := getSubscriptionPlanByIdTx(tx, sub.PlanId)
+		if err != nil || plan == nil {
+			return errors.New("套餐不存在")
+		}
+		windows := plan.ResetWindows()
+		if windowIndex >= len(windows) {
+			return errors.New("窗口序号超出套餐配置范围")
+		}
+		w := windows[windowIndex]
+		if w.Limit <= 0 {
+			return errors.New("该窗口没有额度上限，无需重置")
+		}
+		// 先把窗口推进到 now：不然拿几小时前的旧计数当"已用"，freed 不准；处于封顶态的
+		// 窗口也要先按续费后的 EndTime 重算边界，才能判出这一下到底放出多少。
+		advanceDynamicWindows(&sub, windows, now, plan)
+		states := sub.WindowStates()
+		for len(states) <= windowIndex {
+			states = append(states, WindowState{Idx: len(states)})
+		}
+		freed := states[windowIndex].CycleUsed
+		if freed < 0 {
+			freed = 0
+		}
+		// next_reset_at 必须用 calcWindowNextReset 按 cadence 重算，不能写 0：0 是"封顶"
+		// 语义（边界越过 EndTime），写 0 会把周窗口变成硬顶，用户反而少拿额度。
+		states[windowIndex] = WindowState{
+			Idx:          windowIndex,
+			CycleUsed:    0,
+			CycleStartAt: now,
+			NextResetAt:  calcWindowNextReset(w, now, sub.EndTime, plan, sub.StartTime),
+		}
+		sub.SetWindowStates(states)
+		if err := tx.Save(&sub).Error; err != nil {
+			return err
+		}
+		result = &SubscriptionWindowResetResult{
+			SubscriptionId: sub.Id,
+			UserId:         sub.UserId,
+			PlanId:         plan.Id,
+			PlanTitle:      plan.Title,
+			WindowIndex:    windowIndex,
+			WindowUnit:     w.Unit,
+			WindowValue:    w.Value,
+			WindowLimit:    w.Limit,
+			FreedQuota:     freed,
+			NextResetAt:    states[windowIndex].NextResetAt,
+		}
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return result, nil
+}
+
 func AdminInvalidateUserSubscription(userSubscriptionId int) (string, error) {
 	if userSubscriptionId <= 0 {
 		return "", errors.New("invalid userSubscriptionId")

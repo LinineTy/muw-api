@@ -667,6 +667,26 @@ export function SubscriptionsMutateDrawer({
                 {!isGroupPin && (
                   <FormField
                     control={form.control}
+                    name='allow_renew'
+                    render={({ field }) => (
+                      <FormItem className={sideDrawerSwitchItemClassName()}>
+                        <FormLabel className='!mt-0'>
+                          {t('Allow renewal')}
+                        </FormLabel>
+                        <FormControl>
+                          <Switch
+                            checked={field.value}
+                            onCheckedChange={field.onChange}
+                          />
+                        </FormControl>
+                      </FormItem>
+                    )}
+                  />
+                )}
+
+                {!isGroupPin && (
+                  <FormField
+                    control={form.control}
                     name='allow_wallet_overflow'
                     render={({ field }) => (
                       <FormItem className={sideDrawerSwitchItemClassName()}>

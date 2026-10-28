@@ -16,6 +16,9 @@ import { windowRowDurationSeconds } from './plan-form'
 export interface WindowUsageRow {
   // 窗口定义唯一键：多个封顶窗口 label 都是 "Total cap"，行 key 不能只用 label。
   rowKey: string
+  // 该窗口在 plan.reset_windows 里的原始下标：展示按周期升序重排过，管理端按序号重置
+  // 窗口时必须用这个原始下标寻址，不能拿渲染顺序当序号。
+  index: number
   label: string
   // 紧凑周期标签（无"每"前缀，如 "5 hours"），表格胶囊等小尺寸展示用；封顶窗口无独立周期。
   period?: string
@@ -46,11 +49,11 @@ export function buildLimitRows(
   }
   const states = parseWindowStates(sub.window_state)
   return resetWindows
-    .map((w, i) => ({ w, state: states[i] }))
+    .map((w, i) => ({ w, state: states[i], index: i }))
     .sort(
       (a, b) => windowRowDurationSeconds(a.w) - windowRowDurationSeconds(b.w)
     )
-    .map(({ w, state }) => {
+    .map(({ w, state, index }) => {
       // 封顶判定优先用后端实际窗口状态（next_reset_at==0 && cycle_start_at>0 = 订阅内
       // 不再刷新，limit 即本订阅总上限）；状态缺失（新购/数据异常）才回退到套餐时长估算。
       const backendCapped =
@@ -59,6 +62,7 @@ export function buildLimitRows(
       const isCap = backendCapped || (state ? false : isCapWindow(w, plan))
       return {
         rowKey: `${w.unit}-${w.value}`,
+        index,
         label: windowRowLabel(w, isCap, t),
         period: isCap || isPeriod ? undefined : formatWindowPeriodLabel(w, t),
         used: state?.cycle_used || 0,

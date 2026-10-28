@@ -17,7 +17,11 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import type { GroupPinProduct, PlanRecord } from '../types'
-import { PLAN_FORM_DEFAULTS, parseAllowedGroups, type PlanFormValues } from './plan-form'
+import {
+  PLAN_FORM_DEFAULTS,
+  parseAllowedGroups,
+  type PlanFormValues,
+} from './plan-form'
 
 // 固定分组商品（独立表 group_pin_products）与订阅套餐共用同一张表/卡片/抽屉，
 // 这里集中做两边的形状转换：商品 → 行模型（管理端表）、商品 → 表单值、表单值 → 商品。
@@ -46,6 +50,8 @@ export function planRecordFromGroupPinProduct(
       is_recommended: product.is_recommended === true,
       priority: 0,
       allow_balance_pay: product.allow_balance_pay !== false,
+      // 固定分组是"买一次永久钉"，没有续费概念，因此永远不允许续费。
+      allow_renew: false,
       allow_wallet_overflow: false,
       max_purchase_per_user: 0,
       // 目标固定分组由 upgrade_group 承载（商品没有独立的 group 表单字段）。
@@ -57,9 +63,7 @@ export function planRecordFromGroupPinProduct(
 }
 
 // 商品 → 套餐表单值：只填商品面上存在的字段，其余保持套餐默认值（商品模式下不渲染）。
-export function groupPinToFormValues(
-  product: GroupPinProduct
-): PlanFormValues {
+export function groupPinToFormValues(product: GroupPinProduct): PlanFormValues {
   return {
     ...PLAN_FORM_DEFAULTS,
     title: product.title || '',

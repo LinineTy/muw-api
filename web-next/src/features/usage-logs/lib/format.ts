@@ -654,6 +654,8 @@ export const AUDIT_TEMPLATES: Record<string, string> = {
   'subscription.plan_reset': 'Reset active subscriptions for plan {{plan_id}}',
   'subscription.user_plan_reset':
     'Reset active plan {{plan_id}} subscriptions for user {{target_user_id}}',
+  'subscription.window_reset':
+    'Reset subscription window {{window_index}} ({{window_unit}} {{window_value}}) for user {{target_user_id}}',
   'subscription.user_subscription_create':
     'Created a subscription for user (ID: {{id}})',
   'subscription.user_subscription_invalidate':

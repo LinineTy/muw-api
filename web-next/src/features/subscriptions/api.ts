@@ -128,6 +128,31 @@ export async function invalidateUserSubscription(
   return res.data
 }
 
+export interface ResetSubscriptionWindowResult {
+  subscription_id: number
+  user_id: number
+  plan_id: number
+  plan_title: string
+  window_index: number
+  window_unit: string
+  window_value: number
+  window_limit: number
+  freed_quota: number
+  next_reset_at: number
+}
+
+// 重置单条订阅的某一个动态窗口（管理端客服补偿），窗口按 plan.reset_windows 下标寻址。
+export async function resetUserSubscriptionWindow(
+  subId: number,
+  windowIndex: number
+): Promise<ApiResponse<ResetSubscriptionWindowResult>> {
+  const res = await api.post(
+    `/api/subscription/admin/user_subscriptions/${subId}/reset_window`,
+    { window_index: windowIndex }
+  )
+  return res.data
+}
+
 export async function deleteUserSubscription(
   subId: number
 ): Promise<ApiResponse> {

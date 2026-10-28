@@ -41,6 +41,8 @@ export const subscriptionPlanSchema = z.object({
   // Tier priority within a mutual-exclusion group (higher = higher tier).
   priority: z.number().optional().default(0),
   allow_balance_pay: z.boolean().optional().default(true),
+  // 套餐级「允许续费」开关（nil/缺失 = 允许）。只影响续费入口，不影响首次购买。
+  allow_renew: z.boolean().optional().default(true),
   allow_wallet_overflow: z.boolean().optional().default(true),
   max_purchase_per_user: z.number(),
   upgrade_group: z.string().optional(),

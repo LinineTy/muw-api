@@ -16,14 +16,21 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { Ban, Plus, RotateCcw, Trash2 } from 'lucide-react'
+import { Ban, Plus, RefreshCw, RotateCcw, Trash2 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
 import { ConfirmDialog } from '@/components/confirm-dialog'
-import { DataTableRowActionMenu, StaticDataTable } from '@/components/data-table'
-import { sideDrawerContentClassName, sideDrawerFormClassName, sideDrawerHeaderClassName } from '@/components/drawer-layout'
+import {
+  DataTableRowActionMenu,
+  StaticDataTable,
+} from '@/components/data-table'
+import {
+  sideDrawerContentClassName,
+  sideDrawerFormClassName,
+  sideDrawerHeaderClassName,
+} from '@/components/drawer-layout'
 import { StatusBadge } from '@/components/status-badge'
 import { TableId } from '@/components/table-id'
 import { Button } from '@/components/ui/button'
@@ -41,6 +48,12 @@ import {
   SheetDescription,
 } from '@/components/ui/sheet'
 import { Switch } from '@/components/ui/switch'
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from '@/components/ui/tooltip'
 import { formatQuota } from '@/lib/format'
 import { handleServerError } from '@/lib/handle-server-error'
 
@@ -51,6 +64,7 @@ import {
   invalidateUserSubscription,
   deleteUserSubscription,
   resetUserSubscriptionsByPlan,
+  resetUserSubscriptionWindow,
 } from '../../api'
 import { formatTimestamp, buildLimitRows } from '../../lib'
 import type { PlanRecord, UserSubscriptionRecord } from '../../types'
@@ -114,6 +128,13 @@ export function UserSubscriptionsDialog(props: Props) {
     type: 'invalidate' | 'delete'
     subId: number
   } | null>(null)
+  const [windowResetAction, setWindowResetAction] = useState<{
+    subId: number
+    index: number
+    label: string
+    isCap: boolean
+  } | null>(null)
+  const [windowResetting, setWindowResetting] = useState(false)
 
   const planTitleMap = useMemo(() => {
     const map = new Map<number, string>()
@@ -236,6 +257,29 @@ export function UserSubscriptionsDialog(props: Props) {
     }
   }
 
+  const handleWindowResetConfirm = async () => {
+    if (!windowResetAction) return
+    setWindowResetting(true)
+    try {
+      const res = await resetUserSubscriptionWindow(
+        windowResetAction.subId,
+        windowResetAction.index
+      )
+      if (res.success) {
+        toast.success(t('Window reset'))
+        await loadData()
+        props.onSuccess?.()
+      } else {
+        handleServerError(res)
+      }
+    } catch (error) {
+      handleServerError(error, t('Operation failed'))
+    } finally {
+      setWindowResetting(false)
+      setWindowResetAction(null)
+    }
+  }
+
   return (
     <>
       <Sheet open={props.open} onOpenChange={props.onOpenChange}>
@@ -338,16 +382,52 @@ export function UserSubscriptionsDialog(props: Props) {
                         </span>
                       )
                     }
+                    const sub = record.subscription
+                    const nowTs = Date.now() / 1000
+                    const isActive =
+                      sub.status === 'active' &&
+                      !((sub.end_time || 0) > 0 && sub.end_time < nowTs)
                     return (
                       <div className='space-y-0.5'>
                         {rows.map((r) => (
-                          <div key={r.rowKey} className='text-xs'>
+                          <div
+                            key={r.rowKey}
+                            className='flex items-center gap-1 text-xs'
+                          >
                             <span className='text-muted-foreground'>
                               {r.label}:
                             </span>{' '}
                             <span className='font-medium tabular-nums'>
                               {formatQuota(r.used)}/{formatQuota(r.total)}
                             </span>
+                            <TooltipProvider delay={100}>
+                              <Tooltip>
+                                <TooltipTrigger
+                                  render={
+                                    <Button
+                                      variant='ghost'
+                                      size='icon-sm'
+                                      className='ml-1 shrink-0'
+                                      disabled={!isActive || r.total <= 0}
+                                      onClick={() =>
+                                        setWindowResetAction({
+                                          subId: sub.id,
+                                          index: r.index,
+                                          label: r.label,
+                                          isCap: !!r.isCap,
+                                        })
+                                      }
+                                      aria-label={t('Reset this window')}
+                                    />
+                                  }
+                                >
+                                  <RefreshCw size={14} />
+                                </TooltipTrigger>
+                                <TooltipContent>
+                                  {t('Reset this window')}
+                                </TooltipContent>
+                              </Tooltip>
+                            </TooltipProvider>
                           </div>
                         ))}
                       </div>
@@ -444,6 +524,26 @@ export function UserSubscriptionsDialog(props: Props) {
           }
           handleConfirm={handleConfirmAction}
           destructive={confirmAction.type === 'delete'}
+        />
+      )}
+
+      {windowResetAction && (
+        <ConfirmDialog
+          open
+          onOpenChange={(v) => !v && setWindowResetAction(null)}
+          title={t('Reset window')}
+          desc={
+            windowResetAction.isCap
+              ? t(
+                  'Resetting the total cap window hands out a new period allowance immediately — treat it as a grant, not a refund.'
+                )
+              : t(
+                  'Resetting clears the used amount of this window and starts a fresh cycle from now. Continue?'
+                )
+          }
+          confirmText={t('Reset window')}
+          handleConfirm={handleWindowResetConfirm}
+          isLoading={windowResetting}
         />
       )}
 

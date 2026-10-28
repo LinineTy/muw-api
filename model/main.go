@@ -358,6 +358,11 @@ func migrateDB() error {
 	if err := ensureSubscriptionPlanTableSQLite(); err != nil {
 		return err
 	}
+	// subscription_plans.allow_renew 列（套餐级「允许续费」开关，）：已有表上的新列，
+	// 已最新版本库走"跳过 AutoMigrate"路径，必须在这里幂等补齐。
+	if err := ensureSubscriptionPlanAllowRenewColumn(DB); err != nil {
+		return err
+	}
 	// 用户配额全局锁行:幂等,每次启动执行,保证新装与已迁移库都有该行
 	if err := ensureUserCountLockSeeded(DB); err != nil {
 		return err
@@ -556,6 +561,9 @@ func migrateDB() error {
 		if err := ensureSubscriptionPlanResetWindows(DB); err != nil {
 			return err
 		}
+		if err := ensureSubscriptionPlanAllowRenewColumn(DB); err != nil {
+			return err
+		}
 		if err := ensureUserSubscriptionWindowState(DB); err != nil {
 			return err
 		}
@@ -635,6 +643,9 @@ func migrateDB() error {
 		return err
 	}
 	if err := ensureSubscriptionPlanResetWindows(DB); err != nil {
+		return err
+	}
+	if err := ensureSubscriptionPlanAllowRenewColumn(DB); err != nil {
 		return err
 	}
 	if err := ensureUserSubscriptionWindowState(DB); err != nil {
@@ -987,6 +998,19 @@ func ensureSubscriptionPlanResetWindows(db *gorm.DB) error {
 	return db.Model(&SubscriptionPlan{}).
 		Where("reset_windows IS NULL").
 		Update("reset_windows", "").Error
+}
+
+// ensureSubscriptionPlanAllowRenewColumn 幂等补 subscription_plans.allow_renew 列（套餐级
+// 「允许续费」开关）。无默认值的列在存量行上是 NULL，语义与允许相同（nil = 允许），
+// 因此不需要回填。
+func ensureSubscriptionPlanAllowRenewColumn(db *gorm.DB) error {
+	if !db.Migrator().HasTable(&SubscriptionPlan{}) {
+		return nil
+	}
+	if db.Migrator().HasColumn(&SubscriptionPlan{}, "allow_renew") {
+		return nil
+	}
+	return db.Migrator().AddColumn(&SubscriptionPlan{}, "AllowRenew")
 }
 
 // ensureUserSubscriptionWindowState 幂等补 user_subscriptions.window_state 列（动态窗口
@@ -1658,6 +1682,7 @@ func ensureSubscriptionPlanTableSQLite() error {
 ` + "`priority`" + ` integer NOT NULL DEFAULT 0,
 ` + "`is_recommended`" + ` numeric DEFAULT 0,
 ` + "`allow_balance_pay`" + ` numeric DEFAULT 1,
+` + "`allow_renew`" + ` numeric DEFAULT 1,
 ` + "`allow_wallet_overflow`" + ` numeric DEFAULT 1,
 ` + "`max_purchase_per_user`" + ` integer DEFAULT 0,
 ` + "`upgrade_group`" + ` varchar(64) DEFAULT '',
@@ -1695,6 +1720,7 @@ PRIMARY KEY (` + "`id`" + `)
 		{Name: "priority", DDL: "`priority` integer NOT NULL DEFAULT 0"},
 		{Name: "is_recommended", DDL: "`is_recommended` numeric DEFAULT 0"},
 		{Name: "allow_balance_pay", DDL: "`allow_balance_pay` numeric DEFAULT 1"},
+		{Name: "allow_renew", DDL: "`allow_renew` numeric DEFAULT 1"},
 		{Name: "allow_wallet_overflow", DDL: "`allow_wallet_overflow` numeric DEFAULT 1"},
 		{Name: "max_purchase_per_user", DDL: "`max_purchase_per_user` integer DEFAULT 0"},
 		{Name: "upgrade_group", DDL: "`upgrade_group` varchar(64) DEFAULT ''"},
