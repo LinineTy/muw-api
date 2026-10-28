@@ -9223,6 +9223,12 @@
     "Verify to manage this account": "Xác minh danh tính để quản lý tài khoản này",
     "Use Passkey or 2FA to confirm your identity before changing another account.": "Hãy dùng passkey hoặc xác thực hai lớp để xác nhận danh tính trước khi thay đổi tài khoản khác.",
     "An open AI API platform that better suits personal preferences.": "Nền tảng AI API mở, phù hợp hơn với sở thích cá nhân.",
-    "Turned off auto-renew for {{affected_count}} of {{active_count}} active subscriptions of plan {{plan_id}}": "Đã tắt tự động gia hạn cho {{affected_count}} trên {{active_count}} đăng ký đang hoạt động của gói {{plan_id}}"
+    "Turned off auto-renew for {{affected_count}} of {{active_count}} active subscriptions of plan {{plan_id}}": "Đã tắt tự động gia hạn cho {{affected_count}} trên {{active_count}} đăng ký đang hoạt động của gói {{plan_id}}",
+    "Not available at your tier": "Không khả dụng ở bậc của bạn",
+    "You already hold a pin at or above this tier": "Bạn đã có nhóm cố định cùng bậc hoặc cao hơn",
+    "You already hold this pin": "Bạn đã có nhóm cố định này",
+    "Switch to an equal-tier user group?": "Chuyển sang nhóm người dùng cùng bậc?",
+    "This pin sits at the same tier as the one you hold, so your tier does not change; buying it switches you to a different user group, and each user group carries its own model pool and limits.": "Nhóm cố định này cùng bậc với nhóm bạn đang có nên bậc của bạn không đổi; mua nó sẽ chuyển bạn sang một nhóm người dùng khác, mỗi nhóm có bộ mô hình và giới hạn riêng.",
+    "Switch": "Chuyển"
   }
 }

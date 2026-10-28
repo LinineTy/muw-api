@@ -252,6 +252,67 @@ func GetEnabledGroupPinProducts() ([]GroupPinProduct, error) {
 	return products, err
 }
 
+// GroupPinTierVerdict 是「这个用户买这枚钉会不会改变档位」的判定结果。
+//
+// Blocked：硬拦（低于基准档，或干脆就是当前那枚钉）。
+// SameTierSwitch：与现钉**同档但不是同一个组** —— 例如两个 priority 相同的用户组。换过去
+// 确实有意义（换的是用户组，用户组各自挂着不同的模型池与限制），所以放行；但用户以为自己在
+// "升级"时最容易吃亏，前端必须弹二次确认，把"档位不变、换的是用户组"讲明白。
+type GroupPinTierVerdict struct {
+	Blocked bool
+	Reason  string
+	// Code 是给前端做多语言映射用的机器码（Reason 是中文兜底）：
+	// pin_already_held = 重复买手上那枚；pin_tier_lower = 低于现钉档位。
+	Code           string
+	SameTierSwitch bool
+}
+
+// EvaluateGroupPinTier 判定购买该固定分组商品的档位效果。
+//
+// **判据只看钉子层**：已有 active 钉就与现钉比，没有钉则不判。当前组可能是订阅临时撑起来
+// 的，拿它当基准会把「手上 1 钉、订阅在 3、想换成 2 钉」这种正常操作也拦掉（换完钉组仍是 3，
+// 订阅到期才落到 2，正是钉子的用法）；而无钉时买任何一档**都不会降级** —— PinUserGroupTx
+// 只在钉组优先级 ≥ 当前组时才改组，所以无需替他判断这钱花得值不值。
+//
+// 同档同组 = 重复买同一枚钉，无任何变化，拦；同档不同组 = 换用户组（组下挂着不同的模型池
+// 与限制），放行但要求前端二次确认。组优先级未配置（两组都是 0）时不判，保持 legacy 行为。
+func EvaluateGroupPinTier(userId int, product *GroupPinProduct) (*GroupPinTierVerdict, error) {
+	verdict := &GroupPinTierVerdict{}
+	if product == nil || userId <= 0 || !SubscriptionGroupPrioritiesEnabled() {
+		return verdict, nil
+	}
+	pinGroup, err := activeGroupPinGroupTx(DB, userId)
+	if err != nil {
+		return nil, err
+	}
+	if pinGroup == "" {
+		// 钉子层没有基准就不判：买什么都不会降低当前分组。
+		return verdict, nil
+	}
+	base := strings.TrimSpace(pinGroup)
+	target := strings.TrimSpace(product.Group)
+	newPriority := GroupPriority(target)
+	basePriority := GroupPriority(base)
+	if newPriority == 0 && basePriority == 0 {
+		return verdict, nil
+	}
+	switch {
+	case newPriority > basePriority:
+		// 升档：正常购买。
+	case newPriority == basePriority && target == base:
+		verdict.Blocked = true
+		verdict.Reason = "已持有该固定分组，无需重复购买"
+		verdict.Code = "pin_already_held"
+	case newPriority == basePriority:
+		verdict.SameTierSwitch = true
+	default:
+		verdict.Blocked = true
+		verdict.Reason = "已持有高于该档位的固定分组"
+		verdict.Code = "pin_tier_lower"
+	}
+	return verdict, nil
+}
+
 // ValidateGroupPinProductForUser 校验固定分组商品当前对某用户可购买：上架、订阅分组
 // 功能开启、目标组存在于分组倍率配置、用户组在白名单内。余额与 epay 两条通道共用，
 // 防止其中一条漏掉门禁（epay 直连曾绕过白名单）。
@@ -277,11 +338,20 @@ func ValidateGroupPinProductForUser(userId int, product *GroupPinProduct) error 
 	if !product.AllowedTo(userGroup) {
 		return errors.New("当前分组不允许购买该固定分组")
 	}
+	// 档位判定（钉子层与订阅锚分开）：低于或等于基准档一律拒绝；同档不同组放行，
+	// 由前端二次确认（换的是可用模型面，不是档位）。
+	verdict, err := EvaluateGroupPinTier(userId, product)
+	if err != nil {
+		return err
+	}
+	if verdict.Blocked {
+		return errors.New(verdict.Reason)
+	}
 	return nil
 }
 
 // createGroupPinOrderTx records a successful wallet-based group-pin order
-//（余额购钉的订单流水，kind=group_pin；订阅订单走 createBalanceOrderTx）。
+// （余额购钉的订单流水，kind=group_pin；订阅订单走 createBalanceOrderTx）。
 func createGroupPinOrderTx(tx *gorm.DB, userId, pinProductId int, money float64, now int64) error {
 	order := &SubscriptionOrder{
 		UserId:          userId,

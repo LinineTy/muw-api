@@ -4,6 +4,7 @@ import { ArrowLeftRight, Ban, CheckCircle2, Pin, Sparkles } from 'lucide-react'
 import { Fragment, useCallback, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { ConfirmDialog } from '@/components/confirm-dialog'
 import { GroupBadge } from '@/components/group-badge'
 import { Button } from '@/components/ui/button'
 import { Separator } from '@/components/ui/separator'
@@ -55,13 +56,15 @@ function parseAllowedGroups(raw?: string): string[] {
 function BenefitRow({
   children,
   negative = false,
+  className,
 }: {
   children: string
   negative?: boolean
+  className?: string
 }) {
   const Icon = negative ? Ban : CheckCircle2
   return (
-    <li className='flex min-h-5 min-w-0 items-center gap-2'>
+    <li className={cn('flex min-h-5 min-w-0 items-center gap-2', className)}>
       <Icon
         className={cn(
           'size-4 shrink-0',
@@ -97,6 +100,9 @@ interface PlanActionState {
   maxSimultaneous: number
   activeCount: number
   simultaneousReached: boolean
+  /** 固定分组：档位不够（低于现钉，或就是手上那枚），不可购买 */
+  pinBlocked?: boolean
+  pinBlockedCode?: 'pin_already_held' | 'pin_tier_lower'
 }
 
 function PlanActionButton({
@@ -139,6 +145,22 @@ function PlanActionButton({
         <TooltipContent>
           {t('Only users in these groups can subscribe')}:{' '}
           {state.allowedGroups.join(', ')}
+        </TooltipContent>
+      </Tooltip>
+    )
+  }
+  if (state.pinBlocked) {
+    return (
+      <Tooltip>
+        <TooltipTrigger render={<div />}>
+          <Button variant='outline' className='w-full' disabled>
+            {t('Not available at your tier')}
+          </Button>
+        </TooltipTrigger>
+        <TooltipContent>
+          {state.pinBlockedCode === 'pin_already_held'
+            ? t('You already hold this pin')
+            : t('You already hold a pin at or above this tier')}
         </TooltipContent>
       </Tooltip>
     )
@@ -317,6 +339,14 @@ function CatalogPlanCard({
           {!isGroupPin && renewBlock === 'stopped' && (
             <BenefitRow negative>{t('Renewal not allowed')}</BenefitRow>
           )}
+          {/* 固定分组：档位不够就别让人走到付款页 */}
+          {isGroupPin && state.pinBlocked && (
+            <BenefitRow negative className='col-span-2'>
+              {state.pinBlockedCode === 'pin_already_held'
+                ? t('You already hold this pin')
+                : t('You already hold a pin at or above this tier')}
+            </BenefitRow>
+          )}
         </ul>
       </div>
 
@@ -355,6 +385,8 @@ export function PlanCatalogSection({ grouped }: { grouped: boolean }) {
   const [purchaseOpen, setPurchaseOpen] = useState(false)
   const [selectedPlan, setSelectedPlan] = useState<PlanRecord | null>(null)
   const [selectedPin, setSelectedPin] = useState<GroupPinProduct | null>(null)
+  // 同档换组的固定分组：待确认的那一枚
+  const [pinTierConfirm, setPinTierConfirm] = useState<PlanRecord | null>(null)
   const [switchTarget, setSwitchTarget] = useState<PlanRecord | null>(null)
   const queryClient = useQueryClient()
 
@@ -519,6 +551,8 @@ export function PlanCatalogSection({ grouped }: { grouped: boolean }) {
         maxSimultaneous: 0,
         activeCount: 0,
         simultaneousReached: false,
+        pinBlocked: record.groupPin?.purchasable === false,
+        pinBlockedCode: record.groupPin?.blocked_code,
       }
     },
     [userGroup, myPin]
@@ -526,6 +560,11 @@ export function PlanCatalogSection({ grouped }: { grouped: boolean }) {
 
   const handleSubscribe = useCallback((record: PlanRecord) => {
     if (record.kind === 'group_pin' && record.groupPin) {
+      // 同档不同组：档位不变、换的是用户组（各组挂着不同模型池与限制），先讲清楚再买。
+      if (record.groupPin.requires_confirm) {
+        setPinTierConfirm(record)
+        return
+      }
       setSelectedPin(record.groupPin)
       return
     }
@@ -710,6 +749,22 @@ export function PlanCatalogSection({ grouped }: { grouped: boolean }) {
           }}
         />
       )}
+
+      <ConfirmDialog
+        open={!!pinTierConfirm}
+        onOpenChange={(open) => {
+          if (!open) setPinTierConfirm(null)
+        }}
+        title={t('Switch to an equal-tier user group?')}
+        desc={t(
+          'This pin sits at the same tier as the one you hold, so your tier does not change; buying it switches you to a different user group, and each user group carries its own model pool and limits.'
+        )}
+        confirmText={t('Switch')}
+        handleConfirm={() => {
+          if (pinTierConfirm?.groupPin) setSelectedPin(pinTierConfirm.groupPin)
+          setPinTierConfirm(null)
+        }}
+      />
 
       <SwitchPlanDialog
         open={!!switchTarget}

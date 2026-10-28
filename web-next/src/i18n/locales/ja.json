@@ -9223,6 +9223,12 @@
     "Verify to manage this account": "このアカウントを管理するには認証が必要です",
     "Use Passkey or 2FA to confirm your identity before changing another account.": "他のアカウントを変更する前に、パスキーまたは二段階認証で本人確認を行ってください。",
     "An open AI API platform that better suits personal preferences.": "個人の好みに合わせやすいオープンな AI API プラットフォーム",
-    "Turned off auto-renew for {{affected_count}} of {{active_count}} active subscriptions of plan {{plan_id}}": "プラン {{plan_id}} の有効な購読 {{active_count}} 件のうち {{affected_count}} 件の自動更新をオフにしました"
+    "Turned off auto-renew for {{affected_count}} of {{active_count}} active subscriptions of plan {{plan_id}}": "プラン {{plan_id}} の有効な購読 {{active_count}} 件のうち {{affected_count}} 件の自動更新をオフにしました",
+    "Not available at your tier": "この階層では購入できません",
+    "You already hold a pin at or above this tier": "同じか上位の階層の固定グループを既に保有しています",
+    "You already hold this pin": "この固定グループは既に保有しています",
+    "Switch to an equal-tier user group?": "同じ階層のユーザーグループに切り替えますか？",
+    "This pin sits at the same tier as the one you hold, so your tier does not change; buying it switches you to a different user group, and each user group carries its own model pool and limits.": "この固定グループは保有中のものと同じ階層のため、階層は変わりません。購入すると別のユーザーグループに切り替わります。グループごとに利用できるモデルプールと制限が異なります。",
+    "Switch": "切り替える"
   }
 }

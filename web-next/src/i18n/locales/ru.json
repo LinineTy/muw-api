@@ -9223,6 +9223,12 @@
     "Verify to manage this account": "Подтвердите личность, чтобы управлять этим аккаунтом",
     "Use Passkey or 2FA to confirm your identity before changing another account.": "Прежде чем изменять другой аккаунт, подтвердите личность с помощью ключа доступа или двухфакторной проверки.",
     "An open AI API platform that better suits personal preferences.": "Открытая платформа AI API, лучше подходящая под ваши предпочтения.",
-    "Turned off auto-renew for {{affected_count}} of {{active_count}} active subscriptions of plan {{plan_id}}": "Автопродление отключено для {{affected_count}} из {{active_count}} активных подписок тарифа {{plan_id}}"
+    "Turned off auto-renew for {{affected_count}} of {{active_count}} active subscriptions of plan {{plan_id}}": "Автопродление отключено для {{affected_count}} из {{active_count}} активных подписок тарифа {{plan_id}}",
+    "Not available at your tier": "Недоступно на вашем уровне",
+    "You already hold a pin at or above this tier": "У вас уже есть фиксированная группа этого или более высокого уровня",
+    "You already hold this pin": "У вас уже есть эта фиксированная группа",
+    "Switch to an equal-tier user group?": "Переключиться на группу пользователей того же уровня?",
+    "This pin sits at the same tier as the one you hold, so your tier does not change; buying it switches you to a different user group, and each user group carries its own model pool and limits.": "Эта фиксированная группа того же уровня, что и текущая, поэтому уровень не изменится; покупка переключит вас на другую группу пользователей, и у каждой группы свой набор моделей и свои ограничения.",
+    "Switch": "Переключить"
   }
 }

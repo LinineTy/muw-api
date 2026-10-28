@@ -18,14 +18,39 @@ import (
 
 // ---- 用户端：固定分组商品 / 我的固定分组 / 余额购买 ----
 
-// GetGroupPinProducts 返回上架的固定分组商品（购买页区块）。
+// groupPinProductView 是购买页看到的固定分组商品：商品本体 + 这条「对当前用户能不能买」。
+// 前端据此置灰并说明原因（置灰而不是隐藏，隐藏会让用户以为商品下架了）。
+type groupPinProductView struct {
+	model.GroupPinProduct
+	Purchasable bool `json:"purchasable"`
+	// RequiresConfirm：与当前档位同级但换了组 —— 换的是可用模型面，购买前必须二次确认。
+	RequiresConfirm bool   `json:"requires_confirm"`
+	BlockedReason   string `json:"blocked_reason,omitempty"`
+	// BlockedCode 供前端映射多语言（pin_already_held / pin_tier_lower）。
+	BlockedCode string `json:"blocked_code,omitempty"`
+}
+
+// GetGroupPinProducts 返回上架的固定分组商品（购买页区块），并带上当前用户的档位判定。
 func GetGroupPinProducts(c *gin.Context) {
 	products, err := model.GetEnabledGroupPinProducts()
 	if err != nil {
 		common.ApiError(c, err)
 		return
 	}
-	common.ApiSuccess(c, products)
+	userId := c.GetInt("id")
+	views := make([]groupPinProductView, 0, len(products))
+	for i := range products {
+		view := groupPinProductView{GroupPinProduct: products[i], Purchasable: true}
+		verdict, err := model.EvaluateGroupPinTier(userId, &products[i])
+		if err == nil && verdict != nil {
+			view.Purchasable = !verdict.Blocked
+			view.RequiresConfirm = verdict.SameTierSwitch
+			view.BlockedReason = verdict.Reason
+			view.BlockedCode = verdict.Code
+		}
+		views = append(views, view)
+	}
+	common.ApiSuccess(c, views)
 }
 
 // GetMyGroupPin 返回当前用户的 active 固定分组（用户页"固定分组"标签；

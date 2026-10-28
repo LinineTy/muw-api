@@ -98,6 +98,12 @@ export interface GroupPinProduct {
   allow_balance_pay?: boolean
   sort_order: number
   allowed_groups: string
+  /** 用户端接口按当前用户算出的可购买性；管理端接口不带这几个字段 */
+  purchasable?: boolean
+  /** 同档不同组：换的是用户组，购买前需二次确认 */
+  requires_confirm?: boolean
+  blocked_reason?: string
+  blocked_code?: 'pin_already_held' | 'pin_tier_lower'
 }
 
 // ============================================================================

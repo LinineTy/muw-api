@@ -9226,6 +9226,12 @@
     "Verify to manage this account": "Verify to manage this account",
     "Use Passkey or 2FA to confirm your identity before changing another account.": "Use Passkey or 2FA to confirm your identity before changing another account.",
     "An open AI API platform that better suits personal preferences.": "An open AI API platform that better suits personal preferences.",
-    "Turned off auto-renew for {{affected_count}} of {{active_count}} active subscriptions of plan {{plan_id}}": "Turned off auto-renew for {{affected_count}} of {{active_count}} active subscriptions of plan {{plan_id}}"
+    "Turned off auto-renew for {{affected_count}} of {{active_count}} active subscriptions of plan {{plan_id}}": "Turned off auto-renew for {{affected_count}} of {{active_count}} active subscriptions of plan {{plan_id}}",
+    "Not available at your tier": "Not available at your tier",
+    "You already hold a pin at or above this tier": "You already hold a pin at or above this tier",
+    "You already hold this pin": "You already hold this pin",
+    "Switch to an equal-tier user group?": "Switch to an equal-tier user group?",
+    "This pin sits at the same tier as the one you hold, so your tier does not change; buying it switches you to a different user group, and each user group carries its own model pool and limits.": "This pin sits at the same tier as the one you hold, so your tier does not change; buying it switches you to a different user group, and each user group carries its own model pool and limits.",
+    "Switch": "Switch"
   }
 }

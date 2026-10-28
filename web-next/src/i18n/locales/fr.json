@@ -9223,6 +9223,12 @@
     "Verify to manage this account": "Vérifiez votre identité pour gérer ce compte",
     "Use Passkey or 2FA to confirm your identity before changing another account.": "Utilisez une clé d'accès ou la double authentification pour confirmer votre identité avant de modifier un autre compte.",
     "An open AI API platform that better suits personal preferences.": "Une plateforme d'API IA ouverte, mieux adaptée à vos préférences.",
-    "Turned off auto-renew for {{affected_count}} of {{active_count}} active subscriptions of plan {{plan_id}}": "Renouvellement automatique désactivé pour {{affected_count}} des {{active_count}} abonnements actifs du forfait {{plan_id}}"
+    "Turned off auto-renew for {{affected_count}} of {{active_count}} active subscriptions of plan {{plan_id}}": "Renouvellement automatique désactivé pour {{affected_count}} des {{active_count}} abonnements actifs du forfait {{plan_id}}",
+    "Not available at your tier": "Non disponible à votre palier",
+    "You already hold a pin at or above this tier": "Vous détenez déjà un groupe fixe de ce palier ou d'un palier supérieur",
+    "You already hold this pin": "Vous détenez déjà ce groupe fixe",
+    "Switch to an equal-tier user group?": "Basculer vers un groupe utilisateur de même palier ?",
+    "This pin sits at the same tier as the one you hold, so your tier does not change; buying it switches you to a different user group, and each user group carries its own model pool and limits.": "Ce groupe fixe est du même palier que celui que vous détenez : votre palier ne change pas, mais l'achat vous bascule vers un autre groupe utilisateur, chacun disposant de son propre pool de modèles et de ses limites.",
+    "Switch": "Basculer"
   }
 }

@@ -9226,6 +9226,12 @@
     "Verify to manage this account": "验证身份以管理该账号",
     "Use Passkey or 2FA to confirm your identity before changing another account.": "修改他人账号前，请先用通行密钥或二次验证确认身份。",
     "An open AI API platform that better suits personal preferences.": "更贴合个人偏好的开放 AI API 平台",
-    "Turned off auto-renew for {{affected_count}} of {{active_count}} active subscriptions of plan {{plan_id}}": "已关闭套餐 {{plan_id}} 下 {{active_count}} 条活跃订阅中 {{affected_count}} 条的自动续费"
+    "Turned off auto-renew for {{affected_count}} of {{active_count}} active subscriptions of plan {{plan_id}}": "已关闭套餐 {{plan_id}} 下 {{active_count}} 条活跃订阅中 {{affected_count}} 条的自动续费",
+    "Not available at your tier": "该档位不可购买",
+    "You already hold a pin at or above this tier": "已持有不低于该档位的固定分组",
+    "You already hold this pin": "你已持有该固定分组",
+    "Switch to an equal-tier user group?": "切换到同级用户组？",
+    "This pin sits at the same tier as the one you hold, so your tier does not change; buying it switches you to a different user group, and each user group carries its own model pool and limits.": "该固定分组与你当前持有的钉同级，档位不会提升；购买后你会被切换到另一个用户组，各用户组挂着不同的模型池与限制。",
+    "Switch": "切换"
   }
 }
