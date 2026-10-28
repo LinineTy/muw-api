@@ -20,7 +20,15 @@ import type { QueryClient } from '@tanstack/react-query'
 
 import { readCachedStatus, statusQueryOptions } from '@/lib/status-query'
 
-export type ModuleAccess = { enabled: boolean; requireAuth: boolean }
+/**
+ * `hideEntry` 只隐藏顶栏入口：模块本身仍可用，页面地址直接访问照常打开。
+ * 与 `enabled` 的区别是 `enabled=false` 属于模块下线，路由守卫与后端接口都会拒绝。
+ */
+export type ModuleAccess = {
+  enabled: boolean
+  requireAuth: boolean
+  hideEntry: boolean
+}
 
 export type HeaderNavModule = 'rankings' | 'pricing' | 'modelHealth'
 
@@ -50,10 +58,10 @@ export type HeaderNavModules = {
 const DEFAULT_HEADER_NAV_MODULES: HeaderNavModules = {
   home: true,
   console: true,
-  pricing: { enabled: true, requireAuth: false },
-  rankings: { enabled: true, requireAuth: false },
+  pricing: { enabled: true, requireAuth: false, hideEntry: false },
+  rankings: { enabled: true, requireAuth: false, hideEntry: false },
   // 模型健康默认仍然要求登录（保持既有行为），只是把门槛交给运营配置
-  modelHealth: { enabled: true, requireAuth: true },
+  modelHealth: { enabled: true, requireAuth: true, hideEntry: false },
   docs: true,
   about: true,
   customLinks: [],
@@ -101,6 +109,7 @@ function parseAccess(raw: unknown, fallback: ModuleAccess): ModuleAccess {
     return {
       enabled: parseHeaderNavBoolean(raw, fallback.enabled),
       requireAuth: fallback.requireAuth,
+      hideEntry: fallback.hideEntry,
     }
   }
   if (raw && typeof raw === 'object') {
@@ -108,6 +117,7 @@ function parseAccess(raw: unknown, fallback: ModuleAccess): ModuleAccess {
     return {
       enabled: parseHeaderNavBoolean(r.enabled, fallback.enabled),
       requireAuth: parseHeaderNavBoolean(r.requireAuth, fallback.requireAuth),
+      hideEntry: parseHeaderNavBoolean(r.hideEntry, fallback.hideEntry),
     }
   }
   return { ...fallback }
@@ -233,7 +243,7 @@ export async function getModuleAccessForGuard(
     const status = await queryClient.fetchQuery(statusQueryOptions)
     return getModuleAccessFromStatus(status, module)
   } catch {
-    return { enabled: false, requireAuth: true }
+    return { enabled: false, requireAuth: true, hideEntry: false }
   }
 }
 

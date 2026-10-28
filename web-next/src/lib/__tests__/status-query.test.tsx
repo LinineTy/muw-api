@@ -107,8 +107,8 @@ describe('shared status query deduplication', () => {
       const status = {
         system_name: 'shared',
         HeaderNavModules: {
-          pricing: { enabled: true, requireAuth: true },
-          rankings: { enabled: true, requireAuth: false },
+          pricing: { enabled: true, requireAuth: true, hideEntry: false },
+          rankings: { enabled: true, requireAuth: false, hideEntry: false },
         },
       }
       let resolveStatus!: (value: { data: unknown }) => void
@@ -134,8 +134,8 @@ describe('shared status query deduplication', () => {
       expect(guardsResolved).toBe(false)
       resolveStatus({ data: { success: true, data: status } })
       expect(await guards).toEqual([
-        { enabled: true, requireAuth: true },
-        { enabled: true, requireAuth: false },
+        { enabled: true, requireAuth: true, hideEntry: false },
+        { enabled: true, requireAuth: false, hideEntry: false },
       ])
       await waitFor(() =>
         expect(hook.result.current.status?.system_name).toBe('shared')
@@ -184,23 +184,23 @@ describe('module guard status freshness', () => {
   test.each([
     {
       module: 'pricing',
-      before: { enabled: false, requireAuth: false },
-      after: { enabled: true, requireAuth: false },
+      before: { enabled: false, requireAuth: false, hideEntry: false },
+      after: { enabled: true, requireAuth: false, hideEntry: false },
     },
     {
       module: 'rankings',
-      before: { enabled: true, requireAuth: false },
-      after: { enabled: false, requireAuth: false },
+      before: { enabled: true, requireAuth: false, hideEntry: false },
+      after: { enabled: false, requireAuth: false, hideEntry: false },
     },
     {
       module: 'pricing',
-      before: { enabled: true, requireAuth: false },
-      after: { enabled: true, requireAuth: true },
+      before: { enabled: true, requireAuth: false, hideEntry: false },
+      after: { enabled: true, requireAuth: true, hideEntry: false },
     },
     {
       module: 'rankings',
-      before: { enabled: true, requireAuth: true },
-      after: { enabled: true, requireAuth: false },
+      before: { enabled: true, requireAuth: true, hideEntry: false },
+      after: { enabled: true, requireAuth: false, hideEntry: false },
     },
   ])('uses refreshed $module access: $before -> $after', async (scenario) => {
     const queryClient = createQueryClient()
@@ -232,12 +232,14 @@ describe('module guard status freshness', () => {
     expect(await getModuleAccessForGuard(queryClient, 'pricing')).toEqual({
       enabled: false,
       requireAuth: false,
+      hideEntry: false,
     })
     expect(statusRequests).toHaveLength(0)
     await queryClient.invalidateQueries({ queryKey: STATUS_QUERY_KEY })
     expect(await getModuleAccessForGuard(queryClient, 'pricing')).toEqual({
       enabled: true,
       requireAuth: false,
+      hideEntry: false,
     })
     expect(statusRequests).toHaveLength(1)
   })
@@ -259,6 +261,7 @@ describe('module guard status freshness', () => {
       expect(await getModuleAccessForGuard(queryClient, 'pricing')).toEqual({
         enabled: false,
         requireAuth: true,
+        hideEntry: false,
       })
     }
   )

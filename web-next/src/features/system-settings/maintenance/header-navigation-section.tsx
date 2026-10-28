@@ -70,10 +70,13 @@ const headerNavSchema = z.object({
   console: z.boolean(),
   pricingEnabled: z.boolean(),
   pricingRequireAuth: z.boolean(),
+  pricingHideEntry: z.boolean(),
   rankingsEnabled: z.boolean(),
   rankingsRequireAuth: z.boolean(),
+  rankingsHideEntry: z.boolean(),
   modelHealthEnabled: z.boolean(),
   modelHealthRequireAuth: z.boolean(),
+  modelHealthHideEntry: z.boolean(),
   docs: z.boolean(),
   about: z.boolean(),
   customLinks: z.array(customLinkSchema),
@@ -105,10 +108,18 @@ const toFormValues = (config: HeaderNavModulesConfig): HeaderNavFormValues => ({
     config.rankings?.enabled === undefined
       ? HEADER_NAV_DEFAULT.rankings.enabled
       : Boolean(config.rankings.enabled),
+  pricingHideEntry:
+    config.pricing?.hideEntry === undefined
+      ? HEADER_NAV_DEFAULT.pricing.hideEntry
+      : Boolean(config.pricing.hideEntry),
   rankingsRequireAuth:
     config.rankings?.requireAuth === undefined
       ? HEADER_NAV_DEFAULT.rankings.requireAuth
       : Boolean(config.rankings.requireAuth),
+  rankingsHideEntry:
+    config.rankings?.hideEntry === undefined
+      ? HEADER_NAV_DEFAULT.rankings.hideEntry
+      : Boolean(config.rankings.hideEntry),
   modelHealthEnabled:
     config.modelHealth?.enabled === undefined
       ? HEADER_NAV_DEFAULT.modelHealth.enabled
@@ -117,6 +128,10 @@ const toFormValues = (config: HeaderNavModulesConfig): HeaderNavFormValues => ({
     config.modelHealth?.requireAuth === undefined
       ? HEADER_NAV_DEFAULT.modelHealth.requireAuth
       : Boolean(config.modelHealth.requireAuth),
+  modelHealthHideEntry:
+    config.modelHealth?.hideEntry === undefined
+      ? HEADER_NAV_DEFAULT.modelHealth.hideEntry
+      : Boolean(config.modelHealth.hideEntry),
   docs:
     config.docs === undefined ? HEADER_NAV_DEFAULT.docs : Boolean(config.docs),
   about:
@@ -167,16 +182,19 @@ export function HeaderNavigationSection({
         ...(config.pricing ?? HEADER_NAV_DEFAULT.pricing),
         enabled: values.pricingEnabled,
         requireAuth: values.pricingRequireAuth,
+        hideEntry: values.pricingHideEntry,
       },
       rankings: {
         ...(config.rankings ?? HEADER_NAV_DEFAULT.rankings),
         enabled: values.rankingsEnabled,
         requireAuth: values.rankingsRequireAuth,
+        hideEntry: values.rankingsHideEntry,
       },
       modelHealth: {
         ...(config.modelHealth ?? HEADER_NAV_DEFAULT.modelHealth),
         enabled: values.modelHealthEnabled,
         requireAuth: values.modelHealthRequireAuth,
+        hideEntry: values.modelHealthHideEntry,
       },
       customLinks: values.customLinks,
     }
@@ -232,6 +250,10 @@ export function HeaderNavigationSection({
       | 'pricingRequireAuth'
       | 'rankingsRequireAuth'
       | 'modelHealthRequireAuth'
+    hideEntryKey:
+      | 'pricingHideEntry'
+      | 'rankingsHideEntry'
+      | 'modelHealthHideEntry'
     requireAuthDependsOn:
       | 'pricingEnabled'
       | 'rankingsEnabled'
@@ -244,6 +266,7 @@ export function HeaderNavigationSection({
     {
       enabledKey: 'pricingEnabled',
       requireAuthKey: 'pricingRequireAuth',
+      hideEntryKey: 'pricingHideEntry',
       requireAuthDependsOn: 'pricingEnabled',
       title: t('Model Square'),
       description: t('Public model catalog and pricing page.'),
@@ -255,6 +278,7 @@ export function HeaderNavigationSection({
     {
       enabledKey: 'rankingsEnabled',
       requireAuthKey: 'rankingsRequireAuth',
+      hideEntryKey: 'rankingsHideEntry',
       requireAuthDependsOn: 'rankingsEnabled',
       title: t('Rankings'),
       description: t('Public rankings page based on live usage data.'),
@@ -266,9 +290,10 @@ export function HeaderNavigationSection({
     {
       enabledKey: 'modelHealthEnabled',
       requireAuthKey: 'modelHealthRequireAuth',
+      hideEntryKey: 'modelHealthHideEntry',
       requireAuthDependsOn: 'modelHealthEnabled',
       title: t('Model Health'),
-      description: t('Standalone model health page. It never shows up in the header navigation.'),
+      description: t('Per-model health report page, reachable from the header navigation.'),
       requireAuthTitle: t('Require login to view model health'),
       requireAuthDescription: t(
         'Visitors must authenticate before accessing the model health page.'
@@ -345,6 +370,33 @@ export function HeaderNavigationSection({
                           <FormLabel>{module.requireAuthTitle}</FormLabel>
                           <FormDescription>
                             {module.requireAuthDescription}
+                          </FormDescription>
+                        </SettingsSwitchContent>
+                        <FormControl>
+                          <Switch
+                            checked={field.value}
+                            onCheckedChange={field.onChange}
+                            disabled={!form.watch(module.requireAuthDependsOn)}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </SettingsSwitchItem>
+                    </SettingsControlChildren>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name={module.hideEntryKey}
+                  render={({ field }) => (
+                    <SettingsControlChildren>
+                      <SettingsSwitchItem className='py-2'>
+                        <SettingsSwitchContent>
+                          <FormLabel>{t('Hide header entry only')}</FormLabel>
+                          <FormDescription>
+                            {t(
+                              'The page stays reachable by its address; only the header link is hidden.'
+                            )}
                           </FormDescription>
                         </SettingsSwitchContent>
                         <FormControl>

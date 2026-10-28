@@ -37,9 +37,10 @@ export type TopNavLink = {
  * {
  *   home: true,
  *   console: true,
- *   pricing: { enabled: true, requireAuth: false },
- *   rankings: { enabled: true, requireAuth: false },
- *   modelHealth: { enabled: true, requireAuth: true }, // 只控页面访问，不在顶栏出链接
+ *   pricing: { enabled: true, requireAuth: false, hideEntry: false },
+ *   rankings: { enabled: true, requireAuth: false, hideEntry: false },
+ *   modelHealth: { enabled: true, requireAuth: true, hideEntry: false },
+ *   // enabled=false 是模块下线（页面进不去）；hideEntry=true 只隐藏本入口。
  *   docs: true,
  *   about: true
  * }
@@ -76,16 +77,32 @@ export function useTopNavLinks(): TopNavLink[] {
 
   // Pricing
   const pricing = modules?.pricing
-  if (pricing && typeof pricing === 'object' && pricing.enabled) {
+  if (pricing && typeof pricing === 'object' && pricing.enabled && !pricing.hideEntry) {
     const requiresAuth = pricing.requireAuth && !isAuthed
     links.push({ title: t('Model Square'), href: '/pricing', requiresAuth })
   }
 
   // Rankings
   const rankings = modules?.rankings
-  if (rankings && typeof rankings === 'object' && rankings.enabled) {
+  if (rankings && typeof rankings === 'object' && rankings.enabled && !rankings.hideEntry) {
     const requiresAuth = rankings.requireAuth && !isAuthed
     links.push({ title: t('Rankings'), href: '/rankings', requiresAuth })
+  }
+
+  // Model Health：与上面两个同款门槛，入口可单独隐藏。
+  const modelHealth = modules?.modelHealth
+  if (
+    modelHealth &&
+    typeof modelHealth === 'object' &&
+    modelHealth.enabled &&
+    !modelHealth.hideEntry
+  ) {
+    const requiresAuth = modelHealth.requireAuth && !isAuthed
+    links.push({
+      title: t('Model Health'),
+      href: '/model-health',
+      requiresAuth,
+    })
   }
 
   // Docs (supports external links)

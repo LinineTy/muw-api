@@ -21,6 +21,8 @@ import type { HeaderNavCustomLink } from '@/lib/nav-modules'
 export type HeaderNavAccessConfig = {
   enabled: boolean
   requireAuth: boolean
+  /** 只隐藏顶栏入口，模块与页面保持可用。 */
+  hideEntry: boolean
 }
 
 export type HeaderNavModulesConfig = {
@@ -48,14 +50,17 @@ export const HEADER_NAV_DEFAULT: HeaderNavModulesConfig = {
   pricing: {
     enabled: true,
     requireAuth: false,
+    hideEntry: false,
   },
   rankings: {
     enabled: true,
     requireAuth: false,
+    hideEntry: false,
   },
   modelHealth: {
     enabled: true,
     requireAuth: true,
+    hideEntry: false,
   },
   docs: true,
   about: true,
@@ -141,6 +146,7 @@ const parseAccessModule = (
     return {
       enabled: toBoolean(raw, fallback.enabled),
       requireAuth: fallback.requireAuth,
+      hideEntry: fallback.hideEntry,
     }
   }
   if (raw && typeof raw === 'object') {
@@ -148,6 +154,7 @@ const parseAccessModule = (
     return {
       enabled: toBoolean(record.enabled, fallback.enabled),
       requireAuth: toBoolean(record.requireAuth, fallback.requireAuth),
+      hideEntry: toBoolean(record.hideEntry, fallback.hideEntry),
     }
   }
   return { ...fallback }

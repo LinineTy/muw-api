@@ -13,19 +13,31 @@ import {
 describe('model health header-nav module', () => {
   it('defaults to enabled with login required', () => {
     const parsed = parseHeaderNavModules(null)
-    expect(parsed.modelHealth).toEqual({ enabled: true, requireAuth: true })
+    expect(parsed.modelHealth).toEqual({
+      enabled: true,
+      requireAuth: true,
+      hideEntry: false,
+    })
   })
 
   it('keeps login required when the legacy boolean form disables it', () => {
     const parsed = parseHeaderNavModules({ modelHealth: false })
-    expect(parsed.modelHealth).toEqual({ enabled: false, requireAuth: true })
+    expect(parsed.modelHealth).toEqual({
+      enabled: false,
+      requireAuth: true,
+      hideEntry: false,
+    })
   })
 
   it('parses the full access object', () => {
     const parsed = parseHeaderNavModules({
       modelHealth: { enabled: true, requireAuth: false },
     })
-    expect(parsed.modelHealth).toEqual({ enabled: true, requireAuth: false })
+    expect(parsed.modelHealth).toEqual({
+      enabled: true,
+      requireAuth: false,
+      hideEntry: false,
+    })
   })
 
   it('exposes the module to guards through status', () => {
@@ -33,6 +45,10 @@ describe('model health header-nav module', () => {
       { HeaderNavModules: { modelHealth: { enabled: true, requireAuth: false } } },
       'modelHealth'
     )
-    expect(access).toEqual({ enabled: true, requireAuth: false })
+    expect(access).toEqual({
+      enabled: true,
+      requireAuth: false,
+      hideEntry: false,
+    })
   })
 })
