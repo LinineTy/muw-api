@@ -9215,6 +9215,12 @@
     "Plans of 24 hours or less cannot auto-renew.": "有効期間が 24 時間以下のプランは自動更新できません。",
     "Renewal not allowed": "更新不可",
     "Not allowed": "不可",
-    "This plan cannot be renewed.": "このプランは更新できません。"
+    "This plan cannot be renewed.": "このプランは更新できません。",
+    "{{count}} active subscriptions on this plan still have auto-renew on. They will simply expire after the switch is off.": "このプランの有効な購読のうち {{count}} 件が自動更新を有効にしています。スイッチを切ると、それらは期限が来て終了するだけです。",
+    "Turn auto-renew off for them": "これらの購読の自動更新をオフにする",
+    "Turn off auto-renew for these subscriptions?": "これらの購読の自動更新をオフにしますか？",
+    "Auto-renew will be switched off for {{count}} subscriptions. Users can turn it back on themselves while the plan still allows renewal.": "{{count}} 件の購読で自動更新をオフにします。プランが更新を許可している間は、ユーザー自身で再度オンにできます。",
+    "Turn off": "オフにする",
+    "Auto-renew turned off for {{count}} subscriptions": "{{count}} 件の購読の自動更新をオフにしました"
   }
 }

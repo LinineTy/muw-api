@@ -3148,6 +3148,90 @@ func adminResetPlanSubscriptionsTx(tx *gorm.DB, plan *SubscriptionPlan, now int6
 	return buildSubscriptionResetResult(plan, subs, advanceResetTime), nil
 }
 
+// PlanAutoRenewStat 是某个套餐「还在自动续费」的订阅面：关掉套餐续费前先让管理员看见
+// 影响面 —— 否则开关一关，到期时续费任务直接跳过（不置 auto_renew_failed），用户只会
+// 发现订阅静默到期，来问「我明明开着自动续费」。
+type PlanAutoRenewStat struct {
+	PlanId    int    `json:"plan_id"`
+	PlanTitle string `json:"plan_title"`
+	// ActiveCount/AutoRenewCount 是「当前」的面：AutoRenewCount 是还剩多少条开着自动续费。
+	ActiveCount    int64 `json:"active_count"`
+	AutoRenewCount int64 `json:"auto_renew_count"`
+	// AffectedCount 只在批量关闭的返回里出现：这一次实际改了多少条。与上面的剩余量分开，
+	// 调用方才能既报「关了 N 条」又能立刻按剩余量重画提示。
+	AffectedCount int64 `json:"affected_count,omitempty"`
+}
+
+func planAutoRenewCountsTx(tx *gorm.DB, planId int) (int64, int64, error) {
+	var active int64
+	if err := tx.Model(&UserSubscription{}).
+		Where("plan_id = ? AND status = ?", planId, "active").
+		Count(&active).Error; err != nil {
+		return 0, 0, err
+	}
+	var renewing int64
+	if err := tx.Model(&UserSubscription{}).
+		Where("plan_id = ? AND status = ? AND auto_renew = ?", planId, "active", true).
+		Count(&renewing).Error; err != nil {
+		return 0, 0, err
+	}
+	return active, renewing, nil
+}
+
+// GetPlanAutoRenewStat 读某个套餐的活跃订阅面（只读，供管理端关开关前确认影响面）。
+func GetPlanAutoRenewStat(planId int) (*PlanAutoRenewStat, error) {
+	if planId <= 0 {
+		return nil, errors.New("invalid planId")
+	}
+	plan, err := getSubscriptionPlanByIdTx(DB, planId)
+	if err != nil {
+		return nil, err
+	}
+	active, renewing, err := planAutoRenewCountsTx(DB, planId)
+	if err != nil {
+		return nil, err
+	}
+	return &PlanAutoRenewStat{
+		PlanId:         planId,
+		PlanTitle:      plan.Title,
+		ActiveCount:    active,
+		AutoRenewCount: renewing,
+	}, nil
+}
+
+// DisablePlanAutoRenew 一次关掉某套餐下所有活跃订阅的自动续费开关。只动 auto_renew，
+// 不碰状态与账本；用户想继续续期可以自己重开（套餐允许续费时），因此是可逆动作。
+func DisablePlanAutoRenew(planId int) (*PlanAutoRenewStat, error) {
+	if planId <= 0 {
+		return nil, errors.New("invalid planId")
+	}
+	var affected int64
+	err := DB.Transaction(func(tx *gorm.DB) error {
+		plan, err := getSubscriptionPlanByIdTx(tx, planId)
+		if err != nil {
+			return err
+		}
+		_ = plan
+		res := tx.Model(&UserSubscription{}).
+			Where("plan_id = ? AND status = ? AND auto_renew = ?", planId, "active", true).
+			Update("auto_renew", false)
+		if res.Error != nil {
+			return res.Error
+		}
+		affected = res.RowsAffected
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	stat, err := GetPlanAutoRenewStat(planId)
+	if err != nil {
+		return nil, err
+	}
+	stat.AffectedCount = affected
+	return stat, nil
+}
+
 func AdminResetUserSubscriptionsByPlan(userId int, planId int, advanceResetTime bool) (*SubscriptionResetResult, error) {
 	if userId <= 0 || planId <= 0 {
 		return nil, errors.New("invalid userId or planId")

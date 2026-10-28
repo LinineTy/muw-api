@@ -9218,6 +9218,12 @@
     "Plans of 24 hours or less cannot auto-renew.": "有效期不超過 24 小時的套餐不支援自動續費",
     "Renewal not allowed": "不允許續費",
     "Not allowed": "不允許",
-    "This plan cannot be renewed.": "該套餐不允許續費"
+    "This plan cannot be renewed.": "該套餐不允許續費",
+    "{{count}} active subscriptions on this plan still have auto-renew on. They will simply expire after the switch is off.": "該套餐下還有 {{count}} 條活躍訂閱開著自動續費；關掉開關後它們到期只會自動失效。",
+    "Turn auto-renew off for them": "一併關閉這些訂閱的自動續費",
+    "Turn off auto-renew for these subscriptions?": "關閉這些訂閱的自動續費？",
+    "Auto-renew will be switched off for {{count}} subscriptions. Users can turn it back on themselves while the plan still allows renewal.": "將關閉 {{count}} 條訂閱的自動續費。套餐仍允許續費時，使用者可以自行重新開啟。",
+    "Turn off": "關閉",
+    "Auto-renew turned off for {{count}} subscriptions": "已關閉 {{count}} 條訂閱的自動續費"
   }
 }

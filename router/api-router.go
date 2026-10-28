@@ -278,6 +278,8 @@ func SetApiRouter(router *gin.Engine) {
 			subscriptionAdminRoute.DELETE("/plans/:id", controller.AdminDeleteSubscriptionPlan)
 			subscriptionAdminRoute.POST("/bind", controller.AdminBindSubscription)
 			subscriptionAdminRoute.POST("/plans/:id/subscriptions/reset", controller.AdminResetPlanSubscriptions)
+			subscriptionAdminRoute.GET("/plans/:id/auto_renew", controller.AdminGetPlanAutoRenewStat)
+			subscriptionAdminRoute.POST("/plans/:id/auto_renew/disable", controller.AdminDisablePlanAutoRenew)
 
 			// User subscription management (admin)
 			subscriptionAdminRoute.GET("/subscriptions", controller.AdminListAllSubscriptions)

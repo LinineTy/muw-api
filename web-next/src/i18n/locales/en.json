@@ -9218,6 +9218,12 @@
     "Plans of 24 hours or less cannot auto-renew.": "Plans of 24 hours or less cannot auto-renew.",
     "Renewal not allowed": "Renewal not allowed",
     "Not allowed": "Not allowed",
-    "This plan cannot be renewed.": "This plan cannot be renewed."
+    "This plan cannot be renewed.": "This plan cannot be renewed.",
+    "{{count}} active subscriptions on this plan still have auto-renew on. They will simply expire after the switch is off.": "{{count}} active subscriptions on this plan still have auto-renew on. They will simply expire after the switch is off.",
+    "Turn auto-renew off for them": "Turn auto-renew off for them",
+    "Turn off auto-renew for these subscriptions?": "Turn off auto-renew for these subscriptions?",
+    "Auto-renew will be switched off for {{count}} subscriptions. Users can turn it back on themselves while the plan still allows renewal.": "Auto-renew will be switched off for {{count}} subscriptions. Users can turn it back on themselves while the plan still allows renewal.",
+    "Turn off": "Turn off",
+    "Auto-renew turned off for {{count}} subscriptions": "Auto-renew turned off for {{count}} subscriptions"
   }
 }

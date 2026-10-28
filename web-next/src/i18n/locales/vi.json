@@ -9215,6 +9215,12 @@
     "Plans of 24 hours or less cannot auto-renew.": "Gói có thời hạn từ 24 giờ trở xuống không hỗ trợ tự động gia hạn.",
     "Renewal not allowed": "Không được gia hạn",
     "Not allowed": "Không được phép",
-    "This plan cannot be renewed.": "Gói này không thể gia hạn."
+    "This plan cannot be renewed.": "Gói này không thể gia hạn.",
+    "{{count}} active subscriptions on this plan still have auto-renew on. They will simply expire after the switch is off.": "{{count}} đăng ký đang hoạt động của gói này vẫn bật tự động gia hạn. Sau khi tắt, chúng sẽ chỉ hết hạn.",
+    "Turn auto-renew off for them": "Tắt tự động gia hạn cho các đăng ký này",
+    "Turn off auto-renew for these subscriptions?": "Tắt tự động gia hạn cho các đăng ký này?",
+    "Auto-renew will be switched off for {{count}} subscriptions. Users can turn it back on themselves while the plan still allows renewal.": "Sẽ tắt tự động gia hạn cho {{count}} đăng ký. Người dùng có thể tự bật lại khi gói vẫn cho phép gia hạn.",
+    "Turn off": "Tắt",
+    "Auto-renew turned off for {{count}} subscriptions": "Đã tắt tự động gia hạn cho {{count}} đăng ký"
   }
 }

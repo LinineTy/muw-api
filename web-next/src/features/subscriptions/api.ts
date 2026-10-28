@@ -153,6 +153,36 @@ export async function resetUserSubscriptionWindow(
   return res.data
 }
 
+// 套餐下「仍在自动续费」的订阅面：关掉套餐续费前给管理员看影响面。
+export interface PlanAutoRenewStat {
+  plan_id: number
+  plan_title: string
+  /** 当前活跃订阅数 */
+  active_count: number
+  /** 当前仍开着自动续费的活跃订阅数 */
+  auto_renew_count: number
+  /** 仅批量关闭的返回里有：这一次实际改了多少条 */
+  affected_count?: number
+}
+
+export async function getPlanAutoRenewStat(
+  planId: number
+): Promise<ApiResponse<PlanAutoRenewStat>> {
+  const res = await api.get(
+    `/api/subscription/admin/plans/${planId}/auto_renew`
+  )
+  return res.data
+}
+
+export async function disablePlanAutoRenew(
+  planId: number
+): Promise<ApiResponse<PlanAutoRenewStat>> {
+  const res = await api.post(
+    `/api/subscription/admin/plans/${planId}/auto_renew/disable`
+  )
+  return res.data
+}
+
 export async function deleteUserSubscription(
   subId: number
 ): Promise<ApiResponse> {

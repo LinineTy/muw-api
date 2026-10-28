@@ -77,7 +77,10 @@ import {
   createPlan,
   updatePlan,
   getAdminPlans,
+  getPlanAutoRenewStat,
+  disablePlanAutoRenew,
   adminSaveGroupPinProduct,
+  type PlanAutoRenewStat,
 } from '../api'
 import { getDurationUnitOptions } from '../constants'
 import {
@@ -179,8 +182,32 @@ export function SubscriptionsMutateDrawer({
   })()
 
   // "改动即重置"：编辑模式且窗口列表有变化时，保存前弹确认。
+  const editingPlanId = currentRow?.plan?.id
+  useEffect(() => {
+    if (!open || !isEdit || !editingPlanId || isGroupPin) {
+      setRenewStat(null)
+      return
+    }
+    let alive = true
+    getPlanAutoRenewStat(editingPlanId)
+      .then((res) => {
+        if (alive && res.success && res.data) setRenewStat(res.data)
+      })
+      .catch(() => {
+        if (alive) setRenewStat(null)
+      })
+    return () => {
+      alive = false
+    }
+  }, [open, isEdit, editingPlanId, isGroupPin])
+
   const originalWindowsRaw = currentRow?.plan?.reset_windows || ''
   const [confirmResetSave, setConfirmResetSave] = useState(false)
+  // 关掉「允许续费」前的影响面：该套餐下还有多少活跃订阅开着自动续费。
+  const [renewStat, setRenewStat] = useState<PlanAutoRenewStat | null>(null)
+  const [confirmDisableRenew, setConfirmDisableRenew] = useState(false)
+  const [disablingRenew, setDisablingRenew] = useState(false)
+  const allowRenew = form.watch('allow_renew')
   const [pendingSubmit, setPendingSubmit] = useState<PlanFormValues | null>(
     null
   )
@@ -683,6 +710,28 @@ export function SubscriptionsMutateDrawer({
                     )}
                   />
                 )}
+
+                {!isGroupPin &&
+                  !allowRenew &&
+                  (renewStat?.auto_renew_count ?? 0) > 0 && (
+                    <div className='border-warning/30 bg-warning/10 rounded-lg border px-3 py-2 text-xs'>
+                      <p className='text-foreground/80'>
+                        {t(
+                          '{{count}} active subscriptions on this plan still have auto-renew on. They will simply expire after the switch is off.',
+                          { count: renewStat?.auto_renew_count ?? 0 }
+                        )}
+                      </p>
+                      <Button
+                        type='button'
+                        size='sm'
+                        variant='outline'
+                        className='mt-2'
+                        onClick={() => setConfirmDisableRenew(true)}
+                      >
+                        {t('Turn auto-renew off for them')}
+                      </Button>
+                    </div>
+                  )}
 
                 {!isGroupPin && (
                   <FormField
@@ -1218,6 +1267,41 @@ export function SubscriptionsMutateDrawer({
           if (pendingSubmit) await doSubmit(pendingSubmit)
           setConfirmResetSave(false)
           setPendingSubmit(null)
+        }}
+      />
+
+      <ConfirmDialog
+        open={confirmDisableRenew}
+        onOpenChange={setConfirmDisableRenew}
+        title={t('Turn off auto-renew for these subscriptions?')}
+        desc={t(
+          'Auto-renew will be switched off for {{count}} subscriptions. Users can turn it back on themselves while the plan still allows renewal.',
+          { count: renewStat?.auto_renew_count ?? 0 }
+        )}
+        confirmText={t('Turn off')}
+        isLoading={disablingRenew}
+        handleConfirm={async () => {
+          if (!editingPlanId) return
+          setDisablingRenew(true)
+          try {
+            const res = await disablePlanAutoRenew(editingPlanId)
+            if (res.success) {
+              toast.success(
+                t('Auto-renew turned off for {{count}} subscriptions', {
+                  count: res.data?.affected_count ?? 0,
+                })
+              )
+              setRenewStat(res.data ?? null)
+              triggerRefresh()
+            } else {
+              toast.error(res.message || t('Request failed'))
+            }
+          } catch {
+            toast.error(t('Operation failed'))
+          } finally {
+            setDisablingRenew(false)
+            setConfirmDisableRenew(false)
+          }
         }}
       />
     </Sheet>

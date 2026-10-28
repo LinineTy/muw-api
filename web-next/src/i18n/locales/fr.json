@@ -9215,6 +9215,12 @@
     "Plans of 24 hours or less cannot auto-renew.": "Les forfaits de 24 heures ou moins ne peuvent pas être renouvelés automatiquement.",
     "Renewal not allowed": "Renouvellement non autorisé",
     "Not allowed": "Non autorisé",
-    "This plan cannot be renewed.": "Ce forfait ne peut pas être renouvelé."
+    "This plan cannot be renewed.": "Ce forfait ne peut pas être renouvelé.",
+    "{{count}} active subscriptions on this plan still have auto-renew on. They will simply expire after the switch is off.": "{{count}} abonnements actifs de ce forfait ont encore le renouvellement automatique activé. Ils expireront simplement une fois l'option désactivée.",
+    "Turn auto-renew off for them": "Désactiver le renouvellement automatique pour ceux-ci",
+    "Turn off auto-renew for these subscriptions?": "Désactiver le renouvellement automatique pour ces abonnements ?",
+    "Auto-renew will be switched off for {{count}} subscriptions. Users can turn it back on themselves while the plan still allows renewal.": "Le renouvellement automatique sera désactivé pour {{count}} abonnements. Les utilisateurs peuvent le réactiver tant que le forfait autorise le renouvellement.",
+    "Turn off": "Désactiver",
+    "Auto-renew turned off for {{count}} subscriptions": "Renouvellement automatique désactivé pour {{count}} abonnements"
   }
 }

@@ -828,6 +828,45 @@ func AdminResetPlanSubscriptions(c *gin.Context) {
 	common.ApiSuccess(c, result)
 }
 
+// AdminGetPlanAutoRenewStat 返回套餐下活跃订阅数、其中仍开着自动续费的数量。
+// 供管理端在关掉「允许续费」前确认影响面。
+func AdminGetPlanAutoRenewStat(c *gin.Context) {
+	planId, _ := strconv.Atoi(c.Param("id"))
+	if planId <= 0 {
+		common.ApiErrorMsg(c, "无效的ID")
+		return
+	}
+	stat, err := model.GetPlanAutoRenewStat(planId)
+	if err != nil {
+		common.ApiError(c, err)
+		return
+	}
+	common.ApiSuccess(c, stat)
+}
+
+// AdminDisablePlanAutoRenew 一次关掉该套餐下活跃订阅的自动续费开关（可逆：用户可自行重开）。
+func AdminDisablePlanAutoRenew(c *gin.Context) {
+	planId, _ := strconv.Atoi(c.Param("id"))
+	if planId <= 0 {
+		common.ApiErrorMsg(c, "无效的ID")
+		return
+	}
+	stat, err := model.DisablePlanAutoRenew(planId)
+	if err != nil {
+		common.ApiError(c, err)
+		return
+	}
+	common.SysLog(fmt.Sprintf("admin disabled plan auto renew: plan=%d title=%s affected=%d active=%d",
+		stat.PlanId, stat.PlanTitle, stat.AffectedCount, stat.ActiveCount))
+	recordManageAudit(c, "subscription.plan_auto_renew_disabled", map[string]any{
+		"plan_id":        stat.PlanId,
+		"plan_title":     stat.PlanTitle,
+		"affected_count": stat.AffectedCount,
+		"active_count":   stat.ActiveCount,
+	})
+	common.ApiSuccess(c, stat)
+}
+
 type AdminResetSubscriptionWindowRequest struct {
 	WindowIndex int `json:"window_index"`
 }
