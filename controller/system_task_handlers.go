@@ -100,8 +100,9 @@ func (subscriptionResetHandler) Interval() time.Duration {
 
 func (subscriptionResetHandler) NewPayload() any { return nil }
 
-// HistoryRetention subscription_reset 每 10s 跑一次，写历史只会把历史页刷满；需要回溯时看它的日志。
-func (subscriptionResetHandler) HistoryRetention() int { return 0 }
+// HistoryRetention subscription_reset 每 10s 跑一次，只留最近 20 条终态行：
+// 任务秒级完成，队列的活跃视图永远抓不到它，留历史才能在任务面板确认它在跑。
+func (subscriptionResetHandler) HistoryRetention() int { return 20 }
 
 func (subscriptionResetHandler) Run(ctx context.Context, task *model.SystemTask, runnerID string) {
 	service.RunSubscriptionQuotaResetOnce()
