@@ -30,7 +30,7 @@ import { useUsers } from './users-provider'
 
 export function UsersDeleteDialog() {
   const { t } = useTranslation()
-  const { open, setOpen, currentRow, triggerRefresh } = useUsers()
+  const { open, setOpen, currentRow, triggerRefresh, requestProof } = useUsers()
   const [isDeleting, setIsDeleting] = useState(false)
 
   const handleDelete = async () => {
@@ -38,7 +38,17 @@ export function UsersDeleteDialog() {
 
     setIsDeleting(true)
     try {
-      const result = await deleteUser(currentRow.id)
+      const proof = await requestProof({
+        scope: 'admin.user.delete',
+        context: { user_id: currentRow.id },
+        title: t('Verify to manage this account'),
+        description: t(
+          'Use Passkey or 2FA to confirm your identity before changing another account.'
+        ),
+      })
+      // 用户取消验证：什么都不做（不能拿空凭据去打后端，只会换回 403）。
+      if (!proof) return
+      const result = await deleteUser(currentRow.id, proof.proof_token)
       if (result.success) {
         toast.success(t(getUserActionMessage('delete')))
         setOpen(null)

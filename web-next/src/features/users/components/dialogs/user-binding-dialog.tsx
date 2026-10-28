@@ -57,6 +57,7 @@ import {
   adminUnbindCustomOAuth,
 } from '../../api'
 import type { User } from '../../types'
+import { useUsers } from '../users-provider'
 
 interface Props {
   open: boolean
@@ -163,6 +164,7 @@ function CustomProviderIcon(props: { iconUrl?: string }) {
 }
 
 export function UserBindingDialog(props: Props) {
+  const { requestProof } = useUsers()
   const { t } = useTranslation()
   const [user, setUser] = useState<User | null>(null)
   const [oauthBindings, setOauthBindings] = useState<CustomOAuthBinding[]>([])
@@ -281,13 +283,38 @@ export function UserBindingDialog(props: Props) {
     if (!unbindTarget || !props.userId) return
     setUnbinding(true)
     try {
+      // 解绑属于上游的二验范围（admin.user.binding.clear）：凭据要绑定到具体这一个
+      // 绑定，所以内置绑定传 binding_type、自定义 OAuth 传 provider_id。
+      const proof = await requestProof({
+        scope: 'admin.user.binding.clear',
+        context:
+          unbindTarget.type === 'builtin'
+            ? { user_id: props.userId, binding_type: unbindTarget.key }
+            : {
+                user_id: props.userId,
+                provider_id: unbindTarget.providerId ?? 0,
+              },
+        title: t('Verify to manage this account'),
+        description: t(
+          'Use Passkey or 2FA to confirm your identity before changing another account.'
+        ),
+      })
+      if (!proof) {
+        setUnbinding(false)
+        return
+      }
       let res
       if (unbindTarget.type === 'builtin') {
-        res = await adminClearUserBinding(props.userId, unbindTarget.key)
+        res = await adminClearUserBinding(
+          props.userId,
+          unbindTarget.key,
+          proof.proof_token
+        )
       } else if (unbindTarget.providerId) {
         res = await adminUnbindCustomOAuth(
           props.userId,
-          unbindTarget.providerId
+          unbindTarget.providerId,
+          proof.proof_token
         )
       }
       if (res?.success) {

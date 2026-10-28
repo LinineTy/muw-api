@@ -40,6 +40,7 @@ import { api } from '@/lib/api'
 import { STATUS_QUERY_KEY } from '@/lib/status-query'
 import { useSystemConfigStore } from '@/stores/system-config-store'
 
+import { UsersProvider } from '../../users-provider'
 import { UserBindingDialog } from '../user-binding-dialog'
 
 /**
@@ -56,12 +57,25 @@ function createQueryClient(): QueryClient {
   return queryClient
 }
 
+// 上游把用户管理的关键操作改成二验后才能做；这里把验证流程换成直接返回一次性凭据，
+// 测试关注的是「确认后是否带着凭据调了接口」，不是验证弹窗本身（那有独立用例）。
+vi.mock('@/features/auth/secure-verification', () => ({
+  useSecureVerification: () => ({
+    requestVerification: async () => ({ proof_token: 'test-proof' }),
+    dialogProps: {},
+  }),
+  SecureVerificationDialog: () => null,
+}))
+
 function renderWithQueryClient(
   ui: React.ReactElement,
   queryClient = createQueryClient()
 ): ReturnType<typeof render> {
+  // 解绑要二验：对话框从 UsersProvider 里取 requestProof，所以测试也得包一层。
   return render(
-    <QueryClientProvider client={queryClient}>{ui}</QueryClientProvider>
+    <QueryClientProvider client={queryClient}>
+      <UsersProvider>{ui}</UsersProvider>
+    </QueryClientProvider>
   )
 }
 

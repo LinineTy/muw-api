@@ -93,13 +93,22 @@ export async function getUser(id: number): Promise<ApiResponse<User>> {
   return res.data
 }
 
+// 二验凭据（X-Security-Proof）由调用方用 useSecureVerification 现取现用；后端对
+// 建管理员/改他人权限或密码/禁用启用/删除/重置 2FA 等操作要求一次性 proof。
+function proofHeaders(proofToken?: string) {
+  return proofToken
+    ? { headers: { 'X-Security-Proof': proofToken } }
+    : undefined
+}
+
 /**
  * Create a new user
  */
 export async function createUser(
-  data: UserFormData
+  data: UserFormData,
+  proofToken?: string
 ): Promise<ApiResponse<User>> {
-  const res = await api.post('/api/user/', data)
+  const res = await api.post('/api/user/', data, proofHeaders(proofToken))
   return res.data
 }
 
@@ -107,17 +116,21 @@ export async function createUser(
  * Update an existing user
  */
 export async function updateUser(
-  data: UserFormData & { id: number }
+  data: UserFormData & { id: number },
+  proofToken?: string
 ): Promise<ApiResponse<Partial<User>>> {
-  const res = await api.put('/api/user/', data)
+  const res = await api.put('/api/user/', data, proofHeaders(proofToken))
   return res.data
 }
 
 /**
  * Delete a single user (hard delete)
  */
-export async function deleteUser(id: number): Promise<ApiResponse> {
-  const res = await api.delete(`/api/user/${id}/`)
+export async function deleteUser(
+  id: number,
+  proofToken?: string
+): Promise<ApiResponse> {
+  const res = await api.delete(`/api/user/${id}/`, proofHeaders(proofToken))
   return res.data
 }
 
@@ -126,9 +139,14 @@ export async function deleteUser(id: number): Promise<ApiResponse> {
  */
 export async function manageUser(
   id: number,
-  action: ManageUserAction
+  action: ManageUserAction,
+  proofToken?: string
 ): Promise<ApiResponse<Partial<User>>> {
-  const res = await api.post('/api/user/manage', { id, action })
+  const res = await api.post(
+    '/api/user/manage',
+    { id, action },
+    proofHeaders(proofToken)
+  )
   return res.data
 }
 
@@ -145,16 +163,25 @@ export async function adjustUserQuota(
 /**
  * Reset user's Passkey registration
  */
-export async function resetUserPasskey(id: number): Promise<ApiResponse> {
-  const res = await api.delete(`/api/user/${id}/reset_passkey`)
+export async function resetUserPasskey(
+  id: number,
+  proofToken?: string
+): Promise<ApiResponse> {
+  const res = await api.delete(
+    `/api/user/${id}/reset_passkey`,
+    proofHeaders(proofToken)
+  )
   return res.data
 }
 
 /**
  * Reset user's Two-Factor Authentication setup
  */
-export async function resetUserTwoFA(id: number): Promise<ApiResponse> {
-  const res = await api.delete(`/api/user/${id}/2fa`)
+export async function resetUserTwoFA(
+  id: number,
+  proofToken?: string
+): Promise<ApiResponse> {
+  const res = await api.delete(`/api/user/${id}/2fa`, proofHeaders(proofToken))
   return res.data
 }
 
@@ -198,9 +225,13 @@ export async function getUserOAuthBindings(
  */
 export async function adminClearUserBinding(
   userId: number,
-  bindingType: string
+  bindingType: string,
+  proofToken?: string
 ): Promise<ApiResponse> {
-  const res = await api.delete(`/api/user/${userId}/bindings/${bindingType}`)
+  const res = await api.delete(
+    `/api/user/${userId}/bindings/${bindingType}`,
+    proofHeaders(proofToken)
+  )
   return res.data
 }
 
@@ -209,10 +240,12 @@ export async function adminClearUserBinding(
  */
 export async function adminUnbindCustomOAuth(
   userId: number,
-  providerId: number
+  providerId: number,
+  proofToken?: string
 ): Promise<ApiResponse> {
   const res = await api.delete(
-    `/api/user/${userId}/oauth/bindings/${providerId}`
+    `/api/user/${userId}/oauth/bindings/${providerId}`,
+    proofHeaders(proofToken)
   )
   return res.data
 }

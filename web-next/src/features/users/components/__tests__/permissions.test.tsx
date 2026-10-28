@@ -28,6 +28,16 @@ import type { User } from '../../types'
 import { UsersMutateDrawer } from '../users-mutate-drawer'
 import { UsersProvider } from '../users-provider'
 
+// 上游把用户管理的关键操作改成二验后才能做；这里把验证流程换成直接返回一次性凭据，
+// 测试关注的是「确认后是否带着凭据调了接口」，不是验证弹窗本身（那有独立用例）。
+vi.mock('@/features/auth/secure-verification', () => ({
+  useSecureVerification: () => ({
+    requestVerification: async () => ({ proof_token: 'test-proof' }),
+    dialogProps: {},
+  }),
+  SecureVerificationDialog: () => null,
+}))
+
 const target: User = {
   id: 2,
   username: 'managed-admin',
@@ -125,12 +135,14 @@ it.each([undefined, true])(
     await userEvent.click(checkbox)
     await userEvent.click(screen.getByRole('button', { name: 'Save changes' }))
     await waitFor(() =>
+      // 改他人权限矩阵属于二验范围：请求要带一次性凭据。
       expect(put).toHaveBeenCalledWith(
         '/api/user/',
         expect.objectContaining({
           id: 2,
           admin_permissions: { audit: { read: !allowed } },
-        })
+        }),
+        { headers: { 'X-Security-Proof': 'test-proof' } }
       )
     )
   }

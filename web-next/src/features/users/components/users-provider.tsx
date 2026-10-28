@@ -18,9 +18,14 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import React, { useState } from 'react'
 
+import {
+  SecureVerificationDialog,
+  useSecureVerification,
+  type RequestVerificationOptions,
+} from '@/features/auth/secure-verification'
 import useDialogState from '@/hooks/use-dialog'
 
-import { type User, type UsersDialogType } from '../types'
+import type { User, UsersDialogType } from '../types'
 
 type UsersContextType = {
   open: UsersDialogType | null
@@ -29,6 +34,12 @@ type UsersContextType = {
   setCurrentRow: React.Dispatch<React.SetStateAction<User | null>>
   refreshTrigger: number
   triggerRefresh: () => void
+  // 用户管理的敏感操作（建管理员 / 改他人权限或密码 / 启禁用 / 删除 / 重置 2FA…）
+  // 由上游改成二验后才能做：调用方先 await requestProof(...)，拿到一次性凭据再随请求
+  // 发出去；用户取消时返回 null，调用方应就此返回。
+  requestProof: (
+    options: RequestVerificationOptions
+  ) => Promise<{ proof_token: string } | null>
 }
 
 const UsersContext = React.createContext<UsersContextType | null>(null)
@@ -40,6 +51,11 @@ export function UsersProvider({ children }: { children: React.ReactNode }) {
 
   const triggerRefresh = () => setRefreshTrigger((prev) => prev + 1)
 
+  // 二验对话框挂在 Provider 上：表格行操作、编辑抽屉、删除弹窗、绑定弹窗都在它的
+  // 子树里，挂一次即可，不用各处重复弹窗。
+  const verification = useSecureVerification()
+  const requestProof = verification.requestVerification
+
   return (
     <UsersContext
       value={{
@@ -49,9 +65,11 @@ export function UsersProvider({ children }: { children: React.ReactNode }) {
         setCurrentRow,
         refreshTrigger,
         triggerRefresh,
+        requestProof,
       }}
     >
       {children}
+      <SecureVerificationDialog {...verification.dialogProps} />
     </UsersContext>
   )
 }

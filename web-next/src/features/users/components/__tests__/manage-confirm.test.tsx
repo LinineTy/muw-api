@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 /*
 Copyright (C) 2023-2026 QuantumNous
 
@@ -17,8 +18,13 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import type { Row } from '@tanstack/react-table'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import {
+  cleanup,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, expect, test, vi } from 'vitest'
 
@@ -27,6 +33,16 @@ import { api } from '@/lib/api'
 import type { User } from '../../types'
 import { DataTableRowActions } from '../data-table-row-actions'
 import { UsersProvider } from '../users-provider'
+
+// 上游把用户管理的关键操作改成二验后才能做；这里把验证流程换成直接返回一次性凭据，
+// 测试关注的是「确认后是否带着凭据调了接口」，不是验证弹窗本身（那有独立用例）。
+vi.mock('@/features/auth/secure-verification', () => ({
+  useSecureVerification: () => ({
+    requestVerification: async () => ({ proof_token: 'test-proof' }),
+    dialogProps: {},
+  }),
+  SecureVerificationDialog: () => null,
+}))
 
 const clients: QueryClient[] = []
 
@@ -96,10 +112,15 @@ test('promoting a user asks for confirmation before calling the API', async () =
 
   await user.click(within(dialog).getByRole('button', { name: 'Promote' }))
   await waitFor(() =>
-    expect(post).toHaveBeenCalledWith('/api/user/manage', {
-      id: 7,
-      action: 'promote',
-    })
+    // 状态/角色类操作要二验：确认后必须带着一次性凭据发出去。
+    expect(post).toHaveBeenCalledWith(
+      '/api/user/manage',
+      {
+        id: 7,
+        action: 'promote',
+      },
+      { headers: { 'X-Security-Proof': 'test-proof' } }
+    )
   )
 })
 
@@ -142,9 +163,14 @@ test('activating an account asks for confirmation first', async () => {
 
   await user.click(within(dialog).getByRole('button', { name: 'Activate' }))
   await waitFor(() =>
-    expect(post).toHaveBeenCalledWith('/api/user/manage', {
-      id: 7,
-      action: 'activate',
-    })
+    // 状态/角色类操作要二验：确认后必须带着一次性凭据发出去。
+    expect(post).toHaveBeenCalledWith(
+      '/api/user/manage',
+      {
+        id: 7,
+        action: 'activate',
+      },
+      { headers: { 'X-Security-Proof': 'test-proof' } }
+    )
   )
 })

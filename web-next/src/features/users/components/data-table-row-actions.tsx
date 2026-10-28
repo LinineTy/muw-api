@@ -75,14 +75,13 @@ type ManageConfirmAction = Extract<
 export function DataTableRowActions({ row }: DataTableRowActionsProps) {
   const { t } = useTranslation()
   const user = row.original
-  const { setOpen, setCurrentRow, triggerRefresh } = useUsers()
+  const { setOpen, setCurrentRow, triggerRefresh, requestProof } = useUsers()
   const [resetPasskeyOpen, setResetPasskeyOpen] = useState(false)
   const [resetTwoFAOpen, setResetTwoFAOpen] = useState(false)
   const [bindingDialogOpen, setBindingDialogOpen] = useState(false)
   const [subscriptionsDialogOpen, setSubscriptionsDialogOpen] = useState(false)
-  const [manageConfirm, setManageConfirm] = useState<ManageConfirmAction | null>(
-    null
-  )
+  const [manageConfirm, setManageConfirm] =
+    useState<ManageConfirmAction | null>(null)
 
   const handleEdit = () => {
     setCurrentRow(user)
@@ -94,9 +93,21 @@ export function DataTableRowActions({ row }: DataTableRowActionsProps) {
     setOpen('delete')
   }
 
-  const handleManage = async (action: Exclude<ManageUserAction, 'delete'>) => {
+  const handleManage = async (
+    action: Exclude<ManageUserAction, 'delete' | 'add_quota'>
+  ) => {
     try {
-      const result = await manageUser(user.id, action)
+      const proof = await requestProof({
+        scope: 'admin.user.manage',
+        context: { user_id: user.id, action },
+        title: t('Verify to manage this account'),
+        description: t(
+          'Use Passkey or 2FA to confirm your identity before changing another account.'
+        ),
+      })
+      // 用户取消验证：什么都不做（不能拿空凭据去打后端，只会换回 403）。
+      if (!proof) return
+      const result = await manageUser(user.id, action, proof.proof_token)
       if (result.success) {
         toast.success(t(getUserActionMessage(action)))
         triggerRefresh()
@@ -116,7 +127,17 @@ export function DataTableRowActions({ row }: DataTableRowActionsProps) {
 
   const handleResetPasskey = async () => {
     try {
-      const result = await resetUserPasskey(user.id)
+      const proof = await requestProof({
+        scope: 'admin.user.passkey.reset',
+        context: { user_id: user.id },
+        title: t('Verify to manage this account'),
+        description: t(
+          'Use Passkey or 2FA to confirm your identity before changing another account.'
+        ),
+      })
+      // 用户取消验证：什么都不做（不能拿空凭据去打后端，只会换回 403）。
+      if (!proof) return
+      const result = await resetUserPasskey(user.id, proof.proof_token)
       if (result.success) {
         toast.success(t('Passkey reset successfully'))
         triggerRefresh()
@@ -132,7 +153,17 @@ export function DataTableRowActions({ row }: DataTableRowActionsProps) {
 
   const handleResetTwoFA = async () => {
     try {
-      const result = await resetUserTwoFA(user.id)
+      const proof = await requestProof({
+        scope: 'admin.user.2fa.disable',
+        context: { user_id: user.id },
+        title: t('Verify to manage this account'),
+        description: t(
+          'Use Passkey or 2FA to confirm your identity before changing another account.'
+        ),
+      })
+      // 用户取消验证：什么都不做（不能拿空凭据去打后端，只会换回 403）。
+      if (!proof) return
+      const result = await resetUserTwoFA(user.id, proof.proof_token)
       if (result.success) {
         toast.success(t('Two-factor authentication reset'))
         triggerRefresh()

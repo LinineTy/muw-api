@@ -62,6 +62,7 @@ import {
   SheetTitle,
 } from '@/components/ui/sheet'
 import { Textarea } from '@/components/ui/textarea'
+import { useUserGroupOptions } from '@/features/model-groups/hooks/use-group-options'
 import {
   ADMIN_PERMISSION_ACTIONS,
   ADMIN_PERMISSION_RESOURCES,
@@ -75,15 +76,9 @@ import { handleServerError } from '@/lib/handle-server-error'
 import { accountPasswordSchema } from '@/lib/password-policy'
 import { ROLE } from '@/lib/roles'
 import { requireServerSuccess } from '@/lib/server-error-message'
-import { useUserGroupOptions } from '@/features/model-groups/hooks/use-group-options'
 import { useAuthStore } from '@/stores/auth-store'
 
-import {
-  createUser,
-  updateUser,
-  getUser,
-  getPermissionCatalog,
-} from '../api'
+import { createUser, updateUser, getUser, getPermissionCatalog } from '../api'
 import { BINDING_FIELDS, ERROR_MESSAGES, SUCCESS_MESSAGES } from '../constants'
 import {
   userFormSchema,
@@ -110,7 +105,7 @@ export function UsersMutateDrawer({
 }: UsersMutateDrawerProps) {
   const { t } = useTranslation()
   const isUpdate = !!currentRow
-  const { triggerRefresh } = useUsers()
+  const { triggerRefresh, requestProof } = useUsers()
   const queryClient = useQueryClient()
   const currentUser = useAuthStore((s) => s.auth.user)
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -176,9 +171,46 @@ export function UsersMutateDrawer({
         currentRow?.id,
         permissionCatalog
       )
+      // 上游把「建管理员 / 改他人权限或密码」改成二验后才能做。普通资料改动（备注、
+      // 分组、云空间）不触发二验，所以只在真正命中的两种情况下要凭据，免得改个备注
+      // 也要弹一次验证框。
+      const needsProof = isUpdate
+        ? payload.admin_permissions !== undefined || Boolean(payload.password)
+        : (payload.role ?? 0) >= ROLE.ADMIN
+      let proofToken: string | undefined
+      if (needsProof) {
+        const proof = await requestProof(
+          isUpdate
+            ? {
+                scope: 'admin.user.update',
+                context: { user_id: currentRow?.id ?? 0 },
+                title: t('Verify to manage this account'),
+                description: t(
+                  'Use Passkey or 2FA to confirm your identity before changing another account.'
+                ),
+              }
+            : {
+                scope: 'admin.user.create',
+                context: { role: payload.role ?? 0 },
+                title: t('Verify to manage this account'),
+                description: t(
+                  'Use Passkey or 2FA to confirm your identity before changing another account.'
+                ),
+              }
+        )
+        // 取消验证就停在原地：拿空凭据去打后端只会换回 403。
+        if (!proof) {
+          setIsSubmitting(false)
+          return
+        }
+        proofToken = proof.proof_token
+      }
       const result = isUpdate
-        ? await updateUser(payload as typeof payload & { id: number })
-        : await createUser(payload)
+        ? await updateUser(
+            payload as typeof payload & { id: number },
+            proofToken
+          )
+        : await createUser(payload, proofToken)
 
       if (result.success) {
         toast.success(
