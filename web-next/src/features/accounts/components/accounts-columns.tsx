@@ -70,8 +70,8 @@ function AccountStatusCell({ status }: { status: number }) {
 }
 
 /**
- * 引用渠道单元格：显示渠道名（超过两个折叠成 +N），悬停看全量。
- * 账户 N:N 后一个账户可被多个渠道引用，这里给出反查视图。
+ * 引用渠道单元格：外显渠道编号（超过两个折叠成 +N），悬停看编号 + 渠道名。
+ * 账户 N:N 后一个账户可被多个渠道引用；渠道名太长会把列撑开，编号更紧凑。
  */
 function ReferencedChannelsCell({ item }: { item: AccountListItem }) {
   const { t } = useTranslation()
@@ -89,7 +89,7 @@ function ReferencedChannelsCell({ item }: { item: AccountListItem }) {
     <TooltipProvider delay={100}>
       <Tooltip>
         <TooltipTrigger render={<span className='cursor-default text-sm' />}>
-          {shown.map((ch) => ch.name).join('、')}
+          {shown.map((ch) => `#${ch.id}`).join('、')}
           {rest > 0 ? ` +${rest}` : ''}
         </TooltipTrigger>
         <TooltipContent>
