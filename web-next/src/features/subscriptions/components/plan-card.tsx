@@ -40,6 +40,7 @@ function PlanCardComponent({
   const resetCell = renderCell('reset')
   const statusCell = renderCell('enabled')
   const paymentCell = renderCell('payment')
+  const renewCell = renderCell('renew')
   const upgradeCell = renderCell('upgrade_group')
   const exclusiveCell = renderCell('exclusive_group')
   const limitsCell = renderCell('limits')
@@ -108,6 +109,14 @@ function PlanCardComponent({
             {paymentCell}
           </div>
         </div>
+        {!isGroupPin && (
+          <div className='min-w-0'>
+            <div className={labelClass}>{t('Renewal')}</div>
+            <div className='text-muted-foreground min-w-0 overflow-hidden text-sm'>
+              {renewCell}
+            </div>
+          </div>
+        )}
         <div className='min-w-0'>
           <div className={labelClass}>
             {isGroupPin ? t('Pinned Group') : t('Upgrade Group')}

@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query'
 // @muw-owned
-import { ArrowLeftRight, CheckCircle2, Pin, Sparkles } from 'lucide-react'
+import { ArrowLeftRight, Ban, CheckCircle2, Pin, Sparkles } from 'lucide-react'
 import { Fragment, useCallback, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -25,6 +25,7 @@ import {
   windowAllowanceLabel,
   parsePlanResetWindows,
   planRecordFromGroupPinProduct,
+  renewBlocker,
 } from '@/features/subscriptions/lib'
 import type {
   PlanRecord,
@@ -51,14 +52,31 @@ function parseAllowedGroups(raw?: string): string[] {
   }
 }
 
-function BenefitRow({ children }: { children: string }) {
+function BenefitRow({
+  children,
+  negative = false,
+}: {
+  children: string
+  negative?: boolean
+}) {
+  const Icon = negative ? Ban : CheckCircle2
   return (
     <li className='flex min-h-5 min-w-0 items-center gap-2'>
-      <CheckCircle2
-        className='text-primary size-4 shrink-0'
+      <Icon
+        className={cn(
+          'size-4 shrink-0',
+          negative ? 'text-destructive' : 'text-primary'
+        )}
         aria-hidden='true'
       />
-      <span className='text-foreground/80 truncate text-xs'>{children}</span>
+      <span
+        className={cn(
+          'truncate text-xs',
+          negative ? 'text-destructive' : 'text-foreground/80'
+        )}
+      >
+        {children}
+      </span>
     </li>
   )
 }
@@ -198,6 +216,7 @@ function CatalogPlanCard({
   const price = Number(plan.price_amount || 0).toFixed(2)
   const isPopular = plan.is_recommended === true
 
+  const renewBlock = renewBlocker(plan)
   const maxDays = Math.floor(Number(plan.max_cumulative_seconds || 0) / 86400)
   const resetWindows = parsePlanResetWindows(plan.reset_windows)
   const unlimited =
@@ -294,6 +313,10 @@ function CatalogPlanCard({
           {benefits.map((benefit) => (
             <BenefitRow key={benefit}>{benefit}</BenefitRow>
           ))}
+          {/* 买了也不能续期的套餐，和其它条目并列说清楚，别等用户点续费才被打回 */}
+          {!isGroupPin && renewBlock === 'stopped' && (
+            <BenefitRow negative>{t('Renewal not allowed')}</BenefitRow>
+          )}
         </ul>
       </div>
 

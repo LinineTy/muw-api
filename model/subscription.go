@@ -2221,7 +2221,7 @@ func renewSubscriptionWithBalanceTx(tx *gorm.DB, userId int, plan *SubscriptionP
 	// 续费门沿用套餐当前配置（策略性开关，不算续费条款）。拦在这里同时覆盖
 	// 「用户主动续费」与「自动续费任务」——两者最后都汇聚到本函数。
 	if !plan.RenewAllowed() {
-		return 0, 0, errors.New("该套餐已停止续费")
+		return 0, 0, errors.New("该套餐不允许续费")
 	}
 	// 余额支付门沿用套餐当前配置（策略性开关，不算续费条款）。
 	if plan.AllowBalancePay != nil && !*plan.AllowBalancePay {

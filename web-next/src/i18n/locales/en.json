@@ -9213,6 +9213,11 @@
     "Reset subscription window {{window_index}} ({{window_unit}} {{window_value}}) for user {{target_user_id}}": "Reset subscription window {{window_index}} ({{window_unit}} {{window_value}}) for user {{target_user_id}}",
     "Reset quota window": "Reset quota window",
     "No further reset this period": "No further reset this period",
-    "Reset one window at a time.": "Reset one window at a time."
+    "Reset one window at a time.": "Reset one window at a time.",
+    "Renewal": "Renewal",
+    "Plans of 24 hours or less cannot auto-renew.": "Plans of 24 hours or less cannot auto-renew.",
+    "Renewal not allowed": "Renewal not allowed",
+    "Not allowed": "Not allowed",
+    "This plan cannot be renewed.": "This plan cannot be renewed."
   }
 }

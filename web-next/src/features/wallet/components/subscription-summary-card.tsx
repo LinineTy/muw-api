@@ -1,5 +1,7 @@
+import { Link } from '@tanstack/react-router'
 // @muw-owned
 import {
+  Ban,
   CalendarX,
   CheckCircle2,
   PackageX,
@@ -8,9 +10,9 @@ import {
 } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link } from '@tanstack/react-router'
 import { toast } from 'sonner'
 
+import { StatusBadge } from '@/components/status-badge'
 import { Button } from '@/components/ui/button'
 import {
   Select,
@@ -22,14 +24,20 @@ import {
 } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Switch } from '@/components/ui/switch'
-import { StatusBadge } from '@/components/status-badge'
 import {
   Tooltip,
   TooltipContent,
   TooltipProvider,
   TooltipTrigger,
 } from '@/components/ui/tooltip'
+import { CancelSubscriptionDialog } from '@/features/my-subscriptions/components/dialogs/cancel-subscription-dialog'
+import { RenewSubscriptionDialog } from '@/features/my-subscriptions/components/dialogs/renew-subscription-dialog'
+import { useMySubscriptions } from '@/features/my-subscriptions/components/my-subscriptions-provider'
 import { BadgeChip } from '@/features/my-subscriptions/components/subscription-list'
+import {
+  classifySubscriptionStatus,
+  getRemainingDays,
+} from '@/features/my-subscriptions/lib/helpers'
 import {
   setSubscriptionAutoRenew,
   setSubscriptionPriority,
@@ -37,15 +45,9 @@ import {
 import {
   buildLimitRows,
   formatTimestamp,
+  renewBlocker,
 } from '@/features/subscriptions/lib'
 import type { UserSubscriptionRecord } from '@/features/subscriptions/types'
-import { CancelSubscriptionDialog } from '@/features/my-subscriptions/components/dialogs/cancel-subscription-dialog'
-import { RenewSubscriptionDialog } from '@/features/my-subscriptions/components/dialogs/renew-subscription-dialog'
-import { useMySubscriptions } from '@/features/my-subscriptions/components/my-subscriptions-provider'
-import {
-  classifySubscriptionStatus,
-  getRemainingDays,
-} from '@/features/my-subscriptions/lib/helpers'
 import { cn } from '@/lib/utils'
 
 import { LimitRow } from './subscription-limit-row'
@@ -59,17 +61,16 @@ export function SubscriptionSummaryCard() {
   const [renewTarget, setRenewTarget] = useState<UserSubscriptionRecord | null>(
     null
   )
-  const [cancelTarget, setCancelTarget] = useState<UserSubscriptionRecord | null>(
-    null
-  )
+  const [cancelTarget, setCancelTarget] =
+    useState<UserSubscriptionRecord | null>(null)
   const [updating, setUpdating] = useState(false)
   // 标签页选中 id：默认最早到期（主订阅），点击 Tab 切换。
   const [selectedId, setSelectedId] = useState<number | undefined>(undefined)
 
   const actives = useMemo(
     () =>
-      (selfData?.subscriptions || []).filter((s) =>
-        classifySubscriptionStatus(s).isActive
+      (selfData?.subscriptions || []).filter(
+        (s) => classifySubscriptionStatus(s).isActive
       ),
     [selfData]
   )
@@ -88,9 +89,7 @@ export function SubscriptionSummaryCard() {
   // 当前选中的订阅：优先显式选择，失效/未选择时回退主订阅。
   const selected = useMemo(() => {
     if (actives.length <= 1) return primary
-    return (
-      actives.find((s) => s.subscription?.id === selectedId) || primary
-    )
+    return actives.find((s) => s.subscription?.id === selectedId) || primary
   }, [actives, primary, selectedId])
 
   // 所选订阅不再生效（续费/取消后刷新）时回退到主订阅。
@@ -117,6 +116,16 @@ export function SubscriptionSummaryCard() {
 
   // 小状态徽标（与 my-subscriptions 卡片一致）：已停售 / 到期取消
   const discontinued = plan?.enabled === false
+  // 续费能力（与 my-subscriptions 列表同一判据）：停止续费连手动续费一起禁，
+  // 时长 <= 24 小时只禁自动续费。
+  const renewBlock = renewBlocker(plan)
+  const renewStopped = renewBlock === 'stopped'
+  let autoRenewHint: string | null = null
+  if (renewBlock === 'stopped') {
+    autoRenewHint = t('This plan cannot be renewed.')
+  } else if (renewBlock === 'shortAutoRenew') {
+    autoRenewHint = t('Plans of 24 hours or less cannot auto-renew.')
+  }
   const cancelledAtEnd = sub?.cancel_at_end === true
   // 当前优先订阅 id：生效订阅 >=2 且优先级存在差异时才有意义。
   const preferredId = useMemo(() => {
@@ -125,9 +134,8 @@ export function SubscriptionSummaryCard() {
     const minP = Math.min(...ps)
     const maxP = Math.max(...ps)
     if (maxP <= minP) return undefined
-    return actives.find(
-      (s) => Number(s.subscription?.priority || 0) === minP
-    )?.subscription?.id
+    return actives.find((s) => Number(s.subscription?.priority || 0) === minP)
+      ?.subscription?.id
   }, [actives])
 
   const handleAutoRenew = async (enabled: boolean) => {
@@ -184,9 +192,7 @@ export function SubscriptionSummaryCard() {
     return (
       <div className='bg-card overflow-hidden rounded-xl border shadow-xs'>
         <div className='flex items-center justify-between gap-3 px-4 py-4'>
-          <div className='text-muted-foreground text-sm'>
-            {t('No Active')}
-          </div>
+          <div className='text-muted-foreground text-sm'>{t('No Active')}</div>
           <Button
             size='sm'
             variant='outline'
@@ -215,7 +221,7 @@ export function SubscriptionSummaryCard() {
                 if (v != null) setSelectedId(Number(v))
               }}
             >
-              <SelectTrigger size='sm' className='min-w-0 max-w-full'>
+              <SelectTrigger size='sm' className='max-w-full min-w-0'>
                 <SelectValue>
                   {plan?.title || `${t('Subscription')} #${sub?.id}`}
                 </SelectValue>
@@ -273,14 +279,28 @@ export function SubscriptionSummaryCard() {
         {/* 操作区：续费/取消/自动续费 + 右侧状态小徽标（已停售/到期取消） */}
         <div className='flex flex-wrap items-center gap-2 px-4 pt-2 pb-4 @md/content:px-5 @md/content:pb-5'>
           {!cancelledAtEnd && (
-            <Button
-              size='sm'
-              variant='outline'
-              onClick={() => setRenewTarget(selected)}
-            >
-              <RefreshCw className='size-3.5' />
-              {t('Renew')}
-            </Button>
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <span>
+                    <Button
+                      size='sm'
+                      variant='outline'
+                      onClick={() => setRenewTarget(selected)}
+                      disabled={renewStopped}
+                    >
+                      <RefreshCw className='size-3.5' />
+                      {t('Renew')}
+                    </Button>
+                  </span>
+                }
+              />
+              {renewStopped && (
+                <TooltipContent>
+                  {t('This plan cannot be renewed.')}
+                </TooltipContent>
+              )}
+            </Tooltip>
           )}
           <Button
             size='sm'
@@ -290,17 +310,38 @@ export function SubscriptionSummaryCard() {
             <CalendarX className='size-3.5' />
             {t('Cancel')}
           </Button>
-          <label className='flex shrink-0 items-center gap-1.5 text-sm'>
-            <Switch
-              checked={sub?.auto_renew === true}
-              onCheckedChange={handleAutoRenew}
-              disabled={updating || cancelledAtEnd}
-              size='sm'
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                <label className='flex shrink-0 items-center gap-1.5 text-sm'>
+                  <Switch
+                    checked={sub?.auto_renew === true}
+                    onCheckedChange={handleAutoRenew}
+                    disabled={
+                      updating || cancelledAtEnd || autoRenewHint !== null
+                    }
+                    size='sm'
+                  />
+                  {t('Auto-renew')}
+                </label>
+              }
             />
-            {t('Auto-renew')}
-          </label>
-          {(actives.length > 1 || discontinued || cancelledAtEnd) && (
+            {autoRenewHint !== null && (
+              <TooltipContent>{autoRenewHint}</TooltipContent>
+            )}
+          </Tooltip>
+          {(actives.length > 1 ||
+            discontinued ||
+            renewStopped ||
+            cancelledAtEnd) && (
             <span className='ml-auto flex shrink-0 items-center gap-1.5'>
+              {renewStopped && (
+                <BadgeChip
+                  icon={Ban}
+                  label={t('Renewal not allowed')}
+                  variant='warning'
+                />
+              )}
               {discontinued && (
                 <BadgeChip
                   icon={PackageX}

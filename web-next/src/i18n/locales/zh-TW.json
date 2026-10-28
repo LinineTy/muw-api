@@ -9213,6 +9213,11 @@
     "Reset subscription window {{window_index}} ({{window_unit}} {{window_value}}) for user {{target_user_id}}": "重置訂閱視窗 {{window_index}}（{{window_unit}} {{window_value}}，使用者 {{target_user_id}}）",
     "Reset quota window": "重置額度視窗",
     "No further reset this period": "本期內不再重置",
-    "Reset one window at a time.": "一次重置一個視窗。"
+    "Reset one window at a time.": "一次重置一個視窗。",
+    "Renewal": "續費",
+    "Plans of 24 hours or less cannot auto-renew.": "有效期不超過 24 小時的套餐不支援自動續費",
+    "Renewal not allowed": "不允許續費",
+    "Not allowed": "不允許",
+    "This plan cannot be renewed.": "該套餐不允許續費"
   }
 }

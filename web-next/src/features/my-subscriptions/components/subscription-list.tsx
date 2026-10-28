@@ -1,5 +1,6 @@
 // @muw-owned
 import {
+  Ban,
   CalendarX,
   CheckCircle2,
   ChevronsUp,
@@ -33,6 +34,7 @@ import {
   isCapWindow,
   parsePlanResetWindows,
   parseWindowStates,
+  renewBlocker,
   windowRowDurationSeconds,
 } from '@/features/subscriptions/lib'
 import type {
@@ -164,6 +166,16 @@ function SubscriptionItem({
   const cancelledAtEnd = subscription?.cancel_at_end === true
   // 订阅的套餐已停售（禁用）：存量仍可用/可续，但给个标识让用户知道不再售卖。
   const discontinued = plan?.enabled === false
+  // 续费能力：套餐停了续费 → 手动续费与自动续费都不给点；套餐时长 <= 24 小时 →
+  // 只禁自动续费（后端硬规则，手动续费照常）。不给用户点了才被打回。
+  const renewBlock = renewBlocker(plan)
+  const renewStopped = renewBlock === 'stopped'
+  let autoRenewHint: string | null = null
+  if (renewBlock === 'stopped') {
+    autoRenewHint = t('This plan cannot be renewed.')
+  } else if (renewBlock === 'shortAutoRenew') {
+    autoRenewHint = t('Plans of 24 hours or less cannot auto-renew.')
+  }
 
   let statusBadge = (
     <StatusBadge
@@ -308,6 +320,7 @@ function SubscriptionItem({
             </span>
           </span>
           {(discontinued ||
+            renewStopped ||
             isPreferred ||
             (isActive && subscription?.cancel_at_end)) && (
             <span className='flex items-center gap-1.5'>
@@ -315,6 +328,13 @@ function SubscriptionItem({
                 <BadgeChip
                   icon={PackageX}
                   label={t('Discontinued')}
+                  variant='warning'
+                />
+              )}
+              {renewStopped && (
+                <BadgeChip
+                  icon={Ban}
+                  label={t('Renewal not allowed')}
                   variant='warning'
                 />
               )}
@@ -347,15 +367,29 @@ function SubscriptionItem({
         <div className='border-t px-4 py-2.5'>
           <div className='flex items-center gap-2'>
             {!cancelledAtEnd && (
-              <Button
-                size='sm'
-                variant='outline'
-                className='flex-1'
-                onClick={() => onRenew(sub)}
-              >
-                <RefreshCw className='size-3.5' />
-                {t('Renew')}
-              </Button>
+              <Tooltip>
+                <TooltipTrigger
+                  render={
+                    <span className='flex-1'>
+                      <Button
+                        size='sm'
+                        variant='outline'
+                        className='w-full'
+                        onClick={() => onRenew(sub)}
+                        disabled={renewStopped}
+                      >
+                        <RefreshCw className='size-3.5' />
+                        {t('Renew')}
+                      </Button>
+                    </span>
+                  }
+                />
+                {renewStopped && (
+                  <TooltipContent>
+                    {t('This plan cannot be renewed.')}
+                  </TooltipContent>
+                )}
+              </Tooltip>
             )}
             <Button
               size='sm'
@@ -368,15 +402,26 @@ function SubscriptionItem({
             </Button>
           </div>
           <div className='mt-2 flex items-center justify-between gap-2 text-xs'>
-            <label className='flex items-center gap-1.5'>
-              <Switch
-                checked={subscription?.auto_renew === true}
-                onCheckedChange={handleAutoRenew}
-                disabled={updating || cancelledAtEnd}
-                size='sm'
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <label className='flex items-center gap-1.5'>
+                    <Switch
+                      checked={subscription?.auto_renew === true}
+                      onCheckedChange={handleAutoRenew}
+                      disabled={
+                        updating || cancelledAtEnd || autoRenewHint !== null
+                      }
+                      size='sm'
+                    />
+                    {t('Auto-renew')}
+                  </label>
+                }
               />
-              {t('Auto-renew')}
-            </label>
+              {autoRenewHint !== null && (
+                <TooltipContent>{autoRenewHint}</TooltipContent>
+              )}
+            </Tooltip>
             <Button
               size='sm'
               variant='ghost'

@@ -9210,6 +9210,11 @@
     "Reset subscription window {{window_index}} ({{window_unit}} {{window_value}}) for user {{target_user_id}}": "サブスクリプションのウィンドウ {{window_index}} をリセット（{{window_unit}} {{window_value}}、ユーザー {{target_user_id}}）",
     "Reset quota window": "クォータウィンドウをリセット",
     "No further reset this period": "本期はこれ以上リセットされません",
-    "Reset one window at a time.": "ウィンドウは 1 つずつリセットします。"
+    "Reset one window at a time.": "ウィンドウは 1 つずつリセットします。",
+    "Renewal": "更新",
+    "Plans of 24 hours or less cannot auto-renew.": "有効期間が 24 時間以下のプランは自動更新できません。",
+    "Renewal not allowed": "更新不可",
+    "Not allowed": "不可",
+    "This plan cannot be renewed.": "このプランは更新できません。"
   }
 }

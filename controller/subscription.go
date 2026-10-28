@@ -282,7 +282,7 @@ func SubscriptionUpdateAutoRenew(c *gin.Context) {
 		}
 		// 套餐级续费开关：关掉后连手动续费都不行，自动续费自然也不允许。
 		if !plan.RenewAllowed() {
-			common.ApiErrorMsg(c, "该套餐已关闭续费，无法开启自动续费")
+			common.ApiErrorMsg(c, "该套餐不允许续费，无法开启自动续费")
 			return
 		}
 		// 短周期（一期 ≤ 24h）订阅不允许自动续费：到期窗口含等号，这类订阅一建好就落在

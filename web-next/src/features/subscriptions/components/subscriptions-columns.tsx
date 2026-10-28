@@ -205,13 +205,55 @@ export function useSubscriptionsColumns(): ColumnDef<PlanRecord>[] {
         id: 'payment',
         header: t('Payment Channel'),
         meta: { mobileHidden: true },
-        cell: () => (
-          <BadgeCell>
-            <StatusBadge label='Epay' variant='neutral' copyable={false} />
-            <StatusBadge label='Balance' variant='neutral' copyable={false} />
-          </BadgeCell>
-        ),
+        cell: ({ row }) => {
+          // 渠道按套餐实际可用的方式渲染：关掉「允许余额支付」就不该再挂 Balance，
+          // 免费套餐（价格 0）也不需要 Epay。两个都不可用时显示占位符。
+          const plan = row.original.plan
+          const channels = []
+          if (Number(plan.price_amount || 0) > 0) {
+            channels.push(
+              <StatusBadge
+                key='epay'
+                label='Epay'
+                variant='neutral'
+                copyable={false}
+              />
+            )
+          }
+          if (plan.allow_balance_pay !== false) {
+            channels.push(
+              <StatusBadge
+                key='balance'
+                label={t('Balance')}
+                variant='neutral'
+                copyable={false}
+              />
+            )
+          }
+          if (channels.length === 0) return NOT_APPLICABLE
+          return <BadgeCell>{channels}</BadgeCell>
+        },
         size: 140,
+      },
+      {
+        id: 'renew',
+        header: t('Renewal'),
+        meta: { mobileHidden: true },
+        cell: ({ row }) => {
+          // 固定分组商品不卖时长、也不参与续费，抽屉里对它们不显示该开关 —— 这里同样不适用。
+          if (row.original.kind === 'group_pin') return NOT_APPLICABLE
+          const allowed = row.original.plan.allow_renew !== false
+          return (
+            <BadgeCell>
+              <StatusBadge
+                label={allowed ? t('Allowed') : t('Not allowed')}
+                variant={allowed ? 'neutral' : 'warning'}
+                copyable={false}
+              />
+            </BadgeCell>
+          )
+        },
+        size: 100,
       },
       {
         id: 'upgrade_group',
@@ -256,17 +298,20 @@ export function useSubscriptionsColumns(): ColumnDef<PlanRecord>[] {
           const p = row.original.plan
           const windows = parsePlanResetWindows(p.reset_windows)
           // 全部窗口额度为 0 = 无限额度。
-          if (windows.length > 0 && windows.every((w) => Number(w.limit) <= 0)) {
-            return <span className='text-muted-foreground'>{t('Unlimited')}</span>
+          if (
+            windows.length > 0 &&
+            windows.every((w) => Number(w.limit) <= 0)
+          ) {
+            return (
+              <span className='text-muted-foreground'>{t('Unlimited')}</span>
+            )
           }
           return (
             <span className='text-muted-foreground'>
               {windows
                 .map(
                   (w) =>
-                    `${formatWindowDuration(w, t)} ${formatQuota(
-                      w.limit || 0
-                    )}`
+                    `${formatWindowDuration(w, t)} ${formatQuota(w.limit || 0)}`
                 )
                 .join(' / ')}
             </span>
@@ -298,9 +343,7 @@ export function useSubscriptionsColumns(): ColumnDef<PlanRecord>[] {
         cell: ({ row }) => {
           const groups = parseAllowedGroups(row.original.plan.allowed_groups)
           if (groups.length === 0) {
-            return (
-              <span className='text-muted-foreground'>{t('All')}</span>
-            )
+            return <span className='text-muted-foreground'>{t('All')}</span>
           }
           return (
             <BadgeCell>

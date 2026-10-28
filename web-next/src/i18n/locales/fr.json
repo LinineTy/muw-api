@@ -9210,6 +9210,11 @@
     "Reset subscription window {{window_index}} ({{window_unit}} {{window_value}}) for user {{target_user_id}}": "Fenêtre {{window_index}} de l'abonnement réinitialisée ({{window_unit}} {{window_value}}, utilisateur {{target_user_id}})",
     "Reset quota window": "Réinitialiser une fenêtre de quota",
     "No further reset this period": "Aucune autre réinitialisation sur cette période",
-    "Reset one window at a time.": "Réinitialisez une fenêtre à la fois."
+    "Reset one window at a time.": "Réinitialisez une fenêtre à la fois.",
+    "Renewal": "Renouvellement",
+    "Plans of 24 hours or less cannot auto-renew.": "Les forfaits de 24 heures ou moins ne peuvent pas être renouvelés automatiquement.",
+    "Renewal not allowed": "Renouvellement non autorisé",
+    "Not allowed": "Non autorisé",
+    "This plan cannot be renewed.": "Ce forfait ne peut pas être renouvelé."
   }
 }

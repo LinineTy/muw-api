@@ -9210,6 +9210,11 @@
     "Reset subscription window {{window_index}} ({{window_unit}} {{window_value}}) for user {{target_user_id}}": "Окно подписки {{window_index}} сброшено ({{window_unit}} {{window_value}}, пользователь {{target_user_id}})",
     "Reset quota window": "Сбросить окно квоты",
     "No further reset this period": "В этом периоде больше не сбрасывается",
-    "Reset one window at a time.": "Сбрасывайте по одному окну за раз."
+    "Reset one window at a time.": "Сбрасывайте по одному окну за раз.",
+    "Renewal": "Продление",
+    "Plans of 24 hours or less cannot auto-renew.": "Тарифы сроком до 24 часов не поддерживают автопродление.",
+    "Renewal not allowed": "Продление запрещено",
+    "Not allowed": "Запрещено",
+    "This plan cannot be renewed.": "Этот тариф нельзя продлить."
   }
 }
