@@ -9212,7 +9212,7 @@
     "Resetting the total cap window hands out a new period allowance immediately — treat it as a grant, not a refund.": "Resetting the total cap window hands out a new period allowance immediately — treat it as a grant, not a refund.",
     "Reset subscription window {{window_index}} ({{window_unit}} {{window_value}}) for user {{target_user_id}}": "Reset subscription window {{window_index}} ({{window_unit}} {{window_value}}) for user {{target_user_id}}",
     "Reset quota window": "Reset quota window",
-    "Each window is metered on its own. Resetting clears the used amount of one window only and leaves the subscription ledger untouched.": "Each window is metered on its own. Resetting clears the used amount of one window only and leaves the subscription ledger untouched.",
-    "No further reset this period": "No further reset this period"
+    "No further reset this period": "No further reset this period",
+    "Reset one window at a time.": "Reset one window at a time."
   }
 }

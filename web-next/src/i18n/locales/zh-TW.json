@@ -9212,7 +9212,7 @@
     "Resetting the total cap window hands out a new period allowance immediately — treat it as a grant, not a refund.": "重置「當期上限」視窗等於立刻再發一份當期額度，請當作贈送而非退款。",
     "Reset subscription window {{window_index}} ({{window_unit}} {{window_value}}) for user {{target_user_id}}": "重置訂閱視窗 {{window_index}}（{{window_unit}} {{window_value}}，使用者 {{target_user_id}}）",
     "Reset quota window": "重置額度視窗",
-    "Each window is metered on its own. Resetting clears the used amount of one window only and leaves the subscription ledger untouched.": "每個視窗獨立計量。重置只清空選中視窗的已用量，不動訂閱帳本（退款折算依據）。",
-    "No further reset this period": "本期內不再重置"
+    "No further reset this period": "本期內不再重置",
+    "Reset one window at a time.": "一次重置一個視窗。"
   }
 }

@@ -143,10 +143,7 @@ export function useAdminSubscriptionsColumns(options?: {
           return (
             <div className='flex max-w-[320px] flex-wrap gap-x-1.5 gap-y-1'>
               {limitRows.map((r) => {
-                const pct = Math.min(
-                  100,
-                  Math.round((r.used / r.total) * 100)
-                )
+                const pct = Math.min(100, Math.round((r.used / r.total) * 100))
                 // 用量级着色：>=90 红 / >=70 琥珀 / 其余中性，无进度条也一眼可见。
                 let tone = 'border-border surface-tint-50 text-foreground'
                 if (pct >= 90) {
@@ -161,9 +158,7 @@ export function useAdminSubscriptionsColumns(options?: {
                     title={`${r.label}: ${formatQuota(r.used)} / ${formatQuota(r.total)}`}
                     className={`inline-flex items-center gap-1 rounded-full border px-1.5 py-0.5 text-[11px] leading-none whitespace-nowrap ${tone}`}
                   >
-                    <span className='font-medium'>
-                      {r.period ?? r.label}
-                    </span>
+                    <span className='font-medium'>{r.period ?? r.label}</span>
                     <span className='tabular-nums opacity-80'>
                       {formatQuota(r.used)}/{formatQuota(r.total)}
                     </span>
@@ -181,14 +176,16 @@ export function useAdminSubscriptionsColumns(options?: {
         id: 'actions',
         header: t('Actions'),
         enableSorting: false,
-        meta: { mobileHidden: true },
+        // 横向滚动时操作列要钉在右边（与套餐表 / 用户表同一写法），否则窄屏一滑就找不到。
+        meta: { mobileHidden: true, pinned: 'right' as const },
         cell: ({ row }) =>
           actions === 'purge' ? (
             <HistoryPurgeAction summary={row.original} />
           ) : (
             <SubscriptionAdminActions summary={row.original} />
           ),
-        size: 90,
+        // 三个 ghost icon-sm（28px）+ 间距 ≈ 92px，90 会挤到相邻的用量列上。
+        size: 120,
       })
     }
     return columns
