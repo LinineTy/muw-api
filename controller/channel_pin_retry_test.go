@@ -8,6 +8,7 @@ import (
 	"github.com/QuantumNous/new-api/i18n"
 	"github.com/QuantumNous/new-api/middleware"
 	"github.com/QuantumNous/new-api/model"
+	"github.com/QuantumNous/new-api/setting"
 	"github.com/QuantumNous/new-api/setting/operation_setting"
 	"github.com/QuantumNous/new-api/setting/ratio_setting"
 	"net/http"
@@ -146,6 +147,9 @@ func TestChannelAffinityRetryPriorities(t *testing.T) {
 			require.NoError(t, setting.UpdateUserUsableGroupsByJSONString(`{"default":"Default","vip":"VIP","empty":"Empty"}`))
 			require.NoError(t, setting.UpdateMaxTokenAutoGroups("2"))
 			require.NoError(t, ratio_setting.UpdateGroupRatioByJSONString(`{"default":1,"vip":1,"empty":1}`))
+			// 本项目 的 auto 候选来自「用户组 × 模型组」分配表，不再是 UserUsableGroups，
+			// 上游这份回归用例要先把分组分配给用户组，否则 auto 候选被过滤成空。
+			require.NoError(t, model.ReplaceUserGroupModelGroups("default", "default", "vip", "empty"))
 			const modelName = "affinity-retry-test"
 			for _, spec := range []struct {
 				id       int
