@@ -42,11 +42,11 @@ import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useStatus } from '@/hooks/use-status'
 import { cn } from '@/lib/utils'
 
+import { replaceModelInPath } from '../lib/model-helpers'
 import {
   buildSupportedParameters,
   type SupportedParameter,
-} from '../lib/mock-stats'
-import { replaceModelInPath } from '../lib/model-helpers'
+} from '../lib/supported-parameters'
 import type { PricingModel } from '../types'
 
 // ---------------------------------------------------------------------------
