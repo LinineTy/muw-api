@@ -289,10 +289,6 @@ export const OPTION_KEY_LABELS: Record<string, string> = {
 
   // ---- 集成 · 监控（integrations/monitoring-settings-section.tsx）----
   QuotaRemindThreshold: 'Quota reminder (tokens)',
-  'perf_metrics_setting.enabled': 'Enable model performance metrics',
-  'perf_metrics_setting.flush_interval': 'Flush interval (minutes)',
-  'perf_metrics_setting.bucket_time': 'Aggregation bucket',
-  'perf_metrics_setting.retention_days': 'Retention days',
 
   // ---- 集成 · 支付（integrations/payment-settings-section.tsx）----
   Price: 'Price (local currency / USD)',

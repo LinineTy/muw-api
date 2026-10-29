@@ -407,10 +407,6 @@ export type OperationsSettings = {
   'performance_setting.monitor_memory_threshold': number
   'performance_setting.monitor_disk_threshold': number
   'console_setting.system_load_enabled': boolean
-  'perf_metrics_setting.enabled': boolean
-  'perf_metrics_setting.flush_interval': number
-  'perf_metrics_setting.bucket_time': 'hour' | 'minute' | '5min'
-  'perf_metrics_setting.retention_days': number
   'visual_fallback_setting.enabled': boolean
   'visual_fallback_setting.model': string
   'visual_fallback_setting.prompt': string
