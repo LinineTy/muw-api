@@ -38,11 +38,13 @@ func TestGetOperationsTrendsAggregatesByDay(t *testing.T) {
 	require.NoError(t, db.Create(&User{Username: "u1", AffCode: "a1", CreatedAt: now - 3600}).Error)
 	require.NoError(t, db.Create(&User{Username: "u2", AffCode: "a2", CreatedAt: now - 7200}).Error)
 
+	// 用 now 而不是 now-1800:凌晨 00:xx 跑测试时 now-1800 会落到昨天,
+	// 让下面的"今日"断言恒为 0(2026-10-30 00:11 实测)。
 	for _, uid := range []int{1, 1, 2} {
 		require.NoError(t, db.Create(&Log{
 			UserId:    uid,
 			Type:      LogTypeConsume,
-			CreatedAt: now - 1800,
+			CreatedAt: now,
 			Quota:     100,
 		}).Error)
 	}
@@ -201,13 +203,13 @@ func TestGetOperationsOverviewMapsAllColumns(t *testing.T) {
 
 	// 今天注册的 1 个 + 10 天前注册且被封禁的 1 个。
 	require.NoError(t, db.Create(&User{
-		Username: "newer", AffCode: "o1", CreatedAt: now - 3600, Status: 1,
+		Username: "newer", AffCode: "o1", CreatedAt: now, Status: 1,
 	}).Error)
 	require.NoError(t, db.Create(&User{
 		Username: "older", AffCode: "o2", CreatedAt: now - 10*86400, Status: 2,
 	}).Error)
 	require.NoError(t, db.Create(&Log{
-		UserId: 1, Type: LogTypeConsume, CreatedAt: now - 1800, Quota: 50,
+		UserId: 1, Type: LogTypeConsume, CreatedAt: now, Quota: 50,
 	}).Error)
 
 	o, err := GetOperationsOverview()
