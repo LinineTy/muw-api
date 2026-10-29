@@ -289,6 +289,16 @@ func validateOptionValue(key string, value string) error {
 	if key == "ResendKeyConfigured" {
 		return common.NewMessage("Resend key configuration status is read-only")
 	}
+	if key == notification_setting.ChannelsOptionKey {
+		if _, err := notification_setting.ParseChannelStates(value); err != nil {
+			return err
+		}
+	}
+	if key == notification_setting.EmailShellOptionKey {
+		if _, err := notification_setting.ParseEmailShell(value); err != nil {
+			return err
+		}
+	}
 	if key == notification_setting.OptionKey {
 		if _, err := notification_setting.ParseOverrides(value); err != nil {
 			return common.NewMessage(err.Error())
@@ -716,6 +726,10 @@ func updateOptionMap(key string, value string) (err error) {
 		err = common.UpdateUserPreferencePolicyByJSONString(value)
 	case notification_setting.OptionKey:
 		err = notification_setting.SetOverridesFromJSONString(value)
+	case notification_setting.ChannelsOptionKey:
+		err = notification_setting.SetChannelStatesFromJSONString(value)
+	case notification_setting.EmailShellOptionKey:
+		err = notification_setting.SetEmailShellFromJSONString(value)
 	case "QuotaRemindThreshold":
 		common.QuotaRemindThreshold, _ = strconv.Atoi(value)
 	case "PreConsumedQuota":

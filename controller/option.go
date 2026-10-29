@@ -74,7 +74,7 @@ func GetOptions(c *gin.Context) {
 	optionValues := make(map[string]string)
 	common.OptionMapRWMutex.Lock()
 	for k, v := range common.OptionMap {
-		if k == "theme.frontend" || k == "HomePageThemes" || k == "HomePageTheme" || k == "HomePageManual" || k == "billing_setting.billing_mode" || k == "billing_setting.billing_expr" || k == "ResendKeyConfigured" || k == notification_setting.OptionKey {
+		if k == "theme.frontend" || k == "HomePageThemes" || k == "HomePageTheme" || k == "HomePageManual" || k == "billing_setting.billing_mode" || k == "billing_setting.billing_expr" || k == "ResendKeyConfigured" || k == notification_setting.OptionKey || k == notification_setting.ChannelsOptionKey || k == notification_setting.EmailShellOptionKey {
 			continue
 		}
 		value := common.Interface2String(v)

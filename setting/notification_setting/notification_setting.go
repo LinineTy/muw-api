@@ -46,14 +46,9 @@ var (
 	overrides = map[string]Override{}
 )
 
-// Category 把带后缀的内部类型收敛成目录里的类型。
-// 渠道通知的频控键是 channel_update_<渠道ID>_<状态>（按渠道分别计数），
-// 落库与模板都只认 channel_update。
+// Category 把带后缀的内部类型收敛成目录里的类型（实现落在 dto，用户侧解析同样要用）。
 func Category(t string) string {
-	if strings.HasPrefix(t, dto.NotifyTypeChannelUpdate+"_") {
-		return dto.NotifyTypeChannelUpdate
-	}
-	return t
+	return dto.NotifyCategory(t)
 }
 
 // SetOverridesFromJSONString 解析并替换当前覆盖值（供 options 加载与保存复用）。

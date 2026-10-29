@@ -19,6 +19,7 @@ import (
 	"github.com/QuantumNous/new-api/service"
 	"github.com/QuantumNous/new-api/service/authz"
 	"github.com/QuantumNous/new-api/setting"
+	"github.com/QuantumNous/new-api/setting/notification_setting"
 	"github.com/QuantumNous/new-api/setting/operation_setting"
 	"github.com/QuantumNous/new-api/setting/ratio_setting"
 
@@ -1670,21 +1671,22 @@ func TopUp(c *gin.Context) {
 }
 
 type UpdateUserSettingRequest struct {
-	QuotaWarningType                 string   `json:"notify_type"`
-	QuotaWarningTypes                []string `json:"notify_types"`
-	QuotaWarningThreshold            float64  `json:"quota_warning_threshold"`
-	QuotaWarningEnabled              *bool    `json:"quota_warning_enabled,omitempty"`
-	WebhookUrl                       string   `json:"webhook_url,omitempty"`
-	WebhookSecret                    string   `json:"webhook_secret,omitempty"`
-	NotificationEmail                string   `json:"notification_email,omitempty"`
-	BarkUrl                          string   `json:"bark_url,omitempty"`
-	GotifyUrl                        string   `json:"gotify_url,omitempty"`
-	GotifyToken                      string   `json:"gotify_token,omitempty"`
-	GotifyPriority                   int      `json:"gotify_priority,omitempty"`
-	UpstreamModelUpdateNotifyEnabled *bool    `json:"upstream_model_update_notify_enabled,omitempty"`
-	ChannelNotifyEnabled             *bool    `json:"channel_notify_enabled,omitempty"`
-	AcceptUnsetModelRatioModel       bool     `json:"accept_unset_model_ratio_model"`
-	RecordIpLog                      bool     `json:"record_ip_log"`
+	QuotaWarningType                 string              `json:"notify_type"`
+	QuotaWarningTypes                []string            `json:"notify_types"`
+	NotifyMatrix                     map[string][]string `json:"notify_matrix,omitempty"`
+	QuotaWarningThreshold            float64             `json:"quota_warning_threshold"`
+	QuotaWarningEnabled              *bool               `json:"quota_warning_enabled,omitempty"`
+	WebhookUrl                       string              `json:"webhook_url,omitempty"`
+	WebhookSecret                    string              `json:"webhook_secret,omitempty"`
+	NotificationEmail                string              `json:"notification_email,omitempty"`
+	BarkUrl                          string              `json:"bark_url,omitempty"`
+	GotifyUrl                        string              `json:"gotify_url,omitempty"`
+	GotifyToken                      string              `json:"gotify_token,omitempty"`
+	GotifyPriority                   int                 `json:"gotify_priority,omitempty"`
+	UpstreamModelUpdateNotifyEnabled *bool               `json:"upstream_model_update_notify_enabled,omitempty"`
+	ChannelNotifyEnabled             *bool               `json:"channel_notify_enabled,omitempty"`
+	AcceptUnsetModelRatioModel       bool                `json:"accept_unset_model_ratio_model"`
+	RecordIpLog                      bool                `json:"record_ip_log"`
 }
 
 func UpdateUserSetting(c *gin.Context) {
@@ -1721,6 +1723,28 @@ func UpdateUserSetting(c *gin.Context) {
 	if !selected[dto.NotifyTypeWeb] {
 		selected[dto.NotifyTypeWeb] = true
 		notifyTypes = append(notifyTypes, dto.NotifyTypeWeb)
+	}
+
+	// 类型 × 渠道矩阵：未知类型直接丢弃（上游删过类型时不让它留在设置里），站内列强制保留
+	notifyMatrix := make(map[string][]string, len(req.NotifyMatrix))
+	for typ, list := range req.NotifyMatrix {
+		category := dto.NotifyCategory(strings.TrimSpace(typ))
+		if _, ok := notification_setting.DescriptorFor(category); !ok {
+			continue
+		}
+		picked := make(map[string]bool, len(list))
+		channels := make([]string, 0, len(list)+1)
+		for _, channel := range list {
+			if !dto.IsValidNotifyType(channel) || picked[channel] {
+				continue
+			}
+			picked[channel] = true
+			channels = append(channels, channel)
+		}
+		if !picked[dto.NotifyTypeWeb] {
+			channels = append(channels, dto.NotifyTypeWeb)
+		}
+		notifyMatrix[category] = channels
 	}
 
 	// 验证预警阈值，0 表示使用系统默认阈值
@@ -1809,6 +1833,7 @@ func UpdateUserSetting(c *gin.Context) {
 		settings.QuotaWarningEnabled = req.QuotaWarningEnabled
 	}
 	settings.NotifyTypes = notifyTypes
+	settings.NotifyMatrix = notifyMatrix
 	if user.Role >= common.RoleAdminUser {
 		if req.UpstreamModelUpdateNotifyEnabled != nil {
 			settings.UpstreamModelUpdateNotifyEnabled = *req.UpstreamModelUpdateNotifyEnabled

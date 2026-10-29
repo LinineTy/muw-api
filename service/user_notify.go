@@ -126,7 +126,8 @@ func NotifyUser(userId int, userEmail string, userSetting dto.UserSetting, data 
 		return nil
 	}
 	data = rendered
-	notifyTypes := userSetting.EffectiveNotifyTypes()
+	// 用户侧矩阵先收敛成这个类型的渠道集合，再按站点整条通道开关过滤
+	notifyTypes := userSetting.EffectiveChannels(data.Type)
 
 	// Check notification limit
 	canSend, err := CheckNotificationLimit(userId, data.Type)
@@ -141,10 +142,22 @@ func NotifyUser(userId int, userEmail string, userSetting dto.UserSetting, data 
 	// 往下投递统一收敛成分类，站内消息、Webhook 与邮件看到的是同一种类型。
 	data.Type = notification_setting.Category(data.Type)
 
-	// 逐通道投递（可多选累加）：站内消息也是普通通道，勾了才落库；缺配置的通道记日志跳过。
-	// 单个通道失败不影响其它通道，返回第一个错误供调用方记日志。
-	var firstErr error
+	// 逐通道投递：站点整条掐掉的通道一律不发（用户侧无权覆盖，勾选保留）
+	deliver := make([]string, 0, len(notifyTypes))
 	for _, notifyType := range notifyTypes {
+		if !notification_setting.ChannelEnabled(notifyType) {
+			continue
+		}
+		deliver = append(deliver, notifyType)
+	}
+	if len(deliver) == 0 {
+		common.SysLog(common.LogText("all channels for notify type %s are disabled site-wide, skipped user %d", data.Type, userId))
+		return nil
+	}
+
+	// 缺配置的通道记日志跳过，单个通道失败不影响其它通道，返回第一个错误供调用方记日志。
+	var firstErr error
+	for _, notifyType := range deliver {
 		if notifyType == dto.NotifyTypeWeb {
 			// 站内消息和外部通道一样，勾了才落库（用户可以在设置里关掉）；落库失败不连累其它通道
 			if err := model.CreateUserNotification(userId, data.Type, data.Title, renderPlainTextNotify(data)); err != nil {

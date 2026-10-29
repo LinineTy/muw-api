@@ -133,6 +133,8 @@ func SetApiRouter(router *gin.Engine) {
 				selfRoute.PUT("/setting", controller.UpdateUserSetting)
 
 				// 站内消息（）：网页「消息」窗口。只读自己的，userId 取会话。
+				// 个人通知矩阵（）：能配哪些类型、每类型走哪些渠道
+				selfRoute.GET("/notify", controller.GetSelfNotifyProfile)
 				selfRoute.GET("/notifications", controller.GetUserNotifications)
 				selfRoute.POST("/notifications/read", controller.MarkUserNotificationsRead)
 				selfRoute.POST("/notifications/read_all", controller.MarkAllUserNotificationsRead)
@@ -165,6 +167,7 @@ func SetApiRouter(router *gin.Engine) {
 				adminRoute.POST("/topup/complete", controller.AdminCompleteTopUp)
 				adminRoute.GET("/search", controller.SearchUsers)
 				adminRoute.GET("/:id/oauth/bindings", controller.GetUserOAuthBindingsByAdmin)
+				adminRoute.GET("/:id/notify", controller.GetUserNotifyProfile)
 				adminRoute.DELETE("/:id/oauth/bindings/:provider_id", controller.UnbindCustomOAuthByAdmin)
 				adminRoute.DELETE("/:id/bindings/:binding_type", controller.AdminClearUserBinding)
 				adminRoute.GET("/:id", controller.GetUser)
@@ -308,6 +311,10 @@ func SetApiRouter(router *gin.Engine) {
 			// 通知目录与站点级模板覆盖（）：设置页读一份、改一条
 			optionRoute.GET("/notifications", controller.GetNotifyCatalog)
 			optionRoute.PUT("/notifications", controller.UpdateNotifyTemplate)
+			// 整条通道的站点开关、邮件全局外壳、通道用户名单（）
+			optionRoute.PUT("/notification_channels", controller.UpdateNotifyChannels)
+			optionRoute.PUT("/notification_email_shell", controller.UpdateNotifyEmailShell)
+			optionRoute.GET("/notification_users", controller.GetNotifyChannelUsers)
 			optionRoute.GET("/request_policy", controller.GetRequestPolicy)
 			optionRoute.PATCH("/request_policy", controller.UpdateRequestPolicy)
 			optionRoute.PUT("/", controller.UpdateOption)

@@ -3,11 +3,13 @@ package controller
 
 import (
 	"net/http"
+	"strconv"
 	"strings"
 
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/i18n"
 	"github.com/QuantumNous/new-api/model"
+	"github.com/QuantumNous/new-api/service"
 	"github.com/QuantumNous/new-api/setting/notification_setting"
 	"github.com/gin-gonic/gin"
 )
@@ -45,6 +47,17 @@ func GetNotifyCatalog(c *gin.Context) {
 	common.OptionMapRWMutex.RUnlock()
 	emailConfigured := (provider == "resend" && resendKey != "") || (provider != "resend" && common.SMTPServer != "")
 
+	channelStats := service.NotificationChannelStats()
+	channelEntries := make([]notifyChannelEntry, 0, len(notification_setting.Channels()))
+	for _, ch := range notification_setting.Channels() {
+		channelEntries = append(channelEntries, notifyChannelEntry{
+			Key:     ch.Key,
+			Locked:  ch.Locked,
+			Enabled: notification_setting.ChannelEnabled(ch.Key),
+			Stats:   channelStats[ch.Key],
+		})
+	}
+
 	c.JSON(http.StatusOK, gin.H{
 		"success": true,
 		"message": "",
@@ -52,8 +65,19 @@ func GetNotifyCatalog(c *gin.Context) {
 			"types":            entries,
 			"email_configured": emailConfigured,
 			"email_provider":   provider,
+			"channels":         channelEntries,
+			"matrix_stats":     service.NotificationMatrixStats(),
+			"email_shell":      notification_setting.EmailShellSnapshot(),
 		},
 	})
+}
+
+// notifyChannelEntry 是矩阵的一列：通道本身 + 站点开关 + 覆盖人数。
+type notifyChannelEntry struct {
+	Key     string                    `json:"key"`
+	Locked  bool                      `json:"locked"`
+	Enabled bool                      `json:"enabled"`
+	Stats   service.NotifyChannelStat `json:"stats"`
 }
 
 type notifyTemplateUpdateRequest struct {
@@ -98,4 +122,149 @@ func UpdateNotifyTemplate(c *gin.Context) {
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{"success": true, "message": ""})
+}
+
+type notifyChannelUpdateRequest struct {
+	Channels map[string]bool `json:"channels"`
+}
+
+// UpdateNotifyChannels 保存「整条通道」的站点开关：关掉的通道对所有类型、所有用户都不再投递。
+func UpdateNotifyChannels(c *gin.Context) {
+	var request notifyChannelUpdateRequest
+	if err := common.DecodeJson(c.Request.Body, &request); err != nil {
+		common.ApiError(c, err)
+		return
+	}
+	if request.Channels == nil {
+		common.ApiErrorMsg(c, "缺失通道配置")
+		return
+	}
+	encoded, err := notification_setting.EncodeChannelStates(request.Channels)
+	if err != nil {
+		common.ApiErrorMsg(c, err.Error())
+		return
+	}
+	c.Set("audit_option_key", notification_setting.ChannelsOptionKey)
+	if err := model.UpdateOption(notification_setting.ChannelsOptionKey, encoded); err != nil {
+		common.ApiError(c, err)
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"success": true, "message": ""})
+}
+
+type notifyEmailShellUpdateRequest struct {
+	Enabled bool   `json:"enabled"`
+	Accent  string `json:"accent"`
+	Header  string `json:"header"`
+	Footer  string `json:"footer"`
+}
+
+// UpdateNotifyEmailShell 保存邮件全局外壳（所有出站邮件共用）。
+func UpdateNotifyEmailShell(c *gin.Context) {
+	var request notifyEmailShellUpdateRequest
+	if err := common.DecodeJson(c.Request.Body, &request); err != nil {
+		common.ApiError(c, err)
+		return
+	}
+	shell := notification_setting.EmailShell{
+		Enabled: request.Enabled,
+		Accent:  request.Accent,
+		Header:  request.Header,
+		Footer:  request.Footer,
+	}
+	encoded, err := notification_setting.EncodeEmailShell(shell)
+	if err != nil {
+		common.ApiErrorMsg(c, err.Error())
+		return
+	}
+	c.Set("audit_option_key", notification_setting.EmailShellOptionKey)
+	if err := model.UpdateOption(notification_setting.EmailShellOptionKey, encoded); err != nil {
+		common.ApiError(c, err)
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"success": true, "message": ""})
+}
+
+// GetNotifyChannelUsers 返回某条通道的用户名单（管理员用：这条通道开了几个人、是哪些人）。
+func GetNotifyChannelUsers(c *gin.Context) {
+	channel := strings.TrimSpace(c.Query("channel"))
+	if !notification_setting.IsChannel(channel) {
+		common.ApiErrorMsg(c, "未知的通知通道")
+		return
+	}
+	page, _ := strconv.Atoi(c.Query("page"))
+	size, _ := strconv.Atoi(c.Query("size"))
+	total, items := service.NotificationChannelUsers(channel, c.Query("keyword"), page, size)
+	c.JSON(http.StatusOK, gin.H{
+		"success": true,
+		"message": "",
+		"data": gin.H{
+			"total": total,
+			"page":  page,
+			"size":  size,
+			"items": items,
+		},
+	})
+}
+
+// GetUserNotifyProfile 供管理员查看单个用户配了哪些通道、哪些类型走哪些通道（只读）。
+func GetUserNotifyProfile(c *gin.Context) {
+	userId, err := strconv.Atoi(c.Param("id"))
+	if err != nil {
+		common.ApiErrorI18n(c, i18n.MsgInvalidParams)
+		return
+	}
+	profile := service.LoadUserNotifyProfile(userId)
+	if profile == nil {
+		common.ApiErrorMsg(c, "用户不存在")
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"success": true, "message": "", "data": profile})
+}
+
+// GetSelfNotifyProfile 给个人设置页：我能配哪些通知类型、每条类型当前走哪些通道。
+func GetSelfNotifyProfile(c *gin.Context) {
+	userId := c.GetInt("id")
+	profile := service.LoadUserNotifyProfile(userId)
+	if profile == nil {
+		common.ApiErrorMsg(c, "用户不存在")
+		return
+	}
+	role := c.GetInt("role")
+	types := make([]notifySelfType, 0, len(notification_setting.Catalog()))
+	for _, descriptor := range notification_setting.Catalog() {
+		if descriptor.Audience == notification_setting.AudienceAdmin && role < common.RoleAdminUser {
+			continue
+		}
+		types = append(types, notifySelfType{
+			Type:       descriptor.Type,
+			Title:      descriptor.Title,
+			Audience:   descriptor.Audience,
+			Trigger:    descriptor.Trigger,
+			Recipients: descriptor.Recipients,
+			Editable:   descriptor.Editable,
+			Channels:   profile.Effective[descriptor.Type],
+		})
+	}
+	c.JSON(http.StatusOK, gin.H{
+		"success": true,
+		"message": "",
+		"data": gin.H{
+			"types":        types,
+			"channels":     profile.Channels,
+			"notify_types": profile.NotifyTypes,
+			"matrix":       profile.Matrix,
+		},
+	})
+}
+
+// notifySelfType 是个人设置矩阵的一行。
+type notifySelfType struct {
+	Type       string   `json:"type"`
+	Title      string   `json:"title"`
+	Audience   string   `json:"audience"`
+	Trigger    string   `json:"trigger"`
+	Recipients string   `json:"recipients"`
+	Editable   bool     `json:"editable"`
+	Channels   []string `json:"channels"`
 }
