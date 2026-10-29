@@ -27,6 +27,7 @@ import { UpdateCheckerSection } from '../maintenance/update-checker-section'
 import type { OperationsSettings } from '../types'
 import { createSectionRegistry } from '../utils/section-registry'
 import { IpGeoSection } from './ip-geo-section'
+import { NotificationSection } from './notification-section'
 import { VisualFallbackSection } from './visual-fallback-section'
 
 const OPERATIONS_SECTIONS = [
@@ -173,6 +174,12 @@ const OPERATIONS_SECTIONS = [
         }}
       />
     ),
+  },
+  {
+    // 通知目录：站点会发哪些通知、发给谁、模板长什么样、这一类要不要发
+    id: 'notifications',
+    titleKey: 'Notifications',
+    build: () => <NotificationSection />,
   },
   {
     id: 'update-checker',

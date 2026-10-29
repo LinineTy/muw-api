@@ -13,6 +13,7 @@ import (
 	"github.com/QuantumNous/new-api/pkg/jsplugin"
 	"github.com/QuantumNous/new-api/setting"
 	"github.com/QuantumNous/new-api/setting/config"
+	"github.com/QuantumNous/new-api/setting/notification_setting"
 	"github.com/QuantumNous/new-api/setting/operation_setting"
 	"github.com/QuantumNous/new-api/setting/performance_setting"
 	"github.com/QuantumNous/new-api/setting/ratio_setting"
@@ -287,6 +288,11 @@ func validateOptionValue(key string, value string) error {
 	}
 	if key == "ResendKeyConfigured" {
 		return common.NewMessage("Resend key configuration status is read-only")
+	}
+	if key == notification_setting.OptionKey {
+		if _, err := notification_setting.ParseOverrides(value); err != nil {
+			return common.NewMessage(err.Error())
+		}
 	}
 	if key == operation_setting.ToolPriceOptionKey {
 		return operation_setting.ValidateToolPricesJSON(value)
@@ -708,6 +714,8 @@ func updateOptionMap(key string, value string) (err error) {
 		}
 	case "UserPreferencePolicy":
 		err = common.UpdateUserPreferencePolicyByJSONString(value)
+	case notification_setting.OptionKey:
+		err = notification_setting.SetOverridesFromJSONString(value)
 	case "QuotaRemindThreshold":
 		common.QuotaRemindThreshold, _ = strconv.Atoi(value)
 	case "PreConsumedQuota":

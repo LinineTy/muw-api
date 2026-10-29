@@ -305,6 +305,9 @@ func SetApiRouter(router *gin.Engine) {
 		optionRoute.Use(middleware.RootAuth())
 		{
 			optionRoute.GET("/", controller.GetOptions)
+			// 通知目录与站点级模板覆盖（）：设置页读一份、改一条
+			optionRoute.GET("/notifications", controller.GetNotifyCatalog)
+			optionRoute.PUT("/notifications", controller.UpdateNotifyTemplate)
 			optionRoute.GET("/request_policy", controller.GetRequestPolicy)
 			optionRoute.PATCH("/request_policy", controller.UpdateRequestPolicy)
 			optionRoute.PUT("/", controller.UpdateOption)

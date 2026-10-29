@@ -28,6 +28,7 @@ func RegisterScheduledSystemTasks() {
 	service.RegisterSystemTaskHandler(creditScoreRecoverHandler{})
 	service.RegisterSystemTaskHandler(proxyHealthHandler{})  // ：代理存活检查
 	service.RegisterSystemTaskHandler(accountProbeHandler{}) // ：停用账户恢复探测
+	service.RegisterSystemTaskHandler(notifyDigestHandler{}) // ：每日通知巡检（模型变化 + 健康摘要）
 	service.RegisterSystemTaskHandler(conversationCleanupHandler{})
 	// creditMarkerAnalysisHandler 非定时调度：由写错误日志路径 / 手动按钮 / 强制重跑
 	// 通过 service.EnqueueSystemTask 触发。
@@ -235,6 +236,43 @@ func (asyncTaskPollHandler) NewPayload() any { return nil }
 func (asyncTaskPollHandler) Run(ctx context.Context, task *model.SystemTask, runnerID string) {
 	summary := service.RunTaskPollingOnce(ctx, service.NewSystemTaskProgressReporter(task, runnerID))
 	finishSystemTaskHandler(task, runnerID, model.SystemTaskStatusSucceeded, summary, nil)
+}
+
+// notifyDigestHandler 每天跑一次：先看可用模型有没有变少（推给用户），
+// 再汇总过去 24 小时的健康情况（推给管理员）。两件事都遵循「没有变化就不打扰」。
+type notifyDigestHandler struct{}
+
+func (notifyDigestHandler) Type() string { return model.SystemTaskTypeNotifyDigest }
+
+func (notifyDigestHandler) Enabled() bool {
+	return common.GetEnvOrDefaultBool("NOTIFY_DIGEST_TASK_ENABLED", true)
+}
+
+func (notifyDigestHandler) Interval() time.Duration {
+	minutes := common.GetEnvOrDefault("NOTIFY_DIGEST_TASK_INTERVAL_MINUTES", 24*60)
+	if minutes < 10 {
+		minutes = 24 * 60
+	}
+	return time.Duration(minutes) * time.Minute
+}
+
+func (notifyDigestHandler) NewPayload() any { return nil }
+
+func (notifyDigestHandler) Run(ctx context.Context, task *model.SystemTask, runnerID string) {
+	result := map[string]any{}
+	modelSummary, err := service.RunModelChangeWatch()
+	result["model_change"] = modelSummary
+	if err != nil {
+		common.SysError(common.LogText("notify digest: model change watch failed: %s", err.Error()))
+		result["model_change_error"] = err.Error()
+	}
+	healthSummary, err := service.RunHealthDigest(common.GetTimestamp())
+	result["health_digest"] = healthSummary
+	if err != nil {
+		common.SysError(common.LogText("notify digest: health digest failed: %s", err.Error()))
+		result["health_digest_error"] = err.Error()
+	}
+	finishSystemTaskHandler(task, runnerID, model.SystemTaskStatusSucceeded, result, nil)
 }
 
 func finishSystemTaskHandler(task *model.SystemTask, runnerID string, status model.SystemTaskStatus, result any, runErr error) {

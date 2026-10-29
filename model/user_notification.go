@@ -5,6 +5,7 @@ import (
 	"errors"
 
 	"github.com/QuantumNous/new-api/common"
+	"github.com/QuantumNous/new-api/setting/notification_setting"
 )
 
 // UserNotification 站内消息（）：只服务网页端的「消息」窗口。
@@ -26,6 +27,63 @@ type UserNotification struct {
 
 func (UserNotification) TableName() string {
 	return "user_notifications"
+}
+
+// UserNotificationTypeStats 某一类站内消息的实际发送情况（通知设置页展示用）。
+type UserNotificationTypeStats struct {
+	Total  int64 `json:"total"`
+	Unread int64 `json:"unread"`
+	LastAt int64 `json:"last_at"`
+}
+
+// CountUserNotificationsByType 按通知类型聚合全站站内消息。
+// 只反映是否真的投递过；邮件/Webhook 的成败只落在服务日志里，这里统计不到。
+func CountUserNotificationsByType() map[string]UserNotificationTypeStats {
+	out := map[string]UserNotificationTypeStats{}
+	rows := make([]struct {
+		Type   string
+		Total  int64
+		Unread int64
+		LastAt int64
+	}, 0, 8)
+	if err := DB.Model(&UserNotification{}).
+		Select("type, COUNT(*) AS total, SUM(CASE WHEN read_at = 0 THEN 1 ELSE 0 END) AS unread, MAX(created_at) AS last_at").
+		Group("type").
+		Scan(&rows).Error; err != nil {
+		return out
+	}
+	for _, row := range rows {
+		key := notification_setting.Category(row.Type)
+		stats := out[key]
+		stats.Total += row.Total
+		stats.Unread += row.Unread
+		if row.LastAt > stats.LastAt {
+			stats.LastAt = row.LastAt
+		}
+		out[key] = stats
+	}
+	return out
+}
+
+// foldNotificationCounts 把历史动态类型按分类合并，避免消息窗口里冒出 channel_update_12_3 这样的分栏。
+func foldNotificationCounts(rows []UserNotificationTypeCount) []UserNotificationTypeCount {
+	if len(rows) == 0 {
+		return rows
+	}
+	index := map[string]int{}
+	out := make([]UserNotificationTypeCount, 0, len(rows))
+	for _, row := range rows {
+		key := notification_setting.Category(row.Type)
+		if i, ok := index[key]; ok {
+			out[i].Total += row.Total
+			out[i].Unread += row.Unread
+			continue
+		}
+		index[key] = len(out)
+		row.Type = key
+		out = append(out, row)
+	}
+	return out
 }
 
 // CreateUserNotification 落一条站内消息。
@@ -95,10 +153,17 @@ func GetUserNotifications(userId int, page int, pageSize int, unreadOnly bool, n
 		Scan(&rows).Error; err != nil {
 		return nil, err
 	}
+	rows = foldNotificationCounts(rows)
 
 	query := DB.Model(&UserNotification{}).Where("user_id = ?", userId)
 	if notifyType != "" {
-		query = query.Where("type = ?", notifyType)
+		baseType := notification_setting.Category(notifyType)
+		if baseType != notifyType {
+			query = query.Where("type = ?", notifyType)
+		} else {
+			// 历史数据把渠道 ID / 状态拼进了类型（channel_update_12_3），一并算进这一栏
+			query = query.Where("type = ? OR type LIKE ?", baseType, baseType+"_%")
+		}
 	}
 	if unreadOnly {
 		query = query.Where("read_at = 0")

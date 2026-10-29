@@ -1354,7 +1354,7 @@ func runChannelTestTask(ctx context.Context, mode string, notify bool, report fu
 	summary := performChannelTests(ctx, selected, testUserID, allowDisable, concurrency, report)
 	cleanupOldChannelTestRecords(time.Now().Unix())
 	if notify && (ctx == nil || ctx.Err() == nil) {
-		service.NotifyChannelWatchers(dto.NotifyTypeChannelTest, func(lang string) (string, string) {
+		service.NotifyChannelWatchers(dto.NotifyTypeChannelTest, nil, func(lang string) (string, string) {
 			return i18n.Translate(lang, i18n.MsgChannelTestCompletedSubject), i18n.Translate(lang, i18n.MsgChannelTestCompletedContent)
 		})
 	}

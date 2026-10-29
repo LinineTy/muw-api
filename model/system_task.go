@@ -35,6 +35,8 @@ const (
 	SystemTaskTypeProxyHealth = "proxy_health"
 	// SystemTaskTypeAccountProbe 停用账户恢复探测（）：按账户的 probe_interval_min 复查。
 	SystemTaskTypeAccountProbe = "account_probe"
+	// SystemTaskTypeNotifyDigest 每日通知巡检（）：可用模型变化 + 模型健康摘要。
+	SystemTaskTypeNotifyDigest = "notify_digest"
 	// SystemTaskTypeCodexCredentialRefresh Codex 凭证自动刷新（原自起常驻循环，已并入框架）。
 	SystemTaskTypeCodexCredentialRefresh = "codex_credential_refresh"
 	// SystemTaskTypeCodingPlanAutoControl 编码套餐自动启停（原自起常驻循环，已并入框架）。

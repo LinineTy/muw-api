@@ -11,6 +11,7 @@ import (
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/model"
 	"github.com/QuantumNous/new-api/relaykit/dto"
+	"github.com/QuantumNous/new-api/setting/notification_setting"
 	"github.com/QuantumNous/new-api/setting/system_setting"
 )
 
@@ -28,8 +29,8 @@ func NotifyRootUser(t string, subject string, content string) {
 // who receives channel notices. Until they choose, the root user receives them
 // and other administrators do not. render builds the subject and content in
 // the recipient's saved language; an empty language means DEFAULT_LANGUAGE.
-func NotifyChannelWatchers(notifyType string, render func(lang string) (subject string, content string)) {
-	notifyAdmins(notifyType, func(role int, setting dto.UserSetting) bool {
+func NotifyChannelWatchers(notifyType string, vars map[string]string, render func(lang string) (subject string, content string)) {
+	notifyAdmins(notifyType, vars, func(role int, setting dto.UserSetting) bool {
 		if setting.ChannelNotifyEnabled != nil {
 			return *setting.ChannelNotifyEnabled
 		}
@@ -41,7 +42,7 @@ func NotifyChannelWatchers(notifyType string, render func(lang string) (subject 
 // every administrator who enabled it. render builds the subject and content in
 // the recipient's saved language; an empty language means DEFAULT_LANGUAGE.
 func NotifyUpstreamModelUpdateWatchers(render func(lang string) (subject string, content string)) {
-	sentCount := notifyAdmins(dto.NotifyTypeChannelUpdate, func(_ int, setting dto.UserSetting) bool {
+	sentCount := notifyAdmins(dto.NotifyTypeChannelUpdate, nil, func(_ int, setting dto.UserSetting) bool {
 		return setting.UpstreamModelUpdateNotifyEnabled
 	}, render)
 	common.SysLog(common.LogText("upstream model update notifications sent: %d", sentCount))
@@ -49,7 +50,7 @@ func NotifyUpstreamModelUpdateWatchers(render func(lang string) (subject string,
 
 // notifyAdmins sends a notice to each enabled administrator for whom receives
 // returns true, and returns how many notices it sent.
-func notifyAdmins(notifyType string, receives func(role int, setting dto.UserSetting) bool, render func(lang string) (subject string, content string)) int {
+func notifyAdmins(notifyType string, vars map[string]string, receives func(role int, setting dto.UserSetting) bool, render func(lang string) (subject string, content string)) int {
 	var users []model.User
 	if err := model.DB.
 		Select("id", "email", "role", "status", "setting").
@@ -66,7 +67,7 @@ func notifyAdmins(notifyType string, receives func(role int, setting dto.UserSet
 			continue
 		}
 		subject, content := render(userSetting.Language)
-		if err := NotifyUser(user.Id, user.Email, userSetting, dto.NewNotify(notifyType, subject, content, nil)); err != nil {
+		if err := NotifyUser(user.Id, user.Email, userSetting, dto.NewNotify(notifyType, subject, content, nil).WithVars(vars)); err != nil {
 			common.SysLog(common.LogText("failed to send notice %s to user %d: %s", notifyType, user.Id, err.Error()))
 			continue
 		}
@@ -79,6 +80,11 @@ func notifyAdmins(notifyType string, receives func(role int, setting dto.UserSet
 // 外部通道按各自设置走 —— 用于"账户恢复探测持续失败"这类运维告警。
 // 返回成功投递的人数（含被个人频控挡下的，那些人站内消息仍在库）。
 func NotifyAdmins(notifyType string, subject string, content string) int {
+	return NotifyAdminsVars(notifyType, nil, subject, content)
+}
+
+// NotifyAdminsVars 同 NotifyAdmins，额外带上命名占位符，供站点级模板覆盖使用。
+func NotifyAdminsVars(notifyType string, vars map[string]string, subject string, content string) int {
 	var users []model.User
 	if err := model.DB.
 		Select("id", "email", "role", "status", "setting").
@@ -103,7 +109,7 @@ func NotifyAdmins(notifyType string, subject string, content string) int {
 			setting.NotifyTypes = append(append([]string{}, effective...), dto.NotifyTypeWeb)
 		}
 		if err := NotifyUser(user.Id, user.Email, setting,
-			dto.NewNotify(notifyType, subject, content, nil)); err != nil {
+			dto.NewNotify(notifyType, subject, content, nil).WithVars(vars)); err != nil {
 			common.SysLog(common.LogText("failed to notify admin %d: %s", user.Id, err.Error()))
 			continue
 		}
@@ -113,6 +119,13 @@ func NotifyAdmins(notifyType string, subject string, content string) int {
 }
 
 func NotifyUser(userId int, userEmail string, userSetting dto.UserSetting, data dto.Notify) error {
+	// 站点级开关与模板覆盖都在这里收口：调用点不需要各自判断，新增通道也不会漏掉。
+	rendered, disabled := notification_setting.Apply(data)
+	if disabled {
+		common.SysLog(common.LogText("notify type %s is disabled site-wide, skipped user %d", data.Type, userId))
+		return nil
+	}
+	data = rendered
 	notifyTypes := userSetting.EffectiveNotifyTypes()
 
 	// Check notification limit
@@ -124,6 +137,9 @@ func NotifyUser(userId int, userEmail string, userSetting dto.UserSetting, data 
 	if !canSend {
 		return fmt.Errorf("notification limit exceeded for user %d with types %v", userId, notifyTypes)
 	}
+	// 频控已经按原始类型算过（渠道通知按「渠道 + 状态」分别计数），
+	// 往下投递统一收敛成分类，站内消息、Webhook 与邮件看到的是同一种类型。
+	data.Type = notification_setting.Category(data.Type)
 
 	// 逐通道投递（可多选累加）：站内消息也是普通通道，勾了才落库；缺配置的通道记日志跳过。
 	// 单个通道失败不影响其它通道，返回第一个错误供调用方记日志。

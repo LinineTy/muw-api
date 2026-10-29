@@ -210,21 +210,23 @@ func TestChannelNoticesFollowEachAdministratorsSwitch(t *testing.T) {
 
 	DisableChannel(types.ChannelError{ChannelId: channel.Id, ChannelName: channel.Name, AutoBan: true}, "upstream failed")
 	EnableChannel(channel.Id, "", channel.Name)
-	NotifyChannelWatchers(dto.NotifyTypeChannelTest, func(lang string) (string, string) {
+	NotifyChannelWatchers(dto.NotifyTypeChannelTest, nil, func(lang string) (string, string) {
 		return i18n.Translate(lang, i18n.MsgChannelTestCompletedSubject), i18n.Translate(lang, i18n.MsgChannelTestCompletedContent)
 	})
 
+	// 频控键仍按「渠道 + 状态」分开，但落库用的是分类，消息窗口才能归一栏
 	disabledType := formatNotifyType(channel.Id, common.ChannelStatusAutoDisabled)
 	enabledType := formatNotifyType(channel.Id, common.ChannelStatusEnabled)
+	require.NotEqual(t, disabledType, enabledType)
 	assert.Equal(t, map[string][]string{
 		"root-never-chose": {
-			fmt.Sprintf(`%s Channel "notice-review" (#%d) has been disabled`, disabledType, channel.Id),
-			fmt.Sprintf(`%s Channel "notice-review" (#%d) has been enabled`, enabledType, channel.Id),
+			fmt.Sprintf(`%s Channel "notice-review" (#%d) has been disabled`, dto.NotifyTypeChannelUpdate, channel.Id),
+			fmt.Sprintf(`%s Channel "notice-review" (#%d) has been enabled`, dto.NotifyTypeChannelUpdate, channel.Id),
 			"channel_test Channel test completed",
 		},
 		"admin-turned-on": {
-			fmt.Sprintf("%s 通道「notice-review」（#%d）已被禁用", disabledType, channel.Id),
-			fmt.Sprintf("%s 通道「notice-review」（#%d）已被启用", enabledType, channel.Id),
+			fmt.Sprintf("%s 通道「notice-review」（#%d）已被禁用", dto.NotifyTypeChannelUpdate, channel.Id),
+			fmt.Sprintf("%s 通道「notice-review」（#%d）已被启用", dto.NotifyTypeChannelUpdate, channel.Id),
 			"channel_test 通道测试完成",
 		},
 	}, received)

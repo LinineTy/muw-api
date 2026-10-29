@@ -228,6 +228,10 @@ func EnableAccountWithChannels(ctx context.Context, account *model.Account, memb
 // 只在状态真的发生改变时调用（调用点都在写入成功之后），不会随轮询重复推送。
 func notifyAccountStatusChange(ctx context.Context, account *model.Account, enabled bool, reason string, channels int) {
 	var subject, body string
+	statusText := "已停用"
+	if enabled {
+		statusText = "已启用"
+	}
 	if enabled {
 		subject = fmt.Sprintf("账户已自动启用：#%d %s", account.Id, account.Name)
 		body = fmt.Sprintf("账户 %s（#%d）已恢复可用。\n恢复原因：%s\n同步恢复的渠道：%d 个（仅限由自动控制停用的渠道；手动禁用的渠道不受影响）。",
@@ -237,7 +241,14 @@ func notifyAccountStatusChange(ctx context.Context, account *model.Account, enab
 		body = fmt.Sprintf("账户 %s（#%d）已被自动控制停用。\n停用原因：%s\n同步停用的渠道：%d 个（仅限原本可用的渠道；手动禁用的渠道不受影响）。\n条件恢复后会自动启用。",
 			account.Name, account.Id, reason, channels)
 	}
-	if sent := NotifyAdmins(dto.NotifyTypeAccountStatus, subject, body); sent == 0 {
+	vars := map[string]string{
+		"account":  account.Name,
+		"id":       fmt.Sprintf("%d", account.Id),
+		"status":   statusText,
+		"reason":   reason,
+		"channels": fmt.Sprintf("%d", channels),
+	}
+	if sent := NotifyAdminsVars(dto.NotifyTypeAccountStatus, vars, subject, body); sent == 0 {
 		logger.LogWarn(ctx, fmt.Sprintf("coding plan auto-control: account status notify sent to no admin: account_id=%d enabled=%v", account.Id, enabled))
 	}
 }

@@ -201,7 +201,11 @@ func notifyAccountProbeFailure(ctx context.Context, account *model.Account, fail
 	subject := common.LogText("账户恢复探测失败：%s (#%d)", account.Name, account.Id)
 	body := common.LogText("账户 %s (#%d) 已停用，恢复探测把所有绑定渠道都试过了，没有一条通过：\n%s\n\n账户会按各自间隔继续重试；请检查第一条渠道的模型是否已被上游下架，或账户凭证/额度是否需要更新。",
 		account.Name, account.Id, strings.Join(failures, "\n"))
-	if sent := service.NotifyAdmins(dto.NotifyTypeAccountProbe, subject, body); sent > 0 {
+	if sent := service.NotifyAdminsVars(dto.NotifyTypeAccountProbe, map[string]string{
+		"account":  account.Name,
+		"id":       strconv.Itoa(account.Id),
+		"failures": strings.Join(failures, "\n"),
+	}, subject, body); sent > 0 {
 		info["probe_notified_at"] = time.Now().Unix()
 		account.SetOtherInfo(info)
 		if err := model.DB.Model(account).Select("other_info").
