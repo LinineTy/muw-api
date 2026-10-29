@@ -93,6 +93,16 @@ const CHANNEL_LABEL_KEYS: Record<string, string> = {
 
 const CHANNEL_ORDER = ['web', 'email', 'webhook', 'bark', 'gotify']
 
+/** 邮件外壳主色预设：几个适配浅底白卡的常用色，点到即用。 */
+const SHELL_PRESET_COLORS = [
+  '#2563eb',
+  '#4f46e5',
+  '#0d9488',
+  '#ea580c',
+  '#db2777',
+  '#111827',
+]
+
 type NotifyCatalogResponse = {
   success: boolean
   message: string
@@ -741,12 +751,12 @@ function EmailShellEditor({
   const sampleBody =
     '<p>你好，这是一封示例通知的正文。</p><p>正文里的链接、按钮与列表都会保留原样。</p>'
   const previewHtml =
-    `<div style="padding:24px 12px;background:#f4f5f7;font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif">` +
-    `<div style="max-width:560px;margin:0 auto;background:#fff;border:1px solid #e5e7eb;border-radius:12px;overflow:hidden">` +
+    `<div style="padding:28px 12px;background:#f4f5f7;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif">` +
+    `<div style="max-width:560px;margin:0 auto;background:#fff;border:1px solid #e6e8ec;border-radius:14px;overflow:hidden">` +
     `<div style="height:4px;background:${accent}"></div>` +
-    `<div style="padding:20px 24px 0;font-size:17px;font-weight:600">${header || t('Site name')}</div>` +
-    `<div style="padding:12px 24px 24px;font-size:14px;line-height:1.7">${sampleBody}</div>` +
-    `<div style="padding:14px 24px;border-top:1px solid #f0f1f3;color:#6b7280;font-size:12px">${footer || t('Sent automatically, please do not reply.')}</div>` +
+    `<div style="padding:24px 26px 4px;font-size:17px;font-weight:600;color:#0f172a">${header || t('Site name')}</div>` +
+    `<div style="padding:10px 26px 26px;font-size:15px;line-height:1.75;color:#1f2937">${sampleBody}</div>` +
+    `<div style="padding:16px 26px;border-top:1px solid #eef0f3;color:#6b7280;font-size:12px;line-height:1.65">${footer || t('Sent automatically, please do not reply.')}</div>` +
     `</div></div>`
 
   return (
@@ -786,6 +796,23 @@ function EmailShellEditor({
                 value={accent}
                 onChange={(event) => setAccent(event.target.value)}
               />
+            </div>
+            <div className='flex flex-wrap gap-1.5'>
+              {SHELL_PRESET_COLORS.map((color) => (
+                <button
+                  key={color}
+                  type='button'
+                  aria-label={color}
+                  title={color}
+                  onClick={() => setAccent(color)}
+                  style={{ backgroundColor: color }}
+                  className={
+                    accent.toLowerCase() === color
+                      ? 'ring-ring ring-offset-background h-6 w-6 rounded-full ring-2 ring-offset-2'
+                      : 'h-6 w-6 rounded-full opacity-80 transition hover:opacity-100'
+                  }
+                />
+              ))}
             </div>
           </div>
           <div className='flex flex-col gap-2'>

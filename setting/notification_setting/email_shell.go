@@ -1,9 +1,10 @@
 // @muw-owned
-// 邮件全局外壳：所有出站邮件共用的顶部/底部与主色。
+// 邮件全局外壳：所有出站邮件共用的版式（主色、页头、页脚）。
 //
-// 单条通知的正文仍然由各自的模板决定（见 notification_setting.Override），
+// 单条通知的正文仍由各自的模板决定（见 notification_setting.Override），
 // 外壳只负责「同一套版式」：换站点名、换配色、加签名，都不必再动每一条模板。
-// 未启用时完全不加壳，出站内容与改造前一致。
+// 默认启用一套设计好的版式——验证码一类的基础邮件本来就该像样，管理员也可以关掉，
+// 关掉后出站内容与改造前完全一致。
 package notification_setting
 
 import (
@@ -23,9 +24,16 @@ const EmailShellOptionKey = "notify.email_shell"
 const (
 	maxShellPartRunes = 2000
 	defaultShellColor = "#2563eb"
+	shellFontStack    = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif"
 )
 
 var shellColorPattern = regexp.MustCompile(`^#[0-9a-fA-F]{6}$`)
+
+// 正文里出现这些标签就按 HTML 处理，不再做换行转换。
+var shellHTMLTagPattern = regexp.MustCompile(`(?i)<(p|div|br|ul|ol|li|h[1-6]|table|tr|td|blockquote|pre)\b`)
+var shellLinkTagPattern = regexp.MustCompile(`(?i)<a\s`)
+var shellURLPattern = regexp.MustCompile(`https?://[^\s<>"']+`)
+var shellLinkStyledPattern = regexp.MustCompile(`(?i)<a\s+[^>]*style=`)
 
 // EmailShell 是站点的邮件外壳配置。Header/Footer 允许少量内联标签（同正文白名单）。
 type EmailShell struct {
@@ -37,7 +45,7 @@ type EmailShell struct {
 
 var (
 	shellMu    sync.RWMutex
-	emailShell EmailShell
+	emailShell = EmailShell{Enabled: true}
 )
 
 func init() {
@@ -45,13 +53,19 @@ func init() {
 	common.SetEmailShellApplier(ApplyEmailShell)
 }
 
+// defaultEmailShell 是没有任何配置时的形态：开着，用内置配色与默认页头页脚。
+func defaultEmailShell() EmailShell {
+	return EmailShell{Enabled: true}
+}
+
 // ParseEmailShell 解析并校验外壳配置（保存前先挡坏配置）。
+// 空值 = 从未配置过 ⇒ 回到默认版式（启用），而不是静默关掉。
 func ParseEmailShell(value string) (EmailShell, error) {
-	var shell EmailShell
 	value = strings.TrimSpace(value)
 	if value == "" || value == "null" {
-		return shell, nil
+		return defaultEmailShell(), nil
 	}
+	var shell EmailShell
 	if err := json.Unmarshal([]byte(value), &shell); err != nil {
 		return EmailShell{}, fmt.Errorf("邮件外壳配置不是合法 JSON：%v", err)
 	}
@@ -94,7 +108,11 @@ func SetEmailShellFromJSONString(value string) error {
 func EmailShellSnapshot() EmailShell {
 	shellMu.RLock()
 	defer shellMu.RUnlock()
-	return emailShell
+	out := emailShell
+	if strings.TrimSpace(out.Accent) == "" {
+		out.Accent = defaultShellColor
+	}
+	return out
 }
 
 // EncodeEmailShell 序列化外壳配置。
@@ -113,28 +131,97 @@ func EncodeEmailShell(shell EmailShell) (string, error) {
 }
 
 // ApplyEmailShell 把正文包进站点外壳；未启用或正文为空时原样返回。
-func ApplyEmailShell(content string) string {
+// subject 作为版式里的标题渲染（正文本身通常不含标题），custom header 为空时省略页头。
+func ApplyEmailShell(subject string, content string) string {
 	shell := EmailShellSnapshot()
 	if !shell.Enabled || strings.TrimSpace(content) == "" {
 		return content
 	}
-	accent := strings.TrimSpace(shell.Accent)
-	if accent == "" {
+	accent := shell.Accent
+	if !shellColorPattern.MatchString(accent) {
 		accent = defaultShellColor
-	}
-	header := strings.TrimSpace(shell.Header)
-	if header == "" {
-		header = `<div style="font-size:17px;font-weight:600;color:#111827">` + html.EscapeString(common.SystemName) + `</div>`
 	}
 	footer := strings.TrimSpace(shell.Footer)
 	if footer == "" {
 		footer = "本邮件由 " + html.EscapeString(common.SystemName) + " 自动发送，请勿直接回复。"
 	}
-	return `<div style="margin:0;padding:24px 12px;background:#f4f5f7;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif">` +
-		`<div style="max-width:560px;margin:0 auto;background:#ffffff;border:1px solid #e5e7eb;border-radius:12px;overflow:hidden">` +
-		`<div style="height:4px;background:` + accent + `"></div>` +
-		`<div style="padding:20px 24px 0 24px">` + header + `</div>` +
-		`<div style="padding:12px 24px 24px 24px;color:#111827;font-size:14px;line-height:1.7">` + content + `</div>` +
-		`<div style="padding:14px 24px;border-top:1px solid #f0f1f3;color:#6b7280;font-size:12px;line-height:1.6">` + footer + `</div>` +
-		`</div></div>`
+	body := linkifyEmailBody(content, accent)
+
+	headerRow := ""
+	if header := strings.TrimSpace(shell.Header); header != "" {
+		headerRow = `<tr><td style="padding:22px 26px 0 26px;font-family:` + shellFontStack +
+			`;font-size:13px;line-height:1.5;color:#6b7280">` + header + `</td></tr>`
+	}
+	titleRow := ""
+	if title := strings.TrimSpace(subject); title != "" {
+		titlePad := "22px"
+		if headerRow != "" {
+			titlePad = "10px"
+		}
+		titleRow = `<tr><td style="padding:` + titlePad +
+			` 26px 0 26px;font-family:` + shellFontStack +
+			`;font-size:18px;font-weight:600;line-height:1.4;letter-spacing:-0.01em;color:#0f172a">` +
+			html.EscapeString(title) + `</td></tr>`
+	}
+	if headerRow == "" && titleRow == "" {
+		headerRow = `<tr><td style="height:22px;line-height:22px;font-size:0">&nbsp;</td></tr>`
+	}
+
+	// 版式用 table 写：Outlook / 老版 Gmail 对 flex 与 max-width 的支持并不可靠。
+	return `<div style="margin:0;padding:0;background:#f4f5f7">` +
+		`<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f4f5f7">` +
+		`<tr><td align="center" style="padding:28px 12px">` +
+		`<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" ` +
+		`style="max-width:560px;width:100%;background:#ffffff;border:1px solid #e6e8ec;border-radius:14px;overflow:hidden">` +
+		`<tr><td height="4" style="height:4px;line-height:4px;font-size:0;background:` + accent + `">&nbsp;</td></tr>` +
+		headerRow + titleRow +
+		`<tr><td style="padding:8px 26px 26px 26px;font-family:` + shellFontStack +
+		`;font-size:15px;line-height:1.75;color:#1f2937">` + body + `</td></tr>` +
+		`<tr><td style="padding:16px 26px;border-top:1px solid #eef0f3;font-family:` + shellFontStack +
+		`;font-size:12px;line-height:1.65;color:#6b7280">` + footer + `</td></tr>` +
+		`</table>` +
+		`</td></tr></table></div>`
+}
+
+// linkifyPlainText 把纯文本里的裸链变成可点的链接并着色；
+// 末尾的标点（句号、逗号、中文标点）留在链接外面。
+func linkifyPlainText(text string, accent string) string {
+	return shellURLPattern.ReplaceAllStringFunc(text, func(match string) string {
+		url := strings.TrimRight(match, ".,;:!?，。；：！？")
+		suffix := strings.TrimPrefix(match, url)
+		return `<a href="` + url + `" style="color:` + accent + `;text-decoration:underline">` + url + `</a>` + suffix
+	})
+}
+
+// linkifyEmailBody 统一正文形态：
+//   - 纯文本正文（通知类大都是）按空行分段、单换行转 <br>，避免整段挤成一行；
+//   - 已经是 HTML 的正文原样保留；
+//   - 正文里的链接补上站点主色，邮件客户端不会继承外层颜色。
+func linkifyEmailBody(content string, accent string) string {
+	if !shellHTMLTagPattern.MatchString(content) {
+		paragraphs := strings.Split(strings.ReplaceAll(content, "\r\n", "\n"), "\n\n")
+		parts := make([]string, 0, len(paragraphs))
+		for _, paragraph := range paragraphs {
+			paragraph = strings.TrimSpace(paragraph)
+			if paragraph == "" {
+				continue
+			}
+			escaped := linkifyPlainText(html.EscapeString(paragraph), accent)
+			escaped = strings.ReplaceAll(escaped, "\n", "<br>")
+			parts = append(parts, `<p style="margin:0 0 14px 0">`+escaped+`</p>`)
+		}
+		if len(parts) == 0 {
+			return content
+		}
+		content = strings.Join(parts, "")
+	}
+
+	if !shellLinkTagPattern.MatchString(content) {
+		return content
+	}
+	// 已经有 style 的 a 标签不重复注入
+	if shellLinkStyledPattern.MatchString(content) {
+		return content
+	}
+	return shellLinkTagPattern.ReplaceAllString(content, `<a style="color:`+accent+`;text-decoration:underline" `)
 }

@@ -75,18 +75,18 @@ func newSMTPClient(addr string) (*smtp.Client, error) {
 	return client, nil
 }
 
-var emailShellApplier func(string) string
+var emailShellApplier func(subject string, content string) string
 
 // SetEmailShellApplier 注册出站邮件的统一外壳（由设置层在 init 里挂上）。
 // common 不能反向依赖设置包，所以这里只留一个回调；未注册时原样发出。
-func SetEmailShellApplier(applier func(string) string) {
+func SetEmailShellApplier(applier func(subject string, content string) string) {
 	emailShellApplier = applier
 }
 
 func SendEmail(subject string, receiver string, content string) error {
 	// 单入口套壳：验证码、绑定、告警、通知全部同一套版式
 	if emailShellApplier != nil {
-		content = emailShellApplier(content)
+		content = emailShellApplier(subject, content)
 	}
 	OptionMapRWMutex.RLock()
 	provider := OptionMap["EmailProvider"]
