@@ -738,7 +738,6 @@ func autoMigrateAll() error {
 		&GroupPin{},
 		&CustomOAuthProvider{},
 		&UserOAuthBinding{},
-		&PerfMetric{},
 		&SystemInstance{},
 		&SystemTask{},
 		&SystemTaskLock{},

@@ -16,7 +16,6 @@ import (
 	"github.com/QuantumNous/new-api/middleware"
 	"github.com/QuantumNous/new-api/model"
 	pluginruntime "github.com/QuantumNous/new-api/pkg/jsplugin"
-	perfmetrics "github.com/QuantumNous/new-api/pkg/perf_metrics"
 	"github.com/QuantumNous/new-api/relay"
 	"github.com/QuantumNous/new-api/relay/channel/task/taskcommon"
 	relaycommon "github.com/QuantumNous/new-api/relay/common"
@@ -200,20 +199,6 @@ func Relay(c *gin.Context, relayFormat types.RelayFormat) {
 	if ShouldRecordConversation(c, relayInfo) {
 		conversationCapture = InstallConversationCapture(c, operation_setting.GetConversationRetentionSetting().EffectiveResponseMaxBytes())
 	}
-	defer func() {
-		recovered := recover()
-		resultErr := newAPIError
-		if recovered != nil {
-			resultErr = types.NewError(fmt.Errorf("relay panic: %v", recovered), types.ErrorCodeBadResponse)
-		}
-		if relayFormat != types.RelayFormatOpenAIRealtime {
-			perfmetrics.RecordRelayResult(c.Request.Context(), relayInfo, resultErr)
-		}
-		if recovered != nil {
-			panic(recovered)
-		}
-	}()
-
 	defer func() {
 		if conversationCapture != nil {
 			persistConversationRecord(c, relayInfo, newAPIError, conversationCapture)
