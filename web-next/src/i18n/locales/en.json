@@ -9284,6 +9284,7 @@
     "Notification settings of {{name}}": "Notification settings of {{name}}",
     "Read-only. Users manage these switches themselves.": "Read-only. Users manage these switches themselves.",
     "Off": "Off",
-    "Disabled site-wide": "Disabled site-wide"
+    "Disabled site-wide": "Disabled site-wide",
+    "Users cannot turn it off": "Users cannot turn it off"
   }
 }

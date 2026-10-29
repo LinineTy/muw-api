@@ -1,11 +1,11 @@
 // @muw-owned
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useMemo, useState } from 'react'
-import { useTranslation } from 'react-i18next'
-import { toast } from 'sonner'
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
 
-import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -13,10 +13,10 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from '@/components/ui/dialog'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import { Switch } from '@/components/ui/switch'
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
 import {
   Table,
   TableBody,
@@ -24,339 +24,364 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from '@/components/ui/table'
-import { Textarea } from '@/components/ui/textarea'
-import { api } from '@/lib/api'
+} from "@/components/ui/table";
+import { Textarea } from "@/components/ui/textarea";
+import { api } from "@/lib/api";
 
-import { SettingsSection } from '../components/settings-section'
+import { SettingsSection } from "../components/settings-section";
 
-type NotifyVar = { name: string; label: string; sample: string }
+type NotifyVar = { name: string; label: string; sample: string };
 
 type NotifyOverride = {
-  disabled?: boolean
-  subject?: string
-  body?: string
-}
+  disabled?: boolean;
+  subject?: string;
+  body?: string;
+};
 
-type NotifyStats = { total: number; unread: number; last_at: number }
+type NotifyStats = { total: number; unread: number; last_at: number };
 
 type NotifyTypeEntry = {
-  type: string
-  audience: 'user' | 'admin'
-  title: string
-  trigger: string
-  recipients: string
-  channels: string[]
-  rate_limit: string
-  editable: boolean
-  vars: NotifyVar[] | null
-  sample: Record<string, string> | null
-  override: NotifyOverride
-  default_subject: string
-  default_body: string
-  stats: NotifyStats
-}
+  type: string;
+  audience: "user" | "admin";
+  title: string;
+  trigger: string;
+  recipients: string;
+  channels: string[];
+  rate_limit: string;
+  editable: boolean;
+  vars: NotifyVar[] | null;
+  sample: Record<string, string> | null;
+  override: NotifyOverride;
+  default_subject: string;
+  default_body: string;
+  stats: NotifyStats;
+};
 
-type NotifyChannelStat = { enabled: number; configured: number }
+type NotifyChannelStat = { enabled: number; configured: number };
 
 type NotifyChannelEntry = {
-  key: string
-  locked: boolean
-  enabled: boolean
-  stats: NotifyChannelStat
-}
+  key: string;
+  locked: boolean;
+  enabled: boolean;
+  stats: NotifyChannelStat;
+};
 
 type NotifyEmailShell = {
-  enabled: boolean
-  accent?: string
-  header?: string
-  footer?: string
-}
+  enabled: boolean;
+  accent?: string;
+  header?: string;
+  footer?: string;
+};
 
 type NotifyCatalog = {
-  types: NotifyTypeEntry[]
-  email_configured: boolean
-  email_provider: string
-  channels: NotifyChannelEntry[]
-  matrix_stats: Record<string, Record<string, number>>
-  email_shell: NotifyEmailShell
-}
+  types: NotifyTypeEntry[];
+  email_configured: boolean;
+  email_provider: string;
+  channels: NotifyChannelEntry[];
+  matrix_stats: Record<string, Record<string, number>>;
+  email_shell: NotifyEmailShell;
+};
 
 /** 通道 key → 界面文案（与个人设置的叫法保持一致）。 */
 const CHANNEL_LABEL_KEYS: Record<string, string> = {
-  web: 'In-app',
-  email: 'Email',
-  webhook: 'Webhook',
-  bark: 'Bark',
-  gotify: 'Gotify',
-}
+  web: "In-app",
+  email: "Email",
+  webhook: "Webhook",
+  bark: "Bark",
+  gotify: "Gotify",
+};
 
-const CHANNEL_ORDER = ['web', 'email', 'webhook', 'bark', 'gotify']
+const CHANNEL_ORDER = ["web", "email", "webhook", "bark", "gotify"];
 
 type NotifyCatalogResponse = {
-  success: boolean
-  message: string
-  data: NotifyCatalog
-}
+  success: boolean;
+  message: string;
+  data: NotifyCatalog;
+};
 
-const CATALOG_KEY = ['notify-catalog'] as const
+const CATALOG_KEY = ["notify-catalog"] as const;
 
 /** 把 {{name}} 替换成样例值，预览和真实渲染用同一套占位符语义。 */
 function renderSample(text: string, entry: NotifyTypeEntry): string {
-  return text.replace(/\{\{\s*([A-Za-z0-9_]+)\s*\}\}/g, (match, name: string) => {
-    const key = name.toLowerCase()
-    if (key === 'site') return 'Muu AstableAPI'
-    if (key === 'value') return entry.sample?.value ?? ''
-    return entry.sample?.[key] ?? match
-  })
+  return text.replace(
+    /\{\{\s*([A-Za-z0-9_]+)\s*\}\}/g,
+    (match, name: string) => {
+      const key = name.toLowerCase();
+      if (key === "site") return "Muu AstableAPI";
+      if (key === "value") return entry.sample?.value ?? "";
+      return entry.sample?.[key] ?? match;
+    },
+  );
 }
 
 function hasOverride(override: NotifyOverride): boolean {
   return Boolean(
     override.disabled ||
-      (override.subject ?? '').trim() ||
-      (override.body ?? '').trim()
-  )
+    (override.subject ?? "").trim() ||
+    (override.body ?? "").trim(),
+  );
 }
 
 function formatLastSent(value: number, never: string): string {
-  if (!value) return never
-  const date = new Date(value * 1000)
-  return date.toLocaleString()
+  if (!value) return never;
+  const date = new Date(value * 1000);
+  return date.toLocaleString();
 }
 
 export function NotificationSection() {
-  const { t } = useTranslation()
-  const queryClient = useQueryClient()
-  const [activeType, setActiveType] = useState<string | null>(null)
-  const [channelUsers, setChannelUsers] = useState<string | null>(null)
-  const [shellOpen, setShellOpen] = useState(false)
+  const { t } = useTranslation();
+  const queryClient = useQueryClient();
+  const [activeType, setActiveType] = useState<string | null>(null);
+  const [channelUsers, setChannelUsers] = useState<string | null>(null);
+  const [shellOpen, setShellOpen] = useState(false);
 
   const { data, isLoading } = useQuery({
     queryKey: CATALOG_KEY,
     queryFn: async () => {
       const response = await api.get<NotifyCatalogResponse>(
-        '/api/option/notifications'
-      )
-      return response.data.data
+        "/api/option/notifications",
+      );
+      return response.data.data;
     },
-  })
+  });
 
   const saveTemplate = useMutation({
     mutationFn: async (payload: {
-      type: string
-      disabled: boolean
-      subject: string
-      body: string
+      type: string;
+      disabled: boolean;
+      subject: string;
+      body: string;
     }) => {
-      await api.put('/api/option/notifications', payload)
+      await api.put("/api/option/notifications", payload);
     },
     onSuccess: () => {
-      toast.success(t('Saved successfully'))
-      queryClient.invalidateQueries({ queryKey: CATALOG_KEY })
-      setActiveType(null)
+      toast.success(t("Saved successfully"));
+      queryClient.invalidateQueries({ queryKey: CATALOG_KEY });
+      setActiveType(null);
     },
     onError: (error: unknown) => {
       const message =
         (error as { response?: { data?: { message?: string } } })?.response
-          ?.data?.message ?? t('Save failed')
-      toast.error(message)
+          ?.data?.message ?? t("Save failed");
+      toast.error(message);
     },
-  })
+  });
 
   const toggleChannel = useMutation({
     mutationFn: async (channels: Record<string, boolean>) => {
-      await api.put('/api/option/notification_channels', { channels })
+      await api.put("/api/option/notification_channels", { channels });
     },
     onSuccess: () => {
-      toast.success(t('Saved successfully'))
-      queryClient.invalidateQueries({ queryKey: CATALOG_KEY })
+      toast.success(t("Saved successfully"));
+      queryClient.invalidateQueries({ queryKey: CATALOG_KEY });
     },
     onError: (error: unknown) => {
       const message =
         (error as { response?: { data?: { message?: string } } })?.response
-          ?.data?.message ?? t('Save failed')
-      toast.error(message)
+          ?.data?.message ?? t("Save failed");
+      toast.error(message);
     },
-  })
+  });
 
   const saveShell = useMutation({
     mutationFn: async (payload: NotifyEmailShell) => {
-      await api.put('/api/option/notification_email_shell', payload)
+      await api.put("/api/option/notification_email_shell", payload);
     },
     onSuccess: () => {
-      toast.success(t('Saved successfully'))
-      queryClient.invalidateQueries({ queryKey: CATALOG_KEY })
-      setShellOpen(false)
+      toast.success(t("Saved successfully"));
+      queryClient.invalidateQueries({ queryKey: CATALOG_KEY });
+      setShellOpen(false);
     },
     onError: (error: unknown) => {
       const message =
         (error as { response?: { data?: { message?: string } } })?.response
-          ?.data?.message ?? t('Save failed')
-      toast.error(message)
+          ?.data?.message ?? t("Save failed");
+      toast.error(message);
     },
-  })
+  });
 
-  const entries = data?.types ?? []
+  const entries = data?.types ?? [];
   const active = useMemo(
     () => entries.find((entry) => entry.type === activeType) ?? null,
-    [entries, activeType]
-  )
+    [entries, activeType],
+  );
 
   return (
-    <SettingsSection title={t('Notifications')}>
-      <div className='flex flex-col gap-3'>
-        <p className='text-muted-foreground text-sm'>
+    <SettingsSection title={t("Notifications")}>
+      <div className="flex flex-col gap-3">
+        <p className="text-muted-foreground text-sm">
           {t(
-            'Every notification the site can send, who receives it and when it fires. Empty templates fall back to the built-in copy.'
+            "Every notification the site can send, who receives it and when it fires. Empty templates fall back to the built-in copy.",
           )}
         </p>
 
         {data ? (
-          <div className='grid gap-2 sm:grid-cols-2 lg:grid-cols-3'>
+          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
             {CHANNEL_ORDER.map((key) => {
-              const channel = data.channels.find((item) => item.key === key)
-              if (!channel) return null
+              const channel = data.channels.find((item) => item.key === key);
+              if (!channel) return null;
               return (
                 <div
                   key={key}
-                  className='flex items-center justify-between gap-2 rounded-md border px-3 py-2'
+                  className="flex items-center justify-between gap-2 rounded-md border px-3 py-2"
                 >
-                  <div className='min-w-0'>
-                    <div className='flex items-center gap-1.5 text-sm font-medium'>
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-1.5 text-sm font-medium">
                       {t(CHANNEL_LABEL_KEYS[key])}
                       {channel.locked ? (
-                        <Badge variant='outline'>{t('Always on')}</Badge>
+                        <Badge variant="outline">
+                          {t("Users cannot turn it off")}
+                        </Badge>
                       ) : null}
                     </div>
-                    <div className='text-muted-foreground text-xs'>
-                      {t('{{count}} users enabled', {
+                    <div className="text-muted-foreground text-xs">
+                      {t("{{count}} users enabled", {
                         count: channel.stats.enabled,
                       })}
-                      {' · '}
-                      {t('{{count}} ready to receive', {
+                      {" · "}
+                      {t("{{count}} ready to receive", {
                         count: channel.stats.configured,
                       })}
                     </div>
                   </div>
-                  <div className='flex shrink-0 items-center gap-2'>
+                  <div className="flex shrink-0 items-center gap-2">
                     <Button
-                      variant='ghost'
-                      size='sm'
+                      variant="ghost"
+                      size="sm"
                       onClick={() => setChannelUsers(key)}
                     >
-                      {t('View users')}
+                      {t("View users")}
                     </Button>
                     <Switch
                       checked={channel.enabled}
                       onCheckedChange={(checked) =>
-                        toggleChannel.mutate({ [key]: checked })
+                        toggleChannel.mutate({
+                          // 后端只持久化「被关掉」的那些，必须整表提交，
+                          // 否则把某条通道重新打开时，别的关着的通道会被一起放回来
+                          ...Object.fromEntries(
+                            (data.channels ?? []).map((item) => [
+                              item.key,
+                              item.enabled,
+                            ]),
+                          ),
+                          [key]: checked,
+                        })
                       }
                     />
                   </div>
                 </div>
-              )
+              );
             })}
-            <div className='flex items-center justify-between gap-2 rounded-md border px-3 py-2'>
+            <div className="flex items-center justify-between gap-2 rounded-md border px-3 py-2">
               <div>
-                <div className='text-sm font-medium'>{t('Email layout')}</div>
-                <div className='text-muted-foreground text-xs'>
+                <div className="text-sm font-medium">{t("Email layout")}</div>
+                <div className="text-muted-foreground text-xs">
                   {data.email_shell.enabled
-                    ? t('Global layout applied to every email')
-                    : t('Built-in minimal layout')}
+                    ? t("Global layout applied to every email")
+                    : t("Built-in minimal layout")}
                 </div>
               </div>
-              <Button variant='ghost' size='sm' onClick={() => setShellOpen(true)}>
-                {t('Configure')}
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setShellOpen(true)}
+              >
+                {t("Configure")}
               </Button>
             </div>
           </div>
         ) : null}
         {data && !data.email_configured ? (
-          <div className='rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm text-amber-700 dark:text-amber-400'>
+          <div className="rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm text-amber-700 dark:text-amber-400">
             {t(
-              'The email channel is not configured yet, so mail notifications cannot be delivered.'
+              "The email channel is not configured yet, so mail notifications cannot be delivered.",
             )}
           </div>
         ) : null}
 
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>{t('Notification Types')}</TableHead>
-              <TableHead>{t('Recipients')}</TableHead>
-              <TableHead>{t('Last sent')}</TableHead>
-              <TableHead className='text-right'>{t('Channels')}</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {isLoading ? (
+        <div className="overflow-x-auto">
+          <Table>
+            <TableHeader>
               <TableRow>
-                <TableCell colSpan={4} className='text-muted-foreground'>
-                  {t('Loading...')}
-                </TableCell>
+                <TableHead>{t("Notification Types")}</TableHead>
+                <TableHead>{t("Recipients")}</TableHead>
+                <TableHead>{t("Last sent")}</TableHead>
+                <TableHead className="text-right">{t("Channels")}</TableHead>
               </TableRow>
-            ) : (
-              entries.map((entry) => (
-                <TableRow
-                  key={entry.type}
-                  className='cursor-pointer'
-                  onClick={() => setActiveType(entry.type)}
-                >
-                  <TableCell>
-                    <div className='flex flex-wrap items-center gap-2'>
-                      <span className='font-medium'>{entry.title}</span>
-                      {entry.audience === 'admin' ? (
-                        <Badge variant='outline'>{t('Admin')}</Badge>
-                      ) : (
-                        <Badge variant='outline'>{t('User')}</Badge>
-                      )}
-                      {entry.override.disabled ? (
-                        <Badge variant='destructive'>{t('Disabled')}</Badge>
-                      ) : null}
-                      {hasOverride(entry.override) && !entry.override.disabled ? (
-                        <Badge variant='secondary'>{t('Customized')}</Badge>
-                      ) : null}
-                      {!entry.editable ? (
-                        <Badge variant='outline'>
-                          {t('System template')}
-                        </Badge>
-                      ) : null}
-                    </div>
-                    <p className='text-muted-foreground mt-1 max-w-xl text-xs'>
-                      {entry.trigger}
-                    </p>
-                  </TableCell>
-                  <TableCell className='align-top text-sm'>
-                    {entry.recipients}
-                  </TableCell>
-                  <TableCell className='align-top text-sm'>
-                    <div>{formatLastSent(entry.stats.last_at, t('Never sent'))}</div>
-                    <div className='text-muted-foreground text-xs'>
-                      {t('In-app messages')}: {entry.stats.total}
-                    </div>
-                  </TableCell>
-                  <TableCell className='align-top text-right'>
-                    <div className='flex flex-wrap justify-end gap-1'>
-                      {CHANNEL_ORDER.filter(
-                        (key) => (data?.matrix_stats?.[entry.type]?.[key] ?? 0) > 0
-                      ).map((key) => (
-                        <span
-                          key={key}
-                          className='bg-muted rounded px-1.5 py-0.5 text-xs'
-                          title={t(CHANNEL_LABEL_KEYS[key])}
-                        >
-                          {t(CHANNEL_LABEL_KEYS[key])}{' '}
-                          {data?.matrix_stats?.[entry.type]?.[key]}
-                        </span>
-                      ))}
-                    </div>
+            </TableHeader>
+            <TableBody>
+              {isLoading ? (
+                <TableRow>
+                  <TableCell colSpan={4} className="text-muted-foreground">
+                    {t("Loading...")}
                   </TableCell>
                 </TableRow>
-              ))
-            )}
-          </TableBody>
-        </Table>
+              ) : (
+                entries.map((entry) => (
+                  <TableRow
+                    key={entry.type}
+                    className="cursor-pointer"
+                    onClick={() => setActiveType(entry.type)}
+                  >
+                    <TableCell>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-medium">{entry.title}</span>
+                        {entry.audience === "admin" ? (
+                          <Badge variant="outline">{t("Admin")}</Badge>
+                        ) : (
+                          <Badge variant="outline">{t("User")}</Badge>
+                        )}
+                        {entry.override.disabled ? (
+                          <Badge variant="destructive">{t("Disabled")}</Badge>
+                        ) : null}
+                        {hasOverride(entry.override) &&
+                        !entry.override.disabled ? (
+                          <Badge variant="secondary">{t("Customized")}</Badge>
+                        ) : null}
+                        {!entry.editable ? (
+                          <Badge variant="outline">
+                            {t("System template")}
+                          </Badge>
+                        ) : null}
+                      </div>
+                      <p className="text-muted-foreground mt-1 max-w-md text-xs">
+                        {entry.trigger}
+                      </p>
+                    </TableCell>
+                    <TableCell className="align-top text-sm">
+                      {entry.recipients}
+                    </TableCell>
+                    <TableCell className="align-top text-sm">
+                      <div>
+                        {formatLastSent(entry.stats.last_at, t("Never sent"))}
+                      </div>
+                      <div className="text-muted-foreground text-xs">
+                        {t("In-app messages")}: {entry.stats.total}
+                      </div>
+                    </TableCell>
+                    <TableCell className="align-top text-right">
+                      <div className="flex flex-col items-end gap-0.5">
+                        {CHANNEL_ORDER.filter(
+                          (key) =>
+                            (data?.matrix_stats?.[entry.type]?.[key] ?? 0) > 0,
+                        ).map((key) => (
+                          <span
+                            key={key}
+                            className="bg-muted rounded px-1.5 py-0.5 text-[11px] whitespace-nowrap"
+                            title={t(CHANNEL_LABEL_KEYS[key])}
+                          >
+                            {t(CHANNEL_LABEL_KEYS[key])}{" "}
+                            {data?.matrix_stats?.[entry.type]?.[key]}
+                          </span>
+                        ))}
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ))
+              )}
+            </TableBody>
+          </Table>
+        </div>
       </div>
 
       <ChannelUsersDialog
@@ -365,7 +390,7 @@ export function NotificationSection() {
       />
 
       <Dialog open={shellOpen} onOpenChange={setShellOpen}>
-        <DialogContent className='max-h-[85vh] overflow-y-auto sm:max-w-2xl'>
+        <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-2xl">
           {data ? (
             <EmailShellEditor
               shell={data.email_shell}
@@ -376,8 +401,11 @@ export function NotificationSection() {
         </DialogContent>
       </Dialog>
 
-      <Dialog open={Boolean(active)} onOpenChange={(open) => !open && setActiveType(null)}>
-        <DialogContent className='max-h-[85vh] overflow-y-auto sm:max-w-3xl'>
+      <Dialog
+        open={Boolean(active)}
+        onOpenChange={(open) => !open && setActiveType(null)}
+      >
+        <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-3xl">
           {active ? (
             <NotifyEditor
               entry={active}
@@ -390,39 +418,42 @@ export function NotificationSection() {
         </DialogContent>
       </Dialog>
     </SettingsSection>
-  )
+  );
 }
 
 type NotifyEditorProps = {
-  entry: NotifyTypeEntry
-  saving: boolean
+  entry: NotifyTypeEntry;
+  saving: boolean;
   onSave: (payload: {
-    disabled: boolean
-    subject: string
-    body: string
-  }) => void
-}
+    disabled: boolean;
+    subject: string;
+    body: string;
+  }) => void;
+};
 
 function NotifyEditor({ entry, saving, onSave }: NotifyEditorProps) {
-  const { t } = useTranslation()
-  const [disabled, setDisabled] = useState(Boolean(entry.override.disabled))
-  const [subject, setSubject] = useState(entry.override.subject ?? '')
-  const [body, setBody] = useState(entry.override.body ?? '')
+  const { t } = useTranslation();
+  const [disabled, setDisabled] = useState(Boolean(entry.override.disabled));
+  const [subject, setSubject] = useState(entry.override.subject ?? "");
+  const [body, setBody] = useState(entry.override.body ?? "");
 
   const resetToDefault = () => {
-    setDisabled(false)
-    setSubject('')
-    setBody('')
-    onSave({ disabled: false, subject: '', body: '' })
-  }
+    setDisabled(false);
+    setSubject("");
+    setBody("");
+    onSave({ disabled: false, subject: "", body: "" });
+  };
 
-  const previewSubject = renderSample(subject.trim() || entry.default_subject, entry)
-  const previewBody = renderSample(body.trim() || entry.default_body, entry)
+  const previewSubject = renderSample(
+    subject.trim() || entry.default_subject,
+    entry,
+  );
+  const previewBody = renderSample(body.trim() || entry.default_body, entry);
   const previewHtml = previewBody
-    .replace(/<br\s*\/?>/gi, '\n')
-    .split('\n')
+    .replace(/<br\s*\/?>/gi, "\n")
+    .split("\n")
     .map((line) => `<p>${line}</p>`)
-    .join('')
+    .join("");
 
   return (
     <>
@@ -431,33 +462,33 @@ function NotifyEditor({ entry, saving, onSave }: NotifyEditorProps) {
         <DialogDescription>{entry.trigger}</DialogDescription>
       </DialogHeader>
 
-      <div className='grid gap-3 text-sm sm:grid-cols-2'>
-        <Info label={t('Recipients')} value={entry.recipients} />
-        <Info label={t('Channels')} value={entry.channels.join(' · ')} />
-        <Info label={t('Frequency limit')} value={entry.rate_limit} />
+      <div className="grid gap-3 text-sm sm:grid-cols-2">
+        <Info label={t("Recipients")} value={entry.recipients} />
+        <Info label={t("Channels")} value={entry.channels.join(" · ")} />
+        <Info label={t("Frequency limit")} value={entry.rate_limit} />
         <Info
-          label={t('Last sent')}
-          value={formatLastSent(entry.stats.last_at, t('Never sent'))}
+          label={t("Last sent")}
+          value={formatLastSent(entry.stats.last_at, t("Never sent"))}
         />
       </div>
 
       {!entry.editable ? (
-        <div className='rounded-md border px-3 py-2 text-sm'>
-          {t('This template is generated by the system and cannot be edited.')}
-          <pre className='text-muted-foreground mt-2 whitespace-pre-wrap text-xs'>
+        <div className="rounded-md border px-3 py-2 text-sm">
+          {t("This template is generated by the system and cannot be edited.")}
+          <pre className="text-muted-foreground mt-2 whitespace-pre-wrap text-xs">
             {entry.default_body}
           </pre>
         </div>
       ) : (
-        <div className='flex flex-col gap-4'>
-          <div className='flex items-center justify-between rounded-md border px-3 py-2'>
+        <div className="flex flex-col gap-4">
+          <div className="flex items-center justify-between rounded-md border px-3 py-2">
             <div>
-              <div className='text-sm font-medium'>
-                {t('Send this notification')}
+              <div className="text-sm font-medium">
+                {t("Send this notification")}
               </div>
-              <p className='text-muted-foreground text-xs'>
+              <p className="text-muted-foreground text-xs">
                 {t(
-                  'Turning this off stops the notification site-wide, including in-app messages.'
+                  "Turning this off stops the notification site-wide, including in-app messages.",
                 )}
               </p>
             </div>
@@ -468,59 +499,59 @@ function NotifyEditor({ entry, saving, onSave }: NotifyEditorProps) {
           </div>
 
           {entry.vars && entry.vars.length > 0 ? (
-            <div className='flex flex-col gap-1'>
-              <span className='text-sm font-medium'>{t('Placeholders')}</span>
-              <div className='flex flex-wrap gap-2 text-xs'>
+            <div className="flex flex-col gap-1">
+              <span className="text-sm font-medium">{t("Placeholders")}</span>
+              <div className="flex flex-wrap gap-2 text-xs">
                 {entry.vars.map((variable) => (
                   <span
                     key={variable.name}
-                    className='rounded bg-muted px-2 py-1 font-mono'
+                    className="rounded bg-muted px-2 py-1 font-mono"
                     title={variable.label}
                   >
                     {`{{${variable.name}}}`}
                   </span>
                 ))}
-                <span className='rounded bg-muted px-2 py-1 font-mono'>
-                  {'{{site}}'}
+                <span className="rounded bg-muted px-2 py-1 font-mono">
+                  {"{{site}}"}
                 </span>
               </div>
             </div>
           ) : null}
 
-          <div className='flex flex-col gap-2'>
-            <Label htmlFor='notify-subject'>{t('Subject')}</Label>
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="notify-subject">{t("Subject")}</Label>
             <Input
-              id='notify-subject'
+              id="notify-subject"
               value={subject}
               placeholder={entry.default_subject}
               onChange={(event) => setSubject(event.target.value)}
             />
           </div>
 
-          <div className='flex flex-col gap-2'>
-            <Label htmlFor='notify-body'>{t('Body')}</Label>
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="notify-body">{t("Body")}</Label>
             <Textarea
-              id='notify-body'
+              id="notify-body"
               value={body}
               placeholder={entry.default_body}
-              className='min-h-40 font-mono text-xs'
+              className="min-h-40 font-mono text-xs"
               onChange={(event) => setBody(event.target.value)}
             />
-            <p className='text-muted-foreground text-xs'>
+            <p className="text-muted-foreground text-xs">
               {t(
-                'Only fields you fill in replace the built-in copy; leave them empty to keep the default.'
+                "Only fields you fill in replace the built-in copy; leave them empty to keep the default.",
               )}
             </p>
           </div>
 
-          <div className='flex flex-col gap-2'>
-            <Label>{t('Preview')}</Label>
-            <div className='rounded-md border bg-background p-3'>
-              <div className='mb-2 text-sm font-semibold'>{previewSubject}</div>
+          <div className="flex flex-col gap-2">
+            <Label>{t("Preview")}</Label>
+            <div className="rounded-md border bg-background p-3">
+              <div className="mb-2 text-sm font-semibold">{previewSubject}</div>
               <iframe
-                title='notify-preview'
-                sandbox=''
-                className='h-40 w-full'
+                title="notify-preview"
+                sandbox=""
+                className="h-40 w-full"
                 srcDoc={`<style>body{font:13px/1.6 system-ui;margin:0}p{margin:0 0 8px}</style>${previewHtml}`}
               />
             </div>
@@ -530,144 +561,144 @@ function NotifyEditor({ entry, saving, onSave }: NotifyEditorProps) {
 
       <DialogFooter>
         {entry.editable ? (
-          <Button variant='ghost' onClick={resetToDefault}>
-            {t('Reset to default')}
+          <Button variant="ghost" onClick={resetToDefault}>
+            {t("Reset to default")}
           </Button>
         ) : null}
         <Button
-          data-testid='notify-template-save'
+          data-testid="notify-template-save"
           disabled={!entry.editable || saving}
           onClick={() => onSave({ disabled, subject, body })}
         >
-          {t('Save')}
+          {t("Save")}
         </Button>
       </DialogFooter>
     </>
-  )
+  );
 }
 
 function Info({ label, value }: { label: string; value: string }) {
   return (
-    <div className='flex flex-col gap-0.5'>
-      <span className='text-muted-foreground text-xs'>{label}</span>
+    <div className="flex flex-col gap-0.5">
+      <span className="text-muted-foreground text-xs">{label}</span>
       <span>{value}</span>
     </div>
-  )
+  );
 }
 
 type NotifyChannelUser = {
-  id: number
-  username: string
-  display_name: string
-  email: string
-  role: number
-  configured: boolean
-}
+  id: number;
+  username: string;
+  display_name: string;
+  email: string;
+  role: number;
+  configured: boolean;
+};
 
 type ChannelUsersResponse = {
-  success: boolean
+  success: boolean;
   data: {
-    total: number
-    page: number
-    size: number
-    items: NotifyChannelUser[]
-  }
-}
+    total: number;
+    page: number;
+    size: number;
+    items: NotifyChannelUser[];
+  };
+};
 
 /** 某个通道的用户名单：管理员要能回答「这条通道开了几个人、是哪些人」。 */
 function ChannelUsersDialog({
   channel,
   onClose,
 }: {
-  channel: string | null
-  onClose: () => void
+  channel: string | null;
+  onClose: () => void;
 }) {
-  const { t } = useTranslation()
-  const [keyword, setKeyword] = useState('')
-  const [page, setPage] = useState(1)
-  const size = 20
+  const { t } = useTranslation();
+  const [keyword, setKeyword] = useState("");
+  const [page, setPage] = useState(1);
+  const size = 20;
 
   const { data, isFetching } = useQuery({
-    queryKey: ['notify-channel-users', channel, keyword, page],
+    queryKey: ["notify-channel-users", channel, keyword, page],
     enabled: Boolean(channel),
     queryFn: async () => {
       const response = await api.get<ChannelUsersResponse>(
-        '/api/option/notification_users',
+        "/api/option/notification_users",
         {
           params: { channel, keyword, page, size },
-        }
-      )
-      return response.data.data
+        },
+      );
+      return response.data.data;
     },
-  })
+  });
 
-  const items = data?.items ?? []
-  const total = data?.total ?? 0
-  const maxPage = Math.max(1, Math.ceil(total / size))
+  const items = data?.items ?? [];
+  const total = data?.total ?? 0;
+  const maxPage = Math.max(1, Math.ceil(total / size));
 
   return (
     <Dialog open={Boolean(channel)} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className='max-h-[85vh] overflow-y-auto sm:max-w-2xl'>
+      <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>
-            {t('{{channel}} users', {
-              channel: channel ? t(CHANNEL_LABEL_KEYS[channel] ?? channel) : '',
+            {t("{{channel}} users", {
+              channel: channel ? t(CHANNEL_LABEL_KEYS[channel] ?? channel) : "",
             })}
           </DialogTitle>
           <DialogDescription>
             {t(
-              'Users whose settings include this channel. Grey rows have no address configured yet.'
+              "Users whose settings include this channel. Grey rows have no address configured yet.",
             )}
           </DialogDescription>
         </DialogHeader>
 
         <Input
           value={keyword}
-          placeholder={t('Search username or email')}
+          placeholder={t("Search username or email")}
           onChange={(event) => {
-            setKeyword(event.target.value)
-            setPage(1)
+            setKeyword(event.target.value);
+            setPage(1);
           }}
         />
 
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>{t('User')}</TableHead>
-              <TableHead>{t('Email')}</TableHead>
-              <TableHead className='text-right'>{t('Status')}</TableHead>
+              <TableHead>{t("User")}</TableHead>
+              <TableHead>{t("Email")}</TableHead>
+              <TableHead className="text-right">{t("Status")}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {isFetching && items.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={3} className='text-muted-foreground'>
-                  {t('Loading...')}
+                <TableCell colSpan={3} className="text-muted-foreground">
+                  {t("Loading...")}
                 </TableCell>
               </TableRow>
             ) : items.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={3} className='text-muted-foreground'>
-                  {t('No users yet')}
+                <TableCell colSpan={3} className="text-muted-foreground">
+                  {t("No users yet")}
                 </TableCell>
               </TableRow>
             ) : (
               items.map((user) => (
                 <TableRow key={user.id}>
                   <TableCell>
-                    <div className='text-sm'>
+                    <div className="text-sm">
                       {user.display_name || user.username}
                     </div>
-                    <div className='text-muted-foreground text-xs'>
+                    <div className="text-muted-foreground text-xs">
                       #{user.id} {user.username}
                     </div>
                   </TableCell>
-                  <TableCell className='text-sm'>{user.email || '—'}</TableCell>
-                  <TableCell className='text-right text-xs'>
+                  <TableCell className="text-sm">{user.email || "—"}</TableCell>
+                  <TableCell className="text-right text-xs">
                     {user.configured ? (
-                      <Badge variant='secondary'>{t('Ready')}</Badge>
+                      <Badge variant="secondary">{t("Ready")}</Badge>
                     ) : (
-                      <Badge variant='outline'>{t('Not configured')}</Badge>
+                      <Badge variant="outline">{t("Not configured")}</Badge>
                     )}
                   </TableCell>
                 </TableRow>
@@ -676,35 +707,35 @@ function ChannelUsersDialog({
           </TableBody>
         </Table>
 
-        <DialogFooter className='items-center justify-between sm:justify-between'>
-          <span className='text-muted-foreground text-xs'>
-            {t('{{total}} users in total', { total })}
+        <DialogFooter className="items-center justify-between sm:justify-between">
+          <span className="text-muted-foreground text-xs">
+            {t("{{total}} users in total", { total })}
           </span>
-          <div className='flex items-center gap-2'>
+          <div className="flex items-center gap-2">
             <Button
-              variant='ghost'
-              size='sm'
+              variant="ghost"
+              size="sm"
               disabled={page <= 1}
               onClick={() => setPage((current) => Math.max(1, current - 1))}
             >
-              {t('Previous')}
+              {t("Previous")}
             </Button>
-            <span className='text-xs'>
+            <span className="text-xs">
               {page} / {maxPage}
             </span>
             <Button
-              variant='ghost'
-              size='sm'
+              variant="ghost"
+              size="sm"
               disabled={page >= maxPage}
               onClick={() => setPage((current) => current + 1)}
             >
-              {t('Next')}
+              {t("Next")}
             </Button>
           </div>
         </DialogFooter>
       </DialogContent>
     </Dialog>
-  )
+  );
 }
 
 /** 邮件全局外壳：所有出站邮件共用的页头、页脚与主色。 */
@@ -713,58 +744,60 @@ function EmailShellEditor({
   saving,
   onSave,
 }: {
-  shell: NotifyEmailShell
-  saving: boolean
-  onSave: (payload: NotifyEmailShell) => void
+  shell: NotifyEmailShell;
+  saving: boolean;
+  onSave: (payload: NotifyEmailShell) => void;
 }) {
-  const { t } = useTranslation()
-  const [enabled, setEnabled] = useState(Boolean(shell.enabled))
-  const [accent, setAccent] = useState(shell.accent ?? '#2563eb')
-  const [header, setHeader] = useState(shell.header ?? '')
-  const [footer, setFooter] = useState(shell.footer ?? '')
+  const { t } = useTranslation();
+  const [enabled, setEnabled] = useState(Boolean(shell.enabled));
+  const [accent, setAccent] = useState(shell.accent ?? "#2563eb");
+  const [header, setHeader] = useState(shell.header ?? "");
+  const [footer, setFooter] = useState(shell.footer ?? "");
 
   const sampleBody =
-    '<p>你好，这是一封示例通知的正文。</p><p>正文里的链接、按钮与列表都会保留原样。</p>'
+    "<p>你好，这是一封示例通知的正文。</p><p>正文里的链接、按钮与列表都会保留原样。</p>";
   const previewHtml =
     `<div style="padding:24px 12px;background:#f4f5f7;font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif">` +
     `<div style="max-width:560px;margin:0 auto;background:#fff;border:1px solid #e5e7eb;border-radius:12px;overflow:hidden">` +
     `<div style="height:4px;background:${accent}"></div>` +
-    `<div style="padding:20px 24px 0;font-size:17px;font-weight:600">${header || t('Site name')}</div>` +
+    `<div style="padding:20px 24px 0;font-size:17px;font-weight:600">${header || t("Site name")}</div>` +
     `<div style="padding:12px 24px 24px;font-size:14px;line-height:1.7">${sampleBody}</div>` +
-    `<div style="padding:14px 24px;border-top:1px solid #f0f1f3;color:#6b7280;font-size:12px">${footer || t('Sent automatically, please do not reply.')}</div>` +
-    `</div></div>`
+    `<div style="padding:14px 24px;border-top:1px solid #f0f1f3;color:#6b7280;font-size:12px">${footer || t("Sent automatically, please do not reply.")}</div>` +
+    `</div></div>`;
 
   return (
     <>
       <DialogHeader>
-        <DialogTitle>{t('Email layout')}</DialogTitle>
+        <DialogTitle>{t("Email layout")}</DialogTitle>
         <DialogDescription>
           {t(
-            'Shared by every outgoing email: verification codes, alerts and notifications. Per-type text is edited on each row.'
+            "Shared by every outgoing email: verification codes, alerts and notifications. Per-type text is edited on each row.",
           )}
         </DialogDescription>
       </DialogHeader>
 
-      <div className='flex flex-col gap-4'>
-        <div className='flex items-center justify-between rounded-md border px-3 py-2'>
+      <div className="flex flex-col gap-4">
+        <div className="flex items-center justify-between rounded-md border px-3 py-2">
           <div>
-            <div className='text-sm font-medium'>{t('Use the global layout')}</div>
-            <p className='text-muted-foreground text-xs'>
-              {t('Turned off, emails keep the plain body exactly as before.')}
+            <div className="text-sm font-medium">
+              {t("Use the global layout")}
+            </div>
+            <p className="text-muted-foreground text-xs">
+              {t("Turned off, emails keep the plain body exactly as before.")}
             </p>
           </div>
           <Switch checked={enabled} onCheckedChange={setEnabled} />
         </div>
 
-        <div className='grid gap-3 sm:grid-cols-2'>
-          <div className='flex flex-col gap-2'>
-            <Label htmlFor='shell-accent'>{t('Accent color')}</Label>
-            <div className='flex items-center gap-2'>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="shell-accent">{t("Accent color")}</Label>
+            <div className="flex items-center gap-2">
               <input
-                id='shell-accent'
-                type='color'
+                id="shell-accent"
+                type="color"
                 value={accent}
-                className='h-9 w-12 rounded border'
+                className="h-9 w-12 rounded border"
                 onChange={(event) => setAccent(event.target.value)}
               />
               <Input
@@ -773,34 +806,34 @@ function EmailShellEditor({
               />
             </div>
           </div>
-          <div className='flex flex-col gap-2'>
-            <Label htmlFor='shell-header'>{t('Header')}</Label>
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="shell-header">{t("Header")}</Label>
             <Input
-              id='shell-header'
+              id="shell-header"
               value={header}
-              placeholder={t('Site name')}
+              placeholder={t("Site name")}
               onChange={(event) => setHeader(event.target.value)}
             />
           </div>
         </div>
 
-        <div className='flex flex-col gap-2'>
-          <Label htmlFor='shell-footer'>{t('Footer')}</Label>
+        <div className="flex flex-col gap-2">
+          <Label htmlFor="shell-footer">{t("Footer")}</Label>
           <Textarea
-            id='shell-footer'
+            id="shell-footer"
             value={footer}
-            placeholder={t('Sent automatically, please do not reply.')}
-            className='min-h-20 text-xs'
+            placeholder={t("Sent automatically, please do not reply.")}
+            className="min-h-20 text-xs"
             onChange={(event) => setFooter(event.target.value)}
           />
         </div>
 
-        <div className='flex flex-col gap-2'>
-          <Label>{t('Preview')}</Label>
+        <div className="flex flex-col gap-2">
+          <Label>{t("Preview")}</Label>
           <iframe
-            title='email-shell-preview'
-            sandbox=''
-            className='h-56 w-full rounded border'
+            title="email-shell-preview"
+            sandbox=""
+            className="h-56 w-full rounded border"
             srcDoc={previewHtml}
           />
         </div>
@@ -811,9 +844,9 @@ function EmailShellEditor({
           disabled={saving}
           onClick={() => onSave({ enabled, accent, header, footer })}
         >
-          {t('Save')}
+          {t("Save")}
         </Button>
       </DialogFooter>
     </>
-  )
+  );
 }

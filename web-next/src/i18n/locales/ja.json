@@ -9281,6 +9281,7 @@
     "Notification settings of {{name}}": "{{name}} の通知設定",
     "Read-only. Users manage these switches themselves.": "閲覧のみです。これらのスイッチはユーザー自身が管理します。",
     "Off": "オフ",
-    "Disabled site-wide": "サイト全体で無効"
+    "Disabled site-wide": "サイト全体で無効",
+    "Users cannot turn it off": "ユーザーは無効にできません"
   }
 }

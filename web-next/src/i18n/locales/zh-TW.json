@@ -9284,6 +9284,7 @@
     "Notification settings of {{name}}": "{{name}} 的通知設定",
     "Read-only. Users manage these switches themselves.": "唯讀檢視，這些開關由使用者自行管理。",
     "Off": "未啟用",
-    "Disabled site-wide": "站點已關閉這條通道"
+    "Disabled site-wide": "站點已關閉這條通道",
+    "Users cannot turn it off": "使用者不可關閉"
   }
 }

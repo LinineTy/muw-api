@@ -9284,6 +9284,7 @@
     "Notification settings of {{name}}": "{{name}} 的通知设置",
     "Read-only. Users manage these switches themselves.": "只读视图，这些开关由用户自己管理。",
     "Off": "未启用",
-    "Disabled site-wide": "站点已关闭这条通道"
+    "Disabled site-wide": "站点已关闭这条通道",
+    "Users cannot turn it off": "用户不可关闭"
   }
 }

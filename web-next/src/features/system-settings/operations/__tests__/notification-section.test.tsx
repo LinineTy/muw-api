@@ -142,6 +142,31 @@ describe('NotificationSection', () => {
     )
   })
 
+  it('sends every channel state when one channel is switched', async () => {
+    vi.spyOn(api, 'get').mockResolvedValue({ data: catalog } as never)
+    const put = vi
+      .spyOn(api, 'put')
+      .mockResolvedValue({ data: { success: true } } as never)
+    renderSection()
+
+    // 关掉站内这条通道时必须一并带上邮件的「关」状态：
+    // 后端只持久化 false 项，单键提交会把已经关掉的邮件重新放回来
+    const switches = await screen.findAllByRole('switch')
+    await userEvent.click(switches[0])
+
+    await waitFor(() =>
+      expect(put).toHaveBeenCalledWith('/api/option/notification_channels', {
+        channels: {
+          web: false,
+          email: false,
+          webhook: true,
+          bark: true,
+          gotify: true,
+        },
+      })
+    )
+  })
+
   it('keeps system templates read-only', async () => {
     vi.spyOn(api, 'get').mockResolvedValue({ data: catalog } as never)
     renderSection()
