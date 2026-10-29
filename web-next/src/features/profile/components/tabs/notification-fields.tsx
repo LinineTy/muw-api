@@ -3,9 +3,9 @@
 Copyright (C) 2023-2026 QuantumNous
 
 This program is free software: you can redistribute it and/or modify
-it under the terms of the GNU Affero General Public License as
-published by the Free Software Foundation, either version 3 of the
-License, or (at your option) any later version.
+it under the terms of the GNU Affero General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
 
 This program is distributed in the hope that it will be useful,
 but WITHOUT ANY WARRANTY; without even the implied warranty of
@@ -17,27 +17,44 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { Bell, Mail, MessageSquareText, Server, Webhook } from 'lucide-react'
+import {
+  Bell,
+  Mail,
+  MessageSquareText,
+  Plus,
+  Server,
+  Settings2,
+  Webhook,
+} from 'lucide-react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { PasswordInput } from '@/components/password-input'
+import { Button } from '@/components/ui/button'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
-import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { useStatus } from '@/hooks/use-status'
 import { ROLE } from '@/lib/roles'
 import { cn } from '@/lib/utils'
 import { useAuthStore } from '@/stores/auth-store'
 
+import { NOTIFICATION_METHODS } from '../../constants'
+import type { UserSettingsForm } from '../../lib/user-settings'
+import type { NotifyType, UserProfile } from '../../types'
 import {
   PolicyBadge,
   PREFERENCE_KEY_UPSTREAM_NOTIFY,
   usePreferencePolicy,
 } from '../preference-policy'
-import { NOTIFICATION_METHODS } from '../../constants'
-import type { UserSettingsForm } from '../../lib/user-settings'
-import type { NotifyType, UserProfile } from '../../types'
 
 const NOTIFICATION_ICONS: Record<NotifyType, typeof Mail> = {
   email: Mail,
@@ -72,6 +89,9 @@ export function NotificationFields(props: NotificationFieldsProps) {
   const upstreamNotifyLocked = lockedSet.has(PREFERENCE_KEY_UPSTREAM_NOTIFY)
   const notifyTypes = settings.notify_types
   const has = (type: NotifyType) => notifyTypes.includes(type)
+  // 编辑中的通道：null = 没开弹窗
+  const [editingChannel, setEditingChannel] = useState<NotifyType | null>(null)
+  const [pickerOpen, setPickerOpen] = useState(false)
   // 「通知邮箱」留空时回落到账户邮箱；账户本身没绑邮箱，这条通道就是发不出去的
   const accountEmail = useAuthStore((state) => state.auth.user?.email) ?? ''
   // 系统没配发信服务器时，邮件通道对任何人都是发不出去的（后端 SendEmail 直接返回
@@ -86,6 +106,61 @@ export function NotificationFields(props: NotificationFieldsProps) {
   const channelNotifyEnabled = settings.channel_notify_enabled ?? isSuperAdmin
   // 站点关掉余额提醒后，个人开关不起作用
   const siteQuotaRemindEnabled = status?.quota_remind_enabled !== false
+
+  // 通道的地址/令牌是否已经填了：邮箱留空表示用账户邮箱，算已配置
+  const channelConfigured = (method: NotifyType) => {
+    switch (method) {
+      case 'email':
+        return (
+          smtpConfigured &&
+          (settings.notification_email.trim() !== '' ||
+            accountEmail.trim() !== '')
+        )
+      case 'webhook':
+        return settings.webhook_url.trim() !== ''
+      case 'bark':
+        return settings.bark_url.trim() !== ''
+      case 'gotify':
+        return (
+          settings.gotify_url.trim() !== '' &&
+          settings.gotify_token.trim() !== ''
+        )
+      default:
+        // 站内消息零配置
+        return true
+    }
+  }
+
+  const enabledMethods = NOTIFICATION_METHODS.filter((method) =>
+    has(method.value)
+  )
+  const availableMethods = NOTIFICATION_METHODS.filter(
+    (method) => !has(method.value)
+  )
+
+  const enableChannel = (method: NotifyType) => {
+    if (has(method)) return
+    const next = [...notifyTypes, method]
+    onFieldChange('notify_types', next)
+    // 历史单选字段跟着第一项走，旧前端/旧接口仍能读到合理值
+    onFieldChange('notify_type', next[0])
+    setPickerOpen(false)
+    // 站内消息零配置，加进来就可以收工；其余通道顺手把配置弹窗打开
+    if (method !== 'web') setEditingChannel(method)
+  }
+
+  const disableChannel = (method: NotifyType) => {
+    // 后端要求至少一条通道：最后一条不给停
+    if (notifyTypes.length <= 1) return
+    const next = notifyTypes.filter((item) => item !== method)
+    onFieldChange('notify_types', next)
+    onFieldChange('notify_type', next[0])
+    setEditingChannel(null)
+  }
+
+  const editingMethod = editingChannel
+    ? NOTIFICATION_METHODS.find((method) => method.value === editingChannel)
+    : undefined
 
   return (
     <div className='space-y-4 @md/content:space-y-6'>
@@ -118,6 +193,25 @@ export function NotificationFields(props: NotificationFieldsProps) {
             }
           />
         </div>
+
+        {quotaWarningEnabled && (
+          <div className='space-y-1.5 pl-0'>
+            <Label htmlFor='threshold'>{t('Quota Warning Threshold')}</Label>
+            <Input
+              id='threshold'
+              type='number'
+              className='h-9'
+              value={settings.quota_warning_threshold}
+              onChange={(e) =>
+                onFieldChange('quota_warning_threshold', Number(e.target.value))
+              }
+              placeholder={t('Enter threshold')}
+            />
+            <p className='text-muted-foreground text-xs'>
+              {t('Get notified when balance falls below this value')}
+            </p>
+          </div>
+        )}
 
         {isSuperAdmin && (
           <div className='flex items-start justify-between gap-4'>
@@ -176,7 +270,7 @@ export function NotificationFields(props: NotificationFieldsProps) {
         )}
       </div>
 
-      {/* Notification Type */}
+      {/* 通知方式：只给已启用的通道各一张小卡，参数收进弹窗 */}
       <div className='space-y-2.5'>
         <Label>{t('Notification Method')}</Label>
         <p className='text-muted-foreground text-xs'>
@@ -184,237 +278,295 @@ export function NotificationFields(props: NotificationFieldsProps) {
             'Select one or more channels; every selected channel receives the same message'
           )}
         </p>
-        <ToggleGroup
-          value={notifyTypes}
-          onValueChange={(value) => {
-            const next = value as NotifyType[]
-            // 至少保留一条通道（后端要求非空）：全取消时维持原选择
-            if (next.length === 0) return
-            onFieldChange('notify_types', next)
-            // 历史单选字段跟着第一项走，旧前端/旧接口仍能读到合理值
-            onFieldChange('notify_type', next[0])
-          }}
-          aria-label={t('Notification Method')}
-          variant='outline'
-          size='lg'
-          spacing={2}
-          className='grid w-full grid-cols-2 gap-2 @md/content:grid-cols-5 @md/content:gap-3'
-        >
-          {NOTIFICATION_METHODS.map((method) => {
+        <div className='flex flex-wrap gap-2'>
+          {enabledMethods.map((method) => {
             const Icon = NOTIFICATION_ICONS[method.value]
-            // 该通道的地址/令牌是否已经填了：邮箱留空表示用账户邮箱，算已配置
-            const configured =
-              method.value === 'email'
-                ? smtpConfigured &&
-                  (settings.notification_email.trim() !== '' ||
-                    accountEmail.trim() !== '')
-                : method.value === 'webhook'
-                  ? settings.webhook_url.trim() !== ''
-                  : method.value === 'bark'
-                    ? settings.bark_url.trim() !== ''
-                    : method.value === 'gotify'
-                      ? settings.gotify_url.trim() !== '' &&
-                        settings.gotify_token.trim() !== ''
-                      : true
-            const missing = has(method.value) && !configured
+            const configured = channelConfigured(method.value)
             return (
-              <ToggleGroupItem
+              <button
                 key={method.value}
-                value={method.value}
-                className='h-auto min-h-14 w-full flex-col gap-1.5 px-3 py-3 @md/content:min-h-16'
+                type='button'
+                onClick={() => setEditingChannel(method.value)}
+                className={cn(
+                  'flex min-h-14 w-full max-w-52 items-center gap-2.5 rounded-lg border px-3 py-2.5 text-left transition',
+                  'hover:bg-muted/60 focus-visible:ring-ring/50 focus-visible:ring-[3px] focus-visible:outline-none',
+                  !configured && 'border-amber-500/50'
+                )}
               >
-                <Icon className='h-4 w-4 @md/content:h-5 @md/content:w-5' />
-                <span className='max-w-full truncate text-xs font-medium @md/content:text-sm'>
-                  {t(method.label)}
-                </span>
-                <span
-                  className={cn(
-                    'text-[10px] leading-none',
-                    missing
-                      ? 'text-amber-500'
-                      : configured
+                <Icon className='h-4 w-4 shrink-0' />
+                <span className='flex min-w-0 flex-1 flex-col'>
+                  <span className='truncate text-sm font-medium'>
+                    {t(method.label)}
+                  </span>
+                  <span
+                    className={cn(
+                      'text-[10px] leading-none',
+                      configured
                         ? 'text-muted-foreground/70'
-                        : 'text-muted-foreground/50'
-                  )}
-                >
-                  {configured ? t('Configured') : t('Not configured')}
+                        : 'text-amber-500'
+                    )}
+                  >
+                    {configured ? t('Configured') : t('Not configured')}
+                  </span>
                 </span>
-              </ToggleGroupItem>
+                <Settings2 className='text-muted-foreground/60 h-3.5 w-3.5 shrink-0' />
+              </button>
             )
           })}
-        </ToggleGroup>
-      </div>
 
-      {/* Warning Threshold */}
-      {quotaWarningEnabled && (
-        <div className='space-y-1.5'>
-          <Label htmlFor='threshold'>{t('Quota Warning Threshold')}</Label>
-          <Input
-            id='threshold'
-            type='number'
-            className='h-9'
-            value={settings.quota_warning_threshold}
-            onChange={(e) =>
-              onFieldChange('quota_warning_threshold', Number(e.target.value))
-            }
-            placeholder={t('Enter threshold')}
-          />
-          <p className='text-muted-foreground text-xs'>
-            {t('Get notified when balance falls below this value')}
-          </p>
-        </div>
-      )}
-
-      {/* Email Settings */}
-      {has('email') && (
-        <div className='space-y-1.5'>
-          <Label htmlFor='notifyEmail'>{t('Notification Email')}</Label>
-          <Input
-            id='notifyEmail'
-            type='email'
-            className='h-9'
-            value={settings.notification_email}
-            onChange={(e) =>
-              onFieldChange('notification_email', e.target.value)
-            }
-            placeholder={t('Leave empty to use account email')}
-          />
-          {!smtpConfigured ? (
-            <p className='text-xs text-amber-500'>
-              {t(
-                'The server has no mail sender configured, so email notifications cannot be delivered'
-              )}
-            </p>
-          ) : accountEmail.trim() !== '' ? (
-            <p className='text-muted-foreground text-xs'>
-              {t('Falls back to your account email')}: {accountEmail}
-            </p>
-          ) : (
-            <p className='text-xs text-amber-500'>
-              {t(
-                'Your account has no email bound; add one here or the email channel cannot send'
-              )}
-            </p>
+          {availableMethods.length > 0 && (
+            <button
+              type='button'
+              onClick={() => setPickerOpen(true)}
+              className='border-muted-foreground/30 text-muted-foreground hover:bg-muted/60 hover:text-foreground focus-visible:ring-ring/50 flex min-h-14 w-full max-w-52 items-center justify-center gap-2 rounded-lg border border-dashed px-3 py-2.5 text-sm transition focus-visible:ring-[3px] focus-visible:outline-none'
+            >
+              <Plus className='h-4 w-4' />
+              {t('Add channel')}
+            </button>
           )}
         </div>
-      )}
+        {notifyTypes.length <= 1 && (
+          <p className='text-muted-foreground text-xs'>
+            {t('At least one channel must stay enabled')}
+          </p>
+        )}
+      </div>
 
-      {/* Webhook Settings */}
-      {has('webhook') && (
-        <>
-          <div className='space-y-1.5'>
-            <Label htmlFor='webhookUrl'>{t('Webhook URL')}</Label>
-            <Input
-              id='webhookUrl'
-              type='url'
-              className='h-9'
-              value={settings.webhook_url}
-              onChange={(e) => onFieldChange('webhook_url', e.target.value)}
-              placeholder={t('https://example.com/webhook')}
-            />
+      {/* 选一条还没启用的通道 */}
+      <Dialog open={pickerOpen} onOpenChange={setPickerOpen}>
+        <DialogContent className='sm:max-w-md'>
+          <DialogHeader>
+            <DialogTitle>{t('Add channel')}</DialogTitle>
+            <DialogDescription>
+              {t('Choose a channel to enable. Its settings open right after.')}
+            </DialogDescription>
+          </DialogHeader>
+          <div className='flex flex-col gap-2'>
+            {availableMethods.map((method) => {
+              const Icon = NOTIFICATION_ICONS[method.value]
+              return (
+                <button
+                  key={method.value}
+                  type='button'
+                  onClick={() => enableChannel(method.value)}
+                  className='hover:bg-muted/60 focus-visible:ring-ring/50 flex items-center gap-3 rounded-lg border px-3 py-2.5 text-left transition focus-visible:ring-[3px] focus-visible:outline-none'
+                >
+                  <Icon className='h-4 w-4 shrink-0' />
+                  <span className='text-sm font-medium'>{t(method.label)}</span>
+                </button>
+              )
+            })}
           </div>
-          <div className='space-y-1.5'>
-            <Label htmlFor='webhookSecret'>{t('Webhook Secret')}</Label>
-            <PasswordInput
-              id='webhookSecret'
-              value={settings.webhook_secret}
-              onChange={(e) => onFieldChange('webhook_secret', e.target.value)}
-              placeholder={t('Enter secret key')}
-            />
-          </div>
-        </>
-      )}
+          <DialogFooter>
+            <Button variant='ghost' onClick={() => setPickerOpen(false)}>
+              {t('Cancel')}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
-      {/* Bark Settings */}
-      {has('bark') && (
+      {/* 单条通道的配置弹窗 */}
+      <Dialog
+        open={Boolean(editingMethod)}
+        onOpenChange={(open) => !open && setEditingChannel(null)}
+      >
+        <DialogContent className='max-h-[85vh] overflow-y-auto sm:max-w-lg'>
+          {editingMethod ? (
+            <>
+              <DialogHeader>
+                <DialogTitle className='flex items-center gap-2'>
+                  {(() => {
+                    const Icon = NOTIFICATION_ICONS[editingMethod.value]
+                    return <Icon className='h-4 w-4' />
+                  })()}
+                  {t(editingMethod.label)}
+                </DialogTitle>
+                <DialogDescription>
+                  {editingMethod.value === 'web'
+                    ? t(
+                        'In-app messages need no configuration; they appear in the message window on this site.'
+                      )
+                    : t('Channel settings')}
+                </DialogDescription>
+              </DialogHeader>
+
+              <ChannelConfigFields
+                method={editingMethod.value}
+                settings={settings}
+                onFieldChange={onFieldChange}
+                smtpConfigured={smtpConfigured}
+                accountEmail={accountEmail}
+              />
+
+              <DialogFooter className='sm:justify-between'>
+                <Button
+                  variant='ghost'
+                  className='text-destructive hover:text-destructive'
+                  disabled={notifyTypes.length <= 1}
+                  onClick={() => disableChannel(editingMethod.value)}
+                >
+                  {t('Disable this channel')}
+                </Button>
+                <Button onClick={() => setEditingChannel(null)}>
+                  {t('Done')}
+                </Button>
+              </DialogFooter>
+            </>
+          ) : null}
+        </DialogContent>
+      </Dialog>
+    </div>
+  )
+}
+
+type ChannelConfigFieldsProps = {
+  method: NotifyType
+  settings: UserSettingsForm
+  onFieldChange: NotificationFieldsProps['onFieldChange']
+  smtpConfigured: boolean
+  accountEmail: string
+}
+
+/** 每条通道自己的参数；没有参数的通道（站内消息）只说明一句。 */
+function ChannelConfigFields(props: ChannelConfigFieldsProps) {
+  const { t } = useTranslation()
+  const { method, settings, onFieldChange, smtpConfigured, accountEmail } = props
+
+  if (method === 'email') {
+    return (
+      <div className='space-y-1.5'>
+        <Label htmlFor='notifyEmail'>{t('Notification Email')}</Label>
+        <Input
+          id='notifyEmail'
+          type='email'
+          className='h-9'
+          value={settings.notification_email}
+          onChange={(e) => onFieldChange('notification_email', e.target.value)}
+          placeholder={t('Leave empty to use account email')}
+        />
+        {!smtpConfigured ? (
+          <p className='text-xs text-amber-500'>
+            {t(
+              'The server has no mail sender configured, so email notifications cannot be delivered'
+            )}
+          </p>
+        ) : accountEmail.trim() !== '' ? (
+          <p className='text-muted-foreground text-xs'>
+            {t('Falls back to your account email')}: {accountEmail}
+          </p>
+        ) : (
+          <p className='text-xs text-amber-500'>
+            {t(
+              'Your account has no email bound; add one here or the email channel cannot send'
+            )}
+          </p>
+        )}
+      </div>
+    )
+  }
+
+  if (method === 'webhook') {
+    return (
+      <div className='space-y-3'>
         <div className='space-y-1.5'>
-          <Label htmlFor='barkUrl'>{t('Bark Push URL')}</Label>
+          <Label htmlFor='webhookUrl'>{t('Webhook URL')}</Label>
           <Input
-            id='barkUrl'
+            id='webhookUrl'
             type='url'
             className='h-9'
-            value={settings.bark_url}
-            onChange={(e) => onFieldChange('bark_url', e.target.value)}
-            placeholder={t('https://api.day.app/yourkey/{{title}}/{{content}}')}
+            value={settings.webhook_url}
+            onChange={(e) => onFieldChange('webhook_url', e.target.value)}
+            placeholder={t('https://example.com/webhook')}
+          />
+        </div>
+        <div className='space-y-1.5'>
+          <Label htmlFor='webhookSecret'>{t('Webhook Secret')}</Label>
+          <PasswordInput
+            id='webhookSecret'
+            value={settings.webhook_secret}
+            onChange={(e) => onFieldChange('webhook_secret', e.target.value)}
+            placeholder={t('Enter secret key')}
+          />
+        </div>
+      </div>
+    )
+  }
+
+  if (method === 'bark') {
+    return (
+      <div className='space-y-1.5'>
+        <Label htmlFor='barkUrl'>{t('Bark Push URL')}</Label>
+        <Input
+          id='barkUrl'
+          type='url'
+          className='h-9'
+          value={settings.bark_url}
+          onChange={(e) => onFieldChange('bark_url', e.target.value)}
+          placeholder={t('https://api.day.app/yourkey/{{title}}/{{content}}')}
+        />
+        <p className='text-muted-foreground text-xs'>
+          {t('Template variables:')} {'{{title}}'}, {'{{content}}'}
+        </p>
+      </div>
+    )
+  }
+
+  if (method === 'gotify') {
+    return (
+      <div className='space-y-3'>
+        <div className='space-y-1.5'>
+          <Label htmlFor='gotifyUrl'>{t('Gotify Server URL')}</Label>
+          <Input
+            id='gotifyUrl'
+            type='url'
+            className='h-9'
+            value={settings.gotify_url}
+            onChange={(e) => onFieldChange('gotify_url', e.target.value)}
+            placeholder={t('https://gotify.example.com')}
           />
           <p className='text-muted-foreground text-xs'>
-            {t('Template variables:')} {'{{title}}'}, {'{{content}}'}
+            {t('Enter the full URL of your Gotify server')}
           </p>
         </div>
-      )}
+        <div className='space-y-1.5'>
+          <Label htmlFor='gotifyToken'>{t('Gotify Application Token')}</Label>
+          <PasswordInput
+            id='gotifyToken'
+            value={settings.gotify_token}
+            onChange={(e) => onFieldChange('gotify_token', e.target.value)}
+            placeholder={t('Enter application token')}
+          />
+          <p className='text-muted-foreground text-xs'>
+            {t('Token obtained from your Gotify application')}
+          </p>
+        </div>
+        <div className='space-y-1.5'>
+          <Label htmlFor='gotifyPriority'>{t('Message Priority')}</Label>
+          <Input
+            id='gotifyPriority'
+            type='number'
+            className='h-9'
+            min='0'
+            max='10'
+            value={settings.gotify_priority}
+            onChange={(e) =>
+              onFieldChange('gotify_priority', Number(e.target.value))
+            }
+            placeholder='5'
+          />
+          <p className='text-muted-foreground text-xs'>
+            {t('Priority level from 0 (lowest) to 10 (highest), default is 5')}
+          </p>
+        </div>
+      </div>
+    )
+  }
 
-      {/* Gotify Settings */}
-      {has('gotify') && (
-        <>
-          <div className='space-y-1.5'>
-            <Label htmlFor='gotifyUrl'>{t('Gotify Server URL')}</Label>
-            <Input
-              id='gotifyUrl'
-              type='url'
-              className='h-9'
-              value={settings.gotify_url}
-              onChange={(e) => onFieldChange('gotify_url', e.target.value)}
-              placeholder={t('https://gotify.example.com')}
-            />
-            <p className='text-muted-foreground text-xs'>
-              {t('Enter the full URL of your Gotify server')}
-            </p>
-          </div>
-          <div className='space-y-1.5'>
-            <Label htmlFor='gotifyToken'>{t('Gotify Application Token')}</Label>
-            <PasswordInput
-              id='gotifyToken'
-              value={settings.gotify_token}
-              onChange={(e) => onFieldChange('gotify_token', e.target.value)}
-              placeholder={t('Enter application token')}
-            />
-            <p className='text-muted-foreground text-xs'>
-              {t('Token obtained from your Gotify application')}
-            </p>
-          </div>
-          <div className='space-y-1.5'>
-            <Label htmlFor='gotifyPriority'>{t('Message Priority')}</Label>
-            <Input
-              id='gotifyPriority'
-              type='number'
-              className='h-9'
-              min='0'
-              max='10'
-              value={settings.gotify_priority}
-              onChange={(e) =>
-                onFieldChange('gotify_priority', Number(e.target.value))
-              }
-              placeholder='5'
-            />
-            <p className='text-muted-foreground text-xs'>
-              {t(
-                'Priority level from 0 (lowest) to 10 (highest), default is 5'
-              )}
-            </p>
-          </div>
-          <div className='surface-tint-50 rounded-lg border p-3 @md/content:p-4'>
-            <h5 className='mb-1.5 text-sm font-medium @md/content:mb-2'>
-              {t('Setup Instructions')}
-            </h5>
-            <ol className='text-muted-foreground space-y-1 text-xs'>
-              <li>{t('1. Create an application in your Gotify server')}</li>
-              <li>{t('2. Copy the application token')}</li>
-              <li>{t('3. Enter your Gotify server URL and token above')}</li>
-            </ol>
-            <p className='text-muted-foreground mt-3 text-xs'>
-              {t('Learn more:')}{' '}
-              <a
-                href='https://gotify.net/'
-                target='_blank'
-                rel='noopener noreferrer'
-                className='text-primary underline underline-offset-4'
-              >
-                {t('Gotify Documentation')}
-              </a>
-            </p>
-          </div>
-        </>
+  return (
+    <p className='text-muted-foreground text-sm'>
+      {t(
+        'In-app messages need no configuration; they appear in the message window on this site.'
       )}
-    </div>
+    </p>
   )
 }

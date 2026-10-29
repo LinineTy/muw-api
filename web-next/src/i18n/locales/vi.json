@@ -9246,6 +9246,12 @@
     "The email channel is not configured yet, so mail notifications cannot be delivered.": "Kênh email chưa được cấu hình nên thông báo qua email hiện không gửi được.",
     "Only fields you fill in replace the built-in copy; leave them empty to keep the default.": "Chỉ những trường bạn nhập mới thay thế nội dung mặc định; để trống sẽ giữ nguyên.",
     "Every notification the site can send, who receives it and when it fires. Empty templates fall back to the built-in copy.": "Toàn bộ thông báo trang có thể gửi, người nhận và điều kiện kích hoạt. Mẫu để trống sẽ dùng nội dung mặc định.",
-    "Turning this off stops the notification site-wide, including in-app messages.": "Tắt mục này sẽ dừng thông báo trên toàn trang, kể cả tin nhắn trong trang."
+    "Turning this off stops the notification site-wide, including in-app messages.": "Tắt mục này sẽ dừng thông báo trên toàn trang, kể cả tin nhắn trong trang.",
+    "Add channel": "Thêm kênh",
+    "Channel settings": "Cài đặt kênh",
+    "Disable this channel": "Tắt kênh này",
+    "At least one channel must stay enabled": "Phải giữ lại ít nhất một kênh",
+    "Choose a channel to enable. Its settings open right after.": "Chọn kênh để bật. Cài đặt của kênh sẽ mở ngay sau đó.",
+    "In-app messages need no configuration; they appear in the message window on this site.": "Tin nhắn trong trang không cần cấu hình; chúng xuất hiện trong cửa sổ tin nhắn của trang."
   }
 }

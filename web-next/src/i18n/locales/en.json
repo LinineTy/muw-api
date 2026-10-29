@@ -9249,6 +9249,12 @@
     "The email channel is not configured yet, so mail notifications cannot be delivered.": "The email channel is not configured yet, so mail notifications cannot be delivered.",
     "Only fields you fill in replace the built-in copy; leave them empty to keep the default.": "Only fields you fill in replace the built-in copy; leave them empty to keep the default.",
     "Every notification the site can send, who receives it and when it fires. Empty templates fall back to the built-in copy.": "Every notification the site can send, who receives it and when it fires. Empty templates fall back to the built-in copy.",
-    "Turning this off stops the notification site-wide, including in-app messages.": "Turning this off stops the notification site-wide, including in-app messages."
+    "Turning this off stops the notification site-wide, including in-app messages.": "Turning this off stops the notification site-wide, including in-app messages.",
+    "Add channel": "Add channel",
+    "Channel settings": "Channel settings",
+    "Disable this channel": "Disable this channel",
+    "At least one channel must stay enabled": "At least one channel must stay enabled",
+    "Choose a channel to enable. Its settings open right after.": "Choose a channel to enable. Its settings open right after.",
+    "In-app messages need no configuration; they appear in the message window on this site.": "In-app messages need no configuration; they appear in the message window on this site."
   }
 }

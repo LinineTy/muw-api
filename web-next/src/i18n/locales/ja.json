@@ -9246,6 +9246,12 @@
     "The email channel is not configured yet, so mail notifications cannot be delivered.": "メール送信が未設定のため、メール通知は配信されません。",
     "Only fields you fill in replace the built-in copy; leave them empty to keep the default.": "入力した項目だけが組み込みの文言を置き換えます。空欄のままにすると既定の文言が使われます。",
     "Every notification the site can send, who receives it and when it fires. Empty templates fall back to the built-in copy.": "このサイトが送信しうる通知の一覧と、受信者・発生条件。空欄のテンプレートは組み込みの文言を使います。",
-    "Turning this off stops the notification site-wide, including in-app messages.": "オフにするとこの通知はサイト全体で停止し、サイト内メッセージも保存されません。"
+    "Turning this off stops the notification site-wide, including in-app messages.": "オフにするとこの通知はサイト全体で停止し、サイト内メッセージも保存されません。",
+    "Add channel": "チャネルを追加",
+    "Channel settings": "チャネル設定",
+    "Disable this channel": "このチャネルを無効にする",
+    "At least one channel must stay enabled": "チャネルは少なくとも 1 つ必要です",
+    "Choose a channel to enable. Its settings open right after.": "有効にするチャネルを選択してください。選択後すぐに設定が開きます。",
+    "In-app messages need no configuration; they appear in the message window on this site.": "サイト内メッセージは設定不要で、サイトのメッセージ画面に表示されます。"
   }
 }

@@ -9246,6 +9246,12 @@
     "The email channel is not configured yet, so mail notifications cannot be delivered.": "Почтовый канал не настроен, поэтому уведомления по почте не отправляются.",
     "Only fields you fill in replace the built-in copy; leave them empty to keep the default.": "Заменяются только заполненные поля; пустые оставляют встроенный текст.",
     "Every notification the site can send, who receives it and when it fires. Empty templates fall back to the built-in copy.": "Все уведомления, которые может отправлять сайт, их получатели и условия срабатывания. Пустой шаблон означает встроенный текст.",
-    "Turning this off stops the notification site-wide, including in-app messages.": "Если выключить, уведомление перестанет отправляться на всём сайте, включая сообщения на сайте."
+    "Turning this off stops the notification site-wide, including in-app messages.": "Если выключить, уведомление перестанет отправляться на всём сайте, включая сообщения на сайте.",
+    "Add channel": "Добавить канал",
+    "Channel settings": "Настройки канала",
+    "Disable this channel": "Отключить этот канал",
+    "At least one channel must stay enabled": "Должен остаться хотя бы один канал",
+    "Choose a channel to enable. Its settings open right after.": "Выберите канал для включения. Его настройки откроются сразу после этого.",
+    "In-app messages need no configuration; they appear in the message window on this site.": "Сообщения на сайте не требуют настройки: они появляются в окне сообщений на сайте."
   }
 }

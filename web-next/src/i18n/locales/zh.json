@@ -9249,6 +9249,12 @@
     "The email channel is not configured yet, so mail notifications cannot be delivered.": "邮件通道还没配置好，邮件通知目前发不出去。",
     "Only fields you fill in replace the built-in copy; leave them empty to keep the default.": "只覆盖你填写的字段，留空则沿用内置文案。",
     "Every notification the site can send, who receives it and when it fires. Empty templates fall back to the built-in copy.": "站点所有可能发出的通知、收件人与触发条件；模板留空时使用内置文案。",
-    "Turning this off stops the notification site-wide, including in-app messages.": "关掉后这类通知整站停发，站内消息也不会落库。"
+    "Turning this off stops the notification site-wide, including in-app messages.": "关掉后这类通知整站停发，站内消息也不会落库。",
+    "Add channel": "添加通道",
+    "Channel settings": "通道参数",
+    "Disable this channel": "停用此通道",
+    "At least one channel must stay enabled": "至少要保留一个通道",
+    "Choose a channel to enable. Its settings open right after.": "选一条要启用的通道，启用后直接进它的参数设置。",
+    "In-app messages need no configuration; they appear in the message window on this site.": "站内消息不需要配置，消息会直接出现在本站的「消息」窗口里。"
   }
 }

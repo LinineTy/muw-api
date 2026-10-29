@@ -9249,6 +9249,12 @@
     "The email channel is not configured yet, so mail notifications cannot be delivered.": "郵件通道尚未設定完成，郵件通知目前無法送出。",
     "Only fields you fill in replace the built-in copy; leave them empty to keep the default.": "只覆寫你填寫的欄位，留空則沿用內建文案。",
     "Every notification the site can send, who receives it and when it fires. Empty templates fall back to the built-in copy.": "站點所有可能送出的通知、收件人與觸發條件；範本留空時使用內建文案。",
-    "Turning this off stops the notification site-wide, including in-app messages.": "關掉後這類通知整站停發，站內訊息也不會寫入。"
+    "Turning this off stops the notification site-wide, including in-app messages.": "關掉後這類通知整站停發，站內訊息也不會寫入。",
+    "Add channel": "新增通道",
+    "Channel settings": "通道參數",
+    "Disable this channel": "停用此通道",
+    "At least one channel must stay enabled": "至少要保留一個通道",
+    "Choose a channel to enable. Its settings open right after.": "選一條要啟用的通道，啟用後直接進它的參數設定。",
+    "In-app messages need no configuration; they appear in the message window on this site.": "站內訊息不需要設定，訊息會直接出現在本站的「訊息」視窗裡。"
   }
 }

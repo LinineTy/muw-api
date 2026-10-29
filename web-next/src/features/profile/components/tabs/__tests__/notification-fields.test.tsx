@@ -69,19 +69,33 @@ describe('NotificationFields 按类型开关', () => {
   })
 })
 
-describe('NotificationFields 配置状态', () => {
+describe('NotificationFields 通道小卡', () => {
   beforeEach(() => {
     statusState.smtpConfigured = true
   })
 
-  // 2026-10-21 线上截图打回：账户根本没绑邮箱，界面却给「邮箱」打了「已配置」。
-  it('账户没绑邮箱且没填通知邮箱时，邮箱通道显示未配置', () => {
+  // 只给「已经启用的通道」出卡：没启用的不占位置，收进「添加通道」弹窗
+  it('只为已启用的通道出卡，未启用的不出现在页面上', () => {
     const form = formWith({ notify_types: ['email', 'web'] })
     render(<NotificationFields settings={form} onFieldChange={() => {}} />)
 
     expect(channelCell('Email').getByText('Not configured')).toBeInTheDocument()
     // 站内消息零配置，永远算已配置
     expect(channelCell('In-app').getByText('Configured')).toBeInTheDocument()
+    expect(screen.queryByText('Webhook')).not.toBeInTheDocument()
+    expect(screen.queryByText('Bark')).not.toBeInTheDocument()
+    expect(screen.getByText('Add channel')).toBeInTheDocument()
+  })
+
+  // 2026-10-21 线上截图打回：账户根本没绑邮箱，界面却给「邮箱」打了「已配置」。
+  it('账户没绑邮箱且没填通知邮箱时，邮箱通道显示未配置', () => {
+    render(
+      <NotificationFields
+        settings={formWith({ notify_types: ['email'] })}
+        onFieldChange={() => {}}
+      />
+    )
+    expect(channelCell('Email').getByText('Not configured')).toBeInTheDocument()
   })
 
   it('填了通知邮箱后，邮箱通道变为已配置', () => {
@@ -104,18 +118,82 @@ describe('NotificationFields 配置状态', () => {
     render(<NotificationFields settings={form} onFieldChange={() => {}} />)
 
     expect(channelCell('Email').getByText('Not configured')).toBeInTheDocument()
+    fireEvent.click(screen.getByText('Email'))
     expect(
       screen.getByText(
         'The server has no mail sender configured, so email notifications cannot be delivered'
       )
     ).toBeInTheDocument()
   })
+})
 
-  it('勾了 Bark 但没填地址时显示未配置（切到该通道会展开输入框）', () => {
-    const form = formWith({ notify_types: ['bark', 'web'], bark_url: '' })
-    render(<NotificationFields settings={form} onFieldChange={() => {}} />)
+describe('NotificationFields 通道配置弹窗', () => {
+  beforeEach(() => {
+    statusState.smtpConfigured = true
+  })
 
+  it('点卡片才展开该通道的参数，参数不再平铺在页面上', () => {
+    render(
+      <NotificationFields
+        settings={formWith({ notify_types: ['bark', 'web'], bark_url: '' })}
+        onFieldChange={() => {}}
+      />
+    )
+
+    expect(screen.queryByLabelText('Bark Push URL')).not.toBeInTheDocument()
     expect(channelCell('Bark').getByText('Not configured')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByText('Bark'))
     expect(screen.getByLabelText('Bark Push URL')).toBeInTheDocument()
+  })
+
+  it('添加通道时选中的类型会追加进 notify_types', () => {
+    const changes: Array<[string, unknown]> = []
+    render(
+      <NotificationFields
+        settings={formWith({ notify_types: ['web'] })}
+        onFieldChange={(field, value) => changes.push([field, value])}
+      />
+    )
+
+    fireEvent.click(screen.getByText('Add channel'))
+    fireEvent.click(screen.getByText('Gotify'))
+
+    expect(changes).toEqual([
+      ['notify_types', ['web', 'gotify']],
+      ['notify_type', 'web'],
+    ])
+    // 选完直接进配置弹窗
+    expect(screen.getByLabelText('Gotify Server URL')).toBeInTheDocument()
+  })
+
+  it('最后一条通道不允许停用', () => {
+    render(
+      <NotificationFields
+        settings={formWith({ notify_types: ['web'] })}
+        onFieldChange={() => {}}
+      />
+    )
+
+    fireEvent.click(screen.getByText('In-app'))
+    expect(screen.getByText('Disable this channel')).toBeDisabled()
+  })
+
+  it('停用通道后从 notify_types 里移除', () => {
+    const changes: Array<[string, unknown]> = []
+    render(
+      <NotificationFields
+        settings={formWith({ notify_types: ['email', 'web'] })}
+        onFieldChange={(field, value) => changes.push([field, value])}
+      />
+    )
+
+    fireEvent.click(screen.getByText('Email'))
+    fireEvent.click(screen.getByText('Disable this channel'))
+
+    expect(changes).toEqual([
+      ['notify_types', ['web']],
+      ['notify_type', 'web'],
+    ])
   })
 })
