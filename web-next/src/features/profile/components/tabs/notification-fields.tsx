@@ -381,13 +381,7 @@ export function NotificationFields(props: NotificationFieldsProps) {
                   })()}
                   {t(editingMethod.label)}
                 </DialogTitle>
-                <DialogDescription>
-                  {editingMethod.value === 'web'
-                    ? t(
-                        'In-app messages need no configuration; they appear in the message window on this site.'
-                      )
-                    : t('Channel settings')}
-                </DialogDescription>
+                <DialogDescription>{t('Channel settings')}</DialogDescription>
               </DialogHeader>
 
               <ChannelConfigFields
