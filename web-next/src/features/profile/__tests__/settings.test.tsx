@@ -190,10 +190,13 @@ describe('user settings saves across profile and security', () => {
     expect(
       screen.queryByRole('switch', { name: 'Record IP Address' })
     ).not.toBeInTheDocument()
+    // 阈值现在收在「余额提醒」弹窗里：先打开再改，改完关掉回页面保存
+    fireEvent.click(screen.getByText('Configure'))
     fireEvent.change(
       screen.getByRole('spinbutton', { name: 'Quota Warning Threshold' }),
       { target: { value: '2700' } }
     )
+    fireEvent.click(screen.getByText('Done'))
     fireEvent.click(screen.getByRole('button', { name: 'Save Settings' }))
     await waitFor(() => expect(onUpdate).toHaveBeenCalled())
     expect(put).toHaveBeenCalledWith('/api/user/setting', {

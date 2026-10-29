@@ -9252,6 +9252,9 @@
     "Disable this channel": "Désactiver ce canal",
     "At least one channel must stay enabled": "Au moins un canal doit rester activé",
     "Choose a channel to enable. Its settings open right after.": "Choisissez un canal à activer. Ses paramètres s'ouvrent juste après.",
-    "In-app messages need no configuration; they appear in the message window on this site.": "Les messages internes ne nécessitent aucune configuration : ils apparaissent dans la fenêtre de messages du site."
+    "In-app messages need no configuration; they appear in the message window on this site.": "Les messages internes ne nécessitent aucune configuration : ils apparaissent dans la fenêtre de messages du site.",
+    "Balance alert is on": "Alerte de solde activée",
+    "Balance alert is off": "Alerte de solde désactivée",
+    "Reminds below {{amount}}": "Alerte sous {{amount}}"
   }
 }

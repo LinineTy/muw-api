@@ -9255,6 +9255,9 @@
     "Disable this channel": "Disable this channel",
     "At least one channel must stay enabled": "At least one channel must stay enabled",
     "Choose a channel to enable. Its settings open right after.": "Choose a channel to enable. Its settings open right after.",
-    "In-app messages need no configuration; they appear in the message window on this site.": "In-app messages need no configuration; they appear in the message window on this site."
+    "In-app messages need no configuration; they appear in the message window on this site.": "In-app messages need no configuration; they appear in the message window on this site.",
+    "Balance alert is on": "Balance alert is on",
+    "Balance alert is off": "Balance alert is off",
+    "Reminds below {{amount}}": "Reminds below {{amount}}"
   }
 }

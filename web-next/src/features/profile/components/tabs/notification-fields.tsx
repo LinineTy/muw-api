@@ -19,6 +19,7 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import {
   Bell,
+  BellRing,
   Mail,
   MessageSquareText,
   Plus,
@@ -92,6 +93,9 @@ export function NotificationFields(props: NotificationFieldsProps) {
   // 编辑中的通道：null = 没开弹窗
   const [editingChannel, setEditingChannel] = useState<NotifyType | null>(null)
   const [pickerOpen, setPickerOpen] = useState(false)
+  // 余额提醒的开关与阈值都收进弹窗，页面上只留一行轻量状态（学 DeepSeek 的写法：
+  // 余额预警不该占主位，用户点「设置」才进细节）
+  const [quotaDialogOpen, setQuotaDialogOpen] = useState(false)
   // 「通知邮箱」留空时回落到账户邮箱；账户本身没绑邮箱，这条通道就是发不出去的
   const accountEmail = useAuthStore((state) => state.auth.user?.email) ?? ''
   // 系统没配发信服务器时，邮件通道对任何人都是发不出去的（后端 SendEmail 直接返回
@@ -170,48 +174,40 @@ export function NotificationFields(props: NotificationFieldsProps) {
           <Label>{t('Notifications to receive')}</Label>
         </div>
 
-        <div className='flex items-start justify-between gap-4'>
-          <div className='space-y-0.5'>
-            <Label htmlFor='quotaWarningEnabled' className='font-medium'>
-              {t('Low balance reminder')}
-            </Label>
-            <p className='text-muted-foreground text-xs'>
-              {t('Remind me once when my balance drops below the threshold')}
-            </p>
-            {!siteQuotaRemindEnabled && (
-              <p className='text-xs text-amber-500'>
-                {t('No notifications are available to you right now')}
-              </p>
+        <div className='flex flex-wrap items-center gap-x-2 gap-y-1'>
+          <span
+            className={cn(
+              'inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 text-xs',
+              quotaWarningEnabled
+                ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
+                : 'bg-muted text-muted-foreground'
             )}
-          </div>
-          <Switch
-            id='quotaWarningEnabled'
-            aria-label={t('Low balance reminder')}
-            checked={quotaWarningEnabled}
-            onCheckedChange={(checked) =>
-              onFieldChange('quota_warning_enabled', checked)
-            }
-          />
+          >
+            <BellRing className='h-3 w-3' />
+            {quotaWarningEnabled
+              ? t('Balance alert is on')
+              : t('Balance alert is off')}
+          </span>
+          {quotaWarningEnabled && (
+            <span className='text-muted-foreground text-xs'>
+              {t('Reminds below {{amount}}', {
+                amount: settings.quota_warning_threshold.toLocaleString(),
+              })}
+            </span>
+          )}
+          {!siteQuotaRemindEnabled && (
+            <span className='text-xs text-amber-500'>
+              {t('No notifications are available to you right now')}
+            </span>
+          )}
+          <button
+            type='button'
+            onClick={() => setQuotaDialogOpen(true)}
+            className='text-primary text-xs underline underline-offset-4'
+          >
+            {t('Configure')}
+          </button>
         </div>
-
-        {quotaWarningEnabled && (
-          <div className='space-y-1.5 pl-0'>
-            <Label htmlFor='threshold'>{t('Quota Warning Threshold')}</Label>
-            <Input
-              id='threshold'
-              type='number'
-              className='h-9'
-              value={settings.quota_warning_threshold}
-              onChange={(e) =>
-                onFieldChange('quota_warning_threshold', Number(e.target.value))
-              }
-              placeholder={t('Enter threshold')}
-            />
-            <p className='text-muted-foreground text-xs'>
-              {t('Get notified when balance falls below this value')}
-            </p>
-          </div>
-        )}
 
         {isSuperAdmin && (
           <div className='flex items-start justify-between gap-4'>
@@ -331,6 +327,60 @@ export function NotificationFields(props: NotificationFieldsProps) {
           </p>
         )}
       </div>
+
+      {/* 余额提醒：开关与阈值都在这里配 */}
+      <Dialog open={quotaDialogOpen} onOpenChange={setQuotaDialogOpen}>
+        <DialogContent className='sm:max-w-md'>
+          <DialogHeader>
+            <DialogTitle>{t('Low balance reminder')}</DialogTitle>
+            <DialogDescription>
+              {t('Remind me once when my balance drops below the threshold')}
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className='space-y-3'>
+            <div className='flex items-center justify-between rounded-md border px-3 py-2'>
+              <span className='text-sm font-medium'>
+                {t('Balance alert is on')}
+              </span>
+              <Switch
+                aria-label={t('Low balance reminder')}
+                checked={quotaWarningEnabled}
+                disabled={!siteQuotaRemindEnabled}
+                onCheckedChange={(checked) =>
+                  onFieldChange('quota_warning_enabled', checked)
+                }
+              />
+            </div>
+            <div className='space-y-1.5'>
+              <Label htmlFor='threshold'>{t('Quota Warning Threshold')}</Label>
+              <Input
+                id='threshold'
+                type='number'
+                className='h-9'
+                value={settings.quota_warning_threshold}
+                disabled={!quotaWarningEnabled}
+                onChange={(e) =>
+                  onFieldChange(
+                    'quota_warning_threshold',
+                    Number(e.target.value)
+                  )
+                }
+                placeholder={t('Enter threshold')}
+              />
+              <p className='text-muted-foreground text-xs'>
+                {t('Get notified when balance falls below this value')}
+              </p>
+            </div>
+          </div>
+
+          <DialogFooter>
+            <Button onClick={() => setQuotaDialogOpen(false)}>
+              {t('Done')}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* 选一条还没启用的通道 */}
       <Dialog open={pickerOpen} onOpenChange={setPickerOpen}>

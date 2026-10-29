@@ -9255,6 +9255,9 @@
     "Disable this channel": "停用此通道",
     "At least one channel must stay enabled": "至少要保留一個通道",
     "Choose a channel to enable. Its settings open right after.": "選一條要啟用的通道，啟用後直接進它的參數設定。",
-    "In-app messages need no configuration; they appear in the message window on this site.": "站內訊息不需要設定，訊息會直接出現在本站的「訊息」視窗裡。"
+    "In-app messages need no configuration; they appear in the message window on this site.": "站內訊息不需要設定，訊息會直接出現在本站的「訊息」視窗裡。",
+    "Balance alert is on": "餘額預警已開啟",
+    "Balance alert is off": "餘額預警已關閉",
+    "Reminds below {{amount}}": "低於 {{amount}} 時提醒"
   }
 }

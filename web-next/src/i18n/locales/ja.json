@@ -9252,6 +9252,9 @@
     "Disable this channel": "このチャネルを無効にする",
     "At least one channel must stay enabled": "チャネルは少なくとも 1 つ必要です",
     "Choose a channel to enable. Its settings open right after.": "有効にするチャネルを選択してください。選択後すぐに設定が開きます。",
-    "In-app messages need no configuration; they appear in the message window on this site.": "サイト内メッセージは設定不要で、サイトのメッセージ画面に表示されます。"
+    "In-app messages need no configuration; they appear in the message window on this site.": "サイト内メッセージは設定不要で、サイトのメッセージ画面に表示されます。",
+    "Balance alert is on": "残高アラートはオン",
+    "Balance alert is off": "残高アラートはオフ",
+    "Reminds below {{amount}}": "{{amount}} を下回ると通知"
   }
 }

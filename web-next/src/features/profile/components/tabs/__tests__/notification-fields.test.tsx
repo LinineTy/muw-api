@@ -24,32 +24,40 @@ function channelCell(label: string) {
 }
 
 describe('NotificationFields 按类型开关', () => {
-  it('默认接收余额提醒，关掉后阈值输入一起收起', () => {
+  it("余额提醒只留一行轻量状态，开关与阈值收进弹窗", () => {
     const changes: Array<[string, unknown]> = []
-    const form = formWith({ notify_types: ['email'] })
-    const { rerender } = render(
+    const form = formWith({ notify_types: ["email"] })
+    render(
       <NotificationFields
         settings={form}
         onFieldChange={(field, value) => changes.push([field, value])}
       />
     )
 
-    const toggle = screen.getByRole('switch', { name: 'Low balance reminder' })
+    // 页面上只有状态胶囊，没有大开关和阈值输入框
+    expect(screen.getByText("Balance alert is on")).toBeInTheDocument()
+    expect(
+      screen.queryByLabelText("Quota Warning Threshold")
+    ).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByText("Configure"))
+    const toggle = screen.getByRole("switch", { name: "Low balance reminder" })
     expect(toggle).toBeChecked()
-    expect(screen.getByLabelText('Quota Warning Threshold')).toBeInTheDocument()
-
     fireEvent.click(toggle)
-    expect(changes).toEqual([['quota_warning_enabled', false]])
+    expect(changes).toContainEqual(["quota_warning_enabled", false])
+  })
 
-    rerender(
+  it("关掉后状态胶囊改为已关闭", () => {
+    render(
       <NotificationFields
-        settings={{ ...form, quota_warning_enabled: false }}
+        settings={formWith({
+          notify_types: ["email"],
+          quota_warning_enabled: false,
+        })}
         onFieldChange={() => {}}
       />
     )
-    expect(
-      screen.queryByLabelText('Quota Warning Threshold')
-    ).not.toBeInTheDocument()
+    expect(screen.getByText("Balance alert is off")).toBeInTheDocument()
   })
 
   // 渠道通知与上游模型更新只对超级管理员展示

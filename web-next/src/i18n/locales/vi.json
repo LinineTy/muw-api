@@ -9252,6 +9252,9 @@
     "Disable this channel": "Tắt kênh này",
     "At least one channel must stay enabled": "Phải giữ lại ít nhất một kênh",
     "Choose a channel to enable. Its settings open right after.": "Chọn kênh để bật. Cài đặt của kênh sẽ mở ngay sau đó.",
-    "In-app messages need no configuration; they appear in the message window on this site.": "Tin nhắn trong trang không cần cấu hình; chúng xuất hiện trong cửa sổ tin nhắn của trang."
+    "In-app messages need no configuration; they appear in the message window on this site.": "Tin nhắn trong trang không cần cấu hình; chúng xuất hiện trong cửa sổ tin nhắn của trang.",
+    "Balance alert is on": "Đã bật cảnh báo số dư",
+    "Balance alert is off": "Đã tắt cảnh báo số dư",
+    "Reminds below {{amount}}": "Cảnh báo khi số dư dưới {{amount}}"
   }
 }
