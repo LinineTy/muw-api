@@ -9258,6 +9258,7 @@
     "In-app messages need no configuration; they appear in the message window on this site.": "站内消息不需要配置，消息会直接出现在本站的「消息」窗口里。",
     "Balance alert is on": "余额预警已开启",
     "Balance alert is off": "余额预警已关闭",
-    "Reminds below {{amount}}": "低于 {{amount}} 时提醒"
+    "Reminds below {{amount}}": "低于 {{amount}} 时提醒",
+    "In-app messages cannot be turned off": "站内消息不能关闭"
   }
 }

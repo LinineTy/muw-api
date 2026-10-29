@@ -10,8 +10,8 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// 站内消息是普通通道：没勾就不落库（用户可以在设置里关掉）。
-func TestNotifyUserSkipsInAppWhenWebNotSelected(t *testing.T) {
+// 站内消息不可关闭：只配了邮件也要落一条（网页消息窗口是必然可达的那条通道）。
+func TestNotifyUserAlwaysStoresInApp(t *testing.T) {
 	previousNotifyLimit := constant.NotifyLimitCount
 	constant.NotifyLimitCount = 10
 	t.Cleanup(func() { constant.NotifyLimitCount = previousNotifyLimit })
@@ -26,7 +26,7 @@ func TestNotifyUserSkipsInAppWhenWebNotSelected(t *testing.T) {
 
 	var n int64
 	require.NoError(t, model.DB.Model(&model.UserNotification{}).Where("user_id = ?", userId).Count(&n).Error)
-	require.EqualValues(t, 0, n, "没勾站内消息就不该落库")
+	require.EqualValues(t, 1, n, "站内消息不可关闭，必须落库")
 }
 
 // 选 web 时只能落一条，不能因为"统一落库"再写第二条。

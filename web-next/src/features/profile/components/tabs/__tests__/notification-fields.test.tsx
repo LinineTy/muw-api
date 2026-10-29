@@ -175,7 +175,7 @@ describe('NotificationFields 通道配置弹窗', () => {
     expect(screen.getByLabelText('Gotify Server URL')).toBeInTheDocument()
   })
 
-  it('最后一条通道不允许停用', () => {
+  it('站内消息不提供停用入口', () => {
     render(
       <NotificationFields
         settings={formWith({ notify_types: ['web'] })}
@@ -184,7 +184,10 @@ describe('NotificationFields 通道配置弹窗', () => {
     )
 
     fireEvent.click(screen.getByText('In-app'))
-    expect(screen.getByText('Disable this channel')).toBeDisabled()
+    expect(screen.queryByText('Disable this channel')).not.toBeInTheDocument()
+    expect(
+      screen.getByText('In-app messages cannot be turned off')
+    ).toBeInTheDocument()
   })
 
   it('停用通道后从 notify_types 里移除', () => {

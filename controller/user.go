@@ -1717,6 +1717,11 @@ func UpdateUserSetting(c *gin.Context) {
 		common.ApiErrorI18n(c, i18n.MsgSettingInvalidType)
 		return
 	}
+	// 站内消息不可关闭：请求里没有也补回来，与 dto.EffectiveNotifyTypes 同口径
+	if !selected[dto.NotifyTypeWeb] {
+		selected[dto.NotifyTypeWeb] = true
+		notifyTypes = append(notifyTypes, dto.NotifyTypeWeb)
+	}
 
 	// 验证预警阈值，0 表示使用系统默认阈值
 	if req.QuotaWarningThreshold < 0 {

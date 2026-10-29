@@ -9255,6 +9255,7 @@
     "In-app messages need no configuration; they appear in the message window on this site.": "Сообщения на сайте не требуют настройки: они появляются в окне сообщений на сайте.",
     "Balance alert is on": "Оповещение о балансе включено",
     "Balance alert is off": "Оповещение о балансе выключено",
-    "Reminds below {{amount}}": "Оповещение ниже {{amount}}"
+    "Reminds below {{amount}}": "Оповещение ниже {{amount}}",
+    "In-app messages cannot be turned off": "Сообщения на сайте нельзя отключить"
   }
 }

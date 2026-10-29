@@ -9255,6 +9255,7 @@
     "In-app messages need no configuration; they appear in the message window on this site.": "Tin nhắn trong trang không cần cấu hình; chúng xuất hiện trong cửa sổ tin nhắn của trang.",
     "Balance alert is on": "Đã bật cảnh báo số dư",
     "Balance alert is off": "Đã tắt cảnh báo số dư",
-    "Reminds below {{amount}}": "Cảnh báo khi số dư dưới {{amount}}"
+    "Reminds below {{amount}}": "Cảnh báo khi số dư dưới {{amount}}",
+    "In-app messages cannot be turned off": "Không thể tắt tin nhắn trong trang"
   }
 }

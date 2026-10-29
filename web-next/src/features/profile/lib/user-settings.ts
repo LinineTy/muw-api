@@ -53,6 +53,8 @@ export function normalizeUserSettings(setting?: string): UserSettingsForm {
       : legacyType
         ? [legacyType]
         : ['email', 'web']
+  // 站内消息不可关闭：存的是什么都要补回来（与后端 EffectiveNotifyTypes 同口径）
+  if (!notifyTypes.includes('web')) notifyTypes.push('web')
   const notifyType = notifyTypes[0]
   return {
     notify_type: notifyType,

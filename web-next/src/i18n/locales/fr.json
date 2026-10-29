@@ -9255,6 +9255,7 @@
     "In-app messages need no configuration; they appear in the message window on this site.": "Les messages internes ne nécessitent aucune configuration : ils apparaissent dans la fenêtre de messages du site.",
     "Balance alert is on": "Alerte de solde activée",
     "Balance alert is off": "Alerte de solde désactivée",
-    "Reminds below {{amount}}": "Alerte sous {{amount}}"
+    "Reminds below {{amount}}": "Alerte sous {{amount}}",
+    "In-app messages cannot be turned off": "Les messages internes ne peuvent pas être désactivés"
   }
 }

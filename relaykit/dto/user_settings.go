@@ -29,13 +29,16 @@ var (
 	NotifyTypeWeb     = "web"     // 站内消息（网页「消息」窗口，）
 )
 
-// EffectiveNotifyTypes 返回实际要投递的通道列表（去重、丢掉非法值）：
+// EffectiveNotifyTypes 返回实际要投递的通道列表（去重、丢掉非法值）。
+//
+// 站内消息不可关闭：结果里一定带 web。网页消息窗口是唯一零配置、必然可达的通道，
+// 站点公告与运维告警都依赖它；用户能关掉的只是站外那几种推送。
 //   - notify_types 非空 → 用它；
 //   - 否则回落到历史单选字段 notify_type（旧客户端 / 老数据）；
 //   - 都为空 → email（与本项目历史默认一致）。
 func (s UserSetting) EffectiveNotifyTypes() []string {
-	seen := make(map[string]bool, len(s.NotifyTypes))
-	out := make([]string, 0, len(s.NotifyTypes))
+	seen := make(map[string]bool, len(s.NotifyTypes)+1)
+	out := make([]string, 0, len(s.NotifyTypes)+1)
 	for _, typ := range s.NotifyTypes {
 		if !IsValidNotifyType(typ) || seen[typ] {
 			continue
@@ -43,14 +46,18 @@ func (s UserSetting) EffectiveNotifyTypes() []string {
 		seen[typ] = true
 		out = append(out, typ)
 	}
-	if len(out) > 0 {
-		return out
+	if len(out) == 0 {
+		fallback := s.NotifyType
+		if !IsValidNotifyType(fallback) {
+			fallback = NotifyTypeEmail
+		}
+		seen[fallback] = true
+		out = append(out, fallback)
 	}
-	if IsValidNotifyType(s.NotifyType) {
-		return []string{s.NotifyType}
+	if !seen[NotifyTypeWeb] {
+		out = append(out, NotifyTypeWeb)
 	}
-	// 新用户/老数据都没配：邮件 + 站内（站内零配置、能在网页消息窗口看到）
-	return []string{NotifyTypeEmail, NotifyTypeWeb}
+	return out
 }
 
 // IsValidNotifyType 报告 typ 是否为受支持的额度预警/通知方式。

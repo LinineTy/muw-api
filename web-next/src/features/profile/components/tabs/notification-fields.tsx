@@ -154,6 +154,8 @@ export function NotificationFields(props: NotificationFieldsProps) {
   }
 
   const disableChannel = (method: NotifyType) => {
+    // 站内消息是唯一零配置、必然可达的通道，站点不允许关闭
+    if (method === 'web') return
     // 后端要求至少一条通道：最后一条不给停
     if (notifyTypes.length <= 1) return
     const next = notifyTypes.filter((item) => item !== method)
@@ -321,11 +323,6 @@ export function NotificationFields(props: NotificationFieldsProps) {
             </button>
           )}
         </div>
-        {notifyTypes.length <= 1 && (
-          <p className='text-muted-foreground text-xs'>
-            {t('At least one channel must stay enabled')}
-          </p>
-        )}
       </div>
 
       {/* 余额提醒：开关与阈值都在这里配 */}
@@ -443,14 +440,20 @@ export function NotificationFields(props: NotificationFieldsProps) {
               />
 
               <DialogFooter className='sm:justify-between'>
-                <Button
-                  variant='ghost'
-                  className='text-destructive hover:text-destructive'
-                  disabled={notifyTypes.length <= 1}
-                  onClick={() => disableChannel(editingMethod.value)}
-                >
-                  {t('Disable this channel')}
-                </Button>
+                {editingMethod.value === 'web' ? (
+                  <span className='text-muted-foreground text-xs'>
+                    {t('In-app messages cannot be turned off')}
+                  </span>
+                ) : (
+                  <Button
+                    variant='ghost'
+                    className='text-destructive hover:text-destructive'
+                    disabled={notifyTypes.length <= 1}
+                    onClick={() => disableChannel(editingMethod.value)}
+                  >
+                    {t('Disable this channel')}
+                  </Button>
+                )}
                 <Button onClick={() => setEditingChannel(null)}>
                   {t('Done')}
                 </Button>

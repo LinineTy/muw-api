@@ -13,12 +13,13 @@ func TestEffectiveNotifyTypes(t *testing.T) {
 		in   UserSetting
 		want []string
 	}{
-		{"多选：原样返回", UserSetting{NotifyTypes: []string{NotifyTypeEmail, NotifyTypeBark}}, []string{NotifyTypeEmail, NotifyTypeBark}},
-		{"多选：去重保序", UserSetting{NotifyTypes: []string{NotifyTypeBark, NotifyTypeEmail, NotifyTypeBark}}, []string{NotifyTypeBark, NotifyTypeEmail}},
+		{"多选：去重保序并补上站内", UserSetting{NotifyTypes: []string{NotifyTypeEmail, NotifyTypeBark}}, []string{NotifyTypeEmail, NotifyTypeBark, NotifyTypeWeb}},
+		{"多选：去重保序", UserSetting{NotifyTypes: []string{NotifyTypeBark, NotifyTypeEmail, NotifyTypeBark}}, []string{NotifyTypeBark, NotifyTypeEmail, NotifyTypeWeb}},
 		{"多选：丢弃非法值", UserSetting{NotifyTypes: []string{"nope", NotifyTypeWeb}}, []string{NotifyTypeWeb}},
-		{"多选为空 → 回落单选", UserSetting{NotifyType: NotifyTypeGotify}, []string{NotifyTypeGotify}},
+		{"多选为空 → 回落单选并补上站内", UserSetting{NotifyType: NotifyTypeGotify}, []string{NotifyTypeGotify, NotifyTypeWeb}},
 		{"全空 → 默认邮件 + 站内", UserSetting{}, []string{NotifyTypeEmail, NotifyTypeWeb}},
 		{"单选非法 → 默认邮件 + 站内", UserSetting{NotifyType: "nope"}, []string{NotifyTypeEmail, NotifyTypeWeb}},
+		{"只选了站外通道 → 站内仍然一定在", UserSetting{NotifyTypes: []string{NotifyTypeWebhook}}, []string{NotifyTypeWebhook, NotifyTypeWeb}},
 	}
 	for _, c := range cases {
 		if got := c.in.EffectiveNotifyTypes(); !reflect.DeepEqual(got, c.want) {

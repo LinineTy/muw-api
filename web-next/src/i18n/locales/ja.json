@@ -9255,6 +9255,7 @@
     "In-app messages need no configuration; they appear in the message window on this site.": "サイト内メッセージは設定不要で、サイトのメッセージ画面に表示されます。",
     "Balance alert is on": "残高アラートはオン",
     "Balance alert is off": "残高アラートはオフ",
-    "Reminds below {{amount}}": "{{amount}} を下回ると通知"
+    "Reminds below {{amount}}": "{{amount}} を下回ると通知",
+    "In-app messages cannot be turned off": "サイト内メッセージは無効にできません"
   }
 }
