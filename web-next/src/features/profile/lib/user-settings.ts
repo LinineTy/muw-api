@@ -26,10 +26,12 @@ import { parseUserSettings } from './format'
 /** 设置表单的完整取值（各字段都已补齐默认值）。 */
 export type UserSettingsForm = Omit<
   Required<UpdateUserSettingsRequest>,
-  'notify_type' | 'notify_types' | 'channel_notify_enabled'
+  'notify_type' | 'notify_types' | 'notify_matrix' | 'channel_notify_enabled'
 > & {
   notify_type: NotifyType
   notify_types: NotifyType[]
+  /** 类型 → 该类型走哪些渠道；缺某类型表示沿用 notify_types 全量 */
+  notify_matrix: Record<string, NotifyType[]>
   /** 未选择过时保持 undefined：后端按角色给默认值（仅 root 收渠道通知） */
   channel_notify_enabled?: boolean
 }
@@ -56,9 +58,24 @@ export function normalizeUserSettings(setting?: string): UserSettingsForm {
   // 站内消息不可关闭：存的是什么都要补回来（与后端 EffectiveNotifyTypes 同口径）
   if (!notifyTypes.includes('web')) notifyTypes.push('web')
   const notifyType = notifyTypes[0]
+  // 矩阵：只保留已知类型与合法渠道，站内列一律补回（站点口径：不可关闭）
+  const parsedMatrix = parsed.notify_matrix
+  const notifyMatrix: Record<string, NotifyType[]> = {}
+  if (parsedMatrix && typeof parsedMatrix === 'object') {
+    for (const [type, list] of Object.entries(parsedMatrix)) {
+      if (!Array.isArray(list)) continue
+      const picked = list.filter((v): v is NotifyType =>
+        knownTypes.has(v as NotifyType)
+      )
+      if (!picked.includes('web')) picked.push('web')
+      notifyMatrix[type] = picked
+    }
+  }
+
   return {
     notify_type: notifyType,
     notify_types: notifyTypes,
+    notify_matrix: notifyMatrix,
     quota_warning_threshold:
       parsed.quota_warning_threshold ?? DEFAULT_QUOTA_WARNING_THRESHOLD,
     notification_email: parsed.notification_email ?? '',

@@ -44,6 +44,7 @@ const profile: UserProfile = {
 const settings = {
   notify_type: 'webhook',
   notify_types: ['webhook', 'web'],
+  notify_matrix: {},
   quota_warning_threshold: 1200,
   notification_email: '',
   webhook_url: 'https://example.com/notify',
@@ -90,6 +91,7 @@ describe('user settings saves across profile and security', () => {
     expect(put).toHaveBeenCalledWith('/api/user/setting', {
       notify_type: 'email',
       notify_types: ['email', 'web'],
+      notify_matrix: {},
       quota_warning_threshold: 500000,
       notification_email: '',
       webhook_url: '',

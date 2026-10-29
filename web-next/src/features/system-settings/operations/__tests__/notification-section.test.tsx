@@ -14,6 +14,43 @@ const catalog = {
   data: {
     email_configured: false,
     email_provider: 'smtp',
+    channels: [
+      {
+        key: 'web',
+        locked: true,
+        enabled: true,
+        stats: { enabled: 12, configured: 12 },
+      },
+      {
+        key: 'email',
+        locked: false,
+        enabled: false,
+        stats: { enabled: 7, configured: 2 },
+      },
+      {
+        key: 'webhook',
+        locked: false,
+        enabled: true,
+        stats: { enabled: 1, configured: 1 },
+      },
+      {
+        key: 'bark',
+        locked: false,
+        enabled: true,
+        stats: { enabled: 0, configured: 0 },
+      },
+      {
+        key: 'gotify',
+        locked: false,
+        enabled: true,
+        stats: { enabled: 0, configured: 0 },
+      },
+    ],
+    matrix_stats: {
+      quota_exceed: { web: 12, email: 7 },
+      mail_verification: { email: 7 },
+    },
+    email_shell: { enabled: false },
     types: [
       {
         type: 'quota_exceed',

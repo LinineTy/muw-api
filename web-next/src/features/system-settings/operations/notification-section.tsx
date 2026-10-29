@@ -57,11 +57,41 @@ type NotifyTypeEntry = {
   stats: NotifyStats
 }
 
+type NotifyChannelStat = { enabled: number; configured: number }
+
+type NotifyChannelEntry = {
+  key: string
+  locked: boolean
+  enabled: boolean
+  stats: NotifyChannelStat
+}
+
+type NotifyEmailShell = {
+  enabled: boolean
+  accent?: string
+  header?: string
+  footer?: string
+}
+
 type NotifyCatalog = {
   types: NotifyTypeEntry[]
   email_configured: boolean
   email_provider: string
+  channels: NotifyChannelEntry[]
+  matrix_stats: Record<string, Record<string, number>>
+  email_shell: NotifyEmailShell
 }
+
+/** 通道 key → 界面文案（与个人设置的叫法保持一致）。 */
+const CHANNEL_LABEL_KEYS: Record<string, string> = {
+  web: 'In-app',
+  email: 'Email',
+  webhook: 'Webhook',
+  bark: 'Bark',
+  gotify: 'Gotify',
+}
+
+const CHANNEL_ORDER = ['web', 'email', 'webhook', 'bark', 'gotify']
 
 type NotifyCatalogResponse = {
   success: boolean
@@ -99,6 +129,8 @@ export function NotificationSection() {
   const { t } = useTranslation()
   const queryClient = useQueryClient()
   const [activeType, setActiveType] = useState<string | null>(null)
+  const [channelUsers, setChannelUsers] = useState<string | null>(null)
+  const [shellOpen, setShellOpen] = useState(false)
 
   const { data, isLoading } = useQuery({
     queryKey: CATALOG_KEY,
@@ -132,6 +164,39 @@ export function NotificationSection() {
     },
   })
 
+  const toggleChannel = useMutation({
+    mutationFn: async (channels: Record<string, boolean>) => {
+      await api.put('/api/option/notification_channels', { channels })
+    },
+    onSuccess: () => {
+      toast.success(t('Saved successfully'))
+      queryClient.invalidateQueries({ queryKey: CATALOG_KEY })
+    },
+    onError: (error: unknown) => {
+      const message =
+        (error as { response?: { data?: { message?: string } } })?.response
+          ?.data?.message ?? t('Save failed')
+      toast.error(message)
+    },
+  })
+
+  const saveShell = useMutation({
+    mutationFn: async (payload: NotifyEmailShell) => {
+      await api.put('/api/option/notification_email_shell', payload)
+    },
+    onSuccess: () => {
+      toast.success(t('Saved successfully'))
+      queryClient.invalidateQueries({ queryKey: CATALOG_KEY })
+      setShellOpen(false)
+    },
+    onError: (error: unknown) => {
+      const message =
+        (error as { response?: { data?: { message?: string } } })?.response
+          ?.data?.message ?? t('Save failed')
+      toast.error(message)
+    },
+  })
+
   const entries = data?.types ?? []
   const active = useMemo(
     () => entries.find((entry) => entry.type === activeType) ?? null,
@@ -146,6 +211,67 @@ export function NotificationSection() {
             'Every notification the site can send, who receives it and when it fires. Empty templates fall back to the built-in copy.'
           )}
         </p>
+
+        {data ? (
+          <div className='grid gap-2 sm:grid-cols-2 lg:grid-cols-3'>
+            {CHANNEL_ORDER.map((key) => {
+              const channel = data.channels.find((item) => item.key === key)
+              if (!channel) return null
+              return (
+                <div
+                  key={key}
+                  className='flex items-center justify-between gap-2 rounded-md border px-3 py-2'
+                >
+                  <div className='min-w-0'>
+                    <div className='flex items-center gap-1.5 text-sm font-medium'>
+                      {t(CHANNEL_LABEL_KEYS[key])}
+                      {channel.locked ? (
+                        <Badge variant='outline'>{t('Always on')}</Badge>
+                      ) : null}
+                    </div>
+                    <div className='text-muted-foreground text-xs'>
+                      {t('{{count}} users enabled', {
+                        count: channel.stats.enabled,
+                      })}
+                      {' · '}
+                      {t('{{count}} ready to receive', {
+                        count: channel.stats.configured,
+                      })}
+                    </div>
+                  </div>
+                  <div className='flex shrink-0 items-center gap-2'>
+                    <Button
+                      variant='ghost'
+                      size='sm'
+                      onClick={() => setChannelUsers(key)}
+                    >
+                      {t('View users')}
+                    </Button>
+                    <Switch
+                      checked={channel.enabled}
+                      onCheckedChange={(checked) =>
+                        toggleChannel.mutate({ [key]: checked })
+                      }
+                    />
+                  </div>
+                </div>
+              )
+            })}
+            <div className='flex items-center justify-between gap-2 rounded-md border px-3 py-2'>
+              <div>
+                <div className='text-sm font-medium'>{t('Email layout')}</div>
+                <div className='text-muted-foreground text-xs'>
+                  {data.email_shell.enabled
+                    ? t('Global layout applied to every email')
+                    : t('Built-in minimal layout')}
+                </div>
+              </div>
+              <Button variant='ghost' size='sm' onClick={() => setShellOpen(true)}>
+                {t('Configure')}
+              </Button>
+            </div>
+          </div>
+        ) : null}
         {data && !data.email_configured ? (
           <div className='rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm text-amber-700 dark:text-amber-400'>
             {t(
@@ -210,8 +336,21 @@ export function NotificationSection() {
                       {t('In-app messages')}: {entry.stats.total}
                     </div>
                   </TableCell>
-                  <TableCell className='align-top text-right text-xs'>
-                    {entry.channels.join(' · ')}
+                  <TableCell className='align-top text-right'>
+                    <div className='flex flex-wrap justify-end gap-1'>
+                      {CHANNEL_ORDER.filter(
+                        (key) => (data?.matrix_stats?.[entry.type]?.[key] ?? 0) > 0
+                      ).map((key) => (
+                        <span
+                          key={key}
+                          className='bg-muted rounded px-1.5 py-0.5 text-xs'
+                          title={t(CHANNEL_LABEL_KEYS[key])}
+                        >
+                          {t(CHANNEL_LABEL_KEYS[key])}{' '}
+                          {data?.matrix_stats?.[entry.type]?.[key]}
+                        </span>
+                      ))}
+                    </div>
                   </TableCell>
                 </TableRow>
               ))
@@ -219,6 +358,23 @@ export function NotificationSection() {
           </TableBody>
         </Table>
       </div>
+
+      <ChannelUsersDialog
+        channel={channelUsers}
+        onClose={() => setChannelUsers(null)}
+      />
+
+      <Dialog open={shellOpen} onOpenChange={setShellOpen}>
+        <DialogContent className='max-h-[85vh] overflow-y-auto sm:max-w-2xl'>
+          {data ? (
+            <EmailShellEditor
+              shell={data.email_shell}
+              saving={saveShell.isPending}
+              onSave={(payload) => saveShell.mutate(payload)}
+            />
+          ) : null}
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={Boolean(active)} onOpenChange={(open) => !open && setActiveType(null)}>
         <DialogContent className='max-h-[85vh] overflow-y-auto sm:max-w-3xl'>
@@ -396,5 +552,268 @@ function Info({ label, value }: { label: string; value: string }) {
       <span className='text-muted-foreground text-xs'>{label}</span>
       <span>{value}</span>
     </div>
+  )
+}
+
+type NotifyChannelUser = {
+  id: number
+  username: string
+  display_name: string
+  email: string
+  role: number
+  configured: boolean
+}
+
+type ChannelUsersResponse = {
+  success: boolean
+  data: {
+    total: number
+    page: number
+    size: number
+    items: NotifyChannelUser[]
+  }
+}
+
+/** 某个通道的用户名单：管理员要能回答「这条通道开了几个人、是哪些人」。 */
+function ChannelUsersDialog({
+  channel,
+  onClose,
+}: {
+  channel: string | null
+  onClose: () => void
+}) {
+  const { t } = useTranslation()
+  const [keyword, setKeyword] = useState('')
+  const [page, setPage] = useState(1)
+  const size = 20
+
+  const { data, isFetching } = useQuery({
+    queryKey: ['notify-channel-users', channel, keyword, page],
+    enabled: Boolean(channel),
+    queryFn: async () => {
+      const response = await api.get<ChannelUsersResponse>(
+        '/api/option/notification_users',
+        {
+          params: { channel, keyword, page, size },
+        }
+      )
+      return response.data.data
+    },
+  })
+
+  const items = data?.items ?? []
+  const total = data?.total ?? 0
+  const maxPage = Math.max(1, Math.ceil(total / size))
+
+  return (
+    <Dialog open={Boolean(channel)} onOpenChange={(open) => !open && onClose()}>
+      <DialogContent className='max-h-[85vh] overflow-y-auto sm:max-w-2xl'>
+        <DialogHeader>
+          <DialogTitle>
+            {t('{{channel}} users', {
+              channel: channel ? t(CHANNEL_LABEL_KEYS[channel] ?? channel) : '',
+            })}
+          </DialogTitle>
+          <DialogDescription>
+            {t(
+              'Users whose settings include this channel. Grey rows have no address configured yet.'
+            )}
+          </DialogDescription>
+        </DialogHeader>
+
+        <Input
+          value={keyword}
+          placeholder={t('Search username or email')}
+          onChange={(event) => {
+            setKeyword(event.target.value)
+            setPage(1)
+          }}
+        />
+
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>{t('User')}</TableHead>
+              <TableHead>{t('Email')}</TableHead>
+              <TableHead className='text-right'>{t('Status')}</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {isFetching && items.length === 0 ? (
+              <TableRow>
+                <TableCell colSpan={3} className='text-muted-foreground'>
+                  {t('Loading...')}
+                </TableCell>
+              </TableRow>
+            ) : items.length === 0 ? (
+              <TableRow>
+                <TableCell colSpan={3} className='text-muted-foreground'>
+                  {t('No users yet')}
+                </TableCell>
+              </TableRow>
+            ) : (
+              items.map((user) => (
+                <TableRow key={user.id}>
+                  <TableCell>
+                    <div className='text-sm'>
+                      {user.display_name || user.username}
+                    </div>
+                    <div className='text-muted-foreground text-xs'>
+                      #{user.id} {user.username}
+                    </div>
+                  </TableCell>
+                  <TableCell className='text-sm'>{user.email || '—'}</TableCell>
+                  <TableCell className='text-right text-xs'>
+                    {user.configured ? (
+                      <Badge variant='secondary'>{t('Ready')}</Badge>
+                    ) : (
+                      <Badge variant='outline'>{t('Not configured')}</Badge>
+                    )}
+                  </TableCell>
+                </TableRow>
+              ))
+            )}
+          </TableBody>
+        </Table>
+
+        <DialogFooter className='items-center justify-between sm:justify-between'>
+          <span className='text-muted-foreground text-xs'>
+            {t('{{total}} users in total', { total })}
+          </span>
+          <div className='flex items-center gap-2'>
+            <Button
+              variant='ghost'
+              size='sm'
+              disabled={page <= 1}
+              onClick={() => setPage((current) => Math.max(1, current - 1))}
+            >
+              {t('Previous')}
+            </Button>
+            <span className='text-xs'>
+              {page} / {maxPage}
+            </span>
+            <Button
+              variant='ghost'
+              size='sm'
+              disabled={page >= maxPage}
+              onClick={() => setPage((current) => current + 1)}
+            >
+              {t('Next')}
+            </Button>
+          </div>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+/** 邮件全局外壳：所有出站邮件共用的页头、页脚与主色。 */
+function EmailShellEditor({
+  shell,
+  saving,
+  onSave,
+}: {
+  shell: NotifyEmailShell
+  saving: boolean
+  onSave: (payload: NotifyEmailShell) => void
+}) {
+  const { t } = useTranslation()
+  const [enabled, setEnabled] = useState(Boolean(shell.enabled))
+  const [accent, setAccent] = useState(shell.accent ?? '#2563eb')
+  const [header, setHeader] = useState(shell.header ?? '')
+  const [footer, setFooter] = useState(shell.footer ?? '')
+
+  const sampleBody =
+    '<p>你好，这是一封示例通知的正文。</p><p>正文里的链接、按钮与列表都会保留原样。</p>'
+  const previewHtml =
+    `<div style="padding:24px 12px;background:#f4f5f7;font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif">` +
+    `<div style="max-width:560px;margin:0 auto;background:#fff;border:1px solid #e5e7eb;border-radius:12px;overflow:hidden">` +
+    `<div style="height:4px;background:${accent}"></div>` +
+    `<div style="padding:20px 24px 0;font-size:17px;font-weight:600">${header || t('Site name')}</div>` +
+    `<div style="padding:12px 24px 24px;font-size:14px;line-height:1.7">${sampleBody}</div>` +
+    `<div style="padding:14px 24px;border-top:1px solid #f0f1f3;color:#6b7280;font-size:12px">${footer || t('Sent automatically, please do not reply.')}</div>` +
+    `</div></div>`
+
+  return (
+    <>
+      <DialogHeader>
+        <DialogTitle>{t('Email layout')}</DialogTitle>
+        <DialogDescription>
+          {t(
+            'Shared by every outgoing email: verification codes, alerts and notifications. Per-type text is edited on each row.'
+          )}
+        </DialogDescription>
+      </DialogHeader>
+
+      <div className='flex flex-col gap-4'>
+        <div className='flex items-center justify-between rounded-md border px-3 py-2'>
+          <div>
+            <div className='text-sm font-medium'>{t('Use the global layout')}</div>
+            <p className='text-muted-foreground text-xs'>
+              {t('Turned off, emails keep the plain body exactly as before.')}
+            </p>
+          </div>
+          <Switch checked={enabled} onCheckedChange={setEnabled} />
+        </div>
+
+        <div className='grid gap-3 sm:grid-cols-2'>
+          <div className='flex flex-col gap-2'>
+            <Label htmlFor='shell-accent'>{t('Accent color')}</Label>
+            <div className='flex items-center gap-2'>
+              <input
+                id='shell-accent'
+                type='color'
+                value={accent}
+                className='h-9 w-12 rounded border'
+                onChange={(event) => setAccent(event.target.value)}
+              />
+              <Input
+                value={accent}
+                onChange={(event) => setAccent(event.target.value)}
+              />
+            </div>
+          </div>
+          <div className='flex flex-col gap-2'>
+            <Label htmlFor='shell-header'>{t('Header')}</Label>
+            <Input
+              id='shell-header'
+              value={header}
+              placeholder={t('Site name')}
+              onChange={(event) => setHeader(event.target.value)}
+            />
+          </div>
+        </div>
+
+        <div className='flex flex-col gap-2'>
+          <Label htmlFor='shell-footer'>{t('Footer')}</Label>
+          <Textarea
+            id='shell-footer'
+            value={footer}
+            placeholder={t('Sent automatically, please do not reply.')}
+            className='min-h-20 text-xs'
+            onChange={(event) => setFooter(event.target.value)}
+          />
+        </div>
+
+        <div className='flex flex-col gap-2'>
+          <Label>{t('Preview')}</Label>
+          <iframe
+            title='email-shell-preview'
+            sandbox=''
+            className='h-56 w-full rounded border'
+            srcDoc={previewHtml}
+          />
+        </div>
+      </div>
+
+      <DialogFooter>
+        <Button
+          disabled={saving}
+          onClick={() => onSave({ enabled, accent, header, footer })}
+        >
+          {t('Save')}
+        </Button>
+      </DialogFooter>
+    </>
   )
 }

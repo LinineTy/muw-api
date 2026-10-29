@@ -111,6 +111,8 @@ export interface UserSettings {
   notify_type?: NotifyType
   /** 通知方式（可多选累加） */
   notify_types?: NotifyType[]
+  /** 类型 × 渠道矩阵：类型 → 该类型走哪些渠道 */
+  notify_matrix?: Record<string, NotifyType[]>
   /** Quota warning threshold */
   quota_warning_threshold?: number
   /** Webhook URL */
@@ -170,6 +172,8 @@ export interface UpdateUserSettingsRequest {
   notify_type?: string
   /** 通知方式（可多选累加）；后端优先用它，缺失时回落 notify_type */
   notify_types?: string[]
+  /** 类型 × 渠道矩阵：类型 → 该类型走哪些渠道（缺某类型表示沿用 notify_types 全量） */
+  notify_matrix?: Record<string, NotifyType[]>
   quota_warning_threshold?: number
   webhook_url?: string
   webhook_secret?: string
