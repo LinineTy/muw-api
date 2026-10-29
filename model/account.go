@@ -329,6 +329,10 @@ func (account *Account) Delete() error {
 	if count > 0 {
 		return fmt.Errorf("账户仍被 %d 个渠道引用，请先删除或解绑相关渠道", count)
 	}
+	// 顺带清掉残留的悬空绑定（指向已删渠道的行），别把垃圾行留在库里。
+	if err := DB.Delete(&ChannelAccount{}, "account_id = ?", account.Id).Error; err != nil {
+		return err
+	}
 	return DB.Delete(account).Error
 }
 

@@ -298,7 +298,12 @@ func CountChannelsBoundToAccount(accountId int) (int64, error) {
 	if accountId <= 0 {
 		return 0, nil
 	}
-	err := DB.Model(&ChannelAccount{}).Where("account_id = ?", accountId).Count(&count).Error
+	// 只数「活渠道」的引用：绑定表里可能残留指向已删渠道的行（批量删除未清干净、
+	// 外部脚本直接插绑定），按裸行数校验会让账户永远删不掉。
+	err := DB.Model(&ChannelAccount{}).
+		Where("account_id = ?", accountId).
+		Where("channel_id IN (?)", DB.Model(&Channel{}).Select("id")).
+		Count(&count).Error
 	return count, err
 }
 
@@ -309,7 +314,9 @@ func CountChannelAccountBindingMap() (map[int]int64, error) {
 		Count     int64 `gorm:"column:count"`
 	}
 	var rows []row
+	// 口径与引用列 GetChannelsBoundToAccount 一致：只算仍存在的渠道。
 	err := DB.Model(&ChannelAccount{}).
+		Where("channel_id IN (?)", DB.Model(&Channel{}).Select("id")).
 		Select("account_id, count(*) as count").
 		Group("account_id").Find(&rows).Error
 	if err != nil {

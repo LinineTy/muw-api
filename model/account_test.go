@@ -181,6 +181,35 @@ func TestAccountDeleteReferencedRejectedAndOrphanCleanup(t *testing.T) {
 	assert.Equal(t, "manual", remaining[0].Name, "手建账户不应被孤儿清理回收")
 }
 
+// TestAccountDeleteIgnoresDanglingBinding 绑定行指向已删渠道（批量删除没清干净、外部脚本
+// 直接插绑定留下的残留）不应再挡住账户删除；删账户时顺手把残留行一起清掉。
+func TestAccountDeleteIgnoresDanglingBinding(t *testing.T) {
+	setupAccountTestDB(t)
+
+	acc := &Account{Type: 1, Name: "dangling", Key: "sk-d", Status: common.ChannelStatusEnabled}
+	require.NoError(t, DB.Create(acc).Error)
+	ch := &Channel{Type: 1, Name: "gone", Models: "gpt-4o", Group: "default", Status: common.ChannelStatusEnabled}
+	require.NoError(t, DB.Create(ch).Error)
+	require.NoError(t, BindChannelAccountWithDB(DB, ch.Id, acc.Id, 0))
+	// 绕过渠道删除逻辑直接删渠道行 => 绑定行悬空
+	require.NoError(t, DB.Delete(&Channel{}, ch.Id).Error)
+
+	count, err := CountChannelsBoundToAccount(acc.Id)
+	require.NoError(t, err)
+	assert.Equal(t, int64(0), count, "悬空绑定不计入引用数")
+
+	refMap, err := CountChannelAccountBindingMap()
+	require.NoError(t, err)
+	_, referenced := refMap[acc.Id]
+	assert.False(t, referenced, "引用计数映射也只算活渠道")
+
+	require.NoError(t, acc.Delete(), "只剩悬空绑定时应允许删除账户")
+
+	var bindings int64
+	require.NoError(t, DB.Model(&ChannelAccount{}).Where("account_id = ?", acc.Id).Count(&bindings).Error)
+	assert.Equal(t, int64(0), bindings, "删账户应带走残留绑定行")
+}
+
 // TestBatchInsertChannelsCreatesPrivateAccount 保护创建路径契约：
 // 未显式绑定账户的渠道在批量插入时自动生成私有账户并绑定。
 func TestBatchInsertChannelsCreatesPrivateAccount(t *testing.T) {
