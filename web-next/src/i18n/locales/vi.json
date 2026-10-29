@@ -9282,6 +9282,7 @@
     "Read-only. Users manage these switches themselves.": "Chỉ xem. Người dùng tự quản lý các công tắc này.",
     "Off": "Đang tắt",
     "Disabled site-wide": "Trang đã tắt kênh này",
-    "Users cannot turn it off": "Người dùng không thể tắt"
+    "Users cannot turn it off": "Người dùng không thể tắt",
+    "Mail not configured": "Chưa cấu hình gửi thư"
   }
 }

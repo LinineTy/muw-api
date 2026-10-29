@@ -9282,6 +9282,7 @@
     "Read-only. Users manage these switches themselves.": "Lecture seule. Ces réglages sont gérés par l’utilisateur.",
     "Off": "Désactivé",
     "Disabled site-wide": "Désactivé sur tout le site",
-    "Users cannot turn it off": "Les utilisateurs ne peuvent pas le désactiver"
+    "Users cannot turn it off": "Les utilisateurs ne peuvent pas le désactiver",
+    "Mail not configured": "Envoi non configuré"
   }
 }

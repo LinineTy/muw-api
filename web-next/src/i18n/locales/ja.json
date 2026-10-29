@@ -9282,6 +9282,7 @@
     "Read-only. Users manage these switches themselves.": "閲覧のみです。これらのスイッチはユーザー自身が管理します。",
     "Off": "オフ",
     "Disabled site-wide": "サイト全体で無効",
-    "Users cannot turn it off": "ユーザーは無効にできません"
+    "Users cannot turn it off": "ユーザーは無効にできません",
+    "Mail not configured": "送信設定が未構成"
   }
 }

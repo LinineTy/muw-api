@@ -9282,6 +9282,7 @@
     "Read-only. Users manage these switches themselves.": "Только просмотр. Эти переключатели пользователь настраивает сам.",
     "Off": "Выключено",
     "Disabled site-wide": "Отключено на всём сайте",
-    "Users cannot turn it off": "Пользователи не могут его отключить"
+    "Users cannot turn it off": "Пользователи не могут его отключить",
+    "Mail not configured": "Отправка не настроена"
   }
 }
