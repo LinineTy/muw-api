@@ -189,6 +189,10 @@ Tasks that touch none of these (for example unrelated frontend work, authenticat
 - Avoid hand-written assertion helpers unless they encode a reusable project-specific invariant.
 - When cleaning tests, preserve meaningful regression coverage. If a deleted test covered a real contract indirectly, replace it with a smaller test that asserts that contract directly.
 
+**Dashboard route authorization (mandatory):** Every new dashboard route registered in `router/` MUST declare its access-token rule in `middleware/access_token_routes.go`, or call `DeclareAccessTokenPermissionRoute` when it is Casbin-guarded. Undeclared routes fail closed: a request carrying a personal access token receives `403 ACCESS_TOKEN_ROUTE_UNDECLARED`, and every such call writes an `access token route is not declared` error log, so the feature silently stops working for token-based automation while browser sessions keep working. `TestAccessTokenRouteRulesCoverEveryDashboardRoute` checks both directions: a registered panel route without a declaration fails, and a declaration left behind by a removed route fails too. Run `go test ./router/` whenever a route is added or removed.
+
+**Feature removal sweep (mandatory):** Removing a route, setting, option key, or exported symbol is only complete after a repository-wide reference sweep across `router/`, `middleware/`, `controller/`, `service/`, `setting/`, `model/`, `web-next/src/`, and the i18n catalogs, followed by a full `go test ./...` and `npx vitest run`. Deleting the handler and its frontend call is not enough: middleware tables, access-token rules, i18n keys, and OpenAPI-facing declarations go stale silently, and the guard tests are the cheapest way to catch what the sweep misses.
+
 **Documentation files:**
 
 - Do NOT add new files under `docs/` or any of its subdirectories unless the user explicitly requests it.
