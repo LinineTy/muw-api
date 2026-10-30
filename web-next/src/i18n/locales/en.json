@@ -9328,6 +9328,7 @@
     "Pick coding plan accounts": "Pick coding plan accounts",
     "no account picked": "no account picked",
     "A channel in the window is disabled the same way as a manual stop, and restored when the window ends.": "A channel in the window is disabled the same way as a manual stop, and restored when the window ends.",
-    "Requests for these models are rejected before any upstream call.": "Requests for these models are rejected before any upstream call."
+    "Requests for these models are rejected before any upstream call.": "Requests for these models are rejected before any upstream call.",
+    "Stop a model or a channel during set hours or when the coding plan runs low. Models are rejected before any upstream call; channels are disabled like a manual stop and restored afterwards.": "Stop a model or a channel during set hours or when the coding plan runs low. Models are rejected before any upstream call; channels are disabled like a manual stop and restored afterwards."
   }
 }

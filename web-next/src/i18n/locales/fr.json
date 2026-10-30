@@ -9325,6 +9325,7 @@
     "Pick coding plan accounts": "Choisir des comptes de forfait",
     "no account picked": "aucun compte sélectionné",
     "A channel in the window is disabled the same way as a manual stop, and restored when the window ends.": "Pendant la plage horaire, le canal est désactivé comme un arrêt manuel, puis réactivé à la fin.",
-    "Requests for these models are rejected before any upstream call.": "Les requêtes vers ces modèles sont rejetées avant tout appel amont."
+    "Requests for these models are rejected before any upstream call.": "Les requêtes vers ces modèles sont rejetées avant tout appel amont.",
+    "Stop a model or a channel during set hours or when the coding plan runs low. Models are rejected before any upstream call; channels are disabled like a manual stop and restored afterwards.": "Arrêtez un modèle ou un canal selon des plages horaires ou la consommation d'un forfait de codage. Les modèles sont rejetés avant tout appel amont ; les canaux sont désactivés comme un arrêt manuel puis réactivés."
   }
 }

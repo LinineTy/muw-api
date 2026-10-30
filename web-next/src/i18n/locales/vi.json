@@ -9325,6 +9325,7 @@
     "Pick coding plan accounts": "Chọn tài khoản gói lập trình",
     "no account picked": "chưa chọn tài khoản",
     "A channel in the window is disabled the same way as a manual stop, and restored when the window ends.": "Trong khung giờ, kênh bị tắt giống như tắt thủ công và được khôi phục khi hết khung.",
-    "Requests for these models are rejected before any upstream call.": "Yêu cầu tới các mô hình này bị từ chối trước khi gọi lên upstream."
+    "Requests for these models are rejected before any upstream call.": "Yêu cầu tới các mô hình này bị từ chối trước khi gọi lên upstream.",
+    "Stop a model or a channel during set hours or when the coding plan runs low. Models are rejected before any upstream call; channels are disabled like a manual stop and restored afterwards.": "Tạm dừng một mô hình hoặc một kênh theo khung giờ hoặc theo mức sử dụng gói lập trình. Yêu cầu tới mô hình bị từ chối trước khi gọi upstream; kênh bị tắt như tắt thủ công và được khôi phục sau đó."
   }
 }

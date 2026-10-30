@@ -9325,6 +9325,7 @@
     "Pick coding plan accounts": "Выберите аккаунты тарифа",
     "no account picked": "аккаунт не выбран",
     "A channel in the window is disabled the same way as a manual stop, and restored when the window ends.": "В течение окна канал отключается так же, как при ручной остановке, и восстанавливается после его окончания.",
-    "Requests for these models are rejected before any upstream call.": "Запросы к этим моделям отклоняются до обращения к провайдеру."
+    "Requests for these models are rejected before any upstream call.": "Запросы к этим моделям отклоняются до обращения к провайдеру.",
+    "Stop a model or a channel during set hours or when the coding plan runs low. Models are rejected before any upstream call; channels are disabled like a manual stop and restored afterwards.": "Остановка модели или канала по расписанию либо при исчерпании тарифа кодинга. Запросы к моделям отклоняются до обращения к провайдеру, каналы отключаются как при ручной остановке и затем восстанавливаются."
   }
 }

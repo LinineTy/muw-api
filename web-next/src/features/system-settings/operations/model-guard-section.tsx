@@ -201,20 +201,36 @@ export function ModelGuardSection() {
   const accountsQuery = useQuery({
     queryKey: ['model-guard', 'accounts'],
     queryFn: async () => {
-      const res = await api.get('/api/account/', {
-        params: { p: 1, page_size: 500 },
-      })
-      const items = (res.data?.data?.items ?? res.data?.data ?? []) as {
-        id: number
-        name: string
-        coding_plan_provider?: string
-      }[]
-      return items.map((item) => ({
-        value: String(item.id),
-        label: item.coding_plan_provider
-          ? `#${item.id} ${item.name}`
-          : `#${item.id} ${item.name}`,
-      })) as GuardAccountOption[]
+      // 账户列表接口单页上限 100，账户多了要翻页；最多翻 10 页（1000 个）够用。
+      type AccountRow = {
+        account?: { id: number; name: string; coding_plan_provider?: string }
+      }
+      const rows: AccountRow[] = []
+      for (let page = 1; page <= 10; page += 1) {
+        const res = await api.get('/api/account/', {
+          params: { p: page, page_size: 100 },
+        })
+        const items = (res.data?.data?.items ?? []) as AccountRow[]
+        rows.push(...items)
+        const total = Number(res.data?.data?.total ?? rows.length)
+        if (rows.length >= total || items.length === 0) break
+      }
+      return rows
+        .map((row) => row.account)
+        .filter((account): account is NonNullable<typeof account> => !!account)
+        .sort((a, b) => {
+          // 有编码套餐的排前面，省得在几百个账户里翻
+          const planA = a.coding_plan_provider ? 0 : 1
+          const planB = b.coding_plan_provider ? 0 : 1
+          if (planA !== planB) return planA - planB
+          return a.id - b.id
+        })
+        .map((account) => ({
+          value: String(account.id),
+          label: account.coding_plan_provider
+            ? `#${account.id} ${account.name} · ${account.coding_plan_provider}`
+            : `#${account.id} ${account.name}`,
+        })) as GuardAccountOption[]
     },
     staleTime: 5 * 60 * 1000,
   })
@@ -554,8 +570,8 @@ export function ModelGuardSection() {
                       )}
                     </p>
                   </div>
-                  <div className='flex flex-wrap gap-3'>
-                    <div className='flex flex-col gap-1.5'>
+                  <div className='grid grid-cols-2 gap-3'>
+                    <div className='flex min-w-0 flex-col gap-1.5'>
                       <Label>{t('Used at least (%)')}</Label>
                       <Input
                         type='number'
@@ -567,7 +583,7 @@ export function ModelGuardSection() {
                         }
                       />
                     </div>
-                    <div className='flex flex-col gap-1.5'>
+                    <div className='flex min-w-0 flex-col gap-1.5'>
                       <Label>{t('Release below (%)')}</Label>
                       <Input
                         type='number'

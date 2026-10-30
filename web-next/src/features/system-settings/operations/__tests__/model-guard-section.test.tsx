@@ -28,7 +28,18 @@ const channelsPayload = {
 const accountsPayload = {
   success: true,
   message: '',
-  data: { items: [{ id: 11, name: 'GLM 套餐', coding_plan_provider: 'zhipu' }] },
+  data: {
+    items: [
+      {
+        account: { id: 11, name: 'GLM 套餐', coding_plan_provider: 'zhipu' },
+        channel_count: 1,
+        referenced: true,
+      },
+    ],
+    total: 1,
+    page: 1,
+    page_size: 100,
+  },
 }
 
 function renderSection() {

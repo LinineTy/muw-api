@@ -9325,6 +9325,7 @@
     "Pick coding plan accounts": "コーディングプランのアカウントを選択",
     "no account picked": "アカウント未選択",
     "A channel in the window is disabled the same way as a manual stop, and restored when the window ends.": "時間帯の間、チャネルは手動停止と同じ扱いで無効化され、終了後に復元されます。",
-    "Requests for these models are rejected before any upstream call.": "これらのモデルへのリクエストは上流呼び出し前に拒否されます。"
+    "Requests for these models are rejected before any upstream call.": "これらのモデルへのリクエストは上流呼び出し前に拒否されます。",
+    "Stop a model or a channel during set hours or when the coding plan runs low. Models are rejected before any upstream call; channels are disabled like a manual stop and restored afterwards.": "時間帯やコーディングプランの残量に応じて、モデルまたはチャネルを停止します。モデルは上流呼び出し前に拒否され、チャネルは手動停止と同じ扱いで無効化され、終了後に復元されます。"
   }
 }
