@@ -12,6 +12,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"regexp"
+	"slices"
 	"strings"
 	"sync"
 	"unicode/utf8"
@@ -192,6 +193,10 @@ type Descriptor struct {
 	// RequiredVars 正文里必须出现的占位符。系统邮件（验证码/重置链接）改成可编辑
 	// 之后，管理员一旦把关键占位符删掉，这封信就没用了——保存在入口挡下来。
 	RequiredVars []string `json:"required_vars,omitempty"`
+
+	// Mail 表示这条通知真的会走邮件（出站时会被全局邮件外壳包裹）。
+	// 由 Channels 推出，前端据此决定预览要不要套外壳。
+	Mail bool `json:"mail"`
 
 	DefaultSubject func(lang string) string `json:"-"`
 	DefaultBody    func(lang string) string `json:"-"`
@@ -472,6 +477,9 @@ func tr(lang, key string, args ...map[string]any) (out string) {
 func Catalog() []Descriptor {
 	out := make([]Descriptor, len(descriptors))
 	copy(out, descriptors)
+	for i := range out {
+		out[i].Mail = slices.Contains(out[i].Channels, "邮件")
+	}
 	return out
 }
 

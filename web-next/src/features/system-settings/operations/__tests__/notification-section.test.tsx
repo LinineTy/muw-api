@@ -59,6 +59,7 @@ const catalog = {
         trigger: '余额在这一次扣费中跨过阈值时提醒一次。',
         recipients: '用户本人',
         channels: ['站内消息', '邮件'],
+        mail: true,
         rate_limit: '每个窗口最多 2 条',
         editable: true,
         vars: [{ name: 'quota', label: '剩余额度', sample: '$1.00' }],
@@ -167,6 +168,35 @@ describe('NotificationSection', () => {
     )
   })
 
+  it('wraps a mail-capable preview in the site shell', async () => {
+    const withShell = structuredClone(catalog)
+    Object.assign(withShell.data.email_shell, {
+      enabled: true,
+      accent: '#c8452f',
+      header: 'Muw API',
+      footer: '页脚文案',
+    })
+    vi.spyOn(api, 'get').mockResolvedValue({ data: withShell } as never)
+    renderSection()
+
+    await userEvent.click(await screen.findByText('余额不足提醒'))
+    const frame = await screen.findByTitle('notify-preview')
+    const doc = frame.getAttribute('srcdoc') ?? ''
+    // 预置的外壳必须出现在预览里，否则「看到的样子」和「收到的样子」不一致
+    expect(doc).toContain('Muw API')
+    expect(doc).toContain('页脚文案')
+    expect(doc).toContain('#c8452f')
+  })
+
+  it('leaves the preview unwrapped when the shell is off', async () => {
+    vi.spyOn(api, 'get').mockResolvedValue({ data: catalog } as never)
+    renderSection()
+
+    await userEvent.click(await screen.findByText('余额不足提醒'))
+    const frame = await screen.findByTitle('notify-preview')
+    const doc = frame.getAttribute('srcdoc') ?? ''
+    expect(doc).not.toContain('border-radius:14px')
+  })
   it('keeps system templates read-only', async () => {
     vi.spyOn(api, 'get').mockResolvedValue({ data: catalog } as never)
     renderSection()

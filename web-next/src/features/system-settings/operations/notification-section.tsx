@@ -26,6 +26,7 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { Textarea } from '@/components/ui/textarea'
+import { useStatus } from '@/hooks/use-status'
 import { api } from '@/lib/api'
 
 import { SettingsSection } from '../components/settings-section'
@@ -47,6 +48,7 @@ type NotifyTypeEntry = {
   trigger: string
   recipients: string
   channels: string[]
+  mail?: boolean
   rate_limit: string
   editable: boolean
   vars: NotifyVar[] | null
@@ -118,6 +120,66 @@ type NotifyCatalogResponse = {
 }
 
 const CATALOG_KEY = ['notify-catalog'] as const
+
+/**
+ * 邮件外壳：逐字对照后端 setting/notification_setting/email_shell.go 的
+ * ApplyEmailShell（table 版式、主色、可选页头、以主题作标题、默认页脚、
+ * 正文按空行分段）。预览必须长得和真发出去的一样，改后端版式时请同步这里。
+ */
+function renderEmailBody(content: string): string {
+  if (/<[a-z][\s\S]*>/i.test(content)) return content
+  const paragraphs = content.replace(/\r\n/g, '\n').split('\n\n')
+  const parts: string[] = []
+  for (const raw of paragraphs) {
+    const paragraph = raw.trim()
+    if (!paragraph) continue
+    parts.push(
+      `<p style="margin:0 0 14px 0">${paragraph.replace(/\n/g, '<br>')}</p>`
+    )
+  }
+  return parts.length > 0 ? parts.join('') : content
+}
+
+function wrapEmailShell(
+  subject: string,
+  content: string,
+  shell: Pick<NotifyEmailShell, 'enabled' | 'accent' | 'header' | 'footer'>,
+  siteName: string
+): string {
+  if (!shell.enabled || !content.trim()) return content
+  const accent = /^#[0-9a-f]{3,8}$/i.test((shell.accent ?? '').trim())
+    ? (shell.accent ?? '').trim()
+    : '#2563eb'
+  const footer =
+    (shell.footer ?? '').trim() ||
+    `本邮件由 ${siteName} 自动发送，请勿直接回复。`
+  const font =
+    "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif"
+  const header = (shell.header ?? '').trim()
+  const headerRow = header
+    ? `<tr><td style="padding:22px 26px 0 26px;font-family:${font};font-size:13px;line-height:1.5;color:#6b7280">${header}</td></tr>`
+    : ''
+  const title = subject.trim()
+  const titleRow = title
+    ? `<tr><td style="padding:${headerRow ? '10px' : '22px'} 26px 0 26px;font-family:${font};font-size:18px;font-weight:600;line-height:1.4;letter-spacing:-0.01em;color:#0f172a">${title}</td></tr>`
+    : headerRow
+      ? ''
+      : `<tr><td style="height:22px;line-height:22px;font-size:0">&nbsp;</td></tr>`
+  const body = renderEmailBody(content)
+  return (
+    `<div style="margin:0;padding:0;background:#f4f5f7">` +
+    `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f4f5f7">` +
+    `<tr><td align="center" style="padding:28px 12px">` +
+    `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" ` +
+    `style="max-width:560px;width:100%;background:#ffffff;border:1px solid #e6e8ec;border-radius:14px;overflow:hidden">` +
+    `<tr><td height="4" style="height:4px;line-height:4px;font-size:0;background:${accent}">&nbsp;</td></tr>` +
+    headerRow +
+    titleRow +
+    `<tr><td style="padding:8px 26px 26px 26px;font-family:${font};font-size:15px;line-height:1.75;color:#1f2937">${body}</td></tr>` +
+    `<tr><td style="padding:16px 26px;border-top:1px solid #eef0f3;font-family:${font};font-size:12px;line-height:1.65;color:#6b7280">${footer}</td></tr>` +
+    `</table></td></tr></table></div>`
+  )
+}
 
 /** 把 {{name}} 替换成样例值，预览和真实渲染用同一套占位符语义。 */
 function renderSample(text: string, entry: NotifyTypeEntry): string {
@@ -440,6 +502,7 @@ export function NotificationSection() {
           {active ? (
             <NotifyEditor
               entry={active}
+              shell={data?.email_shell ?? { enabled: false }}
               saving={saveTemplate.isPending}
               onSave={(payload) =>
                 saveTemplate.mutate({ type: active.type, ...payload })
@@ -454,6 +517,7 @@ export function NotificationSection() {
 
 type NotifyEditorProps = {
   entry: NotifyTypeEntry
+  shell: NotifyEmailShell
   saving: boolean
   onSave: (payload: {
     disabled: boolean
@@ -462,8 +526,11 @@ type NotifyEditorProps = {
   }) => void
 }
 
-function NotifyEditor({ entry, saving, onSave }: NotifyEditorProps) {
+function NotifyEditor({ entry, shell, saving, onSave }: NotifyEditorProps) {
   const { t } = useTranslation()
+  // 外壳页脚默认文案里带站点名，预览要用真实站点名
+  const { status } = useStatus()
+  const systemName = String(status?.systemName ?? '')
   const [disabled, setDisabled] = useState(Boolean(entry.override.disabled))
   const [subject, setSubject] = useState(entry.override.subject ?? '')
   const [body, setBody] = useState(entry.override.body ?? '')
@@ -493,11 +560,16 @@ function NotifyEditor({ entry, saving, onSave }: NotifyEditorProps) {
     entry
   )
   const previewBody = renderSample(body.trim() || entry.default_body, entry)
-  const previewHtml = previewBody
+  const plainBodyHtml = previewBody
     .replace(/<br\s*\/?>/gi, '\n')
     .split('\n')
     .map((line) => `<p>${line}</p>`)
     .join('')
+  // 会走邮件的通知真的套上全局外壳再发出，预览也套上，否则「看到的样子」和
+  // 「收到的样子」不一致；能不能走邮件由后端在目录里标注（mail）而不是看前缀
+  const previewHtml = (entry.mail ?? entry.type.startsWith('mail_'))
+    ? wrapEmailShell(previewSubject, previewBody, shell, systemName)
+    : `<style>body{font:13px/1.6 system-ui;margin:0}p{margin:0 0 8px}</style>${plainBodyHtml}`
 
   return (
     <>
@@ -604,7 +676,7 @@ function NotifyEditor({ entry, saving, onSave }: NotifyEditorProps) {
                 title='notify-preview'
                 sandbox=''
                 className='h-40 w-full'
-                srcDoc={`<style>body{font:13px/1.6 system-ui;margin:0}p{margin:0 0 8px}</style>${previewHtml}`}
+                srcDoc={previewHtml}
               />
             </div>
           </div>
@@ -811,6 +883,8 @@ function EmailShellEditor({
   onSave: (payload: NotifyEmailShell) => void
 }) {
   const { t } = useTranslation()
+  const { status } = useStatus()
+  const systemName = String(status?.systemName ?? '')
   const [enabled, setEnabled] = useState(Boolean(shell.enabled))
   const [accent, setAccent] = useState(shell.accent ?? '#2563eb')
   const [header, setHeader] = useState(shell.header ?? '')
@@ -818,14 +892,12 @@ function EmailShellEditor({
 
   const sampleBody =
     '<p>你好，这是一封示例通知的正文。</p><p>正文里的链接、按钮与列表都会保留原样。</p>'
-  const previewHtml =
-    `<div style="padding:28px 12px;background:#f4f5f7;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif">` +
-    `<div style="max-width:560px;margin:0 auto;background:#fff;border:1px solid #e6e8ec;border-radius:14px;overflow:hidden">` +
-    `<div style="height:4px;background:${accent}"></div>` +
-    `<div style="padding:24px 26px 4px;font-size:17px;font-weight:600;color:#0f172a">${header || t('Site name')}</div>` +
-    `<div style="padding:10px 26px 26px;font-size:15px;line-height:1.75;color:#1f2937">${sampleBody}</div>` +
-    `<div style="padding:16px 26px;border-top:1px solid #eef0f3;color:#6b7280;font-size:12px;line-height:1.65">${footer || t('Sent automatically, please do not reply.')}</div>` +
-    `</div></div>`
+  const previewHtml = wrapEmailShell(
+    t('Notification'),
+    sampleBody,
+    { enabled: true, accent, header, footer },
+    systemName
+  )
 
   return (
     <>
