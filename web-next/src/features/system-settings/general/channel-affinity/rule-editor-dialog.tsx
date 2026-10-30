@@ -32,7 +32,6 @@ import {
 } from '@/components/ui/collapsible'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import {
   Select,
   SelectContent,
@@ -52,6 +51,16 @@ import type { AffinityRule, KeySource, SessionMode } from './types'
 type KeySourceRow = KeySource & {
   rowId: string
 }
+
+const SESSION_MODE_OPTIONS: Array<{
+  value: SessionMode | 'inherit'
+  label: string
+}> = [
+  { value: 'inherit', label: 'Inherit global default' },
+  { value: 'off', label: 'Do not keep sessions' },
+  { value: 'prefer', label: 'Prefer the original channel, allow switching' },
+  { value: 'strict', label: 'Require the original channel' },
+]
 
 const KEY_SOURCE_TYPES = [
   'context_int',
@@ -314,25 +323,35 @@ export function RuleEditorDialog(props: Props) {
 
         <div className='space-y-1.5'>
           <Label htmlFor='rule-session-mode'>{t('Session behavior')}</Label>
-          <NativeSelect
-            id='rule-session-mode'
-            className='w-full'
-            aria-describedby='rule-session-mode-description'
-            {...form.register('session_mode')}
+          <Select
+            items={SESSION_MODE_OPTIONS.map((option) => ({
+              value: option.value,
+              label: t(option.label),
+            }))}
+            value={form.watch('session_mode') || 'inherit'}
+            onValueChange={(value) => {
+              if (value === null) return
+              form.setValue('session_mode', value as SessionMode | 'inherit', {
+                shouldDirty: true,
+                shouldValidate: true,
+              })
+            }}
           >
-            <NativeSelectOption value='inherit'>
-              {t('Inherit global default')}
-            </NativeSelectOption>
-            <NativeSelectOption value='off'>
-              {t('Do not keep sessions')}
-            </NativeSelectOption>
-            <NativeSelectOption value='prefer'>
-              {t('Prefer the original channel, allow switching')}
-            </NativeSelectOption>
-            <NativeSelectOption value='strict'>
-              {t('Require the original channel')}
-            </NativeSelectOption>
-          </NativeSelect>
+            <SelectTrigger
+              id='rule-session-mode'
+              className='w-full'
+              aria-describedby='rule-session-mode-description'
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent alignItemWithTrigger={false}>
+              {SESSION_MODE_OPTIONS.map((option) => (
+                <SelectItem key={option.value} value={option.value}>
+                  {t(option.label)}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
           <p
             id='rule-session-mode-description'
             className='text-muted-foreground text-xs'

@@ -93,14 +93,13 @@ it('filters history on the server and resets pagination without hiding active ta
       })
     )
   )
-  await userEvent.selectOptions(
-    screen.getByRole('combobox', { name: 'Type' }),
-    'model_update'
+  // 筛选是项目自己的 Select（Base UI），不是原生 <select>：点触发器再点选项
+  await userEvent.click(screen.getByRole('combobox', { name: 'Type' }))
+  await userEvent.click(
+    await screen.findByRole('option', { name: 'Batch upstream model update' })
   )
-  await userEvent.selectOptions(
-    screen.getByRole('combobox', { name: 'Status' }),
-    'failed'
-  )
+  await userEvent.click(screen.getByRole('combobox', { name: 'Status' }))
+  await userEvent.click(await screen.findByRole('option', { name: 'failed' }))
   await waitFor(() =>
     expect(get).toHaveBeenLastCalledWith(
       '/api/system-task/list',
@@ -143,9 +142,9 @@ it('requires confirmation and cleans all matching history pages using the select
     .spyOn(api, 'delete')
     .mockResolvedValue({ data: { success: true, data: { deleted_count: 20 } } })
   const client = renderPanel()
-  await userEvent.selectOptions(
-    await screen.findByRole('combobox', { name: 'Type' }),
-    'model_update'
+  await userEvent.click(await screen.findByRole('combobox', { name: 'Type' }))
+  await userEvent.click(
+    await screen.findByRole('option', { name: 'Batch upstream model update' })
   )
   await waitFor(() =>
     expect(
@@ -273,4 +272,15 @@ it('refreshes history when the last running task finishes', async () => {
   )
   expect(screen.getByText('history-runner')).toBeVisible()
   client.clear()
+})
+
+// 历史筛选必须用项目自己的 Select（Base UI）：原生 <select> 会拉系统下拉，破坏主题一致性
+it('renders the history filters with the project select, not a native one', async () => {
+  vi.spyOn(api, 'get').mockResolvedValue({
+    data: { success: true, data: [], total: 0 },
+  } as never)
+  renderPanel()
+  await screen.findByText('No historical system tasks.')
+  expect(document.querySelector('select')).toBeNull()
+  expect(screen.getAllByRole('combobox').length).toBeGreaterThanOrEqual(2)
 })

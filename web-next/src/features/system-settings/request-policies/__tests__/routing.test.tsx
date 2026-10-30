@@ -24,6 +24,25 @@ import { api } from '@/lib/api'
 import { SettingsPageProvider } from '../../components/settings-page-context'
 import { RoutingPolicySection } from '../routing-section'
 
+// Session behavior 是项目自己的 Select（Base UI）：值显示在触发器文字里，
+// 选择方式 = 点开触发器再点选项，不是原生 <select> 的 selectOptions。
+const SESSION_MODE_LABEL: Record<string, string> = {
+  inherit: 'Inherit global default',
+  off: 'Do not keep sessions',
+  prefer: 'Prefer the original channel, allow switching',
+  strict: 'Require the original channel',
+}
+
+const expectSessionMode = (element: HTMLElement, mode: string) =>
+  expect(element).toHaveTextContent(SESSION_MODE_LABEL[mode])
+
+const chooseSessionMode = async (element: HTMLElement, mode: string) => {
+  await userEvent.click(element)
+  await userEvent.click(
+    await screen.findByRole('option', { name: SESSION_MODE_LABEL[mode] })
+  )
+}
+
 const options = {
   RetryTimes: '2',
   'channel_affinity_setting.enabled': 'true',
@@ -206,8 +225,8 @@ it('editing a rule and retries saves one draft without dropping transforms or ex
   const behavior = within(dialog).getByRole('combobox', {
     name: 'Session behavior',
   })
-  expect(behavior).toHaveValue('prefer')
-  await userEvent.selectOptions(behavior, 'strict')
+  expectSessionMode(behavior, 'prefer')
+  await chooseSessionMode(behavior, 'strict')
   fireEvent.change(within(dialog).getByRole('textbox', { name: /^Name/ }), {
     target: { value: 'Renamed session' },
   })
@@ -376,9 +395,10 @@ it.each([
       within(inherited).getByRole('button', { name: 'Edit Rule' })
     )
     const dialog = screen.getByRole('dialog')
-    expect(
-      within(dialog).getByRole('combobox', { name: 'Session behavior' })
-    ).toHaveValue('inherit')
+    expectSessionMode(
+      within(dialog).getByRole('combobox', { name: 'Session behavior' }),
+      'inherit'
+    )
     expect(dialog).toHaveTextContent(`Global default: ${label}`)
   }
 )
@@ -431,8 +451,8 @@ it('editing a rule without a session mode saves the chosen override with the ret
   const behavior = within(dialog).getByRole('combobox', {
     name: 'Session behavior',
   })
-  expect(behavior).toHaveValue('prefer')
-  await userEvent.selectOptions(behavior, 'strict')
+  expectSessionMode(behavior, 'prefer')
+  await chooseSessionMode(behavior, 'strict')
   fireEvent.change(within(dialog).getByRole('textbox', { name: /^Name/ }), {
     target: { value: 'Renamed rule' },
   })
@@ -472,7 +492,7 @@ it('switches a rule between inheritance and override while preserving other rule
     ).getByRole('button', { name: 'Edit Rule' })
   )
   let dialog = screen.getByRole('dialog')
-  await userEvent.selectOptions(
+  await chooseSessionMode(
     within(dialog).getByRole('combobox', { name: 'Session behavior' }),
     'inherit'
   )
@@ -497,10 +517,11 @@ it('switches a rule between inheritance and override while preserving other rule
     ).getByRole('button', { name: 'Edit Rule' })
   )
   dialog = screen.getByRole('dialog')
-  expect(
-    within(dialog).getByRole('combobox', { name: 'Session behavior' })
-  ).toHaveValue('inherit')
-  await userEvent.selectOptions(
+  expectSessionMode(
+    within(dialog).getByRole('combobox', { name: 'Session behavior' }),
+    'inherit'
+  )
+  await chooseSessionMode(
     within(dialog).getByRole('combobox', { name: 'Session behavior' }),
     'off'
   )
@@ -532,11 +553,13 @@ it('a new blank rule inherits the global default', async () => {
   show()
   await userEvent.click(await screen.findByRole('button', { name: 'Add Rule' }))
   await userEvent.click(screen.getByRole('menuitem', { name: 'Blank Rule' }))
-  expect(
-    within(screen.getByRole('dialog')).getByRole('combobox', {
-      name: 'Session behavior',
-    })
-  ).toHaveValue('inherit')
+  const dialog = screen.getByRole('dialog')
+  expectSessionMode(
+    within(dialog).getByRole('combobox', { name: 'Session behavior' }),
+    'inherit'
+  )
+  // 原生 <select> 会拉系统下拉；会话行为必须走项目自己的 Select
+  expect(dialog.querySelector('select')).toBeNull()
 })
 
 it('refreshing settings preserves unsaved rule and retry edits', async () => {

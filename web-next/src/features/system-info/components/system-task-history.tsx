@@ -30,7 +30,13 @@ import {
 import { EmptyState } from '@/components/empty-state'
 import { ErrorState } from '@/components/error-state'
 import { Button } from '@/components/ui/button'
-import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
 import { listSystemTasks } from '@/features/system-settings/api'
 import type {
@@ -46,6 +52,21 @@ import { SystemTasksTable } from './system-tasks-table'
 
 const EMPTY_TASKS: SystemTask[] = []
 const HISTORY_QUERY_KEY = ['system-info', 'system-tasks', 'history']
+
+// 筛选项里的「全部」用 all 当哨兵值：原生控件用空串还可以，下拉里空串没法当选项回显。
+const ALL = 'all'
+const TYPE_OPTIONS = [
+  { value: ALL, label: 'All Types' },
+  ...Object.entries(SYSTEM_TASK_TYPE_LABEL).map(([value, label]) => ({
+    value,
+    label,
+  })),
+]
+const STATUS_OPTIONS = [
+  { value: ALL, label: 'All Status' },
+  { value: 'succeeded', label: 'succeeded' },
+  { value: 'failed', label: 'failed' },
+]
 
 export function SystemTaskHistory(props: { activeRefreshAt: number }) {
   const { t } = useTranslation()
@@ -136,47 +157,60 @@ export function SystemTaskHistory(props: { activeRefreshAt: number }) {
         }}
         customSearch={
           <>
-            <NativeSelect
-              aria-label={t('Type')}
-              className='max-w-full'
-              value={filters.type}
-              onChange={(event) => {
+            <Select
+              items={TYPE_OPTIONS.map((option) => ({
+                value: option.value,
+                label: t(option.label),
+              }))}
+              value={filters.type || ALL}
+              onValueChange={(value) => {
                 setFilters((previous) => ({
                   ...previous,
-                  type: event.target.value,
+                  type: String(value) === ALL ? '' : String(value),
                 }))
                 setPagination((previous) => ({ ...previous, pageIndex: 0 }))
               }}
             >
-              <NativeSelectOption value=''>{t('All Types')}</NativeSelectOption>
-              {Object.entries(SYSTEM_TASK_TYPE_LABEL).map(([value, label]) => (
-                <NativeSelectOption key={value} value={value}>
-                  {t(label)}
-                </NativeSelectOption>
-              ))}
-            </NativeSelect>
-            <NativeSelect
-              aria-label={t('Status')}
-              className='max-w-full'
-              value={filters.status}
-              onChange={(event) => {
+              <SelectTrigger aria-label={t('Type')} className='max-w-56'>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent alignItemWithTrigger={false} className='max-h-72'>
+                {TYPE_OPTIONS.map((option) => (
+                  <SelectItem key={option.value} value={option.value}>
+                    {t(option.label)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Select
+              items={STATUS_OPTIONS.map((option) => ({
+                value: option.value,
+                label: t(option.label),
+              }))}
+              value={filters.status || ALL}
+              onValueChange={(value) => {
+                const next = String(value)
                 setFilters((previous) => ({
                   ...previous,
-                  status: event.target.value as '' | 'succeeded' | 'failed',
+                  status: (next === ALL ? '' : next) as
+                    | ''
+                    | 'succeeded'
+                    | 'failed',
                 }))
                 setPagination((previous) => ({ ...previous, pageIndex: 0 }))
               }}
             >
-              <NativeSelectOption value=''>
-                {t('All Status')}
-              </NativeSelectOption>
-              <NativeSelectOption value='succeeded'>
-                {t('succeeded')}
-              </NativeSelectOption>
-              <NativeSelectOption value='failed'>
-                {t('failed')}
-              </NativeSelectOption>
-            </NativeSelect>
+              <SelectTrigger aria-label={t('Status')} className='max-w-40'>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent alignItemWithTrigger={false}>
+                {STATUS_OPTIONS.map((option) => (
+                  <SelectItem key={option.value} value={option.value}>
+                    {t(option.label)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </>
         }
         preActions={
