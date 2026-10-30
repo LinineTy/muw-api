@@ -316,6 +316,7 @@ export function ModelGuardSection() {
                   selected={draft.models}
                   onChange={(models) => updateDraft({ models })}
                   placeholder={t('Pick models')}
+                  allowCreate
                 />
               </div>
 

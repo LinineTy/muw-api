@@ -4,6 +4,7 @@ package controller
 
 import (
 	"net/http"
+	"sort"
 	"strconv"
 
 	"github.com/QuantumNous/new-api/common"
@@ -29,6 +30,36 @@ type modelGuardView struct {
 }
 
 // GetModelGuard 返回规则表、每条规则的当前状态，以及可选模型清单（界面下拉用）。
+// modelGuardModelNames 给规则编辑器列可选模型：渠道声明过的全部模型（含当前停用的
+// 渠道），再并上规则里已经写着的名字 —— 否则渠道一被自动禁用，模型就从下拉里消失，
+// 想给它写规则都选不上。
+func modelGuardModelNames(rules []model_guard.Rule) []string {
+	seen := map[string]bool{}
+	out := make([]string, 0, len(rules))
+	add := func(name string) {
+		if name == "" || seen[name] {
+			return
+		}
+		seen[name] = true
+		out = append(out, name)
+	}
+	for _, name := range model.GetDeclaredModels() {
+		add(name)
+	}
+	if len(out) == 0 {
+		for _, name := range model.GetEnabledModels() {
+			add(name)
+		}
+	}
+	for _, rule := range rules {
+		for _, name := range rule.Models {
+			add(name)
+		}
+	}
+	sort.Strings(out)
+	return out
+}
+
 func GetModelGuard(c *gin.Context) {
 	rules := model_guard.Rules()
 	if rules == nil {
@@ -57,7 +88,7 @@ func GetModelGuard(c *gin.Context) {
 		"data": modelGuardView{
 			Rules:  rules,
 			Status: status,
-			Models: model.GetEnabledModels(),
+			Models: modelGuardModelNames(rules),
 		},
 	})
 }

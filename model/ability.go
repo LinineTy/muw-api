@@ -122,6 +122,29 @@ func GetGroupEnabledModels(group string) []string {
 	return models
 }
 
+// GetDeclaredModels 返回所有渠道声明过的模型名（不看渠道当前是否启用）。
+// 自动禁用规则需要能写到只存在于停用渠道上的模型：渠道一停，GetEnabledModels
+// 里就没有它了，规则编辑器会连名字都选不出来。
+func GetDeclaredModels() []string {
+	var rows []struct {
+		ModelName string
+	}
+	if err := DB.Table("abilities").Select("model AS model_name").Scan(&rows).Error; err != nil {
+		return nil
+	}
+	seen := map[string]bool{}
+	models := make([]string, 0, len(rows))
+	for _, r := range rows {
+		if r.ModelName == "" || seen[r.ModelName] {
+			continue
+		}
+		seen[r.ModelName] = true
+		models = append(models, r.ModelName)
+	}
+	sort.Strings(models)
+	return models
+}
+
 func GetEnabledModels() []string {
 	var rows []struct {
 		Group     string
