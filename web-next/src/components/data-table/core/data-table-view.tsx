@@ -130,14 +130,17 @@ function SplitHeaderTableView<TData>({
 }) {
   const tableSizing = getTableSizing(props)
   // 未开启时 rows 原样透传
-  const virtualEnabled =
+  const virtualRequested =
     Boolean(props.virtualized) && !props.isLoading && rows.length > 0
   const virtual = useVirtualRows({
-    enabled: virtualEnabled,
+    enabled: virtualRequested,
     count: rows.length,
     estimate: props.virtualRowHeight,
     overscan: props.virtualOverscan,
   })
+  // 行高不齐时退回非虚拟渲染：单一行高表达不了参差的行，
+  // 硬撑着虚拟会持续位移并让滚动条长度失真（见 useVirtualRows.mixedHeights）
+  const virtualEnabled = virtualRequested && !virtual.mixedHeights
   const visibleRows = virtualEnabled
     ? rows.slice(virtual.window.startIndex, virtual.window.endIndex)
     : rows
