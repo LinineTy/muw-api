@@ -6,8 +6,9 @@
 //  2. 余量规则要看编码套餐的已用百分比，由编码套餐任务每 30 秒算一次写进状态表，
 //     请求路径只读状态，不打外部接口、不查库。
 //
-// 状态表里没有数据的规则一律「不生效」：查询失败时宁可放过，也不能凭一个过期
-// 快照把模型锁死。
+// 没有数据的规则不会开始拦（进程刚启动、规则刚加、余量一直取不到，都算没有数据）。
+// 但「已经命中」的余量规则只认新数据解除：快照过期或缺数据时保持上一条决策，
+// 绝不拿缺失的数据翻转状态 —— 代价是套餐接口长期取不到余量时，被拦的模型会一直拦着。
 package service
 
 import (
@@ -166,7 +167,8 @@ func RefreshModelGuardQuotaState(ctx context.Context) {
 			}
 		}
 		if best < 0 {
-			// 这一轮没拿到可信余量：保持上一条决策，绝不基于缺失数据翻状态
+			// 这一轮没拿到可信余量：保持上一条决策，绝不基于缺失数据翻状态。
+			// 已经拦下的规则因此会一直拦着，直到重新读到低于释放线的真实余量。
 			continue
 		}
 		firing := best >= rule.When.UsedGte
@@ -294,8 +296,9 @@ var (
 	codingPlanUtil   = map[int]codingPlanUtilEntry{}
 )
 
-// codingPlanUtilizationMaxAge 快照超过这个年龄就不再可信：宁可这条规则不生效，
-// 也不能拿半小时前的数字把模型锁死（或放行）。
+// codingPlanUtilizationMaxAge 快照超过这个年龄就不再参与新的判断：既不能拿半小时前
+// 的数字把模型锁死，也不能据它放行。已命中的规则不受影响 —— 见
+// RefreshModelGuardQuotaState 里「拿不到可信余量就保持上一条决策」。
 const codingPlanUtilizationMaxAge = 15 * time.Minute
 
 // RecordCodingPlanUtilization 记下一个账户本轮查到的已用百分比。

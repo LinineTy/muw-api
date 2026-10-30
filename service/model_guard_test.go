@@ -101,7 +101,8 @@ func TestCheckModelGuardQuotaHysteresis(t *testing.T) {
 	}
 }
 
-// 余量快照过期就不能再据它做判断：宁可放过，也不能拿半小时前的数字锁死模型。
+// 过期快照不能让规则「开始」拦：没有历史决策时一律放行。已经命中的规则另说，
+// 它保持上一条决策（见 RefreshModelGuardQuotaState），不会被过期数据解除。
 func TestCheckModelGuardQuotaSnapshotExpires(t *testing.T) {
 	ResetModelGuardStateForTest()
 	t.Cleanup(func() { model_guard.SetRulesForTest(nil) })
