@@ -1,15 +1,12 @@
 // @muw-owned
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMemo } from 'react'
-import {
-  useFieldArray,
-  useForm,
-  type Resolver,
-} from 'react-hook-form'
+import { useFieldArray, useForm, type Resolver } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { z } from 'zod'
 
+import { TimeSelect } from '@/components/time-select'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import {
@@ -120,9 +117,7 @@ const parseTimeRule = (rule: string): TimeWindowForm => {
     return {
       timeEnabled: true,
       weekdays: Array.isArray(w.weekdays) ? w.weekdays : [],
-      periods: Array.isArray(w.periods)
-        ? w.periods
-        : [{ start: '', end: '' }],
+      periods: Array.isArray(w.periods) ? w.periods : [{ start: '', end: '' }],
       dates: Array.isArray(w.dates) ? w.dates.join(', ') : '',
     }
   } catch {
@@ -148,9 +143,7 @@ const buildTimeRule = (v: {
   return JSON.stringify([{ dates, weekdays, periods }])
 }
 
-const buildFormDefaults = (
-  d: QuotaPoolSettingsDefaultValues
-): Values => {
+const buildFormDefaults = (d: QuotaPoolSettingsDefaultValues): Values => {
   const tw = parseTimeRule(d.timeRule)
   return {
     enabled: d.enabled,
@@ -672,9 +665,7 @@ export function QuotaPoolSettingsSection({
                         ))}
                       </div>
                       <FormDescription>
-                        {t(
-                          'Leave all unchecked to allow every day'
-                        )}
+                        {t('Leave all unchecked to allow every day')}
                       </FormDescription>
                     </FormItem>
 
@@ -692,10 +683,11 @@ export function QuotaPoolSettingsSection({
                               render={({ field: startField }) => (
                                 <FormItem className='flex-1'>
                                   <FormControl>
-                                    <Input
-                                      type='time'
-                                      aria-label={t('Start time')}
-                                      {...startField}
+                                    <TimeSelect
+                                      value={String(startField.value ?? '')}
+                                      onChange={startField.onChange}
+                                      ariaLabel={t('Start time')}
+                                      className='w-full'
                                     />
                                   </FormControl>
                                 </FormItem>
@@ -708,10 +700,11 @@ export function QuotaPoolSettingsSection({
                               render={({ field: endField }) => (
                                 <FormItem className='flex-1'>
                                   <FormControl>
-                                    <Input
-                                      type='time'
-                                      aria-label={t('End time')}
-                                      {...endField}
+                                    <TimeSelect
+                                      value={String(endField.value ?? '')}
+                                      onChange={endField.onChange}
+                                      ariaLabel={t('End time')}
+                                      className='w-full'
                                     />
                                   </FormControl>
                                 </FormItem>
@@ -762,9 +755,7 @@ export function QuotaPoolSettingsSection({
                             />
                           </FormControl>
                           <FormDescription>
-                            {t(
-                              'One date per line, empty = any date'
-                            )}
+                            {t('One date per line, empty = any date')}
                           </FormDescription>
                           <FormMessage />
                         </FormItem>

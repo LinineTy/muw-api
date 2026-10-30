@@ -20,8 +20,8 @@ import { CalendarDays } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { DateTimePicker } from '@/components/datetime-picker'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import {
   Popover,
   PopoverContent,
@@ -37,16 +37,6 @@ interface CompactDateTimeRangePickerProps {
   className?: string
 }
 
-function toInputValue(date?: Date): string {
-  return date ? dayjs(date).format('YYYY-MM-DDTHH:mm:ss') : ''
-}
-
-function fromInputValue(value: string): Date | undefined {
-  if (!value) return undefined
-  const date = new Date(value)
-  return Number.isNaN(date.getTime()) ? undefined : date
-}
-
 export function CompactDateTimeRangePicker({
   start,
   end,
@@ -55,8 +45,8 @@ export function CompactDateTimeRangePicker({
 }: CompactDateTimeRangePickerProps) {
   const { t } = useTranslation()
   const [open, setOpen] = useState(false)
-  const [draftStart, setDraftStart] = useState(toInputValue(start))
-  const [draftEnd, setDraftEnd] = useState(toInputValue(end))
+  const [draftStart, setDraftStart] = useState<Date | undefined>(start)
+  const [draftEnd, setDraftEnd] = useState<Date | undefined>(end)
 
   const label = useMemo(() => {
     if (!start && !end) return t('Date Range')
@@ -75,17 +65,14 @@ export function CompactDateTimeRangePicker({
 
   const handleOpenChange = (nextOpen: boolean) => {
     if (nextOpen) {
-      setDraftStart(toInputValue(start))
-      setDraftEnd(toInputValue(end))
+      setDraftStart(start)
+      setDraftEnd(end)
     }
     setOpen(nextOpen)
   }
 
   const applyDraft = () => {
-    onChange({
-      start: fromInputValue(draftStart),
-      end: fromInputValue(draftEnd),
-    })
+    onChange({ start: draftStart, end: draftEnd })
     setOpen(false)
   }
 
@@ -114,8 +101,8 @@ export function CompactDateTimeRangePicker({
       },
     }
     const range = presets[kind]
-    setDraftStart(toInputValue(range.start))
-    setDraftEnd(toInputValue(range.end))
+    setDraftStart(range.start)
+    setDraftEnd(range.end)
     onChange(range)
     setOpen(false)
   }
@@ -147,34 +134,27 @@ export function CompactDateTimeRangePicker({
         className='w-[min(520px,calc(100vw-2rem))] p-3'
       >
         <div className='space-y-3'>
-          <div className='grid gap-2 @md/content:grid-cols-[1fr_auto_1fr] @md/content:items-end'>
+          <div className='space-y-2'>
             <div className='space-y-1.5'>
               <div className='text-muted-foreground text-xs'>
                 {t('Start Time')}
               </div>
-              <Input
-                type='datetime-local'
-                step={1}
+              <DateTimePicker
                 value={draftStart}
-                aria-label={t('Start Time')}
-                onChange={(e) => setDraftStart(e.target.value)}
-                className='h-8 text-sm leading-5 tabular-nums'
+                onChange={setDraftStart}
+                placeholder={t('Start Time')}
+                className='flex-wrap'
               />
             </div>
-            <span className='text-muted-foreground hidden pb-2 text-xs @md/content:block'>
-              ~
-            </span>
             <div className='space-y-1.5'>
               <div className='text-muted-foreground text-xs'>
                 {t('End Time')}
               </div>
-              <Input
-                type='datetime-local'
-                step={1}
+              <DateTimePicker
                 value={draftEnd}
-                aria-label={t('End Time')}
-                onChange={(e) => setDraftEnd(e.target.value)}
-                className='h-8 text-sm leading-5 tabular-nums'
+                onChange={setDraftEnd}
+                placeholder={t('End Time')}
+                className='flex-wrap'
               />
             </div>
           </div>

@@ -16,59 +16,50 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { fireEvent, render, screen } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { expect, test, vi } from 'vitest'
 
 import { DateTimePicker } from '../datetime-picker'
 
-test('shows the seconds of the selected time', () => {
+test('shows the selected time next to the date', () => {
   render(
     <DateTimePicker
-      value={new Date(2026, 9, 11, 8, 30, 45)}
+      value={new Date(2026, 9, 11, 8, 30)}
       onChange={() => undefined}
     />
   )
-  expect(screen.getByLabelText('Time')).toHaveValue('08:30:45')
+  expect(screen.getByRole('combobox', { name: 'Time' })).toHaveTextContent(
+    '08:30'
+  )
 })
 
-test('keeps the seconds typed into the time field', () => {
+test('picking a time keeps the date and clears the seconds', async () => {
   const onChange = vi.fn()
   render(
     <DateTimePicker
-      value={new Date(2026, 9, 11, 8, 0, 0)}
+      value={new Date(2026, 9, 11, 8, 30, 45)}
       onChange={onChange}
     />
   )
-  fireEvent.change(screen.getByLabelText('Time'), {
-    target: { value: '08:30:45' },
-  })
-  expect(onChange).toHaveBeenLastCalledWith(new Date(2026, 9, 11, 8, 30, 45))
-})
 
-test('reads a time without seconds as zero seconds', () => {
-  const onChange = vi.fn()
-  render(
-    <DateTimePicker
-      value={new Date(2026, 9, 11, 8, 0, 30)}
-      onChange={onChange}
-    />
-  )
-  fireEvent.change(screen.getByLabelText('Time'), {
-    target: { value: '09:15' },
-  })
+  // 时间是项目自己的 Select（Base UI），不是原生 <input type=time>
+  await userEvent.click(screen.getByRole('combobox', { name: 'Time' }))
+  await userEvent.click(await screen.findByRole('option', { name: '09:15' }))
+
   expect(onChange).toHaveBeenLastCalledWith(new Date(2026, 9, 11, 9, 15, 0))
 })
 
-test('keeps the current time when the time field is emptied', () => {
-  const onChange = vi.fn()
+test('offers quarter-hour steps and keeps an off-grid value selectable', async () => {
   render(
     <DateTimePicker
-      value={new Date(2026, 9, 11, 20, 30, 45)}
-      onChange={onChange}
+      value={new Date(2026, 9, 11, 8, 7)}
+      onChange={() => undefined}
     />
   )
-  const field = screen.getByLabelText('Time')
-  fireEvent.change(field, { target: { value: '' } })
-  expect(onChange).not.toHaveBeenCalled()
-  expect(field).toHaveValue('20:30:45')
+  const trigger = screen.getByRole('combobox', { name: 'Time' })
+  expect(trigger).toHaveTextContent('08:07')
+  await userEvent.click(trigger)
+  expect(screen.getByRole('option', { name: '08:07' })).toBeVisible()
+  expect(screen.getByRole('option', { name: '08:15' })).toBeVisible()
 })

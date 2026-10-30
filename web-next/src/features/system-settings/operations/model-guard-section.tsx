@@ -21,6 +21,7 @@ import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
 import { MultiSelect } from '@/components/multi-select'
+import { TimeSelect } from '@/components/time-select'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
@@ -87,19 +88,6 @@ const WEEK_LABEL_KEY: Record<number, string> = {
   5: 'Fri',
   6: 'Sat',
 }
-
-// 15 分钟刻度的时间选项（96 条），下拉里直接选，不弹系统时间控件。
-const TIME_OPTIONS = Array.from({ length: 96 }, (_, index) => {
-  const hours = String(Math.floor(index / 4)).padStart(2, '0')
-  const minutes = String((index % 4) * 15).padStart(2, '0')
-  return `${hours}:${minutes}`
-})
-
-// 存量规则的时间若落在刻度之间（旧数据、接口直接写入），原值补一条，免得下拉里选不回来。
-const timeOptionsWith = (value?: string) =>
-  value && !TIME_OPTIONS.includes(value)
-    ? [...TIME_OPTIONS, value].sort()
-    : TIME_OPTIONS
 
 // crypto.randomUUID 只在安全上下文可用（本地环境是 http://localhost），所以自己拼一个。
 const newRuleId = () =>
@@ -389,49 +377,21 @@ export function ModelGuardSection() {
                   <div className='flex flex-wrap gap-3'>
                     <div className='flex flex-col gap-1.5'>
                       <Label>{t('From')}</Label>
-                      <Select
-                        value={draft.when.from || null}
-                        onValueChange={(value) =>
-                          updateWhen({ from: String(value) })
-                        }
-                      >
-                        <SelectTrigger className='w-24'>
-                          <SelectValue placeholder='--:--' />
-                        </SelectTrigger>
-                        <SelectContent
-                          alignItemWithTrigger={false}
-                          className='max-h-64'
-                        >
-                          {timeOptionsWith(draft.when.from).map((option) => (
-                            <SelectItem key={option} value={option}>
-                              {option}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
+                      <TimeSelect
+                        value={draft.when.from ?? ''}
+                        onChange={(value) => updateWhen({ from: value })}
+                        ariaLabel={t('From')}
+                        className='w-28'
+                      />
                     </div>
                     <div className='flex flex-col gap-1.5'>
                       <Label>{t('To')}</Label>
-                      <Select
-                        value={draft.when.to || null}
-                        onValueChange={(value) =>
-                          updateWhen({ to: String(value) })
-                        }
-                      >
-                        <SelectTrigger className='w-24'>
-                          <SelectValue placeholder='--:--' />
-                        </SelectTrigger>
-                        <SelectContent
-                          alignItemWithTrigger={false}
-                          className='max-h-64'
-                        >
-                          {timeOptionsWith(draft.when.to).map((option) => (
-                            <SelectItem key={option} value={option}>
-                              {option}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
+                      <TimeSelect
+                        value={draft.when.to ?? ''}
+                        onChange={(value) => updateWhen({ to: value })}
+                        ariaLabel={t('To')}
+                        className='w-28'
+                      />
                     </div>
                     <div className='flex flex-col gap-1.5'>
                       <Label>{t('Timezone')}</Label>

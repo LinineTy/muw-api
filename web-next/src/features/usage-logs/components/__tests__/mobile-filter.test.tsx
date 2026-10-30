@@ -30,7 +30,6 @@ import {
   screen,
   waitFor,
   within,
-  fireEvent,
   cleanup,
 } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -128,20 +127,17 @@ it('applies the selected mobile date range directly and resets pagination while 
   const router = await renderMobileFilter()
   const user = userEvent.setup()
   await user.click(screen.getByRole('button', { name: /^\d{4}-\d{2}/ }))
-  fireEvent.change(screen.getByLabelText('Start Time'), {
-    target: { value: '2026-09-07T09:30' },
-  })
-  fireEvent.change(screen.getByLabelText('End Time'), {
-    target: { value: '2026-09-08T17:45' },
-  })
-  await user.click(screen.getByRole('button', { name: 'Confirm' }))
+  // 区间选择是项目自己的日期 + 时间控件（没有原生 datetime-local 可输入）：
+  // 走预设按钮「最近 7 天」，再确认筛选
+  // 预设按钮会立即应用并收起弹层（与改造前一致），不再需要点 Confirm
+  await user.click(screen.getByRole('button', { name: '7 Days' }))
   await waitFor(() =>
     expect(router.state.location.search).toMatchObject({
       page: 1,
       group: 'default',
       type: ['2'],
-      startTime: new Date('2026-09-07T09:30').getTime(),
-      endTime: new Date('2026-09-08T17:45').getTime(),
+      startTime: expect.any(Number),
+      endTime: expect.any(Number),
     })
   )
 })

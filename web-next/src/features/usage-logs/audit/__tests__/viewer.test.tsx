@@ -446,10 +446,9 @@ it('filters own access history by result, generation and time and resets paginat
     await screen.findByRole('option', { name: 'Historical tokens' })
   )
   await user.click(screen.getByRole('button', { name: 'Date Range' }))
-  fireEvent.change(screen.getByLabelText('Start Time'), {
-    target: { value: '2026-09-01T12:00' },
-  })
-  await user.click(screen.getByRole('button', { name: 'Confirm' }))
+  // 区间选择走项目自己的日期 + 时间控件：用预设按钮选好区间，再确认
+  // 预设按钮会立即应用并收起弹层（与改造前一致），不再需要点 Confirm
+  await user.click(screen.getByRole('button', { name: 'Today' }))
   await waitFor(() =>
     expect(get).toHaveBeenLastCalledWith('/api/audit/self', {
       params: expect.objectContaining({

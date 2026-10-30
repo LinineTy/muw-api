@@ -21,9 +21,9 @@ import * as React from 'react'
 import { enUS, fr, ja, ru, vi, zhCN } from 'react-day-picker/locale'
 import { useTranslation } from 'react-i18next'
 
+import { TimeSelect } from '@/components/time-select'
 import { Button } from '@/components/ui/button'
 import { Calendar } from '@/components/ui/calendar'
-import { Input } from '@/components/ui/input'
 import {
   Popover,
   PopoverContent,
@@ -62,21 +62,21 @@ export function DateTimePicker({
   const [open, setOpen] = React.useState(false)
   const [date, setDate] = React.useState<Date | undefined>(value)
   const [month, setMonth] = React.useState<Date | undefined>(value)
-  const [time, setTime] = React.useState<string>('00:00:00')
+  const [time, setTime] = React.useState<string>('00:00')
 
   React.useEffect(() => {
     setDate(value)
     setMonth(value)
     if (value) {
-      setTime(dayjs(value).format('HH:mm:ss'))
+      setTime(dayjs(value).format('HH:mm'))
     }
   }, [value])
 
   const handleDateSelect = (selectedDate: Date | undefined) => {
     if (selectedDate) {
-      const [hours, minutes, seconds = 0] = time.split(':').map(Number)
+      const [hours, minutes] = time.split(':').map(Number)
       const newDate = new Date(selectedDate)
-      newDate.setHours(hours, minutes, seconds, 0)
+      newDate.setHours(hours, minutes, 0, 0)
       setDate(newDate)
       setMonth(newDate)
       onChange?.(newDate)
@@ -88,18 +88,15 @@ export function DateTimePicker({
     }
   }
 
-  const handleTimeChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const newTime = e.target.value
-    // The browser reports an emptied or half-cleared field as ''. Keep the
-    // current time: the field shows it again and no invalid date goes out.
+  const handleTimeChange = (newTime: string) => {
+    // 下拉只会给出 HH:mm；空值不处理，避免把时间清成非法值。
     if (!newTime) return
     setTime(newTime)
 
     if (date) {
-      // A browser may omit :00 seconds from the value.
-      const [hours, minutes, seconds = 0] = newTime.split(':').map(Number)
+      const [hours, minutes] = newTime.split(':').map(Number)
       const newDate = new Date(date)
-      newDate.setHours(hours, minutes, seconds, 0)
+      newDate.setHours(hours, minutes, 0, 0)
       setDate(newDate)
       onChange?.(newDate)
     }
@@ -108,7 +105,7 @@ export function DateTimePicker({
   const handleClear = () => {
     setDate(undefined)
     setMonth(undefined)
-    setTime('00:00:00')
+    setTime('00:00')
     onChange?.(undefined)
   }
 
@@ -143,13 +140,11 @@ export function DateTimePicker({
           />
         </PopoverContent>
       </Popover>
-      <Input
-        type='time'
-        step={1}
+      <TimeSelect
         value={time}
-        aria-label={t('Time')}
         onChange={handleTimeChange}
-        className='w-32 appearance-none [&::-webkit-calendar-picker-indicator]:hidden [&::-webkit-calendar-picker-indicator]:appearance-none'
+        ariaLabel={t('Time')}
+        className='w-32'
         disabled={!date}
       />
       {date && (
