@@ -13,6 +13,8 @@ import (
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/i18n"
 	"github.com/QuantumNous/new-api/model"
+	"github.com/QuantumNous/new-api/setting/notification_setting"
+	"strconv"
 )
 
 var (
@@ -185,6 +187,17 @@ func sendEmailBindingCodes(lang string, state model.EmailBindingState, codes ema
 		i18n.Translate(lang, i18n.MsgEmailBindingNewIntro),
 		i18n.Translate(lang, i18n.MsgEmailBindingCode, map[string]any{"Code": html.EscapeString(codes.New)}),
 		i18n.Translate(lang, i18n.MsgEmailBindingNewValidity, minutes))
+	// 站点级模板覆盖（新旧两封共用同一份模板，只是验证码不同）
+	overrideSubject, overrideBody := notification_setting.SystemOverride("mail_binding", map[string]string{
+		"code":    html.EscapeString(codes.New),
+		"minutes": strconv.Itoa(int(model.EmailBindingTTL / time.Minute)),
+	})
+	if overrideSubject != "" {
+		subject = overrideSubject
+	}
+	if overrideBody != "" {
+		content = overrideBody
+	}
 	if err := common.SendEmail(subject, state.Email, content); err != nil {
 		return err
 	}
@@ -193,6 +206,12 @@ func sendEmailBindingCodes(lang string, state model.EmailBindingState, codes ema
 			i18n.Translate(lang, i18n.MsgEmailBindingOldIntro),
 			i18n.Translate(lang, i18n.MsgEmailBindingCode, map[string]any{"Code": html.EscapeString(codes.Old)}),
 			i18n.Translate(lang, i18n.MsgEmailBindingOldValidity, minutes))
+		if overrideBody != "" {
+			content = notification_setting.RenderSystemBody("mail_binding", map[string]string{
+				"code":    html.EscapeString(codes.Old),
+				"minutes": strconv.Itoa(int(model.EmailBindingTTL / time.Minute)),
+			})
+		}
 		return common.SendEmail(subject, state.CurrentEmail, content)
 	}
 	return nil

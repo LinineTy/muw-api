@@ -83,7 +83,23 @@ func SetEmailShellApplier(applier func(subject string, content string) string) {
 	emailShellApplier = applier
 }
 
+// emailFailureReporter 出站邮件失败时回调（由设置层挂上，用来在设置页留痕）。
+var emailFailureReporter func(subject string, receiver string, err error)
+
+// SetEmailFailureReporter 注册邮件失败回调；不注册时行为不变。
+func SetEmailFailureReporter(reporter func(subject string, receiver string, err error)) {
+	emailFailureReporter = reporter
+}
+
 func SendEmail(subject string, receiver string, content string) error {
+	err := sendEmailInner(subject, receiver, content)
+	if err != nil && emailFailureReporter != nil {
+		emailFailureReporter(subject, receiver, err)
+	}
+	return err
+}
+
+func sendEmailInner(subject string, receiver string, content string) error {
 	// 单入口套壳：验证码、绑定、告警、通知全部同一套版式
 	if emailShellApplier != nil {
 		content = emailShellApplier(subject, content)

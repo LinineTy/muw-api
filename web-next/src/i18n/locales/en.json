@@ -1,5 +1,10 @@
 {
   "translation": {
+    "Recent delivery failures": "Recent delivery failures",
+    "System mail": "System mail",
+    "Send test email": "Send test email",
+    "Test email sent to your account email": "Test email sent to your account email",
+    "Verification, password reset, binding and security mails are transactional: they always send and cannot be turned off.": "Verification, password reset, binding and security mails are transactional: they always send and cannot be turned off.",
     "Model auto-disable": "Model auto-disable",
     "Stop a model from being served during set hours or when the upstream coding plan runs low. Blocked requests are rejected before any upstream call, with the reason and the resume time.": "Stop a model from being served during set hours or when the upstream coding plan runs low. Blocked requests are rejected before any upstream call, with the reason and the resume time.",
     "New rule": "New rule",

@@ -315,6 +315,8 @@ func SetApiRouter(router *gin.Engine) {
 			optionRoute.PUT("/notification_channels", controller.UpdateNotifyChannels)
 			optionRoute.PUT("/notification_email_shell", controller.UpdateNotifyEmailShell)
 			optionRoute.GET("/notification_users", controller.GetNotifyChannelUsers)
+			// 测试发信：用当前模板给管理员自己发一封，验证发信商配置
+			optionRoute.POST("/notifications/test", controller.SendNotifyTestEmail)
 			// 模型自动禁用规则（）：时段 / 编码套餐余量触发，到点自动放回
 			optionRoute.GET("/model_guard", controller.GetModelGuard)
 			optionRoute.PUT("/model_guard", controller.UpdateModelGuard)

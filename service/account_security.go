@@ -8,6 +8,7 @@ import (
 	"github.com/QuantumNous/new-api/i18n"
 	"github.com/QuantumNous/new-api/model"
 	"github.com/QuantumNous/new-api/oauth"
+	"github.com/QuantumNous/new-api/setting/notification_setting"
 	"github.com/QuantumNous/new-api/setting/system_setting"
 	"github.com/gin-gonic/gin"
 )
@@ -53,5 +54,15 @@ func NotifyAccountSecurityChange(lang, email, eventKey string, eventArgs ...map[
 	content := fmt.Sprintf("<p>%s</p><p>%s</p>",
 		i18n.Translate(lang, i18n.MsgEmailSecurityNoticeChanged, map[string]any{"Event": event}),
 		i18n.Translate(lang, i18n.MsgEmailSecurityNoticeAdvice))
+	if overrideSubject, overrideBody := notification_setting.SystemOverride("mail_security_notice", map[string]string{
+		"event": event,
+	}); overrideSubject != "" || overrideBody != "" {
+		if overrideSubject != "" {
+			subject = overrideSubject
+		}
+		if overrideBody != "" {
+			content = overrideBody
+		}
+	}
 	return common.SendEmail(subject, email, content)
 }

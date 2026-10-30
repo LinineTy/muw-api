@@ -189,6 +189,9 @@ type Descriptor struct {
 	Editable   bool              `json:"editable"`
 	Vars       []VarInfo         `json:"vars"`
 	Sample     map[string]string `json:"sample"`
+	// RequiredVars 正文里必须出现的占位符。系统邮件（验证码/重置链接）改成可编辑
+	// 之后，管理员一旦把关键占位符删掉，这封信就没用了——保存在入口挡下来。
+	RequiredVars []string `json:"required_vars,omitempty"`
 
 	DefaultSubject func(lang string) string `json:"-"`
 	DefaultBody    func(lang string) string `json:"-"`
@@ -368,8 +371,13 @@ var descriptors = []Descriptor{
 		Recipients: "用户填写的邮箱",
 		Channels:   []string{"邮件"},
 		RateLimit:  "受邮箱验证码频控中间件限制，按 IP / 邮箱计数",
-		Editable:   false,
-		Sample:     map[string]string{},
+		Editable:   true,
+		Vars: []VarInfo{
+			{Name: "code", Label: "验证码", Sample: "123456"},
+			{Name: "minutes", Label: "有效期（分钟）", Sample: "10"},
+		},
+		RequiredVars: []string{"code"},
+		Sample:       map[string]string{"code": "123456", "minutes": "10"},
 		DefaultSubject: func(lang string) string {
 			return tr(lang, i18n.MsgEmailVerificationSubject, map[string]any{"SystemName": common.SystemName})
 		},
@@ -387,8 +395,13 @@ var descriptors = []Descriptor{
 		Recipients: "用户填写的邮箱",
 		Channels:   []string{"邮件"},
 		RateLimit:  "受邮箱验证码频控中间件限制",
-		Editable:   false,
-		Sample:     map[string]string{},
+		Editable:   true,
+		Vars: []VarInfo{
+			{Name: "link", Label: "重置链接", Sample: "https://example.com/user/reset?token=***"},
+			{Name: "minutes", Label: "有效期（分钟）", Sample: "30"},
+		},
+		RequiredVars: []string{"link"},
+		Sample:       map[string]string{"link": "https://example.com/user/reset?token=***", "minutes": "30"},
 		DefaultSubject: func(lang string) string {
 			return tr(lang, i18n.MsgEmailPasswordResetSubject, map[string]any{"SystemName": common.SystemName})
 		},
@@ -405,8 +418,11 @@ var descriptors = []Descriptor{
 		Recipients: "账户绑定的邮箱",
 		Channels:   []string{"邮件"},
 		RateLimit:  "与操作次数一致（不额外限流）",
-		Editable:   false,
-		Sample:     map[string]string{},
+		Editable:   true,
+		Vars: []VarInfo{
+			{Name: "event", Label: "变更内容", Sample: "密码已修改"},
+		},
+		Sample: map[string]string{"event": "密码已修改"},
 		DefaultSubject: func(lang string) string {
 			return tr(lang, i18n.MsgEmailSecurityNoticeSubject, map[string]any{"SystemName": common.SystemName})
 		},
@@ -423,8 +439,13 @@ var descriptors = []Descriptor{
 		Recipients: "新邮箱（更换时含旧邮箱）",
 		Channels:   []string{"邮件"},
 		RateLimit:  "受邮箱验证码频控中间件限制",
-		Editable:   false,
-		Sample:     map[string]string{},
+		Editable:   true,
+		Vars: []VarInfo{
+			{Name: "code", Label: "验证码", Sample: "123456"},
+			{Name: "minutes", Label: "有效期（分钟）", Sample: "10"},
+		},
+		RequiredVars: []string{"code"},
+		Sample:       map[string]string{"code": "123456", "minutes": "10"},
 		DefaultSubject: func(lang string) string {
 			return tr(lang, i18n.MsgEmailBindingSubject, map[string]any{"SystemName": common.SystemName})
 		},
@@ -495,6 +516,10 @@ func ValidateOverride(typ string, ov Override) error {
 	if !d.Editable {
 		return fmt.Errorf("“%s”的正文由系统生成，不支持改模板", d.Title)
 	}
+	if ov.Disabled && strings.HasPrefix(d.Type, "mail_") {
+		// 验证码、密码重置、绑定、安全提醒都是事务性邮件：停掉等于把注册和找回密码弄坏
+		return fmt.Errorf("“%s”是事务性邮件，不能整站停发", d.Title)
+	}
 	subject := strings.TrimSpace(ov.Subject)
 	body := strings.TrimSpace(ov.Body)
 	if utf8.RuneCountInString(subject) > maxSubjectRunes {
@@ -504,6 +529,16 @@ func ValidateOverride(typ string, ov Override) error {
 		return fmt.Errorf("正文不能超过 %d 个字符", maxBodyRunes)
 	}
 	allowed := d.varSet()
+	// 只校验真的填了正文的模板：留空表示沿用内置文案，那份文案本来就带占位符
+	if body != "" && len(d.RequiredVars) > 0 {
+		// 验证码/重置链接是这类邮件唯一的价值，删掉等于把功能弄坏
+		for _, required := range d.RequiredVars {
+			if !strings.Contains(strings.ToLower(body), "{{"+strings.ToLower(required)+"}}") &&
+				!strings.Contains(strings.ToLower(body), "{{ "+strings.ToLower(required)+" }}") {
+				return fmt.Errorf("正文必须包含 {{%s}}，否则这封信送达后无法使用", required)
+			}
+		}
+	}
 	if err := validatePlaceholders(subject, allowed); err != nil {
 		return fmt.Errorf("主题里的占位符有问题：%v", err)
 	}

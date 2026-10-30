@@ -16,8 +16,10 @@ import (
 	"github.com/QuantumNous/new-api/service"
 	"github.com/QuantumNous/new-api/setting"
 	"github.com/QuantumNous/new-api/setting/console_setting"
+	"github.com/QuantumNous/new-api/setting/notification_setting"
 	"github.com/QuantumNous/new-api/setting/operation_setting"
 	"github.com/QuantumNous/new-api/setting/system_setting"
+	"strconv"
 
 	"github.com/gin-gonic/gin"
 )
@@ -273,6 +275,18 @@ func SendEmailVerification(c *gin.Context) {
 		i18n.T(c, i18n.MsgEmailVerificationGreeting, systemName),
 		i18n.T(c, i18n.MsgEmailVerificationCode, map[string]any{"Code": code}),
 		i18n.T(c, i18n.MsgEmailVerificationValidity, map[string]any{"Minutes": common.VerificationValidMinutes}))
+	// 站点级模板覆盖：没配就沿用上面的内置文案（一个字节都不变）
+	if overrideSubject, overrideBody := notification_setting.SystemOverride("mail_verification", map[string]string{
+		"code":    code,
+		"minutes": strconv.Itoa(common.VerificationValidMinutes),
+	}); overrideSubject != "" || overrideBody != "" {
+		if overrideSubject != "" {
+			subject = overrideSubject
+		}
+		if overrideBody != "" {
+			content = overrideBody
+		}
+	}
 	err = common.SendEmail(subject, email, content)
 	if err != nil {
 		common.ApiError(c, err)
@@ -310,6 +324,18 @@ func SendPasswordResetEmail(c *gin.Context) {
 			i18n.Translate(lang, i18n.MsgEmailPasswordResetLink, linkParams),
 			i18n.Translate(lang, i18n.MsgEmailPasswordResetLinkFallback, linkParams),
 			i18n.Translate(lang, i18n.MsgEmailPasswordResetValidity, map[string]any{"Minutes": common.VerificationValidMinutes}))
+		// 站点级模板覆盖：{{link}} 是这类邮件唯一有用的东西，校验层已强制要求
+		if overrideSubject, overrideBody := notification_setting.SystemOverride("mail_password_reset", map[string]string{
+			"link":    link,
+			"minutes": strconv.Itoa(common.VerificationValidMinutes),
+		}); overrideSubject != "" || overrideBody != "" {
+			if overrideSubject != "" {
+				subject = overrideSubject
+			}
+			if overrideBody != "" {
+				content = overrideBody
+			}
+		}
 		err := common.SendEmail(subject, email, content)
 		if err != nil {
 			logger.LogError(c.Request.Context(), common.LogText("failed to send password reset email to %s: %s", email, err.Error()))

@@ -63,6 +63,7 @@ func GetNotifyCatalog(c *gin.Context) {
 		"message": "",
 		"data": gin.H{
 			"types":            entries,
+			"recent_failures":  notification_setting.RecentDeliveryFailures(),
 			"email_configured": emailConfigured,
 			"email_provider":   provider,
 			"channels":         channelEntries,
@@ -267,4 +268,54 @@ type notifySelfType struct {
 	Recipients string   `json:"recipients"`
 	Editable   bool     `json:"editable"`
 	Channels   []string `json:"channels"`
+}
+
+type notifyTestRequest struct {
+	Type string `json:"type"`
+}
+
+// SendNotifyTestEmail 用当前模板给管理员自己发一封测试邮件。
+// 配完发信商能不能真的发出去，只能靠这个按钮自证——等第一个真人来注册太晚了。
+func SendNotifyTestEmail(c *gin.Context) {
+	var request notifyTestRequest
+	if err := common.DecodeJson(c.Request.Body, &request); err != nil {
+		common.ApiError(c, err)
+		return
+	}
+	notifyType := notification_setting.Category(strings.TrimSpace(request.Type))
+	descriptor, ok := notification_setting.DescriptorFor(notifyType)
+	if !ok {
+		common.ApiErrorMsg(c, "未知的通知类型")
+		return
+	}
+	user, err := model.GetUserById(c.GetInt("id"), false)
+	if err != nil || user == nil {
+		common.ApiError(c, err)
+		return
+	}
+	to := strings.TrimSpace(user.Email)
+	if to == "" {
+		common.ApiErrorMsg(c, "当前账号没有绑定邮箱，无法接收测试邮件")
+		return
+	}
+
+	sample := descriptor.Sample
+	if sample == nil {
+		sample = map[string]string{}
+	}
+	subject := descriptor.DefaultSubject(i18n.StatedLang(c))
+	body := descriptor.DefaultBody(i18n.StatedLang(c))
+	if overrideSubject, overrideBody := notification_setting.SystemOverride(notifyType, sample); overrideSubject != "" || overrideBody != "" {
+		if overrideSubject != "" {
+			subject = overrideSubject
+		}
+		if overrideBody != "" {
+			body = overrideBody
+		}
+	}
+	if err := common.SendEmail(subject, to, body); err != nil {
+		common.ApiError(c, err)
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"success": true, "message": ""})
 }

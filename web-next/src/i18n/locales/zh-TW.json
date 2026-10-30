@@ -1,5 +1,10 @@
 {
   "translation": {
+    "Recent delivery failures": "最近投遞失敗",
+    "System mail": "系統郵件",
+    "Send test email": "傳送測試郵件",
+    "Test email sent to your account email": "測試郵件已寄到你的帳號信箱",
+    "Verification, password reset, binding and security mails are transactional: they always send and cannot be turned off.": "驗證碼、密碼重設、信箱綁定、安全提醒屬於事務性郵件：一律寄送，不能關閉。",
     "Model auto-disable": "模型自動停用",
     "Stop a model from being served during set hours or when the upstream coding plan runs low. Blocked requests are rejected before any upstream call, with the reason and the resume time.": "在指定時段、或上游編碼套餐餘量不足時停止服務某個模型。命中的請求在呼叫上游之前就被拒絕，並說明原因與恢復時間。",
     "New rule": "新增規則",

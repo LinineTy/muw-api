@@ -170,6 +170,8 @@ func NotifyUser(userId int, userEmail string, userSetting dto.UserSetting, data 
 		}
 		if err := sendNotifyViaChannel(notifyType, userId, userEmail, userSetting, data); err != nil {
 			common.SysLog(common.LogText("notify user %d via %s failed: %s", userId, notifyType, err.Error()))
+			// 设置页要看得到「哪一类通知、走哪条通道、什么原因」没发出去
+			notification_setting.RecordDeliveryFailure(data.Type, notifyType, err.Error())
 			if firstErr == nil {
 				firstErr = err
 			}

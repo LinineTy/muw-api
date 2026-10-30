@@ -73,8 +73,16 @@ type NotifyEmailShell = {
   footer?: string
 }
 
+type NotifyDeliveryFailure = {
+  at: number
+  type: string
+  channel: string
+  reason: string
+}
+
 type NotifyCatalog = {
   types: NotifyTypeEntry[]
+  recent_failures?: NotifyDeliveryFailure[]
   email_configured: boolean
   email_provider: string
   channels: NotifyChannelEntry[]
@@ -234,6 +242,26 @@ export function NotificationSection() {
             </span>
           </Button>
         </div>
+
+        {data && data.recent_failures && data.recent_failures.length > 0 ? (
+          <div className='border-destructive/40 rounded-md border px-3 py-2'>
+            <div className='text-sm font-medium'>
+              {t('Recent delivery failures')}
+            </div>
+            <ul className='mt-1 flex flex-col gap-1 text-xs'>
+              {data.recent_failures.slice(0, 5).map((failure, index) => (
+                <li
+                  key={`${failure.at}-${index}`}
+                  className='text-muted-foreground break-all'
+                >
+                  {new Date(failure.at * 1000).toLocaleString()} ·{' '}
+                  {failure.type || t('System mail')} / {failure.channel} ·{' '}
+                  {failure.reason}
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
 
         {data ? (
           <div className='grid gap-2 sm:grid-cols-2 lg:grid-cols-3'>
@@ -441,6 +469,19 @@ function NotifyEditor({ entry, saving, onSave }: NotifyEditorProps) {
     onSave({ disabled: false, subject: '', body: '' })
   }
 
+  const [testing, setTesting] = useState(false)
+  const sendTestEmail = async (type: string) => {
+    setTesting(true)
+    try {
+      await api.post('/api/option/notifications/test', { type })
+      toast.success(t('Test email sent to your account email'))
+    } catch (error) {
+      toast.error((error as Error).message)
+    } finally {
+      setTesting(false)
+    }
+  }
+
   const previewSubject = renderSample(subject.trim() || entry.default_subject, entry)
   const previewBody = renderSample(body.trim() || entry.default_body, entry)
   const previewHtml = previewBody
@@ -475,22 +516,30 @@ function NotifyEditor({ entry, saving, onSave }: NotifyEditorProps) {
         </div>
       ) : (
         <div className='flex flex-col gap-4'>
-          <div className='flex items-center justify-between rounded-md border px-3 py-2'>
-            <div>
-              <div className='text-sm font-medium'>
-                {t('Send this notification')}
+          {entry.type.startsWith('mail_') ? (
+            <p className='text-muted-foreground rounded-md border px-3 py-2 text-xs'>
+              {t(
+                'Verification, password reset, binding and security mails are transactional: they always send and cannot be turned off.'
+              )}
+            </p>
+          ) : (
+            <div className='flex items-center justify-between rounded-md border px-3 py-2'>
+              <div>
+                <div className='text-sm font-medium'>
+                  {t('Send this notification')}
+                </div>
+                <p className='text-muted-foreground text-xs'>
+                  {t(
+                    'Turning this off stops the notification site-wide, including in-app messages.'
+                  )}
+                </p>
               </div>
-              <p className='text-muted-foreground text-xs'>
-                {t(
-                  'Turning this off stops the notification site-wide, including in-app messages.'
-                )}
-              </p>
+              <Switch
+                checked={!disabled}
+                onCheckedChange={(checked) => setDisabled(!checked)}
+              />
             </div>
-            <Switch
-              checked={!disabled}
-              onCheckedChange={(checked) => setDisabled(!checked)}
-            />
-          </div>
+          )}
 
           {entry.vars && entry.vars.length > 0 ? (
             <div className='flex flex-col gap-1'>
@@ -554,6 +603,16 @@ function NotifyEditor({ entry, saving, onSave }: NotifyEditorProps) {
       )}
 
       <DialogFooter>
+        {entry.type.startsWith('mail_') ? (
+          <Button
+            variant='outline'
+            className='mr-auto'
+            disabled={testing}
+            onClick={() => void sendTestEmail(entry.type)}
+          >
+            {t('Send test email')}
+          </Button>
+        ) : null}
         {entry.editable ? (
           <Button variant='ghost' onClick={resetToDefault}>
             {t('Reset to default')}
