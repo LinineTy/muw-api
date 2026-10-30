@@ -70,8 +70,11 @@ export function NotificationMatrix({
   const { data } = useQuery({
     queryKey: SELF_NOTIFY_KEY,
     queryFn: async () => {
-      const response = await api.get<SelfNotifyResponse>('/api/user/self/notify')
-      return response.data.data
+      // 后端路由是 /api/user/notify；/api/user/self/notify 会落到管理员路由的
+      // :id=「self」上，root 拿到的是错误体 ⇒ data 为 undefined。
+      const response = await api.get<SelfNotifyResponse>('/api/user/notify')
+      // 形状不对时按「没有目录」处理（页面整块不渲染），不要把它升级成一条错误提示
+      return response.data?.data ?? null
     },
   })
 
@@ -130,7 +133,9 @@ export function NotificationMatrix({
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead className='min-w-48'>{t('Notification Types')}</TableHead>
+              <TableHead className='min-w-48'>
+                {t('Notification Types')}
+              </TableHead>
               {NOTIFICATION_METHODS.map((method) => {
                 const siteEnabled = siteState.get(method.value) !== false
                 const channelEnabled =
@@ -168,7 +173,8 @@ export function NotificationMatrix({
                   {NOTIFICATION_METHODS.map((method) => {
                     const siteEnabled = siteState.get(method.value) !== false
                     const channelEnabled =
-                      method.value === 'web' || enabledChannels.has(method.value)
+                      method.value === 'web' ||
+                      enabledChannels.has(method.value)
                     const checked =
                       method.value === 'web' || active.includes(method.value)
                     const locked = method.value === 'web'
