@@ -159,7 +159,7 @@ func NotifyUser(userId int, userEmail string, userSetting dto.UserSetting, data 
 	var firstErr error
 	for _, notifyType := range deliver {
 		if notifyType == dto.NotifyTypeWeb {
-			// 站内消息和外部通道一样，勾了才落库（用户可以在设置里关掉）；落库失败不连累其它通道
+			// 站内消息恒在投递集合里（用户不可关闭，EffectiveChannels 会补回来）；落库失败不连累其它通道
 			if err := model.CreateUserNotification(userId, data.Type, data.Title, renderPlainTextNotify(data)); err != nil {
 				common.SysLog(common.LogText("failed to store in-app notification for user %d: %s", userId, err.Error()))
 				if firstErr == nil {
