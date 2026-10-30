@@ -16,7 +16,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
@@ -24,6 +24,7 @@ import { MultiSelect } from '@/components/multi-select'
 import { TimeSelect } from '@/components/time-select'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { Combobox } from '@/components/ui/combobox'
 import {
   Dialog,
   DialogContent,
@@ -41,6 +42,7 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
+import { COMMON_TIMEZONES } from '@/features/pricing/lib/billing-expr'
 import { api } from '@/lib/api'
 
 import { SettingsSection } from '../components/settings-section'
@@ -172,6 +174,19 @@ export function ModelGuardSection() {
     value: name,
     label: name,
   }))
+
+  // 时区是 IANA 名字，容易打错；给常用列表 + 允许自填，当前值一定可选
+  const timezoneOptions = useMemo(() => {
+    const zones = COMMON_TIMEZONES.map((zone) => ({
+      value: zone.value,
+      label: zone.value,
+    }))
+    const current = draft?.when.timezone ?? ''
+    if (current && !zones.some((zone) => zone.value === current)) {
+      zones.push({ value: current, label: current })
+    }
+    return zones
+  }, [draft?.when.timezone])
 
   const updateDraft = (patch: Partial<GuardRule>) =>
     setDraft((current) => (current ? { ...current, ...patch } : current))
@@ -396,12 +411,15 @@ export function ModelGuardSection() {
                     </div>
                     <div className='flex flex-col gap-1.5'>
                       <Label>{t('Timezone')}</Label>
-                      <Input
-                        value={draft.when.timezone ?? ''}
-                        placeholder='Asia/Shanghai'
-                        onChange={(event) =>
-                          updateWhen({ timezone: event.target.value })
+                      <Combobox
+                        aria-label={t('Timezone')}
+                        options={timezoneOptions}
+                        value={draft.when.timezone || 'Asia/Shanghai'}
+                        allowCustomValue
+                        onValueChange={(value) =>
+                          value !== null && updateWhen({ timezone: value })
                         }
+                        className='w-full'
                       />
                     </div>
                   </div>
