@@ -38,18 +38,26 @@ func RunCodingPlanAutoControlOnce() {
 
 	ctx := context.Background()
 
-	var accounts []*model.Account
-	err := model.DB.
+	// 除了开了自动启停的账户，还要查「模型自动禁用规则」点到的账户：那些账户
+	// 不一定开了自动启停，但余量规则要看它们的已用百分比。
+	guardAccountIds := ModelGuardAccountIds()
+	query := model.DB.
 		Select("id", "name", "type", "key", "base_url", "status", "other_info",
 			"coding_plan_provider", "coding_plan_key",
-			"coding_plan_auto_control", "coding_plan_disable_threshold", "coding_plan_enable_threshold").
-		Where("coding_plan_auto_control = ?", true).
-		Find(&accounts).Error
+			"coding_plan_auto_control", "coding_plan_disable_threshold", "coding_plan_enable_threshold")
+	if len(guardAccountIds) > 0 {
+		query = query.Where("coding_plan_auto_control = ? OR id IN ?", true, guardAccountIds)
+	} else {
+		query = query.Where("coding_plan_auto_control = ?", true)
+	}
+	var accounts []*model.Account
+	err := query.Find(&accounts).Error
 	if err != nil {
 		logger.LogWarn(ctx, fmt.Sprintf("coding plan auto-control: query accounts failed: %v", err))
 		return
 	}
 	if len(accounts) == 0 {
+		RefreshModelGuardQuotaState(ctx)
 		return
 	}
 
@@ -71,9 +79,6 @@ func RunCodingPlanAutoControlOnce() {
 	changed := false
 	for _, account := range accounts {
 		members := channelsByAccount[account.Id]
-		if len(members) == 0 {
-			continue // 无引用渠道:无可联动对象,跳过(账户余额卡仍可单独查)
-		}
 		provider, err := ResolveAccountCodingPlanProvider(account)
 		if err != nil {
 			continue // 厂商无法解析(如显式 none 却残留开关),跳过
@@ -107,6 +112,17 @@ func RunCodingPlanAutoControlOnce() {
 			continue
 		}
 		utilization := CodingPlanEffectiveUtilization(quota)
+		if utilization >= 0 {
+			// 快照留给「模型自动禁用」的余量规则用（没开自动启停的账户也要有）
+			RecordCodingPlanUtilization(account.Id, utilization)
+		}
+		// 只查不判的账户（只被余量规则点到）：拿完快照就走，不改状态
+		if account.CodingPlanAutoControl == nil || !*account.CodingPlanAutoControl {
+			continue
+		}
+		if len(members) == 0 {
+			continue // 无引用渠道:无可联动对象,跳过(账户余额卡仍可单独查)
+		}
 		statusReason := fmt.Sprint(account.GetOtherInfo()["status_reason"])
 		disable, enable := CodingPlanAccountAutoControlThresholds(account)
 		switch decideCodingPlanAutoControl(account.Status, statusReason, utilization, disable, enable) {
@@ -123,6 +139,8 @@ func RunCodingPlanAutoControlOnce() {
 	if changed {
 		model.InitChannelCache()
 	}
+	// 余量快照更新完再算一次规则状态：这一步只读内存，不查库、不打外部接口
+	RefreshModelGuardQuotaState(ctx)
 }
 
 // accountIds 提取账户 id 列表(成员渠道查询用)。

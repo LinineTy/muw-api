@@ -6,6 +6,7 @@ import (
 	"io"
 	"net/http"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -98,6 +99,17 @@ func Distribute() func(c *gin.Context) {
 			}
 		}
 		if pinned || shouldSelectChannel {
+			// 模型自动禁用：命中时段或套餐余量规则就不往下选渠道，直接给 503。
+			// 这一步在选择渠道之前，不会污染任何渠道的失败计数，也不产生计费。
+			if hit, blocked := service.CheckModelGuard(modelRequest.Model); blocked {
+				if !hit.ResumeAt.IsZero() {
+					if seconds := int(time.Until(hit.ResumeAt).Seconds()); seconds > 0 {
+						c.Header("Retry-After", strconv.Itoa(seconds))
+					}
+				}
+				abortWithOpenAiMessage(c, http.StatusServiceUnavailable, hit.Message(i18n.StatedLang(c)), types.ErrorCodeModelUnavailable)
+				return
+			}
 			usingGroup := common.GetContextKeyString(c, constant.ContextKeyUsingGroup)
 			var selectErr *service.ChannelSelectError
 			if value, exists := c.Get(contextKeyTaskPluginEndpointSelection); exists && !pinned {

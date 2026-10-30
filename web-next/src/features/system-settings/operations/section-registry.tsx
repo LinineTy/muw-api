@@ -27,6 +27,7 @@ import { UpdateCheckerSection } from '../maintenance/update-checker-section'
 import type { OperationsSettings } from '../types'
 import { createSectionRegistry } from '../utils/section-registry'
 import { IpGeoSection } from './ip-geo-section'
+import { ModelGuardSection } from './model-guard-section'
 import { NotificationSection } from './notification-section'
 import { VisualFallbackSection } from './visual-fallback-section'
 
@@ -180,6 +181,12 @@ const OPERATIONS_SECTIONS = [
     id: 'notifications',
     titleKey: 'Notifications',
     build: () => <NotificationSection />,
+  },
+  {
+    // 模型自动禁用：时段 / 编码套餐余量触发，拦在选渠道之前，命中即 503
+    id: 'model-guard',
+    titleKey: 'Model auto-disable',
+    build: () => <ModelGuardSection />,
   },
   {
     id: 'update-checker',
