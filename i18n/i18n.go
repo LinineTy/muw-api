@@ -20,6 +20,10 @@ const (
 	LangZhCN    = "zh-CN"
 	LangZhTW    = "zh-TW"
 	LangEn      = "en"
+	LangJa      = "ja"
+	LangFr      = "fr"
+	LangRu      = "ru"
+	LangVi      = "vi"
 	DefaultLang = LangEn // Fallback to English if language not supported
 )
 
@@ -41,7 +45,10 @@ func Init() error {
 		bundle.RegisterUnmarshalFunc("yaml", yaml.Unmarshal)
 
 		// Load embedded translation files
-		files := []string{"locales/zh-CN.yaml", "locales/zh-TW.yaml", "locales/en.yaml"}
+		files := []string{
+			"locales/zh-CN.yaml", "locales/zh-TW.yaml", "locales/en.yaml",
+			"locales/ja.yaml", "locales/fr.yaml", "locales/ru.yaml", "locales/vi.yaml",
+		}
 		for _, file := range files {
 			_, err := bundle.LoadMessageFileFS(localeFS, file)
 			if err != nil {
@@ -51,9 +58,11 @@ func Init() error {
 		}
 
 		// Pre-create localizers for supported languages
-		localizers[LangZhCN] = i18n.NewLocalizer(bundle, LangZhCN)
-		localizers[LangZhTW] = i18n.NewLocalizer(bundle, LangZhTW)
-		localizers[LangEn] = i18n.NewLocalizer(bundle, LangEn)
+		for _, lang := range SupportedLanguages() {
+			// 每种语言都带上 DefaultLang 兜底：新增语言只翻了部分词条时，
+			// 缺的那条回落英文，而不是回落成 key 本身。
+			localizers[lang] = i18n.NewLocalizer(bundle, lang, DefaultLang)
+		}
 
 		// Set the TranslateMessage function in common package
 		common.TranslateMessage = T
@@ -94,26 +103,36 @@ func T(c *gin.Context, key string, args ...map[string]any) string {
 
 // Translate translates a message key for the specified language. An empty
 // language means the reader stated none and gets common.DefaultLanguage.
+//
+// 新增语言可以只翻一部分词条：本条语言里找不到时回落 DefaultLang（英文），
+// 再找不到才把 key 原样返回。go-i18n 的 Localizer 不会跨语言回落（它只认第一个
+// 标签），所以这里显式做一层。
 func Translate(lang, key string, args ...map[string]any) string {
 	if lang == "" {
 		lang = common.DefaultLanguage
 	}
-	loc := GetLocalizer(lang)
-
-	config := &i18n.LocalizeConfig{
-		MessageID: key,
+	if msg, ok := localizeOne(lang, key, args...); ok {
+		return msg
 	}
+	if normalizeLang(lang) != DefaultLang {
+		if msg, ok := localizeOne(DefaultLang, key, args...); ok {
+			return msg
+		}
+	}
+	return key
+}
 
+// localizeOne 在当前语言的词条表里查一条，找不到返回 false。
+func localizeOne(lang, key string, args ...map[string]any) (string, bool) {
+	config := &i18n.LocalizeConfig{MessageID: key}
 	if len(args) > 0 && args[0] != nil {
 		config.TemplateData = args[0]
 	}
-
-	msg, err := loc.Localize(config)
+	msg, err := GetLocalizer(lang).Localize(config)
 	if err != nil {
-		// Return key as fallback if translation not found
-		return key
+		return "", false
 	}
-	return msg
+	return msg, true
 }
 
 // userLangLoaderFunc is a function that loads user language from database/cache
@@ -200,6 +219,14 @@ func normalizeLang(lang string) string {
 		return LangZhCN
 	case strings.HasPrefix(lang, "en"):
 		return LangEn
+	case strings.HasPrefix(lang, "ja"):
+		return LangJa
+	case strings.HasPrefix(lang, "fr"):
+		return LangFr
+	case strings.HasPrefix(lang, "ru"):
+		return LangRu
+	case strings.HasPrefix(lang, "vi"):
+		return LangVi
 	default:
 		return DefaultLang
 	}
@@ -207,7 +234,7 @@ func normalizeLang(lang string) string {
 
 // SupportedLanguages returns a list of supported language codes
 func SupportedLanguages() []string {
-	return []string{LangZhCN, LangZhTW, LangEn}
+	return []string{LangZhCN, LangZhTW, LangEn, LangJa, LangFr, LangRu, LangVi}
 }
 
 // IsSupported checks if a language code is supported

@@ -98,16 +98,17 @@ func contextWindowError(info *relaycommon.RelayInfo, meta *types.TokenCountMeta,
 	if skipRetry {
 		opts = append(opts, types.ErrOptionWithSkipRetry())
 	}
-	source := ""
+	// 明细只放语言中立的内容（模型名与两个数字）：文案本身由
+	// service.LocalizeRelayError 按调用方语言渲染，拼接在它后面。
+	detail := fmt.Sprintf("%s: %d > %d", info.OriginModelName, prompt, limit)
 	if fromBaseline {
-		source = "（含上游真实上下文基线）"
+		detail += " (includes upstream context baseline)"
 	}
-	outputNote := ""
 	if maxTokens > 0 {
-		outputNote = fmt.Sprintf("（请求声明输出 %d，不计入判定）", maxTokens)
+		detail += fmt.Sprintf(" (requested max_tokens %d, not counted)", maxTokens)
 	}
 	return types.NewError(
-		fmt.Errorf("模型 %s 输入超出上下文窗口：输入约 %d%s > %d%s", info.OriginModelName, prompt, source, limit, outputNote),
+		fmt.Errorf("%s", detail),
 		types.ErrorCodeContextWindowExceeded,
 		opts...,
 	)

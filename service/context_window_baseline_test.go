@@ -192,7 +192,8 @@ func TestCheckChannelContextWindowBlocksOnBaseline(t *testing.T) {
 	require.NotNil(t, apiErr, "上一轮上游真实上下文 537,033 已超限，必须拦截")
 	require.Equal(t, http.StatusBadRequest, apiErr.StatusCode)
 	require.Equal(t, types.ErrorCodeContextWindowExceeded, apiErr.GetErrorCode())
-	require.Contains(t, apiErr.Error(), "上游真实上下文基线")
+	// 明细本身语言中立（模型名 + 数值 + 一句英文标注），文案由出口按调用方语言渲染。
+	require.Contains(t, apiErr.Error(), "includes upstream context baseline")
 
 	// 客户端压缩后（本轮明显缩水）必须放行，否则小请求会被旧基线一路拦死
 	info.SetEstimatePromptTokens(120000)

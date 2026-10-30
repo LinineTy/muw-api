@@ -37,8 +37,10 @@ func TestLanguageFromUserSetting(t *testing.T) {
 		{"zh-Hant-TW", LangZhTW},
 		{"zh", LangZhCN},
 		{"en", LangEn},
-		{"fr", LangEn},
-		{"ja", LangEn},
+		{"fr", LangFr},
+		{"ja", LangJa},
+		{"ru", LangRu},
+		{"vi", LangVi},
 	} {
 		c, _ := gin.CreateTestContext(httptest.NewRecorder())
 		c.Request = httptest.NewRequest("GET", "/v1/chat/completions", nil)
@@ -145,9 +147,14 @@ func TestLocalesRenderEveryKey(t *testing.T) {
 		}
 		slices.Sort(keysByLang[lang])
 	}
+	// zh-CN / zh-TW / en 是完整词条表，新增语言允许只翻一部分（其余按 DefaultLang
+	// 回落英文），但**任何语言都不许把 key 原样吐给用户**。
+	fullLocales := []string{LangZhCN, LangZhTW, LangEn}
 	for _, lang := range SupportedLanguages() {
-		assert.Equal(t, declared, keysByLang[lang], lang)
-		for _, key := range keysByLang[lang] {
+		if slices.Contains(fullLocales, lang) {
+			assert.Equal(t, declared, keysByLang[lang], lang)
+		}
+		for _, key := range declared {
 			text := Translate(lang, key, map[string]any{})
 			assert.NotEqual(t, key, text, "%s %s", lang, key)
 			assert.False(t, strings.Contains(text, "{{"), "%s %s: %s", lang, key, text)

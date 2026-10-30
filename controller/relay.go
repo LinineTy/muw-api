@@ -12,6 +12,7 @@ import (
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/constant"
 	taskdto "github.com/QuantumNous/new-api/dto"
+	"github.com/QuantumNous/new-api/i18n"
 	"github.com/QuantumNous/new-api/logger"
 	"github.com/QuantumNous/new-api/middleware"
 	"github.com/QuantumNous/new-api/model"
@@ -125,6 +126,11 @@ func Relay(c *gin.Context, relayFormat types.RelayFormat) {
 		if newAPIError != nil {
 			service.RecordRequestPolicyTermination(c, newAPIError)
 			logger.LogError(c, fmt.Sprintf("relay error: %s", common.LocalLogPreview(newAPIError.Error())))
+			// 出口按调用方语言渲染（用户设置 > Accept-Language > 站点默认）。只改写认得
+			// 的错误码，未知错误保持原文；日志上面已经写过完整原文，不丢排查信息。
+			if message, ok := service.LocalizeRelayError(i18n.StatedLang(c), newAPIError); ok {
+				newAPIError.SetMessage(message)
+			}
 			newAPIError.SetMessage(common.MessageWithRequestId(newAPIError.Error(), requestId))
 			// If the vision fallback already opened an SSE response for a
 			// streaming request, the 200/event-stream headers are committed and a

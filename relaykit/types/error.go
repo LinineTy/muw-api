@@ -54,6 +54,8 @@ const (
 	ErrorCodeContextWindowExceeded ErrorCode = "context_window_exceeded"
 	// 命中限速（用户侧三档或选完渠道后的三个共享桶），429
 	ErrorCodeRateLimitExceeded ErrorCode = "rate_limit_exceeded"
+	// 模型被自动禁用规则（时段 / 套餐余量）拦下，503
+	ErrorCodeModelUnavailable ErrorCode = "model_unavailable"
 
 	// channel error
 	ErrorCodeChannelNoAvailableKey        ErrorCode = "channel:no_available_key"
