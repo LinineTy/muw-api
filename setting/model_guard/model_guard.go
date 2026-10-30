@@ -8,6 +8,7 @@ package model_guard
 
 import (
 	"fmt"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -29,8 +30,14 @@ const (
 	// DefaultTimezone 未填时区时使用的时区：站点观众与套餐窗口都在北京时间。
 	DefaultTimezone = "Asia/Shanghai"
 
+	// TargetModel 规则作用于模型：命中时在选路前拦掉该模型的请求（不动渠道状态）。
+	TargetModel = "model"
+	// TargetChannel 规则作用于渠道：命中时真的把渠道置为自动停用，退出窗口再恢复。
+	TargetChannel = "channel"
+
 	maxRules    = 64
 	maxModels   = 64
+	maxChannels = 64
 	maxRuleNote = 200
 )
 
@@ -51,12 +58,32 @@ type When struct {
 }
 
 // Rule 一条自动禁用规则。
+//
+// Target 决定规则作用在谁身上：模型（默认，请求时拦）或渠道（真停用）。
+// 老数据没有 target 字段，一律按模型处理。
 type Rule struct {
-	Id      string   `json:"id"`
-	Enabled bool     `json:"enabled"`
-	Models  []string `json:"models"`
-	Note    string   `json:"note,omitempty"`
-	When    When     `json:"when"`
+	Id       string   `json:"id"`
+	Enabled  bool     `json:"enabled"`
+	Target   string   `json:"target,omitempty"`
+	Models   []string `json:"models,omitempty"`
+	Channels []int    `json:"channels,omitempty"`
+	Note     string   `json:"note,omitempty"`
+	When     When     `json:"when"`
+}
+
+// IsChannelRule 报告这条规则作用在渠道上。
+func (r Rule) IsChannelRule() bool {
+	return strings.ToLower(strings.TrimSpace(r.Target)) == TargetChannel
+}
+
+// CoversChannel 渠道规则是否作用于该渠道。
+func (r Rule) CoversChannel(channelId int) bool {
+	for _, id := range r.Channels {
+		if id == channelId {
+			return true
+		}
+	}
+	return false
 }
 
 // Setting 是整个配置模块（options.model_guard.rules 的 JSON 形态）。
@@ -85,12 +112,28 @@ func RulesFor(model string) []Rule {
 	}
 	out := make([]Rule, 0, 2)
 	for _, rule := range setting.Rules {
-		if !rule.Enabled || !rule.CoversModel(model) {
+		if !rule.Enabled || rule.IsChannelRule() || !rule.CoversModel(model) {
 			continue
 		}
 		out = append(out, rule)
 	}
 	return out
+}
+
+// ChannelRules 返回启用中的渠道规则。
+func ChannelRules() []Rule {
+	out := make([]Rule, 0)
+	for _, rule := range setting.Rules {
+		if rule.Enabled && rule.IsChannelRule() {
+			out = append(out, rule)
+		}
+	}
+	return out
+}
+
+// HasChannelRules 是否存在启用中的渠道规则（决定要不要开渠道对账任务）。
+func HasChannelRules() bool {
+	return len(ChannelRules()) > 0
 }
 
 // HasQuotaRules 是否存在启用中的余量规则（决定要不要每轮算一次余量状态）。
@@ -236,8 +279,12 @@ func Normalize(rules []Rule) []Rule {
 		item := Rule{
 			Id:      strings.TrimSpace(rule.Id),
 			Enabled: rule.Enabled,
+			Target:  strings.ToLower(strings.TrimSpace(rule.Target)),
 			Note:    strings.TrimSpace(rule.Note),
 			When:    rule.When,
+		}
+		if item.Target == "" {
+			item.Target = TargetModel
 		}
 		if item.Id == "" {
 			item.Id = fmt.Sprintf("rule-%d-%d", time.Now().UnixNano(), index)
@@ -247,6 +294,21 @@ func Normalize(rules []Rule) []Rule {
 			if model != "" {
 				item.Models = append(item.Models, model)
 			}
+		}
+		seenChannel := map[int]bool{}
+		for _, id := range rule.Channels {
+			if id <= 0 || seenChannel[id] {
+				continue
+			}
+			seenChannel[id] = true
+			item.Channels = append(item.Channels, id)
+		}
+		sort.Ints(item.Channels)
+		// 两个对象互斥：留着不适用的那一半只会让人看错
+		if item.Target == TargetChannel {
+			item.Models = nil
+		} else {
+			item.Channels = nil
 		}
 		item.When.Type = strings.ToLower(strings.TrimSpace(rule.When.Type))
 		item.When.From = strings.TrimSpace(rule.When.From)
@@ -300,11 +362,23 @@ func Validate(rules []Rule) error {
 		if strings.TrimSpace(rule.Note) != "" {
 			label = fmt.Sprintf("%s（%s）", label, strings.TrimSpace(rule.Note))
 		}
-		if len(rule.Models) == 0 {
-			return fmt.Errorf("%s没有选择模型", label)
-		}
-		if len(rule.Models) > maxModels {
-			return fmt.Errorf("%s的模型超过 %d 个", label, maxModels)
+		switch rule.Target {
+		case "", TargetModel:
+			if len(rule.Models) == 0 {
+				return fmt.Errorf("%s没有选择模型", label)
+			}
+			if len(rule.Models) > maxModels {
+				return fmt.Errorf("%s的模型超过 %d 个", label, maxModels)
+			}
+		case TargetChannel:
+			if len(rule.Channels) == 0 {
+				return fmt.Errorf("%s没有选择渠道", label)
+			}
+			if len(rule.Channels) > maxChannels {
+				return fmt.Errorf("%s的渠道超过 %d 个", label, maxChannels)
+			}
+		default:
+			return fmt.Errorf("%s的作用对象未知：%s（只支持 model / channel）", label, rule.Target)
 		}
 		if len([]rune(rule.Note)) > maxRuleNote {
 			return fmt.Errorf("%s的备注过长", label)
@@ -328,6 +402,11 @@ func Validate(rules []Rule) error {
 				}
 			}
 		case TypeQuota:
+			if len(rule.When.Accounts) == 0 {
+				// 余量取自编码套餐，必须点名是哪几个账户的套餐 —— 否则「用的哪个余量」
+				// 无从判断，自动猜出来的结果和运营心里想的往往不是一回事。
+				return fmt.Errorf("%s没有选择编码套餐账户", label)
+			}
 			if rule.When.UsedGte <= 0 || rule.When.UsedGte > 100 {
 				return fmt.Errorf("%s的触发百分比必须在 1~100 之间", label)
 			}

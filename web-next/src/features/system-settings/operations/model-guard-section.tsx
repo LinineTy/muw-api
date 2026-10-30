@@ -16,6 +16,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
+import { useQuery } from '@tanstack/react-query'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
@@ -61,10 +62,16 @@ type GuardWhen = {
 type GuardRule = {
   id: string
   enabled: boolean
-  models: string[]
+  /** 作用对象：模型（默认，请求时拦）或渠道（真停用） */
+  target?: 'model' | 'channel'
+  models?: string[]
+  channels?: number[]
   note?: string
   when: GuardWhen
 }
+
+type GuardChannelOption = { value: string; label: string }
+type GuardAccountOption = { value: string; label: string }
 
 type GuardStatus = {
   id: string
@@ -98,7 +105,9 @@ const newRuleId = () =>
 const emptyRule = (): GuardRule => ({
   id: '',
   enabled: true,
+  target: 'model',
   models: [],
+  channels: [],
   note: '',
   when: {
     type: 'time',
@@ -112,15 +121,13 @@ const emptyRule = (): GuardRule => ({
 const ruleSummary = (rule: GuardRule, t: (key: string) => string) => {
   const when = rule.when
   if (when.type === 'quota') {
-    const accounts = when.accounts?.length
-      ? when.accounts.join(', ')
-      : t('every account serving these models')
+    const accounts = (when.accounts ?? []).map((id) => `#${id}`).join(', ')
     return t(
       'Quota used above {{used}}%, released below {{release}}% ({{accounts}})'
     )
       .replace('{{used}}', String(when.used_gte ?? ''))
       .replace('{{release}}', String(when.release_below ?? ''))
-      .replace('{{accounts}}', accounts)
+      .replace('{{accounts}}', accounts || t('no account picked'))
   }
   const days = (when.days ?? [])
     .slice()
@@ -170,6 +177,51 @@ export function ModelGuardSection() {
 
   const rules = payload?.rules ?? []
   const statusOf = (id: string) => payload?.status.find((s) => s.id === id)
+
+  const channelsQuery = useQuery({
+    queryKey: ['model-guard', 'channels'],
+    queryFn: async () => {
+      const res = await api.get('/api/channel/', {
+        params: { p: 1, page_size: 1000 },
+      })
+      const items = (res.data?.data?.items ?? []) as {
+        id: number
+        name: string
+        status?: number
+      }[]
+      return items.map((item) => ({
+        value: String(item.id),
+        label: `#${item.id} ${item.name}`,
+      })) as GuardChannelOption[]
+    },
+    staleTime: 5 * 60 * 1000,
+  })
+  const channelOptions = channelsQuery.data ?? []
+
+  const accountsQuery = useQuery({
+    queryKey: ['model-guard', 'accounts'],
+    queryFn: async () => {
+      const res = await api.get('/api/account/', {
+        params: { p: 1, page_size: 500 },
+      })
+      const items = (res.data?.data?.items ?? res.data?.data ?? []) as {
+        id: number
+        name: string
+        coding_plan_provider?: string
+      }[]
+      return items.map((item) => ({
+        value: String(item.id),
+        label: item.coding_plan_provider
+          ? `#${item.id} ${item.name}`
+          : `#${item.id} ${item.name}`,
+      })) as GuardAccountOption[]
+    },
+    staleTime: 5 * 60 * 1000,
+  })
+  const accountOptions = accountsQuery.data ?? []
+  const channelLabel = (id: number) =>
+    channelOptions.find((option) => option.value === String(id))?.label ??
+    `#${id}`
   const modelOptions = (payload?.models ?? []).map((name) => ({
     value: name,
     label: name,
@@ -197,8 +249,21 @@ export function ModelGuardSection() {
 
   const commit = async () => {
     if (!draft) return
-    if (draft.models.length === 0) {
+    const target = draft.target ?? 'model'
+    if (target === 'channel') {
+      if ((draft.channels ?? []).length === 0) {
+        toast.error(t('Pick at least one channel'))
+        return
+      }
+    } else if ((draft.models ?? []).length === 0) {
       toast.error(t('Pick at least one model'))
+      return
+    }
+    if (
+      draft.when.type === 'quota' &&
+      (draft.when.accounts ?? []).length === 0
+    ) {
+      toast.error(t('Pick at least one coding plan account'))
       return
     }
     const next = [...rules]
@@ -225,7 +290,7 @@ export function ModelGuardSection() {
       <div className='flex flex-wrap items-start justify-between gap-3'>
         <p className='text-muted-foreground max-w-2xl text-sm'>
           {t(
-            'Stop a model from being served during set hours or when the upstream coding plan runs low. Blocked requests are rejected before any upstream call, with the reason and the resume time.'
+            'Stop a model or a channel during set hours or when the coding plan runs low. Models are rejected before any upstream call; channels are disabled like a manual stop and restored afterwards.'
           )}
         </p>
         <Button size='sm' onClick={() => setDraft(emptyRule())}>
@@ -251,7 +316,9 @@ export function ModelGuardSection() {
                 <div className='flex min-w-0 flex-1 flex-col gap-1'>
                   <div className='flex flex-wrap items-center gap-2'>
                     <span className='truncate text-sm font-medium'>
-                      {rule.models.join(', ')}
+                      {(rule.target ?? 'model') === 'channel'
+                        ? (rule.channels ?? []).map(channelLabel).join(', ')
+                        : (rule.models ?? []).join(', ')}
                     </span>
                     {status?.active ? (
                       <Badge variant='destructive'>
@@ -325,15 +392,60 @@ export function ModelGuardSection() {
           {draft ? (
             <div className='flex flex-col gap-4'>
               <div className='flex flex-col gap-1.5'>
-                <Label>{t('Models')}</Label>
-                <MultiSelect
-                  options={modelOptions}
-                  selected={draft.models}
-                  onChange={(models) => updateDraft({ models })}
-                  placeholder={t('Pick models')}
-                  allowCreate
-                />
+                <Label>{t('Target')}</Label>
+                <Select
+                  value={draft.target ?? 'model'}
+                  onValueChange={(value) =>
+                    updateDraft({ target: value as 'model' | 'channel' })
+                  }
+                >
+                  <SelectTrigger className='w-full'>
+                    <SelectValue>
+                      {(value: string | null) =>
+                        value === 'channel' ? t('Channel') : t('Model')
+                      }
+                    </SelectValue>
+                  </SelectTrigger>
+                  <SelectContent alignItemWithTrigger={false}>
+                    <SelectItem value='model'>{t('Model')}</SelectItem>
+                    <SelectItem value='channel'>{t('Channel')}</SelectItem>
+                  </SelectContent>
+                </Select>
+                <p className='text-muted-foreground text-xs'>
+                  {(draft.target ?? 'model') === 'channel'
+                    ? t(
+                        'A channel in the window is disabled the same way as a manual stop, and restored when the window ends.'
+                      )
+                    : t(
+                        'Requests for these models are rejected before any upstream call.'
+                      )}
+                </p>
               </div>
+
+              {(draft.target ?? 'model') === 'channel' ? (
+                <div className='flex flex-col gap-1.5'>
+                  <Label>{t('Channels')}</Label>
+                  <MultiSelect
+                    options={channelOptions}
+                    selected={(draft.channels ?? []).map(String)}
+                    onChange={(values) =>
+                      updateDraft({ channels: values.map(Number) })
+                    }
+                    placeholder={t('Pick channels')}
+                  />
+                </div>
+              ) : (
+                <div className='flex flex-col gap-1.5'>
+                  <Label>{t('Models')}</Label>
+                  <MultiSelect
+                    options={modelOptions}
+                    selected={draft.models ?? []}
+                    onChange={(models) => updateDraft({ models })}
+                    placeholder={t('Pick models')}
+                    allowCreate
+                  />
+                </div>
+              )}
 
               <div className='flex flex-col gap-1.5'>
                 <Label>{t('Condition')}</Label>
@@ -426,6 +538,22 @@ export function ModelGuardSection() {
                 </div>
               ) : (
                 <div className='flex flex-col gap-3'>
+                  <div className='flex flex-col gap-1.5'>
+                    <Label>{t('Accounts')}</Label>
+                    <MultiSelect
+                      options={accountOptions}
+                      selected={(draft.when.accounts ?? []).map(String)}
+                      onChange={(values) =>
+                        updateWhen({ accounts: values.map(Number) })
+                      }
+                      placeholder={t('Pick coding plan accounts')}
+                    />
+                    <p className='text-muted-foreground text-xs'>
+                      {t(
+                        'Usage comes from the coding plan of these accounts; the highest one decides.'
+                      )}
+                    </p>
+                  </div>
                   <div className='flex flex-wrap gap-3'>
                     <div className='flex flex-col gap-1.5'>
                       <Label>{t('Used at least (%)')}</Label>
@@ -454,11 +582,6 @@ export function ModelGuardSection() {
                       />
                     </div>
                   </div>
-                  <p className='text-muted-foreground text-xs'>
-                    {t(
-                      'Usage is taken from the coding plan quota check, which runs every 30 seconds. Leave the account list empty to use every account serving the selected models.'
-                    )}
-                  </p>
                 </div>
               )}
 

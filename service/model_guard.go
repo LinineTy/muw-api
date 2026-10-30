@@ -183,9 +183,13 @@ func RefreshModelGuardQuotaState(ctx context.Context) {
 			if firing {
 				state = "blocked"
 			}
+			target := "models " + strings.Join(rule.Models, ",")
+			if rule.IsChannelRule() {
+				target = fmt.Sprintf("channels %v", rule.Channels)
+			}
 			common.SysLog(common.LogText(
-				"model guard: rule %s %s (used %.1f%%, accounts %v, models %s)",
-				rule.Id, state, best, accounts, strings.Join(rule.Models, ",")))
+				"model guard: rule %s %s (used %.1f%%, accounts %v, %s)",
+				rule.Id, state, best, accounts, target))
 		}
 	}
 }

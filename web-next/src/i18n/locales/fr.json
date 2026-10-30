@@ -8657,7 +8657,7 @@
     "footer.columns.related.links.oneApi": "One API",
     "footer.columns.related.title": "Projets liés",
     "footer.defaultCopyright": "Tous droits réservés.",
-    "footer.new\u0061pi.projectAttributionSuffix": "Tous droits réservés. Conçu et développé par les contributeurs du projet.",
+    "footer.newapi.projectAttributionSuffix": "Tous droits réservés. Conçu et développé par les contributeurs du projet.",
     "gpt-3.5-turbo": "gpt-3.5-turbo",
     "gpt-3.5-turbo-0125": "gpt-3.5-turbo-0125",
     "gpt-4": "gpt-4",
@@ -9317,6 +9317,14 @@
     "Off": "Désactivé",
     "Disabled site-wide": "Désactivé sur tout le site",
     "Users cannot turn it off": "Les utilisateurs ne peuvent pas le désactiver",
-    "Mail not configured": "Envoi non configuré"
+    "Mail not configured": "Envoi non configuré",
+    "Pick at least one channel": "Choisissez au moins un canal",
+    "Pick at least one coding plan account": "Choisissez au moins un compte de forfait de codage",
+    "Usage comes from the coding plan of these accounts; the highest one decides.": "L'utilisation provient du forfait de codage de ces comptes ; la valeur la plus élevée décide.",
+    "Pick channels": "Choisir des canaux",
+    "Pick coding plan accounts": "Choisir des comptes de forfait",
+    "no account picked": "aucun compte sélectionné",
+    "A channel in the window is disabled the same way as a manual stop, and restored when the window ends.": "Pendant la plage horaire, le canal est désactivé comme un arrêt manuel, puis réactivé à la fin.",
+    "Requests for these models are rejected before any upstream call.": "Les requêtes vers ces modèles sont rejetées avant tout appel amont."
   }
 }

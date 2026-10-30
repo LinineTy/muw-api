@@ -8657,7 +8657,7 @@
     "footer.columns.related.links.oneApi": "1つのAPI",
     "footer.columns.related.title": "関連プロジェクト",
     "footer.defaultCopyright": "すべての権利を留保します。",
-    "footer.new\u0061pi.projectAttributionSuffix": "すべての権利を留保します。プロジェクトコントリビューターにより設計・開発されています。",
+    "footer.newapi.projectAttributionSuffix": "すべての権利を留保します。プロジェクトコントリビューターにより設計・開発されています。",
     "gpt-3.5-turbo": "gpt-3.5-turbo",
     "gpt-3.5-turbo-0125": "gpt-3.5-turbo-0125",
     "gpt-4": "gpt-4",
@@ -9317,6 +9317,14 @@
     "Off": "オフ",
     "Disabled site-wide": "サイト全体で無効",
     "Users cannot turn it off": "ユーザーは無効にできません",
-    "Mail not configured": "送信設定が未構成"
+    "Mail not configured": "送信設定が未構成",
+    "Pick at least one channel": "チャネルを1つ以上選択してください",
+    "Pick at least one coding plan account": "コーディングプランのアカウントを1つ以上選択してください",
+    "Usage comes from the coding plan of these accounts; the highest one decides.": "使用率はこれらのアカウントのコーディングプランから取得し、最も高い値で判定します。",
+    "Pick channels": "チャネルを選択",
+    "Pick coding plan accounts": "コーディングプランのアカウントを選択",
+    "no account picked": "アカウント未選択",
+    "A channel in the window is disabled the same way as a manual stop, and restored when the window ends.": "時間帯の間、チャネルは手動停止と同じ扱いで無効化され、終了後に復元されます。",
+    "Requests for these models are rejected before any upstream call.": "これらのモデルへのリクエストは上流呼び出し前に拒否されます。"
   }
 }

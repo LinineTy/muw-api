@@ -8657,7 +8657,7 @@
     "footer.columns.related.links.oneApi": "Один API",
     "footer.columns.related.title": "Связанные проекты",
     "footer.defaultCopyright": "Все права защищены.",
-    "footer.new\u0061pi.projectAttributionSuffix": "Все права защищены. Разработано участниками проекта.",
+    "footer.newapi.projectAttributionSuffix": "Все права защищены. Разработано участниками проекта.",
     "gpt-3.5-turbo": "gpt-3.5-turbo",
     "gpt-3.5-turbo-0125": "gpt-3.5-turbo-0125",
     "gpt-4": "gpt-4",
@@ -9317,6 +9317,14 @@
     "Off": "Выключено",
     "Disabled site-wide": "Отключено на всём сайте",
     "Users cannot turn it off": "Пользователи не могут его отключить",
-    "Mail not configured": "Отправка не настроена"
+    "Mail not configured": "Отправка не настроена",
+    "Pick at least one channel": "Выберите хотя бы один канал",
+    "Pick at least one coding plan account": "Выберите хотя бы один аккаунт тарифа для кодинга",
+    "Usage comes from the coding plan of these accounts; the highest one decides.": "Использование берётся из тарифа кодинга этих аккаунтов; решает наибольшее значение.",
+    "Pick channels": "Выберите каналы",
+    "Pick coding plan accounts": "Выберите аккаунты тарифа",
+    "no account picked": "аккаунт не выбран",
+    "A channel in the window is disabled the same way as a manual stop, and restored when the window ends.": "В течение окна канал отключается так же, как при ручной остановке, и восстанавливается после его окончания.",
+    "Requests for these models are rejected before any upstream call.": "Запросы к этим моделям отклоняются до обращения к провайдеру."
   }
 }

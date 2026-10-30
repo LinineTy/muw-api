@@ -8657,7 +8657,7 @@
     "footer.columns.related.links.oneApi": "One API",
     "footer.columns.related.title": "Các Dự Án Liên Quan",
     "footer.defaultCopyright": "Bản quyền được bảo lưu.",
-    "footer.new\u0061pi.projectAttributionSuffix": "Bản quyền được bảo lưu. Được thiết kế và phát triển bởi các cộng tác viên dự án.",
+    "footer.newapi.projectAttributionSuffix": "Bản quyền được bảo lưu. Được thiết kế và phát triển bởi các cộng tác viên dự án.",
     "gpt-3.5-turbo": "gpt-3.5-turbo",
     "gpt-3.5-turbo-0125": "gpt-3.5-turbo-0125",
     "gpt-4": "gpt-4",
@@ -9317,6 +9317,14 @@
     "Off": "Đang tắt",
     "Disabled site-wide": "Trang đã tắt kênh này",
     "Users cannot turn it off": "Người dùng không thể tắt",
-    "Mail not configured": "Chưa cấu hình gửi thư"
+    "Mail not configured": "Chưa cấu hình gửi thư",
+    "Pick at least one channel": "Chọn ít nhất một kênh",
+    "Pick at least one coding plan account": "Chọn ít nhất một tài khoản gói lập trình",
+    "Usage comes from the coding plan of these accounts; the highest one decides.": "Mức sử dụng lấy từ gói lập trình của các tài khoản này; giá trị cao nhất quyết định.",
+    "Pick channels": "Chọn kênh",
+    "Pick coding plan accounts": "Chọn tài khoản gói lập trình",
+    "no account picked": "chưa chọn tài khoản",
+    "A channel in the window is disabled the same way as a manual stop, and restored when the window ends.": "Trong khung giờ, kênh bị tắt giống như tắt thủ công và được khôi phục khi hết khung.",
+    "Requests for these models are rejected before any upstream call.": "Yêu cầu tới các mô hình này bị từ chối trước khi gọi lên upstream."
   }
 }

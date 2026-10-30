@@ -8660,7 +8660,7 @@
     "footer.columns.related.links.oneApi": "One API",
     "footer.columns.related.title": "相关项目",
     "footer.defaultCopyright": "版权所有。",
-    "footer.new\u0061pi.projectAttributionSuffix": "版权所有，由项目贡献者设计与开发。",
+    "footer.newapi.projectAttributionSuffix": "版权所有，由项目贡献者设计与开发。",
     "gpt-3.5-turbo": "gpt-3.5-turbo",
     "gpt-3.5-turbo-0125": "gpt-3.5-turbo-0125",
     "gpt-4": "gpt-4",
@@ -9320,6 +9320,14 @@
     "Off": "未启用",
     "Disabled site-wide": "站点已关闭这条通道",
     "Users cannot turn it off": "用户不可关闭",
-    "Mail not configured": "站点未配置发信"
+    "Mail not configured": "站点未配置发信",
+    "Pick at least one channel": "至少选择一个渠道",
+    "Pick at least one coding plan account": "至少选择一个编码套餐账户",
+    "Usage comes from the coding plan of these accounts; the highest one decides.": "余量取自这些账户的编码套餐，取其中已用最高的一个。",
+    "Pick channels": "选择渠道",
+    "Pick coding plan accounts": "选择编码套餐账户",
+    "no account picked": "未选择账户",
+    "A channel in the window is disabled the same way as a manual stop, and restored when the window ends.": "窗口内该渠道会像手动停用一样被停掉，窗口结束后自动恢复。",
+    "Requests for these models are rejected before any upstream call.": "这些模型的请求会在发出上游调用之前被拒绝。"
   }
 }

@@ -68,6 +68,12 @@ func GetModelGuard(c *gin.Context) {
 	status := make([]modelGuardStatus, 0, len(rules))
 	for _, rule := range rules {
 		item := modelGuardStatus{Id: rule.Id}
+		if rule.IsChannelRule() {
+			// 渠道规则不动模型：生效与否只看窗口/余量，渠道本身的停用状态在渠道页看
+			item.Active = service.ChannelRuleActive(rule)
+			status = append(status, item)
+			continue
+		}
 		for _, modelName := range rule.Models {
 			hit, blocked := service.CheckModelGuard(modelName)
 			if !blocked || hit.RuleId != rule.Id {

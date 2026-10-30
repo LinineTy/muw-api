@@ -8660,7 +8660,7 @@
     "footer.columns.related.links.oneApi": "One API",
     "footer.columns.related.title": "相關項目",
     "footer.defaultCopyright": "版權所有。",
-    "footer.new\u0061pi.projectAttributionSuffix": "版權所有，由項目貢獻者設計與開發。",
+    "footer.newapi.projectAttributionSuffix": "版權所有，由項目貢獻者設計與開發。",
     "gpt-3.5-turbo": "gpt-3.5-turbo",
     "gpt-3.5-turbo-0125": "gpt-3.5-turbo-0125",
     "gpt-4": "gpt-4",
@@ -9320,6 +9320,14 @@
     "Off": "未啟用",
     "Disabled site-wide": "站點已關閉這條通道",
     "Users cannot turn it off": "使用者不可關閉",
-    "Mail not configured": "站點未設定寄信"
+    "Mail not configured": "站點未設定寄信",
+    "Pick at least one channel": "至少選擇一個管道",
+    "Pick at least one coding plan account": "至少選擇一個編碼方案帳戶",
+    "Usage comes from the coding plan of these accounts; the highest one decides.": "餘量取自這些帳戶的編碼方案，取其中已用最高的一個。",
+    "Pick channels": "選擇管道",
+    "Pick coding plan accounts": "選擇編碼方案帳戶",
+    "no account picked": "未選擇帳戶",
+    "A channel in the window is disabled the same way as a manual stop, and restored when the window ends.": "窗口內該管道會像手動停用一樣被停掉，窗口結束後自動恢復。",
+    "Requests for these models are rejected before any upstream call.": "這些模型的請求會在發出上游呼叫之前被拒絕。"
   }
 }

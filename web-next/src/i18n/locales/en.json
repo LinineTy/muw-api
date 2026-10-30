@@ -9320,6 +9320,14 @@
     "Off": "Off",
     "Disabled site-wide": "Disabled site-wide",
     "Users cannot turn it off": "Users cannot turn it off",
-    "Mail not configured": "Mail not configured"
+    "Mail not configured": "Mail not configured",
+    "Pick at least one channel": "Pick at least one channel",
+    "Pick at least one coding plan account": "Pick at least one coding plan account",
+    "Usage comes from the coding plan of these accounts; the highest one decides.": "Usage comes from the coding plan of these accounts; the highest one decides.",
+    "Pick channels": "Pick channels",
+    "Pick coding plan accounts": "Pick coding plan accounts",
+    "no account picked": "no account picked",
+    "A channel in the window is disabled the same way as a manual stop, and restored when the window ends.": "A channel in the window is disabled the same way as a manual stop, and restored when the window ends.",
+    "Requests for these models are rejected before any upstream call.": "Requests for these models are rejected before any upstream call."
   }
 }

@@ -385,6 +385,7 @@ func InitResources() error {
 	}
 
 	service.StartAuthArtifactCleanup()
+	service.StartModelGuardChannelReconciler()
 	service.StartPlaygroundImageCleanup()
 	service.StartPlaygroundSpaceOrderCleanup()
 

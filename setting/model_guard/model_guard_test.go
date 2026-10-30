@@ -107,7 +107,7 @@ func TestNormalizeAndValidate(t *testing.T) {
 	rules := Normalize([]Rule{{
 		Models:  []string{" GLM-5.3 ", ""},
 		Enabled: true,
-		When:    When{Type: " QUOTA ", UsedGte: 70},
+		When:    When{Type: " QUOTA ", UsedGte: 70, Accounts: []int{3}},
 	}})
 	if len(rules) != 1 || rules[0].Id == "" {
 		t.Fatalf("id should be generated: %+v", rules)
@@ -134,8 +134,11 @@ func TestNormalizeAndValidate(t *testing.T) {
 		{"no days", Rule{Id: "c", Models: []string{"X"}, When: When{Type: TypeTime, From: "14:00", To: "18:00"}}},
 		{"bad clock", Rule{Id: "d", Models: []string{"X"}, When: When{Type: TypeTime, Days: []int{1}, From: "24:00", To: "18:00"}}},
 		{"same clock", Rule{Id: "e", Models: []string{"X"}, When: When{Type: TypeTime, Days: []int{1}, From: "14:00", To: "14:00"}}},
-		{"used out of range", Rule{Id: "f", Models: []string{"X"}, When: When{Type: TypeQuota, UsedGte: 0, ReleaseBelow: 0}}},
-		{"release above used", Rule{Id: "g", Models: []string{"X"}, When: When{Type: TypeQuota, UsedGte: 70, ReleaseBelow: 80}}},
+		{"quota without accounts", Rule{Id: "h", Models: []string{"X"}, When: When{Type: TypeQuota, UsedGte: 70, ReleaseBelow: 60}}},
+		{"channel rule without channels", Rule{Id: "i", Target: TargetChannel, When: When{Type: TypeTime, Days: []int{1}, From: "14:00", To: "18:00"}}},
+		{"unknown target", Rule{Id: "j", Target: "whatever", Models: []string{"X"}, When: When{Type: TypeTime, Days: []int{1}, From: "14:00", To: "18:00"}}},
+		{"used out of range", Rule{Id: "f", Models: []string{"X"}, When: When{Type: TypeQuota, Accounts: []int{3}, UsedGte: 0, ReleaseBelow: 0}}},
+		{"release above used", Rule{Id: "g", Models: []string{"X"}, When: When{Type: TypeQuota, Accounts: []int{3}, UsedGte: 70, ReleaseBelow: 80}}},
 	}
 	for _, tc := range bad {
 		if err := Validate([]Rule{tc.rule}); err == nil {
