@@ -1,7 +1,6 @@
 // @muw-owned
 // 通知矩阵：行是通知类型、列是渠道。站内消息那一列锁死（站点口径：零配置、必然可达）。
 // 这里只改「用户侧勾选」，站点整条通道被管理员关掉时整列置灰。
-import { useQuery } from '@tanstack/react-query'
 import { Check, Lock } from 'lucide-react'
 import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -15,42 +14,13 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
-import { api } from '@/lib/api'
 import { cn } from '@/lib/utils'
 
 import { NOTIFICATION_METHODS } from '../../constants'
+import { useSelfNotifyProfile } from '../../lib/self-notify'
+import type { SelfNotifyType } from '../../lib/self-notify'
 import type { UserSettingsForm } from '../../lib/user-settings'
 import type { NotifyType } from '../../types'
-
-type SelfNotifyType = {
-  type: string
-  title: string
-  audience: 'user' | 'admin'
-  trigger: string
-  recipients: string
-  editable: boolean
-  channels: string[]
-}
-
-type SelfNotifyChannel = {
-  key: string
-  enabled: boolean
-  configured: boolean
-  site_enabled: boolean
-  detail: string
-}
-
-type SelfNotifyResponse = {
-  success: boolean
-  data: {
-    types: SelfNotifyType[]
-    channels: SelfNotifyChannel[]
-    notify_types: string[]
-    matrix: Record<string, string[]>
-  }
-}
-
-const SELF_NOTIFY_KEY = ['self-notify-profile'] as const
 
 type NotificationMatrixProps = {
   settings: UserSettingsForm
@@ -67,16 +37,7 @@ export function NotificationMatrix({
   const { t } = useTranslation()
   const seeded = useRef(false)
 
-  const { data } = useQuery({
-    queryKey: SELF_NOTIFY_KEY,
-    queryFn: async () => {
-      // 后端路由是 /api/user/notify；/api/user/self/notify 会落到管理员路由的
-      // :id=「self」上，root 拿到的是错误体 ⇒ data 为 undefined。
-      const response = await api.get<SelfNotifyResponse>('/api/user/notify')
-      // 形状不对时按「没有目录」处理（页面整块不渲染），不要把它升级成一条错误提示
-      return response.data?.data ?? null
-    },
-  })
+  const { data } = useSelfNotifyProfile()
 
   // 首次拿到目录时把默认值落进表单：之后所有编辑都在显式清单上做，语义没有歧义
   useEffect(() => {

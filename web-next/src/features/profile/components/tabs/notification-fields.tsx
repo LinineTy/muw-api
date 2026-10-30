@@ -49,6 +49,7 @@ import { cn } from '@/lib/utils'
 import { useAuthStore } from '@/stores/auth-store'
 
 import { NOTIFICATION_METHODS } from '../../constants'
+import { useSelfNotifyProfile } from '../../lib/self-notify'
 import type { UserSettingsForm } from '../../lib/user-settings'
 import type { NotifyType, UserProfile } from '../../types'
 import {
@@ -134,6 +135,13 @@ export function NotificationFields(props: NotificationFieldsProps) {
         return true
     }
   }
+
+  // 站点层关掉的通道：用户这边的勾选与配置都不再生效，界面必须能看出来
+  const { data: notifyProfile } = useSelfNotifyProfile()
+  const siteChannelOff = (method: NotifyType) =>
+    (notifyProfile?.channels ?? []).some(
+      (channel) => channel.key === method && channel.site_enabled === false
+    )
 
   const enabledMethods = NOTIFICATION_METHODS.filter((method) =>
     has(method.value)
@@ -280,6 +288,7 @@ export function NotificationFields(props: NotificationFieldsProps) {
           {enabledMethods.map((method) => {
             const Icon = NOTIFICATION_ICONS[method.value]
             const configured = channelConfigured(method.value)
+            const siteOff = siteChannelOff(method.value)
             return (
               <button
                 key={method.value}
@@ -288,7 +297,8 @@ export function NotificationFields(props: NotificationFieldsProps) {
                 className={cn(
                   'flex min-h-14 w-full max-w-52 items-center gap-2.5 rounded-lg border px-3 py-2.5 text-left transition',
                   'hover:bg-muted/60 focus-visible:ring-ring/50 focus-visible:ring-[3px] focus-visible:outline-none',
-                  !configured && 'border-amber-500/50'
+                  !configured && 'border-amber-500/50',
+                  siteOff && 'border-dashed opacity-70'
                 )}
               >
                 <Icon className='h-4 w-4 shrink-0' />
@@ -299,12 +309,18 @@ export function NotificationFields(props: NotificationFieldsProps) {
                   <span
                     className={cn(
                       'text-[10px] leading-none',
-                      configured
-                        ? 'text-muted-foreground/70'
-                        : 'text-amber-500'
+                      siteOff
+                        ? 'text-destructive'
+                        : configured
+                          ? 'text-muted-foreground/70'
+                          : 'text-amber-500'
                     )}
                   >
-                    {configured ? t('Configured') : t('Not configured')}
+                    {siteOff
+                      ? t('Disabled site-wide')
+                      : configured
+                        ? t('Configured')
+                        : t('Not configured')}
                   </span>
                 </span>
                 <Settings2 className='text-muted-foreground/60 h-3.5 w-3.5 shrink-0' />
@@ -400,6 +416,11 @@ export function NotificationFields(props: NotificationFieldsProps) {
                 >
                   <Icon className='h-4 w-4 shrink-0' />
                   <span className='text-sm font-medium'>{t(method.label)}</span>
+                  {siteChannelOff(method.value) ? (
+                    <span className='text-destructive ml-auto text-[10px]'>
+                      {t('Disabled site-wide')}
+                    </span>
+                  ) : null}
                 </button>
               )
             })}

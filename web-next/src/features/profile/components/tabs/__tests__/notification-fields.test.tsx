@@ -7,6 +7,28 @@ import { NotificationFields } from '../notification-fields'
 
 // 系统是否配了发信服务器：由 /api/status 提供，测试里可切换
 const statusState = vi.hoisted(() => ({ smtpConfigured: true }))
+// 站点层通道状态：默认全开，用例里按需关掉某条通道
+const siteChannels = vi.hoisted(
+  () => ({ disabled: [] as string[] })
+)
+vi.mock('../../../lib/self-notify', () => ({
+  SELF_NOTIFY_KEY: ['self-notify-profile'],
+  useSelfNotifyProfile: () => ({
+    data: {
+      types: [],
+      channels: ['email', 'webhook', 'bark', 'gotify', 'web'].map((key) => ({
+        key,
+        enabled: true,
+        configured: true,
+        site_enabled: !siteChannels.disabled.includes(key),
+        detail: '',
+      })),
+      notify_types: [],
+      matrix: {},
+    },
+  }),
+}))
+
 vi.mock('@/hooks/use-status', () => ({
   useStatus: () => ({
     status: { smtp_configured: statusState.smtpConfigured },
@@ -22,6 +44,37 @@ function channelCell(label: string) {
   if (!cell) throw new Error(`找不到「${label}」这一格`)
   return within(cell)
 }
+
+beforeEach(() => {
+  siteChannels.disabled = []
+})
+
+describe('站点关闭的通道', () => {
+  it('卡片上标出「站点已关闭」而不是「已配置」', () => {
+    siteChannels.disabled = ['email']
+    render(
+      <NotificationFields
+        settings={formWith({ notify_types: ['email'] })}
+        onFieldChange={() => {}}
+      />
+    )
+    expect(channelCell('Email').getByText('Disabled site-wide')).toBeVisible()
+    expect(channelCell('Email').queryByText('Configured')).toBeNull()
+  })
+
+  it('添加通道弹窗里同一条通道也带提示', () => {
+    siteChannels.disabled = ['bark']
+    render(
+      <NotificationFields
+        settings={formWith({ notify_types: ['web'] })}
+        onFieldChange={() => {}}
+      />
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Add channel' }))
+    const dialog = screen.getByRole('dialog')
+    expect(within(dialog).getByText('Disabled site-wide')).toBeVisible()
+  })
+})
 
 describe('NotificationFields 按类型开关', () => {
   it("余额提醒只留一行轻量状态，开关与阈值收进弹窗", () => {
