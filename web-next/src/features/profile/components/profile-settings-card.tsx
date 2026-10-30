@@ -36,7 +36,6 @@ import {
 import type { UserProfile } from '../types'
 import { LanguageFields } from './tabs/language-fields'
 import { NotificationFields } from './tabs/notification-fields'
-import { NotificationMatrix } from './tabs/notification-matrix'
 import { PreferenceFields } from './tabs/preference-fields'
 
 // ============================================================================
@@ -139,10 +138,6 @@ export function ProfileSettingsCard({
             <div className='space-y-4'>
               <NotificationFields
                 profile={profile}
-                settings={settings}
-                onFieldChange={updateField}
-              />
-              <NotificationMatrix
                 settings={settings}
                 onFieldChange={updateField}
               />

@@ -73,28 +73,13 @@ func NotifyCategory(t string) string {
 	return t
 }
 
-// EffectiveChannels 返回某个通知类型实际要走哪些渠道（用户侧口径，站点开关另外判）：
-// 渠道总闸（EffectiveNotifyTypes）∩ 该类型的矩阵勾选；矩阵里没这个类型就全用。
-// 站内消息不可关闭：它的列无论怎么勾都会补回来。
+// EffectiveChannels 返回某个通知类型实际要走哪些渠道：就是用户的渠道总闸
+// （EffectiveNotifyTypes，站内消息恒在）。哪类通知走哪些渠道由站点决定，
+// 用户只配「用哪些方式接收」，所以不再看 NotifyMatrix —— 该字段仅为兼容旧数据
+// 与旧客户端保留，读取侧一律忽略。
 func (s UserSetting) EffectiveChannels(notifyType string) []string {
-	base := s.EffectiveNotifyTypes()
-	selected, ok := s.NotifyMatrix[NotifyCategory(notifyType)]
-	if !ok {
-		return base
-	}
-	allowed := make(map[string]bool, len(selected)+1)
-	for _, channel := range selected {
-		if IsValidNotifyType(channel) {
-			allowed[channel] = true
-		}
-	}
-	out := make([]string, 0, len(base))
-	for _, channel := range base {
-		if allowed[channel] || channel == NotifyTypeWeb {
-			out = append(out, channel)
-		}
-	}
-	return out
+	_ = notifyType
+	return s.EffectiveNotifyTypes()
 }
 
 // IsValidNotifyType 报告 typ 是否为受支持的额度预警/通知方式。
