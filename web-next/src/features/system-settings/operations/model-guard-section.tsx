@@ -33,9 +33,12 @@ import {
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import {
-  NativeSelect,
-  NativeSelectOption,
-} from '@/components/ui/native-select'
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
 import { api } from '@/lib/api'
 
@@ -85,6 +88,19 @@ const WEEK_LABEL_KEY: Record<number, string> = {
   6: 'Sat',
 }
 
+// 15 分钟刻度的时间选项（96 条），下拉里直接选，不弹系统时间控件。
+const TIME_OPTIONS = Array.from({ length: 96 }, (_, index) => {
+  const hours = String(Math.floor(index / 4)).padStart(2, '0')
+  const minutes = String((index % 4) * 15).padStart(2, '0')
+  return `${hours}:${minutes}`
+})
+
+// 存量规则的时间若落在刻度之间（旧数据、接口直接写入），原值补一条，免得下拉里选不回来。
+const timeOptionsWith = (value?: string) =>
+  value && !TIME_OPTIONS.includes(value)
+    ? [...TIME_OPTIONS, value].sort()
+    : TIME_OPTIONS
+
 // crypto.randomUUID 只在安全上下文可用（本地环境是 http://localhost），所以自己拼一个。
 const newRuleId = () =>
   `rule-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`
@@ -109,7 +125,9 @@ const ruleSummary = (rule: GuardRule, t: (key: string) => string) => {
     const accounts = when.accounts?.length
       ? when.accounts.join(', ')
       : t('every account serving these models')
-    return t('Quota used above {{used}}%, released below {{release}}% ({{accounts}})')
+    return t(
+      'Quota used above {{used}}%, released below {{release}}% ({{accounts}})'
+    )
       .replace('{{used}}', String(when.used_gte ?? ''))
       .replace('{{release}}', String(when.release_below ?? ''))
       .replace('{{accounts}}', accounts)
@@ -258,7 +276,10 @@ export function ModelGuardSection() {
                   ) : null}
                   {status?.active && status.until ? (
                     <span className='text-muted-foreground text-xs'>
-                      {t('Resumes at {{time}}').replace('{{time}}', status.until)}
+                      {t('Resumes at {{time}}').replace(
+                        '{{time}}',
+                        status.until
+                      )}
                     </span>
                   ) : null}
                 </div>
@@ -288,7 +309,10 @@ export function ModelGuardSection() {
         )}
       </div>
 
-      <Dialog open={draft !== null} onOpenChange={(open) => !open && setDraft(null)}>
+      <Dialog
+        open={draft !== null}
+        onOpenChange={(open) => !open && setDraft(null)}
+      >
         <DialogContent className='max-w-lg'>
           <DialogHeader>
             <DialogTitle>
@@ -309,21 +333,29 @@ export function ModelGuardSection() {
 
               <div className='flex flex-col gap-1.5'>
                 <Label>{t('Condition')}</Label>
-                <NativeSelect
+                <Select
                   value={draft.when.type}
-                  onChange={(event) =>
-                    updateWhen({
-                      type: event.target.value as GuardWhen['type'],
-                    })
+                  onValueChange={(value) =>
+                    updateWhen({ type: value as GuardWhen['type'] })
                   }
                 >
-                  <NativeSelectOption value='time'>
-                    {t('Time window')}
-                  </NativeSelectOption>
-                  <NativeSelectOption value='quota'>
-                    {t('Coding plan usage')}
-                  </NativeSelectOption>
-                </NativeSelect>
+                  <SelectTrigger className='w-full'>
+                    {/* Base UI 的 Value 默认回显原始值（time / quota），这里换成可读文案 */}
+                    <SelectValue>
+                      {(value: string | null) =>
+                        value === 'quota'
+                          ? t('Coding plan usage')
+                          : t('Time window')
+                      }
+                    </SelectValue>
+                  </SelectTrigger>
+                  <SelectContent alignItemWithTrigger={false}>
+                    <SelectItem value='time'>{t('Time window')}</SelectItem>
+                    <SelectItem value='quota'>
+                      {t('Coding plan usage')}
+                    </SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
 
               {draft.when.type === 'time' ? (
@@ -357,23 +389,49 @@ export function ModelGuardSection() {
                   <div className='flex flex-wrap gap-3'>
                     <div className='flex flex-col gap-1.5'>
                       <Label>{t('From')}</Label>
-                      <Input
-                        type='time'
-                        value={draft.when.from ?? ''}
-                        onChange={(event) =>
-                          updateWhen({ from: event.target.value })
+                      <Select
+                        value={draft.when.from || null}
+                        onValueChange={(value) =>
+                          updateWhen({ from: String(value) })
                         }
-                      />
+                      >
+                        <SelectTrigger className='w-24'>
+                          <SelectValue placeholder='--:--' />
+                        </SelectTrigger>
+                        <SelectContent
+                          alignItemWithTrigger={false}
+                          className='max-h-64'
+                        >
+                          {timeOptionsWith(draft.when.from).map((option) => (
+                            <SelectItem key={option} value={option}>
+                              {option}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
                     </div>
                     <div className='flex flex-col gap-1.5'>
                       <Label>{t('To')}</Label>
-                      <Input
-                        type='time'
-                        value={draft.when.to ?? ''}
-                        onChange={(event) =>
-                          updateWhen({ to: event.target.value })
+                      <Select
+                        value={draft.when.to || null}
+                        onValueChange={(value) =>
+                          updateWhen({ to: String(value) })
                         }
-                      />
+                      >
+                        <SelectTrigger className='w-24'>
+                          <SelectValue placeholder='--:--' />
+                        </SelectTrigger>
+                        <SelectContent
+                          alignItemWithTrigger={false}
+                          className='max-h-64'
+                        >
+                          {timeOptionsWith(draft.when.to).map((option) => (
+                            <SelectItem key={option} value={option}>
+                              {option}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
                     </div>
                     <div className='flex flex-col gap-1.5'>
                       <Label>{t('Timezone')}</Label>
@@ -429,7 +487,9 @@ export function ModelGuardSection() {
                 <Label>{t('Note')}</Label>
                 <Input
                   value={draft.note ?? ''}
-                  onChange={(event) => updateDraft({ note: event.target.value })}
+                  onChange={(event) =>
+                    updateDraft({ note: event.target.value })
+                  }
                 />
               </div>
 
