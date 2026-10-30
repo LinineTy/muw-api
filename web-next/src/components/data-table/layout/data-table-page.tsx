@@ -327,6 +327,10 @@ export type DataTablePageProps<TData> = {
  * For complex layouts (custom mobile, expanded rows, custom toolbar), use the
  * `toolbar` / `mobile` / `renderRow` slots instead of the `*Props` variants.
  */
+/** 背景刷新（isFetching 且已有数据）不再整表变灰、也不再禁点。
+ * 原先的做法是 `opacity-60 + pointer-events-none`，但日志这类页面在后台静默重取
+ * （新记录落库后重新拉当前页）时，整张表会反复变灰再恢复，看着就是在抽搐；
+ * 而且禁点会让「正在翻页/点行」的操作被打断。忙碌状态交给工具栏的刷新图标旋转。 */
 export function DataTablePage<TData>(props: DataTablePageProps<TData>) {
   // 窗口容器被拉窄（< CONTENT_COMPACT_WIDTH）时按手机排：判据是窗口宽度而非视口宽度
   const compact = useContentCompact()
@@ -445,7 +449,6 @@ function renderMobile<TData>(
     return null
   }
 
-  const isFetchingOnly = props.isFetching && !props.isLoading
   const ownGetRowClassName = props.getRowClassName
   const mobileGetRowClassName =
     props.mobileProps?.getRowClassName ??
@@ -472,7 +475,6 @@ function renderMobile<TData>(
           pinnedColumns={props.pinnedColumns}
           containerClassName={cn(
             'transition-opacity duration-150',
-            isFetchingOnly && 'pointer-events-none opacity-60',
             props.tableClassName
           )}
           getRowClassName={(row) =>
@@ -523,7 +525,6 @@ function renderDesktop<TData>(
     return null
   }
 
-  const isFetchingOnly = props.isFetching && !props.isLoading
   const fixedHeight = props.fixedHeight !== false
 
   if (cardViewActive && viewMode === DATA_TABLE_VIEW_MODES.CARD) {
@@ -531,8 +532,7 @@ function renderDesktop<TData>(
       <div
         className={cn(
           fixedHeight && 'min-h-0 flex-1 overflow-y-auto',
-          'transition-opacity duration-150',
-          isFetchingOnly && 'pointer-events-none opacity-60'
+          'transition-opacity duration-150'
         )}
       >
         <DataTableCardGrid
@@ -575,7 +575,6 @@ function renderDesktop<TData>(
       containerClassName={cn(
         fixedHeight && 'min-h-0 flex-1',
         'transition-opacity duration-150',
-        isFetchingOnly && 'pointer-events-none opacity-60',
         props.tableClassName
       )}
       getRowClassName={(row) =>
