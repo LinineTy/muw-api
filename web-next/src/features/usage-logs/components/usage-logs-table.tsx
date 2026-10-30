@@ -240,8 +240,12 @@ export function UsageLogsTable({ logCategory }: UsageLogsTableProps) {
       )}
       skeletonKeyPrefix='usage-log-skeleton'
       applyHeaderSize
-      // 大表只渲染视口附近的行
-      virtualized
+      // 不开虚拟滚动：日志行的真实高度天然不齐（模型徽标会换行、计时指标两行、
+      // 错误行整行高亮），而虚拟滚动是按「一个实测行高」定位全部行的——中位数
+      // 随当前视口里的行浮动，行高被回写后所有行的 offset 一起重算，表现为整列
+      // 上下窜。一页最多百来行，不虚拟也渲染得动。
+      // 要恢复虚拟滚动，先改成「按行测量 + 前缀和」，别用单一行高。
+      // virtualized
       mobile={
         <UsageLogsMobileList
           table={table}
