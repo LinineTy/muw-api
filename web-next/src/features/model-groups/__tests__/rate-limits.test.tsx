@@ -127,6 +127,22 @@ describe('RateLimits', () => {
     ).toBeVisible()
   })
 
+  // 「模型」这一层本来就不带渠道：不选渠道也得能选模型（取全站渠道的并集），
+  // 之前只接渠道/组挂载，列表是空的、模型根本选不出来
+  it('没选渠道的层次也能选模型', async () => {
+    const user = userEvent.setup()
+    renderBlock()
+
+    const dialog = await openGroup(user, 'Shared')
+    await user.click(within(dialog).getByRole('button', { name: 'New limit' }))
+
+    const editor = lastDialog()
+    const searchable = within(editor).getAllByPlaceholderText('Search')
+    await user.click(searchable[0])
+
+    expect(await screen.findByText('gpt-4o-mini')).toBeVisible()
+  })
+
   it('已有的限速能点开改（回填原值）', async () => {
     const user = userEvent.setup()
     renderBlock([limit])

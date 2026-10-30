@@ -186,12 +186,16 @@ export function RateLimits({
 
   const activeLevel = LEVELS.find((level) => level.value === draft?.scope)
 
-  // 选模型时的可选项：**选中渠道的模型**优先，加上当前组的挂载模型与已配的那个（也允许手填）
+  // 选模型时的可选项：选了渠道就以该渠道的模型为主；没选渠道（如「模型」全站桶、
+  // 「模型组」这些本来就不带渠道的层次）取全站渠道的模型并集 —— 之前只接渠道与
+  // 组挂载，没选渠道时列表是空的，模型根本选不出来
   const modelOptions = useMemo(() => {
     const set = new Set<string>(models)
-    for (const model of channels.find((c) => c.id === draft?.channel_id)
-      ?.models ?? []) {
-      set.add(model)
+    const picked = channels.find((c) => c.id === draft?.channel_id)
+    for (const channel of picked ? [picked] : channels) {
+      for (const model of channel.models ?? []) {
+        set.add(model)
+      }
     }
     if (draft?.model_name) set.add(draft.model_name)
     return [...set].sort((a, b) => a.localeCompare(b))
