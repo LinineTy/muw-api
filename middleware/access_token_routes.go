@@ -45,7 +45,6 @@ var accessTokenRouteRules = map[string]accessTokenRouteRule{
 	"GET /api/models":                     accessTokenScopeRule("profile:read"),
 	"GET /api/status/test":                accessTokenScopeRule("log:read"),
 	"GET /api/pricing":                    accessTokenAnyRule,
-	"GET /api/perf-metrics/summary":       accessTokenAnyRule,
 	"GET /api/rankings":                   accessTokenAnyRule,
 	"POST /api/oauth/state":               accessTokenSessionRule,
 	"POST /api/oauth/email/bind/start":    accessTokenScopeRule("account_security:write"),
@@ -145,6 +144,19 @@ var accessTokenRouteRules = map[string]accessTokenRouteRule{
 	"GET /api/option/channel_affinity_cache":    accessTokenScopeRule("option:read"),
 	"DELETE /api/option/channel_affinity_cache": accessTokenScopeRule("option:write"),
 	"POST /api/option/rest_model_ratio":         accessTokenScopeRule("option:write"),
+	// 通知中心 / 模型自动禁用 / 订阅自动续费：随功能一起新增的接口
+	"GET /api/option/notifications":                             accessTokenScopeRule("option:read"),
+	"PUT /api/option/notifications":                             accessTokenScopeRule("option:write"),
+	"POST /api/option/notifications/test":                       accessTokenScopeRule("option:write"),
+	"GET /api/option/notification_users":                        accessTokenScopeRule("option:read"),
+	"PUT /api/option/notification_channels":                     accessTokenScopeRule("option:write"),
+	"PUT /api/option/notification_email_shell":                  accessTokenScopeRule("option:write"),
+	"GET /api/option/model_guard":                               accessTokenScopeRule("option:read"),
+	"PUT /api/option/model_guard":                               accessTokenScopeRule("option:write"),
+	"GET /api/user/notify":                                      accessTokenScopeRule("profile:read"),
+	"GET /api/user/:id/notify":                                  accessTokenScopeRule("user:read"),
+	"GET /api/subscription/admin/plans/:id/auto_renew":          accessTokenScopeRule("billing:read"),
+	"POST /api/subscription/admin/plans/:id/auto_renew/disable": accessTokenScopeRule("billing:write"),
 
 	// router/api-router.go: /api/custom-oauth-provider, /api/ratio_sync
 	"POST /api/custom-oauth-provider/discovery": accessTokenScopeRule("option:write"),
