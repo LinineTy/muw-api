@@ -16,6 +16,7 @@ import { cn } from '@/lib/utils'
 import { AppHost } from './app-host'
 import { AppWindowActiveProvider } from './app-window-active'
 import { useAppInstancesStore, type AppInstance } from './instance-store'
+import { useCloseGuard } from './use-close-guard'
 
 /** 窗口拖动时的最小可见边距（避免整窗拖出视野找不回来） */
 const EDGE_KEEP = 40
@@ -40,16 +41,15 @@ export function AppWindow(props: { instance: AppInstance }) {
   const { t } = useTranslation()
   const sectionRef = useRef<HTMLElement>(null)
   const activate = useAppInstancesStore((s) => s.activate)
-  const closeInstance = useAppInstancesStore((s) => s.close)
-  const closeAll = useAppInstancesStore((s) => s.closeAll)
   const minimizeInstance = useAppInstancesStore((s) => s.minimize)
   const move = useAppInstancesStore((s) => s.move)
   const setGeometry = useAppInstancesStore((s) => s.setGeometry)
   const maximizeWindow = useAppInstancesStore((s) => s.maximizeWindow)
   const restoreWindowSize = useAppInstancesStore((s) => s.restoreWindowSize)
-  const instances = useAppInstancesStore((s) => s.instances)
   const activeId = useAppInstancesStore((s) => s.activeId)
   const [dragging, setDragging] = useState(false)
+  const { requestClose, requestCloseOthers, requestCloseAll, closeConfirm } =
+    useCloseGuard()
 
   const isActive = activeId === instance.id
 
@@ -175,12 +175,6 @@ export function AppWindow(props: { instance: AppInstance }) {
     window.addEventListener('pointercancel', onUp)
   }
 
-  const closeOthers = () => {
-    for (const item of instances) {
-      if (item.id !== instance.id) closeInstance(item.id)
-    }
-  }
-
   return (
     <section
       ref={sectionRef}
@@ -261,7 +255,7 @@ export function AppWindow(props: { instance: AppInstance }) {
                   type='button'
                   aria-label={t('Close window')}
                   title={t('Close window')}
-                  onClick={() => closeInstance(instance.id)}
+                  onClick={() => requestClose(instance.id)}
                   className='text-muted-foreground hover:bg-accent hover:text-foreground flex size-6 items-center justify-center rounded-md'
                 >
                   <X className='size-3' aria-hidden='true' />
@@ -278,13 +272,13 @@ export function AppWindow(props: { instance: AppInstance }) {
             {instance.maximized ? t('Restore window') : t('Maximize window')}
           </ContextMenuItem>
           <ContextMenuSeparator />
-          <ContextMenuItem onClick={() => closeInstance(instance.id)}>
+          <ContextMenuItem onClick={() => requestClose(instance.id)}>
             {t('Close window')}
           </ContextMenuItem>
-          <ContextMenuItem onClick={closeOthers}>
+          <ContextMenuItem onClick={() => requestCloseOthers(instance.id)}>
             {t('Close other windows')}
           </ContextMenuItem>
-          <ContextMenuItem onClick={closeAll}>
+          <ContextMenuItem onClick={requestCloseAll}>
             {t('Close all windows')}
           </ContextMenuItem>
         </ContextMenuContent>
@@ -322,6 +316,7 @@ export function AppWindow(props: { instance: AppInstance }) {
           </svg>
         </div>
       )}
+      {closeConfirm}
     </section>
   )
 }

@@ -7915,6 +7915,7 @@
     "Unpin": "Bỏ ghim",
     "Unrecognized status code": "Mã trạng thái không xác định",
     "Unsaved changes": "Thay đổi chưa được lưu",
+    "This window has unsaved changes. Closing it discards them.": "Cửa sổ này có thay đổi chưa lưu. Đóng lại sẽ mất các thay đổi đó.",
     "Unset legacy prices use the billing engine defaults.": "Giá theo chế độ cũ chưa được thiết lập sẽ dùng giá trị mặc định của hệ thống tính phí.",
     "Unset price": "Chưa đặt giá",
     "Unset price models": "Mô hình chưa thiết lập giá",

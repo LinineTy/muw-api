@@ -7915,6 +7915,7 @@
     "Unpin": "Открепить",
     "Unrecognized status code": "Нераспознанный код состояния",
     "Unsaved changes": "Несохранённые изменения",
+    "This window has unsaved changes. Closing it discards them.": "В этом окне есть несохранённые изменения. При закрытии они будут потеряны.",
     "Unset legacy prices use the billing engine defaults.": "Для неуказанных старых цен используются значения по умолчанию системы тарификации.",
     "Unset price": "Цена не задана",
     "Unset price models": "Модели с неустановленной ценой",

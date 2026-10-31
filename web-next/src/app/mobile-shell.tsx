@@ -21,6 +21,7 @@ import {
   AppDrawer,
 } from './app-drawer'
 import { AppHost } from './app-host'
+import { useCloseGuard } from './use-close-guard'
 import { useAppInstancesStore } from './instance-store'
 import { getApp } from './manifest'
 import { useOpenApp } from './open-app'
@@ -91,7 +92,7 @@ export function MobileShell() {
   const instances = useAppInstancesStore((state) => state.instances)
   const activeId = useAppInstancesStore((state) => state.activeId)
   const activate = useAppInstancesStore((state) => state.activate)
-  const closeInstance = useAppInstancesStore((state) => state.close)
+  const { requestClose, closeConfirm } = useCloseGuard()
   const openApp = useOpenApp()
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [recentsOpen, setRecentsOpen] = useState(false)
@@ -255,7 +256,7 @@ export function MobileShell() {
                         <button
                           type='button'
                           aria-label={t('Close')}
-                          onClick={() => closeInstance(instance.id)}
+                          onClick={() => requestClose(instance.id)}
                           className='text-muted-foreground hover:text-foreground hover:bg-background absolute top-2 right-2 flex size-7 items-center justify-center rounded-lg'
                         >
                           <X className='size-4' />
@@ -307,6 +308,7 @@ export function MobileShell() {
       </AnimatePresence>
 
       <OsPreferencesDialog open={prefsOpen} onOpenChange={setPrefsOpen} />
+      {closeConfirm}
     </div>
   )
 }

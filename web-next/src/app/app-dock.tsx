@@ -14,6 +14,7 @@ import { MOTION_TRANSITION, MOTION_VARIANTS } from '@/lib/motion'
 import { cn } from '@/lib/utils'
 
 import { useAppInstancesStore } from './instance-store'
+import { useCloseGuard } from './use-close-guard'
 import { getApp } from './manifest'
 
 /**
@@ -43,17 +44,15 @@ export function AppDock() {
   const activate = useAppInstancesStore((state) => state.activate)
   const minimize = useAppInstancesStore((state) => state.minimize)
   const restore = useAppInstancesStore((state) => state.restore)
-  const close = useAppInstancesStore((state) => state.close)
-  const closeAll = useAppInstancesStore((state) => state.closeAll)
+  const {
+    requestClose,
+    requestCloseOthers,
+    requestCloseAll,
+    closeConfirm,
+  } = useCloseGuard()
   const [hovered, setHovered] = useState<string | null>(null)
 
   if (instances.length === 0) return null
-
-  const closeOthers = (id: string) => {
-    for (const instance of instances) {
-      if (instance.id !== id) close(instance.id)
-    }
-  }
 
   const onBallClick = (id: string, minimized: boolean) => {
     if (minimized) {
@@ -121,19 +120,20 @@ export function AppDock() {
               }
             />
             <ContextMenuContent>
-              <ContextMenuItem onClick={() => close(instance.id)}>
+              <ContextMenuItem onClick={() => requestClose(instance.id)}>
                 {t('Close window')}
               </ContextMenuItem>
-              <ContextMenuItem onClick={() => closeOthers(instance.id)}>
+              <ContextMenuItem onClick={() => requestCloseOthers(instance.id)}>
                 {t('Close other windows')}
               </ContextMenuItem>
-              <ContextMenuItem onClick={closeAll}>
+              <ContextMenuItem onClick={requestCloseAll}>
                 {t('Close all windows')}
               </ContextMenuItem>
             </ContextMenuContent>
           </ContextMenu>
         )
       })}
+      {closeConfirm}
     </nav>
   )
 }

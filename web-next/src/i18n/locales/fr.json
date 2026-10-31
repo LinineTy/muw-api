@@ -7915,6 +7915,7 @@
     "Unpin": "Dépingler",
     "Unrecognized status code": "Code d'état non reconnu",
     "Unsaved changes": "Modifications non enregistrées",
+    "This window has unsaved changes. Closing it discards them.": "Cette fenêtre contient des modifications non enregistrées. Les fermer les fera perdre.",
     "Unset legacy prices use the billing engine defaults.": "Les anciens tarifs non définis utilisent les valeurs par défaut du moteur de facturation.",
     "Unset price": "Prix non défini",
     "Unset price models": "Modèles sans prix",

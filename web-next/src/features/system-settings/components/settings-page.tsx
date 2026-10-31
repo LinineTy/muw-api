@@ -17,7 +17,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { useParams } from '@tanstack/react-router'
-import { useMemo, useState, type ReactNode } from 'react'
+import { useMemo, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { ErrorState } from '@/components/error-state'
@@ -26,6 +26,7 @@ import { SectionPageLayout } from '@/components/layout'
 import { useSystemOptions, getOptionValue } from '../hooks/use-system-options'
 import type { SystemOption } from '../types'
 import { SettingsBreadcrumb } from './settings-breadcrumb'
+import { useUnsavedChangesWatch } from './use-unsaved-changes'
 import { SettingsPageProvider } from './settings-page-context'
 
 type SettingsPageProps<
@@ -64,6 +65,9 @@ function SettingsPageFrame(props: SettingsPageFrameProps) {
     useState<HTMLDivElement | null>(null)
   const [titleStatusContainer, setTitleStatusContainer] =
     useState<HTMLSpanElement | null>(null)
+  // 内容区里发生过输入就登记「未保存」，关窗口时据此问一句
+  const contentRef = useRef<HTMLDivElement>(null)
+  useUnsavedChangesWatch(contentRef)
 
   return (
     <SettingsPageProvider
@@ -92,7 +96,10 @@ function SettingsPageFrame(props: SettingsPageFrameProps) {
           />
         </SectionPageLayout.Actions>
         <SectionPageLayout.Content>
-          <div className='flex h-full min-h-0 w-full flex-col gap-4'>
+          <div
+            ref={contentRef}
+            className='flex h-full min-h-0 w-full flex-col gap-4'
+          >
             {props.children}
           </div>
         </SectionPageLayout.Content>

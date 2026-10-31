@@ -7915,6 +7915,7 @@
     "Unpin": "取消固定",
     "Unrecognized status code": "無法識別的狀態碼",
     "Unsaved changes": "未儲存的變更",
+    "This window has unsaved changes. Closing it discards them.": "視窗裡有未儲存的變更，關閉後會遺失。",
     "Unset legacy prices use the billing engine defaults.": "未設定的舊模式價格使用計費引擎的預設值。",
     "Unset price": "未設定價格",
     "Unset price models": "未設定價格模型",

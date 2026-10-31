@@ -7915,6 +7915,7 @@
     "Unpin": "Unpin",
     "Unrecognized status code": "Unrecognized status code",
     "Unsaved changes": "Unsaved changes",
+    "This window has unsaved changes. Closing it discards them.": "This window has unsaved changes. Closing it discards them.",
     "Unset legacy prices use the billing engine defaults.": "Unset legacy prices use the billing engine defaults.",
     "Unset price": "Unset price",
     "Unset price models": "Unset price models",

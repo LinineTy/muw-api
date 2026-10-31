@@ -7915,6 +7915,7 @@
     "Unpin": "固定を解除",
     "Unrecognized status code": "認識できないステータスコード",
     "Unsaved changes": "未保存の変更",
+    "This window has unsaved changes. Closing it discards them.": "このウィンドウに未保存の変更があります。閉じると失われます。",
     "Unset legacy prices use the billing engine defaults.": "未設定の旧方式の料金には、課金エンジンの既定値が適用されます。",
     "Unset price": "価格未設定",
     "Unset price models": "価格が未設定のモデル",
