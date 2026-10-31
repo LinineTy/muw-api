@@ -30,30 +30,32 @@ function isValidSender(value: string) {
   return Boolean(named && EMAIL_ONLY.test(named[2].trim()))
 }
 
+const providerDraft = z.object({
+  id: z.string(),
+  name: z.string(),
+  type: z.enum(['smtp', 'resend']),
+  active: z.boolean(),
+  // Resend
+  apiKey: z.string(),
+  apiKeyConfigured: z.boolean(),
+  // SMTP
+  token: z.string(),
+  tokenConfigured: z.boolean(),
+  server: z.string(),
+  port: z.string(),
+  account: z.string(),
+  sslEnabled: z.boolean(),
+  startTlsEnabled: z.boolean(),
+  insecureSkipVerify: z.boolean(),
+  forceAuthLogin: z.boolean(),
+  from: z.string(),
+})
+
 export const createEmailSchema = (t: (key: string) => string) =>
   z
     .object({
       // 一条通道一个条目；同一时间只有 active 那条在发信
-      EmailProviders: z.array(
-        z.object({
-          id: z.string(),
-          name: z.string(),
-          type: z.enum(['smtp', 'resend']),
-          active: z.boolean(),
-          apiKey: z.string(),
-          apiKeyConfigured: z.boolean(),
-          from: z.string(),
-        })
-      ),
-      SMTPServer: z.string(),
-      SMTPPort: z.string(),
-      SMTPAccount: z.string(),
-      SMTPFrom: z.string(),
-      SMTPToken: z.string(),
-      SMTPSSLEnabled: z.boolean(),
-      SMTPStartTLSEnabled: z.boolean(),
-      SMTPInsecureSkipVerify: z.boolean(),
-      SMTPForceAuthLogin: z.boolean(),
+      EmailProviders: z.array(providerDraft),
     })
     .superRefine((values, context) => {
       if (values.EmailProviders.filter((entry) => entry.active).length > 1) {
@@ -65,22 +67,9 @@ export const createEmailSchema = (t: (key: string) => string) =>
       }
 
       values.EmailProviders.forEach((entry, index) => {
-        if (entry.type !== 'resend') return
-        if (!isValidSender(entry.from)) {
-          context.addIssue({
-            code: 'custom',
-            path: ['EmailProviders', index, 'from'],
-            message: t('Enter a valid sender email address'),
-          })
-        }
-        if (entry.active && !entry.apiKeyConfigured && !entry.apiKey.trim()) {
-          context.addIssue({
-            code: 'custom',
-            path: ['EmailProviders', index, 'apiKey'],
-            message: t('Configure a Resend API key before enabling Resend'),
-          })
-        }
-        if (/[\r\n\0]/.test(entry.name) || /[\r\n\0]/.test(entry.from)) {
+        const nameProblem =
+          /[\r\n\0]/.test(entry.name) || /[\r\n\0]/.test(entry.from)
+        if (nameProblem) {
           context.addIssue({
             code: 'custom',
             path: ['EmailProviders', index, 'name'],
@@ -89,35 +78,64 @@ export const createEmailSchema = (t: (key: string) => string) =>
             ),
           })
         }
-      })
 
-      const port = values.SMTPPort.trim()
-      if (
-        port &&
-        (!/^\d+$/.test(port) || Number(port) < 1 || Number(port) > 65535)
-      ) {
-        context.addIssue({
-          code: 'custom',
-          path: ['SMTPPort'],
-          message: t('Port must be a positive integer'),
-        })
-      }
-      const from = values.SMTPFrom.trim()
-      if (from && !EMAIL_ONLY.test(from)) {
-        context.addIssue({
-          code: 'custom',
-          path: ['SMTPFrom'],
-          message: t('Enter a valid email or leave blank'),
-        })
-      }
+        if (entry.type === 'resend') {
+          if (!isValidSender(entry.from)) {
+            context.addIssue({
+              code: 'custom',
+              path: ['EmailProviders', index, 'from'],
+              message: t('Enter a valid sender email address'),
+            })
+          }
+          if (entry.active && !entry.apiKeyConfigured && !entry.apiKey.trim()) {
+            context.addIssue({
+              code: 'custom',
+              path: ['EmailProviders', index, 'apiKey'],
+              message: t('Configure a Resend API key before enabling Resend'),
+            })
+          }
+          return
+        }
+
+        if (entry.from.trim() !== '' && !isValidSender(entry.from)) {
+          context.addIssue({
+            code: 'custom',
+            path: ['EmailProviders', index, 'from'],
+            message: t('Enter a valid email or leave blank'),
+          })
+        }
+        const port = entry.port.trim()
+        if (
+          port &&
+          (!/^\d+$/.test(port) || Number(port) < 1 || Number(port) > 65535)
+        ) {
+          context.addIssue({
+            code: 'custom',
+            path: ['EmailProviders', index, 'port'],
+            message: t('Port must be a positive integer'),
+          })
+        }
+        if (
+          entry.active &&
+          entry.server.trim() === '' &&
+          entry.account.trim() === ''
+        ) {
+          context.addIssue({
+            code: 'custom',
+            path: ['EmailProviders', index, 'server'],
+            message: t(
+              'Enter an SMTP host or username before enabling this provider'
+            ),
+          })
+        }
+      })
     })
 
 export type EmailFormValues = z.infer<ReturnType<typeof createEmailSchema>>
-// 设置接口送进来的是 JSON 字符串，表单里换成草稿数组
-export type EmailSettingsDefaults = Omit<EmailFormValues, 'EmailProviders'> & {
-  EmailProviders: string
-}
 export type EmailProviderDraftValue = EmailFormValues['EmailProviders'][number]
+
+// 设置接口送进来的是 JSON 字符串，表单里换成草稿数组
+export type EmailSettingsDefaults = { EmailProviders: string }
 
 // 设置接口里 EmailProviders 是 JSON 字符串，且密钥只回「配没配」。
 export type EmailProviderOptionEntry = {
@@ -127,6 +145,14 @@ export type EmailProviderOptionEntry = {
   active: boolean
   from?: string
   api_key_configured?: boolean
+  token_configured?: boolean
+  server?: string
+  port?: number
+  account?: string
+  ssl_enabled?: boolean
+  start_tls_enabled?: boolean
+  insecure_skip_verify?: boolean
+  force_auth_login?: boolean
 }
 
 export function parseEmailProviderDefaults(
@@ -143,6 +169,15 @@ export function parseEmailProviderDefaults(
       active: Boolean(entry.active),
       apiKey: '',
       apiKeyConfigured: Boolean(entry.api_key_configured),
+      token: '',
+      tokenConfigured: Boolean(entry.token_configured),
+      server: entry.server ?? '',
+      port: entry.port ? String(entry.port) : '',
+      account: entry.account ?? '',
+      sslEnabled: Boolean(entry.ssl_enabled),
+      startTlsEnabled: Boolean(entry.start_tls_enabled),
+      insecureSkipVerify: Boolean(entry.insecure_skip_verify),
+      forceAuthLogin: Boolean(entry.force_auth_login),
       from: entry.from ?? '',
     }))
   } catch {
@@ -150,7 +185,7 @@ export function parseEmailProviderDefaults(
   }
 }
 
-// 提交形态：密钥留空表示沿用原值，所以不带 api_key 字段就不动库里的密钥。
+// 提交形态：密钥/token 留空表示沿用原值，所以不带对应字段就不动库里的值。
 export function serializeEmailProviders(entries: EmailProviderDraftValue[]) {
   return JSON.stringify(
     entries.map((entry) => ({
@@ -159,7 +194,20 @@ export function serializeEmailProviders(entries: EmailProviderDraftValue[]) {
       type: entry.type,
       active: entry.active,
       from: entry.from.trim(),
-      ...(entry.apiKey.trim() ? { api_key: entry.apiKey.trim() } : {}),
+      ...(entry.type === 'resend'
+        ? {
+            ...(entry.apiKey.trim() ? { api_key: entry.apiKey.trim() } : {}),
+          }
+        : {
+            server: entry.server.trim(),
+            port: Number(entry.port.trim() || 0),
+            account: entry.account.trim(),
+            ...(entry.token.trim() ? { token: entry.token.trim() } : {}),
+            ssl_enabled: entry.sslEnabled,
+            start_tls_enabled: entry.startTlsEnabled,
+            insecure_skip_verify: entry.insecureSkipVerify,
+            force_auth_login: entry.forceAuthLogin,
+          }),
     }))
   )
 }

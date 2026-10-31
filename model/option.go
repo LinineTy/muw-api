@@ -1,6 +1,7 @@
 package model
 
 import (
+	"encoding/json"
 	"fmt"
 	"maps"
 	"math"
@@ -219,6 +220,7 @@ func InitOptionMap() {
 	loadOptionsFromDatabase()
 	// 模型组/四层限速：把现有"分组限速"并入模型组维度，并建好限速缓存。
 	if DB != nil {
+		EnsureEmailProvidersMaterialized()
 		if err := MigrateLegacyRateLimits(DB); err != nil {
 			common.SysLog("迁移老的限速设置失败: " + err.Error())
 		}
@@ -908,4 +910,30 @@ func handleConfigUpdate(key, value string) bool {
 	}
 
 	return true // 已处理
+}
+
+// EnsureEmailProvidersMaterialized 把站点级的老邮件配置（EmailProvider / ResendApiKey /
+// ResendFrom / SMTP*）落成通道清单里的条目，只在清单还是空的时候做一次。
+// 不做的话设置页按清单渲染什么都看不到，而发信其实仍在吃老选项 —— 两边对不上就是坑。
+func EnsureEmailProvidersMaterialized() {
+	common.OptionMapRWMutex.RLock()
+	raw := strings.TrimSpace(common.OptionMap[common.EmailProvidersOptionKey])
+	common.OptionMapRWMutex.RUnlock()
+	if raw != "" {
+		return
+	}
+	entries := common.MaterializableEmailProviders()
+	if len(entries) == 0 {
+		return
+	}
+	data, err := json.Marshal(entries)
+	if err != nil {
+		common.SysError("整理邮件通道失败: " + err.Error())
+		return
+	}
+	if err := UpdateOption(common.EmailProvidersOptionKey, string(data)); err != nil {
+		common.SysError("写入邮件通道清单失败: " + err.Error())
+		return
+	}
+	common.SysLog("已将既有邮件配置整理为通道清单，共 " + strconv.Itoa(len(entries)) + " 条")
 }

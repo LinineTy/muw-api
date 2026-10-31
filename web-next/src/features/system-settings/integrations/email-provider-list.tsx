@@ -17,29 +17,18 @@ import {
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
+import { Switch } from '@/components/ui/switch'
 
 import { getEmailProviderUsage } from '../api'
-
-// 一条发信通道。apiKey 只在前端暂存：服务端永远只回「配没配」，
-// 留空提交表示沿用原密钥。
-export type EmailProviderDraft = {
-  id: string
-  name: string
-  type: 'smtp' | 'resend'
-  active: boolean
-  apiKey: string
-  apiKeyConfigured: boolean
-  from: string
-}
+import type { EmailProviderDraftValue } from './email-settings-schema'
 
 type EmailProviderListProps = {
-  value: EmailProviderDraft[]
-  onChange: (next: EmailProviderDraft[]) => void
+  value: EmailProviderDraftValue[]
+  onChange: (next: EmailProviderDraftValue[]) => void
   disabled?: boolean
-  smtpConfigured: boolean
 }
 
-function createId(type: EmailProviderDraft['type']) {
+function createId(type: EmailProviderDraftValue['type']) {
   const uuid = globalThis.crypto?.randomUUID?.()
   return `${type}-${uuid ?? Date.now()}`
 }
@@ -51,11 +40,12 @@ function formatResetTime(value: string) {
   return date.toLocaleString()
 }
 
-export function isEmailProviderConfigured(
-  entry: EmailProviderDraft,
-  smtpConfigured: boolean
-) {
-  if (entry.type === 'smtp') return smtpConfigured
+// 一条通道配没配齐：Resend 要密钥 + 发件地址，SMTP 要主机或账号。
+// 站点级 SMTP 选项已经不再参与，多通道各算各的。
+export function isEmailProviderConfigured(entry: EmailProviderDraftValue) {
+  if (entry.type === 'smtp') {
+    return entry.server.trim() !== '' || entry.account.trim() !== ''
+  }
   const hasKey = entry.apiKeyConfigured || entry.apiKey.trim() !== ''
   return hasKey && entry.from.trim() !== ''
 }
@@ -64,15 +54,13 @@ export function EmailProviderList({
   value,
   onChange,
   disabled,
-  smtpConfigured,
 }: EmailProviderListProps) {
   const { t } = useTranslation()
-  const [editing, setEditing] = useState<EmailProviderDraft | null>(null)
-  const [draft, setDraft] = useState<EmailProviderDraft | null>(null)
+  const [editing, setEditing] = useState<EmailProviderDraftValue | null>(null)
+  const [draft, setDraft] = useState<EmailProviderDraftValue | null>(null)
   // 额度只在打开时才查：密钥不出服务端，页面上只留数字
-  const [usageTarget, setUsageTarget] = useState<EmailProviderDraft | null>(
-    null
-  )
+  const [usageTarget, setUsageTarget] =
+    useState<EmailProviderDraftValue | null>(null)
   const usage = useQuery({
     queryKey: ['email-provider-usage', usageTarget?.id],
     queryFn: () => getEmailProviderUsage(String(usageTarget?.id)),
@@ -87,9 +75,9 @@ export function EmailProviderList({
     onChange(value.map((entry) => ({ ...entry, active: entry.id === id })))
   }
 
-  const openEditor = (entry: EmailProviderDraft) => {
+  const openEditor = (entry: EmailProviderDraftValue) => {
     setEditing(entry)
-    setDraft({ ...entry, apiKey: '' })
+    setDraft({ ...entry, apiKey: '', token: '' })
   }
 
   const closeEditor = () => {
@@ -102,21 +90,37 @@ export function EmailProviderList({
     onChange(
       value.map((entry) =>
         entry.id === draft.id
-          ? { ...draft, name: draft.name.trim(), from: draft.from.trim() }
+          ? {
+              ...draft,
+              name: draft.name.trim(),
+              from: draft.from.trim(),
+              server: draft.server.trim(),
+              account: draft.account.trim(),
+              port: draft.port.trim(),
+            }
           : entry
       )
     )
     closeEditor()
   }
 
-  const addProvider = (type: EmailProviderDraft['type']) => {
-    const entry: EmailProviderDraft = {
+  const addProvider = (type: EmailProviderDraftValue['type']) => {
+    const entry: EmailProviderDraftValue = {
       id: createId(type),
       name: type === 'smtp' ? 'SMTP' : 'Resend',
       type,
       active: false,
       apiKey: '',
       apiKeyConfigured: false,
+      token: '',
+      tokenConfigured: false,
+      server: '',
+      port: type === 'smtp' ? '587' : '',
+      account: '',
+      sslEnabled: false,
+      startTlsEnabled: type === 'smtp',
+      insecureSkipVerify: false,
+      forceAuthLogin: false,
       from: '',
     }
     onChange([...value, entry])
@@ -127,7 +131,13 @@ export function EmailProviderList({
     onChange(value.filter((entry) => entry.id !== id))
   }
 
-  const hasSmtp = value.some((entry) => entry.type === 'smtp')
+  const securityMode = draft
+    ? draft.sslEnabled
+      ? 'ssl_tls'
+      : draft.startTlsEnabled
+        ? 'starttls'
+        : 'none'
+    : 'none'
 
   return (
     <div className='space-y-3'>
@@ -147,7 +157,7 @@ export function EmailProviderList({
             type='button'
             variant='outline'
             size='sm'
-            disabled={disabled || hasSmtp}
+            disabled={disabled}
             onClick={() => addProvider('smtp')}
           >
             {t('Add SMTP')}
@@ -167,8 +177,12 @@ export function EmailProviderList({
           className='gap-2'
         >
           {value.map((entry) => {
-            const configured = isEmailProviderConfigured(entry, smtpConfigured)
+            const configured = isEmailProviderConfigured(entry)
             const title = entry.name.trim() || entry.type.toUpperCase()
+            const summary =
+              entry.type === 'resend'
+                ? entry.from
+                : [entry.server, entry.account].filter(Boolean).join(' · ')
             return (
               <div
                 key={entry.id}
@@ -195,14 +209,9 @@ export function EmailProviderList({
                       <Badge variant='soft'>{t('Used for delivery')}</Badge>
                     ) : null}
                   </div>
-                  {entry.type === 'resend' && entry.from.trim() !== '' ? (
+                  {summary ? (
                     <p className='text-muted-foreground truncate text-xs'>
-                      {entry.from}
-                    </p>
-                  ) : null}
-                  {entry.type === 'smtp' && !smtpConfigured ? (
-                    <p className='text-muted-foreground text-xs'>
-                      {t('Fill the SMTP settings below to use this provider')}
+                      {summary}
                     </p>
                   ) : null}
                 </div>
@@ -246,14 +255,14 @@ export function EmailProviderList({
         open={editing !== null}
         onOpenChange={(open) => !open && closeEditor()}
       >
-        <DialogContent className='sm:max-w-md'>
+        <DialogContent className='max-h-[85vh] overflow-y-auto sm:max-w-md'>
           <DialogHeader>
             <DialogTitle>
               {editing?.type === 'smtp' ? t('Add SMTP') : t('Add Resend')}
             </DialogTitle>
             <DialogDescription>
               {editing?.type === 'smtp'
-                ? t('Fill the SMTP settings below to use this provider')
+                ? t('Mail is sent through this server')
                 : t('The domain must be verified in Resend')}
             </DialogDescription>
           </DialogHeader>
@@ -270,6 +279,7 @@ export function EmailProviderList({
                   }
                 />
               </div>
+
               {draft.type === 'resend' ? (
                 <>
                   <div className='space-y-1.5'>
@@ -311,7 +321,176 @@ export function EmailProviderList({
                     </p>
                   </div>
                 </>
-              ) : null}
+              ) : (
+                <>
+                  <div className='space-y-1.5'>
+                    <Label htmlFor='email-provider-server'>
+                      {t('SMTP Host')}
+                    </Label>
+                    <Input
+                      id='email-provider-server'
+                      autoComplete='off'
+                      placeholder={t('smtp.example.com')}
+                      value={draft.server}
+                      disabled={disabled}
+                      onChange={(event) =>
+                        setDraft({ ...draft, server: event.target.value })
+                      }
+                    />
+                  </div>
+                  <div className='grid gap-3 sm:grid-cols-2'>
+                    <div className='space-y-1.5'>
+                      <Label htmlFor='email-provider-port'>{t('Port')}</Label>
+                      <Input
+                        id='email-provider-port'
+                        type='number'
+                        placeholder='587'
+                        value={draft.port}
+                        disabled={disabled}
+                        onChange={(event) =>
+                          setDraft({ ...draft, port: event.target.value })
+                        }
+                      />
+                    </div>
+                    <div className='space-y-1.5'>
+                      <Label>{t('SMTP encryption')}</Label>
+                      <RadioGroup
+                        value={securityMode}
+                        className='gap-2'
+                        onValueChange={(next) =>
+                          setDraft({
+                            ...draft,
+                            sslEnabled: next === 'ssl_tls',
+                            startTlsEnabled: next === 'starttls',
+                          })
+                        }
+                      >
+                        <div className='flex items-center gap-2'>
+                          <RadioGroupItem
+                            value='none'
+                            id='provider-smtp-none'
+                          />
+                          <Label
+                            htmlFor='provider-smtp-none'
+                            className='cursor-pointer font-normal'
+                          >
+                            {t('No encryption')}
+                          </Label>
+                        </div>
+                        <div className='flex items-center gap-2'>
+                          <RadioGroupItem
+                            value='ssl_tls'
+                            id='provider-smtp-ssl'
+                          />
+                          <Label
+                            htmlFor='provider-smtp-ssl'
+                            className='cursor-pointer font-normal'
+                          >
+                            {t('SSL/TLS')}
+                          </Label>
+                        </div>
+                        <div className='flex items-center gap-2'>
+                          <RadioGroupItem
+                            value='starttls'
+                            id='provider-smtp-starttls'
+                          />
+                          <Label
+                            htmlFor='provider-smtp-starttls'
+                            className='cursor-pointer font-normal'
+                          >
+                            {t('STARTTLS')}
+                          </Label>
+                        </div>
+                      </RadioGroup>
+                    </div>
+                  </div>
+                  <div className='flex items-center justify-between gap-3 rounded-md border px-3 py-2'>
+                    <Label
+                      htmlFor='provider-smtp-insecure'
+                      className='text-sm font-normal'
+                    >
+                      {t('Skip SMTP TLS certificate verification')}
+                    </Label>
+                    <Switch
+                      id='provider-smtp-insecure'
+                      checked={draft.insecureSkipVerify}
+                      disabled={disabled}
+                      onCheckedChange={(checked) =>
+                        setDraft({ ...draft, insecureSkipVerify: checked })
+                      }
+                    />
+                  </div>
+                  <div className='flex items-center justify-between gap-3 rounded-md border px-3 py-2'>
+                    <Label
+                      htmlFor='provider-smtp-login'
+                      className='text-sm font-normal'
+                    >
+                      {t('Force AUTH LOGIN')}
+                    </Label>
+                    <Switch
+                      id='provider-smtp-login'
+                      checked={draft.forceAuthLogin}
+                      disabled={disabled}
+                      onCheckedChange={(checked) =>
+                        setDraft({ ...draft, forceAuthLogin: checked })
+                      }
+                    />
+                  </div>
+                  <div className='space-y-1.5'>
+                    <Label htmlFor='email-provider-account'>
+                      {t('Username')}
+                    </Label>
+                    <Input
+                      id='email-provider-account'
+                      autoComplete='off'
+                      placeholder={t('noreply@example.com')}
+                      value={draft.account}
+                      disabled={disabled}
+                      onChange={(event) =>
+                        setDraft({ ...draft, account: event.target.value })
+                      }
+                    />
+                  </div>
+                  <div className='space-y-1.5'>
+                    <Label htmlFor='email-provider-from-smtp'>
+                      {t('From Address')}
+                    </Label>
+                    <Input
+                      id='email-provider-from-smtp'
+                      autoComplete='off'
+                      placeholder={t('New API &lt;noreply@example.com&gt;')}
+                      value={draft.from}
+                      disabled={disabled}
+                      onChange={(event) =>
+                        setDraft({ ...draft, from: event.target.value })
+                      }
+                    />
+                    <p className='text-muted-foreground text-xs'>
+                      {t('Leave blank to use the SMTP username')}
+                    </p>
+                  </div>
+                  <div className='space-y-1.5'>
+                    <Label htmlFor='email-provider-token'>
+                      {t('Password / Access Token')}
+                    </Label>
+                    <PasswordInput
+                      id='email-provider-token'
+                      autoComplete='new-password'
+                      placeholder={t('Enter new token to update')}
+                      value={draft.token}
+                      disabled={disabled}
+                      onChange={(event) =>
+                        setDraft({ ...draft, token: event.target.value })
+                      }
+                    />
+                    <p className='text-muted-foreground text-xs'>
+                      {draft.tokenConfigured
+                        ? t('Leave blank to keep the existing credential')
+                        : t('Fill in the SMTP password to authenticate')}
+                    </p>
+                  </div>
+                </>
+              )}
             </div>
           ) : null}
           <DialogFooter>

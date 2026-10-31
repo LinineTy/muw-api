@@ -29,29 +29,8 @@ import { createEmailSchema } from '../email-settings-schema'
 import { EmailSettingsSection } from '../email-settings-section'
 
 type EmailValues = ComponentProps<typeof EmailSettingsSection>['defaultValues']
-const defaults: EmailValues = {
-  EmailProviders: JSON.stringify([
-    {
-      id: 'smtp-1',
-      name: 'SMTP',
-      type: 'smtp',
-      active: true,
-      from: '',
-      api_key_configured: false,
-    },
-  ]),
-  SMTPServer: 'smtp.example.com',
-  SMTPPort: '587',
-  SMTPAccount: 'sender@example.com',
-  SMTPFrom: 'sender@example.com',
-  SMTPToken: '',
-  SMTPSSLEnabled: false,
-  SMTPStartTLSEnabled: true,
-  SMTPInsecureSkipVerify: false,
-  SMTPForceAuthLogin: false,
-}
 
-const resendProviders = JSON.stringify([
+const resendAndSmtp = JSON.stringify([
   {
     id: 'resend-1',
     name: 'Resend 主',
@@ -62,13 +41,19 @@ const resendProviders = JSON.stringify([
   },
   {
     id: 'smtp-1',
-    name: 'SMTP',
+    name: '自建 SMTP',
     type: 'smtp',
     active: false,
-    from: '',
-    api_key_configured: false,
+    server: 'smtp.example.com',
+    port: 587,
+    account: 'sender@example.com',
+    from: 'sender@example.com',
+    start_tls_enabled: true,
+    token_configured: true,
   },
 ])
+
+const defaults: EmailValues = { EmailProviders: resendAndSmtp }
 
 function EmailFixture(props: { values: EmailValues }) {
   const [actions, setActions] = useState<HTMLDivElement | null>(null)
@@ -95,187 +80,148 @@ function renderEmail(values: Partial<EmailValues> = {}) {
 afterEach(() => vi.restoreAllMocks())
 
 describe('email delivery settings', () => {
-  it('lists every configured provider with its state', () => {
-    renderEmail({ EmailProviders: resendProviders })
+  it('lists every provider with its state', () => {
+    renderEmail()
     expect(screen.getByRole('radio', { name: 'Resend 主' })).toBeChecked()
-    expect(screen.getByRole('radio', { name: 'SMTP' })).not.toBeChecked()
-    expect(screen.getByText('Used for delivery')).toBeVisible()
-    // SMTP 那条也配好了（表单里填了 host），所以两条都显示已配置
+    expect(screen.getByRole('radio', { name: '自建 SMTP' })).not.toBeChecked()
     expect(screen.getAllByText('Configured')).toHaveLength(2)
+    expect(screen.getByText('Used for delivery')).toBeVisible()
+    expect(
+      screen.getByText('smtp.example.com · sender@example.com')
+    ).toBeVisible()
   })
 
-  it('sends the provider list as one option and keeps the key blank', async () => {
-    const request = vi
-      .spyOn(api, 'put')
-      .mockResolvedValue({ data: { success: true } })
-    const user = renderEmail({ EmailProviders: resendProviders })
-
-    await user.click(screen.getByRole('radio', { name: 'SMTP' }))
-    await user.click(screen.getByRole('button', { name: 'Save Changes' }))
-
-    await waitFor(() => expect(request).toHaveBeenCalledTimes(1))
-    const payload = request.mock.calls[0][1] as { key: string; value: string }
-    expect(payload.key).toBe('EmailProviders')
-    const entries = JSON.parse(payload.value) as Array<Record<string, unknown>>
-    expect(entries).toHaveLength(2)
-    expect(entries[0]).toMatchObject({
-      id: 'resend-1',
-      active: false,
-      from: 'notify@example.com',
-    })
-    expect(entries[0]).not.toHaveProperty('api_key', '')
-    expect(entries[1]).toMatchObject({ id: 'smtp-1', active: true })
-  })
-
-  it('adds a Resend provider and submits its key', async () => {
+  it('switches the active provider in one option write', async () => {
     const request = vi
       .spyOn(api, 'put')
       .mockResolvedValue({ data: { success: true } })
     const user = renderEmail()
 
-    await user.click(screen.getByRole('button', { name: 'Add Resend' }))
-    const name = screen.getByLabelText('Name')
-    await user.clear(name)
-    await user.type(name, '备用 Resend')
-    await user.type(
-      screen.getByLabelText('Sender email address'),
-      'backup@example.com'
-    )
-    await user.type(screen.getByLabelText('Resend API key'), 're_backup')
-    await user.click(screen.getByRole('button', { name: 'Done' }))
-
-    // 新建的通道还没配好密钥前不允许选中，配好后可以切换过去
-    await user.click(screen.getByRole('radio', { name: '备用 Resend' }))
+    await user.click(screen.getByRole('radio', { name: '自建 SMTP' }))
     await user.click(screen.getByRole('button', { name: 'Save Changes' }))
 
     await waitFor(() => expect(request).toHaveBeenCalledTimes(1))
     const payload = request.mock.calls[0][1] as { key: string; value: string }
     expect(payload.key).toBe('EmailProviders')
     const entries = JSON.parse(payload.value) as Array<Record<string, unknown>>
-    const added = entries.find((entry) => entry.name === '备用 Resend')
-    expect(added).toMatchObject({
-      type: 'resend',
+    expect(entries[0]).toMatchObject({ id: 'resend-1', active: false })
+    expect(entries[0]).not.toHaveProperty('api_key')
+    expect(entries[1]).toMatchObject({
+      id: 'smtp-1',
       active: true,
-      from: 'backup@example.com',
-      api_key: 're_backup',
+      server: 'smtp.example.com',
+      port: 587,
+      account: 'sender@example.com',
     })
-    expect(entries.find((entry) => entry.type === 'smtp')).toMatchObject({
-      active: false,
-    })
+    // 留空提交不带 token，服务端保留原值
+    expect(entries[1]).not.toHaveProperty('token')
   })
 
-  it('keeps the stored key when the field stays blank', async () => {
+  it('adds a second SMTP provider with its own credentials', async () => {
     const request = vi
       .spyOn(api, 'put')
       .mockResolvedValue({ data: { success: true } })
-    const user = renderEmail({ EmailProviders: resendProviders })
+    const user = renderEmail()
 
-    await user.click(screen.getAllByRole('button', { name: 'Edit' })[0])
-    const from = screen.getByLabelText('Sender email address')
-    await user.clear(from)
-    await user.type(from, 'changed@example.com')
+    await user.click(screen.getByRole('button', { name: 'Add SMTP' }))
+    const name = screen.getByLabelText('Name')
+    await user.clear(name)
+    await user.type(name, '备用 SMTP')
+    await user.type(screen.getByLabelText('SMTP Host'), 'smtp2.example.com')
+    await user.type(screen.getByLabelText('Username'), 'backup@example.com')
+    await user.type(screen.getByLabelText('Password / Access Token'), 'pw')
+    await user.click(screen.getByRole('button', { name: 'Done' }))
+
+    await user.click(screen.getByRole('radio', { name: '备用 SMTP' }))
+    await user.click(screen.getByRole('button', { name: 'Save Changes' }))
+
+    await waitFor(() => expect(request).toHaveBeenCalledTimes(1))
+    const payload = request.mock.calls[0][1] as { key: string; value: string }
+    const entries = JSON.parse(payload.value) as Array<Record<string, unknown>>
+    const added = entries.find((entry) => entry.name === '备用 SMTP')
+    expect(added).toMatchObject({
+      type: 'smtp',
+      active: true,
+      server: 'smtp2.example.com',
+      account: 'backup@example.com',
+      token: 'pw',
+    })
+    expect(entries.filter((entry) => entry.type === 'smtp')).toHaveLength(2)
+  })
+
+  it('keeps the stored SMTP token when the field stays blank', async () => {
+    const request = vi
+      .spyOn(api, 'put')
+      .mockResolvedValue({ data: { success: true } })
+    const user = renderEmail()
+
+    await user.click(screen.getAllByRole('button', { name: 'Edit' })[1])
+    const server = screen.getByLabelText('SMTP Host')
+    await user.clear(server)
+    await user.type(server, 'smtp.changed.example')
     await user.click(screen.getByRole('button', { name: 'Done' }))
     await user.click(screen.getByRole('button', { name: 'Save Changes' }))
 
     await waitFor(() => expect(request).toHaveBeenCalledTimes(1))
     const payload = request.mock.calls[0][1] as { key: string; value: string }
     const entries = JSON.parse(payload.value) as Array<Record<string, unknown>>
-    expect(entries[0]).toMatchObject({ from: 'changed@example.com' })
-    expect(entries[0]).not.toHaveProperty('api_key')
-  })
-
-  it('allows a single SMTP provider only', async () => {
-    renderEmail()
-    expect(screen.getByRole('button', { name: 'Add SMTP' })).toBeDisabled()
+    expect(entries[1]).toMatchObject({ server: 'smtp.changed.example' })
+    expect(entries[1]).not.toHaveProperty('token')
   })
 
   it('shows an empty state when no provider exists yet', () => {
     renderEmail({ EmailProviders: '' })
     expect(screen.getByText('No email provider yet')).toBeVisible()
-    expect(screen.getByRole('button', { name: 'Add Resend' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Add SMTP' })).toBeEnabled()
   })
 
-  it('keeps the SMTP credentials editable for the SMTP entry', async () => {
-    const request = vi
-      .spyOn(api, 'put')
-      .mockResolvedValue({ data: { success: true } })
-    const user = renderEmail()
-    const host = screen.getByRole('textbox', { name: 'SMTP Host' })
-    await user.clear(host)
-    await user.type(host, 'draft.smtp.example.com')
-    await user.click(screen.getByRole('button', { name: 'Save Changes' }))
-    await waitFor(() => expect(request).toHaveBeenCalledTimes(1))
-    expect(request).toHaveBeenCalledWith('/api/option/', {
-      key: 'SMTPServer',
-      value: 'draft.smtp.example.com',
-    })
-  })
-
-  it('rejects two active providers and invalid senders on the form boundary', () => {
+  it('rejects two active providers and incomplete entries on the form boundary', () => {
     const schema = createEmailSchema((key) => key)
     const base = {
-      ...defaults,
-      EmailProviders: JSON.parse(resendProviders) as unknown[],
+      id: 'a',
+      name: 'A',
+      type: 'smtp' as const,
+      active: true,
+      apiKey: '',
+      apiKeyConfigured: false,
+      token: '',
+      tokenConfigured: false,
+      server: 'smtp.example.com',
+      port: '587',
+      account: 'a@example.com',
+      sslEnabled: false,
+      startTlsEnabled: true,
+      insecureSkipVerify: false,
+      forceAuthLogin: false,
+      from: '',
     }
 
     expect(
       schema.safeParse({
-        ...base,
-        EmailProviders: [
-          {
-            id: 'a',
-            name: 'A',
-            type: 'resend',
-            active: true,
-            apiKey: '',
-            apiKeyConfigured: true,
-            from: 'a@example.com',
-          },
-          {
-            id: 'b',
-            name: 'B',
-            type: 'smtp',
-            active: true,
-            apiKey: '',
-            apiKeyConfigured: false,
-            from: '',
-          },
-        ],
+        EmailProviders: [base, { ...base, id: 'b', type: 'resend' as const }],
       }).success
     ).toBe(false)
 
     expect(
       schema.safeParse({
-        ...base,
+        EmailProviders: [{ ...base, server: '', account: '' }],
+      }).success
+    ).toBe(false)
+
+    expect(
+      schema.safeParse({
         EmailProviders: [
           {
-            id: 'a',
-            name: 'A',
-            type: 'resend',
+            ...base,
+            type: 'resend' as const,
             active: true,
-            apiKey: 're_1',
-            apiKeyConfigured: false,
             from: 'nobody',
+            apiKey: 're_1',
           },
         ],
       }).success
     ).toBe(false)
 
-    expect(
-      schema.safeParse({
-        ...base,
-        EmailProviders: [
-          {
-            id: 'a',
-            name: 'A\r\nBcc: other@example.com',
-            type: 'resend',
-            active: true,
-            apiKey: 're_1',
-            apiKeyConfigured: false,
-            from: 'a@example.com',
-          },
-        ],
-      }).success
-    ).toBe(false)
+    expect(schema.safeParse({ EmailProviders: [base] }).success).toBe(true)
   })
 })

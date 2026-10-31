@@ -12,15 +12,28 @@ type smtpAutoAuth struct {
 	username string
 	password string
 	mech     string
+	// 通道级开关：多通道并存时不能再看全局变量
+	forceLogin bool
+	server     string
 }
 
 func AutoSMTPAuth(username, password string) smtp.Auth {
-	return &smtpAutoAuth{username: username, password: password}
+	return autoSMTPAuth(username, password, SMTPForceAuthLogin, SMTPServer)
+}
+
+// autoSMTPAuth 用调用方给的配置构造；AutoSMTPAuth 保留给既有调用。
+func autoSMTPAuth(username string, password string, forceLogin bool, server string) smtp.Auth {
+	return &smtpAutoAuth{
+		username:   username,
+		password:   password,
+		forceLogin: forceLogin,
+		server:     server,
+	}
 }
 
 func (a *smtpAutoAuth) Start(server *smtp.ServerInfo) (string, []byte, error) {
-	useLoginAuth := SMTPForceAuthLogin
-	if !useLoginAuth && shouldUseSMTPLoginAuth() {
+	useLoginAuth := a.forceLogin
+	if !useLoginAuth && shouldUseSMTPLoginAuth(smtpConfig{Account: a.username, ForceAuthLogin: a.forceLogin, Server: a.server}) {
 		useLoginAuth = !(server != nil && len(server.Auth) == 1 && smtpServerSupportsAuth(server, "NTLM"))
 	}
 	if useLoginAuth {
@@ -31,7 +44,7 @@ func (a *smtpAutoAuth) Start(server *smtp.ServerInfo) (string, []byte, error) {
 	switch {
 	case smtpServerSupportsAuth(server, "PLAIN"):
 		a.mech = "PLAIN"
-		return smtp.PlainAuth("", a.username, a.password, SMTPServer).Start(server)
+		return smtp.PlainAuth("", a.username, a.password, a.server).Start(server)
 	case smtpServerSupportsAuth(server, "LOGIN"):
 		a.mech = "LOGIN"
 		return "LOGIN", []byte{}, nil
@@ -44,7 +57,7 @@ func (a *smtpAutoAuth) Start(server *smtp.ServerInfo) (string, []byte, error) {
 		return "NTLM", negotiateMessage, nil
 	default:
 		a.mech = "PLAIN"
-		return smtp.PlainAuth("", a.username, a.password, SMTPServer).Start(server)
+		return smtp.PlainAuth("", a.username, a.password, a.server).Start(server)
 	}
 }
 

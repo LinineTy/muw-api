@@ -26,19 +26,77 @@ type EmailProviderEntry struct {
 	Name   string `json:"name"`
 	Type   string `json:"type"`
 	Active bool   `json:"active"`
-	APIKey string `json:"api_key,omitempty"`
-	From   string `json:"from,omitempty"`
+	// Resend 用 api_key；SMTP 用 server/port/account/token。
+	// 两者都用 from 作为发件地址。
+	APIKey             string `json:"api_key,omitempty"`
+	From               string `json:"from,omitempty"`
+	Server             string `json:"server,omitempty"`
+	Port               int    `json:"port,omitempty"`
+	Account            string `json:"account,omitempty"`
+	Token              string `json:"token,omitempty"`
+	SSLEnabled         bool   `json:"ssl_enabled,omitempty"`
+	StartTLSEnabled    bool   `json:"start_tls_enabled,omitempty"`
+	InsecureSkipVerify bool   `json:"insecure_skip_verify,omitempty"`
+	ForceAuthLogin     bool   `json:"force_auth_login,omitempty"`
+}
+
+// SMTPConfig 把一条 SMTP 通道转成发信参数；未填发件地址时退回账号。
+func (entry EmailProviderEntry) SMTPConfig() smtpConfig {
+	from := entry.From
+	if from == "" {
+		from = entry.Account
+	}
+	return smtpConfig{
+		Server:             entry.Server,
+		Port:               entry.Port,
+		Account:            entry.Account,
+		Token:              entry.Token,
+		From:               from,
+		SSLEnabled:         entry.SSLEnabled,
+		StartTLSEnabled:    entry.StartTLSEnabled,
+		InsecureSkipVerify: entry.InsecureSkipVerify,
+		ForceAuthLogin:     entry.ForceAuthLogin,
+	}
 }
 
 // EmailProviderDisplay 是返回给前端的形态：密钥只说明「配没配」，值不出库。
 type EmailProviderDisplay struct {
-	ID               string `json:"id"`
-	Name             string `json:"name"`
-	Type             string `json:"type"`
-	Active           bool   `json:"active"`
-	From             string `json:"from,omitempty"`
-	APIKeyConfigured bool   `json:"api_key_configured"`
-	Configured       bool   `json:"configured"`
+	ID                 string `json:"id"`
+	Name               string `json:"name"`
+	Type               string `json:"type"`
+	Active             bool   `json:"active"`
+	From               string `json:"from,omitempty"`
+	APIKeyConfigured   bool   `json:"api_key_configured"`
+	TokenConfigured    bool   `json:"token_configured"`
+	Server             string `json:"server,omitempty"`
+	Port               int    `json:"port,omitempty"`
+	Account            string `json:"account,omitempty"`
+	SSLEnabled         bool   `json:"ssl_enabled,omitempty"`
+	StartTLSEnabled    bool   `json:"start_tls_enabled,omitempty"`
+	InsecureSkipVerify bool   `json:"insecure_skip_verify,omitempty"`
+	ForceAuthLogin     bool   `json:"force_auth_login,omitempty"`
+	Configured         bool   `json:"configured"`
+}
+
+// displayOf 统一出一份不含密钥的展示数据。
+func displayOf(entry EmailProviderEntry) EmailProviderDisplay {
+	return EmailProviderDisplay{
+		ID:                 entry.ID,
+		Name:               entry.Name,
+		Type:               entry.Type,
+		Active:             entry.Active,
+		From:               entry.From,
+		APIKeyConfigured:   entry.APIKey != "",
+		TokenConfigured:    entry.Token != "",
+		Server:             entry.Server,
+		Port:               entry.Port,
+		Account:            entry.Account,
+		SSLEnabled:         entry.SSLEnabled,
+		StartTLSEnabled:    entry.StartTLSEnabled,
+		InsecureSkipVerify: entry.InsecureSkipVerify,
+		ForceAuthLogin:     entry.ForceAuthLogin,
+		Configured:         EmailProviderIsConfigured(entry),
+	}
 }
 
 // ParseEmailProviders 解析清单。空串表示还没建过清单，交由合成逻辑处理。
@@ -58,6 +116,9 @@ func ParseEmailProviders(raw string) ([]EmailProviderEntry, error) {
 		entry.Type = strings.TrimSpace(entry.Type)
 		entry.APIKey = strings.TrimSpace(entry.APIKey)
 		entry.From = strings.TrimSpace(entry.From)
+		entry.Server = strings.TrimSpace(entry.Server)
+		entry.Account = strings.TrimSpace(entry.Account)
+		entry.Token = strings.TrimSpace(entry.Token)
 		if entry.ID == "" {
 			return nil, NewMessage("Email provider list is malformed")
 		}
@@ -77,7 +138,6 @@ func ValidateEmailProviders(raw string) error {
 		return err
 	}
 	seen := make(map[string]bool, len(entries))
-	smtpCount := 0
 	activeCount := 0
 	var active *EmailProviderEntry
 	for i := range entries {
@@ -86,16 +146,10 @@ func ValidateEmailProviders(raw string) error {
 			return NewMessage("Email provider id must be unique")
 		}
 		seen[entry.ID] = true
-		if entry.Type == EmailProviderTypeSMTP {
-			smtpCount++
-		}
 		if entry.Active {
 			activeCount++
 			active = entry
 		}
-	}
-	if smtpCount > 1 {
-		return NewMessage("Only one SMTP provider can be added")
 	}
 	if activeCount > 1 {
 		return NewMessage("Only one email provider can be active")
@@ -107,7 +161,7 @@ func ValidateEmailProviders(raw string) error {
 	case EmailProviderTypeResend:
 		return ValidateResendConfiguration(active.APIKey, active.From)
 	case EmailProviderTypeSMTP:
-		if SMTPServer == "" && SMTPAccount == "" {
+		if active.Server == "" && active.Account == "" {
 			return NewMessage("SMTP server is not configured")
 		}
 	}
@@ -122,6 +176,15 @@ func EffectiveEmailProviders() []EmailProviderEntry {
 	resendKey := strings.TrimSpace(OptionMap["ResendApiKey"])
 	resendFrom := strings.TrimSpace(OptionMap["ResendFrom"])
 	OptionMapRWMutex.RUnlock()
+	// SMTP 那组是包级变量，不在 OptionMap 里
+	legacyServer := SMTPServer
+	legacyPort := SMTPPort
+	legacyAccount := SMTPAccount
+	legacyToken := SMTPToken
+	legacyFrom := SMTPFrom
+	if legacyFrom == "" {
+		legacyFrom = legacyAccount
+	}
 
 	if entries, err := ParseEmailProviders(raw); err == nil && len(entries) > 0 {
 		return entries
@@ -139,12 +202,39 @@ func EffectiveEmailProviders() []EmailProviderEntry {
 		})
 	}
 	entries = append(entries, EmailProviderEntry{
-		ID:     "smtp-legacy",
-		Name:   "SMTP",
-		Type:   EmailProviderTypeSMTP,
-		Active: provider != EmailProviderTypeResend,
+		ID:                 "smtp-legacy",
+		Name:               "SMTP",
+		Type:               EmailProviderTypeSMTP,
+		Active:             provider != EmailProviderTypeResend,
+		From:               legacyFrom,
+		Server:             legacyServer,
+		Port:               legacyPort,
+		Account:            legacyAccount,
+		Token:              legacyToken,
+		SSLEnabled:         SMTPSSLEnabled,
+		StartTLSEnabled:    SMTPStartTLSEnabled,
+		InsecureSkipVerify: SMTPInsecureSkipVerify,
+		ForceAuthLogin:     SMTPForceAuthLogin,
 	})
 	return entries
+}
+
+// MaterializableEmailProviders 是「老配置 → 清单」一次性落库用的形态：
+// 只保留真正配过的通道（没配过的条目本来也没有密钥），一条都不剩就返回 nil，
+// 让设置页如实显示「还没有通道」。
+// 原来在用的那条如果没配过，不替用户改选别的通道 —— 迁移只搬数据，不改发信行为。
+func MaterializableEmailProviders() []EmailProviderEntry {
+	entries := EffectiveEmailProviders()
+	kept := make([]EmailProviderEntry, 0, len(entries))
+	for _, entry := range entries {
+		if EmailProviderIsConfigured(entry) {
+			kept = append(kept, entry)
+		}
+	}
+	if len(kept) == 0 {
+		return nil
+	}
+	return kept
 }
 
 // ActiveEmailProvider 取当前在用的那条通道；没有选中就返回 nil。
@@ -165,7 +255,7 @@ func EmailProviderIsConfigured(entry EmailProviderEntry) bool {
 	case EmailProviderTypeResend:
 		return ValidateResendConfiguration(entry.APIKey, entry.From) == nil
 	case EmailProviderTypeSMTP:
-		return SMTPServer != "" || SMTPAccount != ""
+		return entry.Server != "" || entry.Account != ""
 	default:
 		return false
 	}
@@ -176,15 +266,7 @@ func EmailProviderEntriesForDisplay() []EmailProviderDisplay {
 	entries := EffectiveEmailProviders()
 	out := make([]EmailProviderDisplay, 0, len(entries))
 	for _, entry := range entries {
-		out = append(out, EmailProviderDisplay{
-			ID:               entry.ID,
-			Name:             entry.Name,
-			Type:             entry.Type,
-			Active:           entry.Active,
-			From:             entry.From,
-			APIKeyConfigured: entry.APIKey != "",
-			Configured:       EmailProviderIsConfigured(entry),
-		})
+		out = append(out, displayOf(entry))
 	}
 	return out
 }
@@ -197,15 +279,7 @@ func MaskEmailProvidersJSON(raw string) string {
 	}
 	display := make([]EmailProviderDisplay, 0, len(entries))
 	for _, entry := range entries {
-		display = append(display, EmailProviderDisplay{
-			ID:               entry.ID,
-			Name:             entry.Name,
-			Type:             entry.Type,
-			Active:           entry.Active,
-			From:             entry.From,
-			APIKeyConfigured: entry.APIKey != "",
-			Configured:       EmailProviderIsConfigured(entry),
-		})
+		display = append(display, displayOf(entry))
 	}
 	masked, err := json.Marshal(display)
 	if err != nil {
@@ -225,18 +299,30 @@ func MergeEmailProviderSecrets(incomingRaw string, storedRaw string) (string, er
 		return incomingRaw, nil
 	}
 	stored, _ := ParseEmailProviders(storedRaw)
-	keys := make(map[string]string, len(stored))
+	apiKeys := make(map[string]string, len(stored))
+	tokens := make(map[string]string, len(stored))
 	for _, entry := range stored {
 		if entry.APIKey != "" {
-			keys[entry.ID] = entry.APIKey
+			apiKeys[entry.ID] = entry.APIKey
+		}
+		if entry.Token != "" {
+			tokens[entry.ID] = entry.Token
 		}
 	}
 	for i := range incoming {
-		if incoming[i].Type != EmailProviderTypeResend || incoming[i].APIKey != "" {
-			continue
-		}
-		if key := keys[incoming[i].ID]; key != "" {
-			incoming[i].APIKey = key
+		switch incoming[i].Type {
+		case EmailProviderTypeResend:
+			if incoming[i].APIKey == "" {
+				if key := apiKeys[incoming[i].ID]; key != "" {
+					incoming[i].APIKey = key
+				}
+			}
+		case EmailProviderTypeSMTP:
+			if incoming[i].Token == "" {
+				if token := tokens[incoming[i].ID]; token != "" {
+					incoming[i].Token = token
+				}
+			}
 		}
 	}
 	merged, err := json.Marshal(incoming)

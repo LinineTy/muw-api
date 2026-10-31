@@ -10,44 +10,77 @@ import (
 	"time"
 )
 
-func generateMessageID() (string, error) {
-	split := strings.Split(SMTPFrom, "@")
-	if len(split) < 2 {
+// smtpConfig 是一条 SMTP 通道发信所需的全部参数。
+// 以前这些值都从包级变量取，多通道并存时必然互相污染，所以改成显式传参。
+type smtpConfig struct {
+	Server             string
+	Port               int
+	Account            string
+	Token              string
+	From               string
+	SSLEnabled         bool
+	StartTLSEnabled    bool
+	InsecureSkipVerify bool
+	ForceAuthLogin     bool
+}
+
+// legacySMTPConfig 用站点级 SMTP* 选项拼一份配置：
+// 未建通道清单的部署仍走这里，等价于过去的行为。
+func legacySMTPConfig() smtpConfig {
+	from := SMTPFrom
+	if from == "" {
+		from = SMTPAccount
+	}
+	return smtpConfig{
+		Server:             SMTPServer,
+		Port:               SMTPPort,
+		Account:            SMTPAccount,
+		Token:              SMTPToken,
+		From:               from,
+		SSLEnabled:         SMTPSSLEnabled,
+		StartTLSEnabled:    SMTPStartTLSEnabled,
+		InsecureSkipVerify: SMTPInsecureSkipVerify,
+		ForceAuthLogin:     SMTPForceAuthLogin,
+	}
+}
+
+func generateMessageID(from string) (string, error) {
+	parts := strings.Split(from, "@")
+	if len(parts) < 2 {
 		return "", fmt.Errorf("invalid SMTP account")
 	}
-	domain := strings.Split(SMTPFrom, "@")[1]
-	return fmt.Sprintf("<%d.%s@%s>", time.Now().UnixNano(), GetRandomString(12), domain), nil
+	return fmt.Sprintf("<%d.%s@%s>", time.Now().UnixNano(), GetRandomString(12), parts[1]), nil
 }
 
-func shouldUseSMTPLoginAuth() bool {
-	if SMTPForceAuthLogin {
+func shouldUseSMTPLoginAuth(config smtpConfig) bool {
+	if config.ForceAuthLogin {
 		return true
 	}
-	return isOutlookServer(SMTPAccount) || slices.Contains(EmailLoginAuthServerList, SMTPServer)
+	return isOutlookServer(config.Account) || slices.Contains(EmailLoginAuthServerList, config.Server)
 }
 
-func getSMTPAuth() smtp.Auth {
-	return AutoSMTPAuth(SMTPAccount, SMTPToken)
+func smtpAuthFor(config smtpConfig) smtp.Auth {
+	return autoSMTPAuth(config.Account, config.Token, config.ForceAuthLogin, config.Server)
 }
 
-func shouldAuthenticateSMTP() bool {
-	return SMTPAccount != "" && SMTPToken != ""
+func shouldAuthenticateSMTP(config smtpConfig) bool {
+	return config.Account != "" && config.Token != ""
 }
 
-func smtpTLSConfig() *tls.Config {
+func smtpTLSConfig(config smtpConfig) *tls.Config {
 	return &tls.Config{
-		ServerName:         SMTPServer,
-		InsecureSkipVerify: SMTPInsecureSkipVerify, // #nosec G402 -- admin-controlled SMTP compatibility option.
+		ServerName:         config.Server,
+		InsecureSkipVerify: config.InsecureSkipVerify, // #nosec G402 -- admin-controlled SMTP compatibility option.
 	}
 }
 
-func newSMTPClient(addr string) (*smtp.Client, error) {
-	if SMTPSSLEnabled || (SMTPPort == 465 && !SMTPStartTLSEnabled) {
-		conn, err := tls.Dial("tcp", addr, smtpTLSConfig())
+func newSMTPClientFor(config smtpConfig, addr string) (*smtp.Client, error) {
+	if config.SSLEnabled || (config.Port == 465 && !config.StartTLSEnabled) {
+		conn, err := tls.Dial("tcp", addr, smtpTLSConfig(config))
 		if err != nil {
 			return nil, err
 		}
-		client, err := smtp.NewClient(conn, SMTPServer)
+		client, err := smtp.NewClient(conn, config.Server)
 		if err != nil {
 			_ = conn.Close()
 			return nil, err
@@ -60,13 +93,13 @@ func newSMTPClient(addr string) (*smtp.Client, error) {
 		return nil, err
 	}
 
-	if SMTPStartTLSEnabled {
+	if config.StartTLSEnabled {
 		startTLSSupported, _ := client.Extension("STARTTLS")
 		if !startTLSSupported {
 			_ = client.Close()
 			return nil, fmt.Errorf("SMTP server does not support STARTTLS")
 		}
-		if err := client.StartTLS(smtpTLSConfig()); err != nil {
+		if err := client.StartTLS(smtpTLSConfig(config)); err != nil {
 			_ = client.Close()
 			return nil, err
 		}
@@ -100,7 +133,7 @@ func SendEmail(subject string, receiver string, content string) error {
 }
 
 // EmailDeliveryConfigured 报告当前选定的发信通道是否已经配齐。
-// 与 sendEmailInner 的通道选择保持同一口径：没有选择器时走 SMTP，选了 resend 就只看 Resend。
+// 与 sendEmailInner 的通道选择保持同一口径：只有 active 那条算数。
 // 个人设置与通知目录页用它判断「邮件通知」是不是真的发得出去。
 func EmailDeliveryConfigured() bool {
 	active := ActiveEmailProvider()
@@ -118,46 +151,47 @@ func sendEmailInner(subject string, receiver string, content string) error {
 	if active == nil {
 		return NewMessage("No email provider is selected")
 	}
+
+	var config smtpConfig
 	switch active.Type {
 	case EmailProviderTypeResend:
 		return sendResendEmail(active.APIKey, active.From, subject, receiver, content)
-	case EmailProviderTypeSMTP: // 自建 SMTP 沿用 SMTP* 这组配置，继续走下面的发送逻辑
+	case EmailProviderTypeSMTP:
+		config = active.SMTPConfig()
 	default:
 		return NewMessage("Email sending method must be SMTP or Resend")
 	}
-	if SMTPFrom == "" { // for compatibility
-		SMTPFrom = SMTPAccount
-	}
-	id, err2 := generateMessageID()
-	if err2 != nil {
-		return err2
-	}
-	if SMTPServer == "" && SMTPAccount == "" {
+
+	if config.Server == "" && config.Account == "" {
 		return NewMessage("SMTP server is not configured")
+	}
+	id, err := generateMessageID(config.From)
+	if err != nil {
+		return err
 	}
 	encodedSubject := fmt.Sprintf("=?UTF-8?B?%s?=", base64.StdEncoding.EncodeToString([]byte(subject)))
 	mail := []byte(fmt.Sprintf("To: %s\r\n"+
 		"From: %s <%s>\r\n"+
 		"Subject: %s\r\n"+
 		"Date: %s\r\n"+
-		"Message-ID: %s\r\n"+ // 添加 Message-ID 头
+		"Message-ID: %s\r\n"+
 		"Content-Type: text/html; charset=UTF-8\r\n\r\n%s\r\n",
-		receiver, SystemName, SMTPFrom, encodedSubject, time.Now().Format(time.RFC1123Z), id, content))
-	auth := getSMTPAuth()
-	addr := fmt.Sprintf("%s:%d", SMTPServer, SMTPPort)
+		receiver, SystemName, config.From, encodedSubject, time.Now().Format(time.RFC1123Z), id, content))
+	auth := smtpAuthFor(config)
+	addr := fmt.Sprintf("%s:%d", config.Server, config.Port)
 	to := strings.Split(receiver, ";")
-	var err error
-	client, err := newSMTPClient(addr)
+
+	client, err := newSMTPClientFor(config, addr)
 	if err != nil {
 		return err
 	}
 	defer client.Close()
-	if shouldAuthenticateSMTP() {
+	if shouldAuthenticateSMTP(config) {
 		if err = client.Auth(auth); err != nil {
 			return err
 		}
 	}
-	if err = client.Mail(SMTPFrom); err != nil {
+	if err = client.Mail(config.From); err != nil {
 		return err
 	}
 	for _, receiver := range to {

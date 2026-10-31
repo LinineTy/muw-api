@@ -18,29 +18,19 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMemo } from 'react'
-import { useForm, useWatch } from 'react-hook-form'
+import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 
 import {
   Form,
   FormControl,
-  FormDescription,
   FormField,
   FormItem,
-  FormLabel,
   FormMessage,
 } from '@/components/ui/form'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
-import { Switch } from '@/components/ui/switch'
 import { handleServerError } from '@/lib/handle-server-error'
 
-import {
-  SettingsForm,
-  SettingsSwitchContent,
-  SettingsSwitchItem,
-} from '../components/settings-form-layout'
+import { SettingsForm } from '../components/settings-form-layout'
 import { SettingsPageFormActions } from '../components/settings-page-context'
 import { SettingsSection } from '../components/settings-section'
 import { useResetForm } from '../hooks/use-reset-form'
@@ -58,23 +48,13 @@ type EmailSettingsSectionProps = {
   defaultValues: EmailSettingsDefaults
 }
 
-type SmtpSecurityMode = 'none' | 'ssl_tls' | 'starttls'
-
-function getSmtpSecurityMode(values: {
-  SMTPSSLEnabled: boolean
-  SMTPStartTLSEnabled: boolean
-}): SmtpSecurityMode {
-  if (values.SMTPSSLEnabled) return 'ssl_tls'
-  if (values.SMTPStartTLSEnabled) return 'starttls'
-  return 'none'
-}
-
 export function EmailSettingsSection({
   defaultValues,
 }: EmailSettingsSectionProps) {
   const { t } = useTranslation()
   const updateOption = useUpdateOption()
   const emailSchema = createEmailSchema(t)
+
   const initialValues = useMemo(
     () => ({
       ...defaultValues,
@@ -88,99 +68,27 @@ export function EmailSettingsSection({
     defaultValues: initialValues,
   })
 
-  const [smtpServer, smtpAccount, smtpSSL, smtpStartTLS] = useWatch({
-    control: form.control,
-    name: [
-      'SMTPServer',
-      'SMTPAccount',
-      'SMTPSSLEnabled',
-      'SMTPStartTLSEnabled',
-    ],
-  })
-  const smtpConfigured = smtpServer.trim() !== '' || smtpAccount.trim() !== ''
   const isSaving = form.formState.isSubmitting || updateOption.isPending
   useResetForm(form, isSaving ? undefined : initialValues)
 
   const onSubmit = async (values: EmailFormValues) => {
-    const securityMode = getSmtpSecurityMode(values)
-    const sanitized = {
-      SMTPServer: values.SMTPServer.trim(),
-      SMTPPort: values.SMTPPort.trim(),
-      SMTPAccount: values.SMTPAccount.trim(),
-      SMTPFrom: values.SMTPFrom.trim(),
-      SMTPToken: values.SMTPToken.trim(),
-      SMTPSSLEnabled: securityMode === 'ssl_tls',
-      SMTPStartTLSEnabled: securityMode === 'starttls',
-      SMTPInsecureSkipVerify: values.SMTPInsecureSkipVerify,
-      SMTPForceAuthLogin: values.SMTPForceAuthLogin,
-    }
-
-    const initial = {
-      SMTPServer: defaultValues.SMTPServer.trim(),
-      SMTPPort: defaultValues.SMTPPort.trim(),
-      SMTPAccount: defaultValues.SMTPAccount.trim(),
-      SMTPFrom: defaultValues.SMTPFrom.trim(),
-      SMTPToken: defaultValues.SMTPToken.trim(),
-      SMTPSSLEnabled: defaultValues.SMTPSSLEnabled,
-      SMTPStartTLSEnabled: defaultValues.SMTPStartTLSEnabled,
-      SMTPInsecureSkipVerify: defaultValues.SMTPInsecureSkipVerify,
-      SMTPForceAuthLogin: defaultValues.SMTPForceAuthLogin,
-    }
-
-    const updates: Array<{ key: string; value: string | boolean }> = []
-
-    // 凭据先落库、通道选择后写：配置写失败时不要把「在用」指向一条发不出的通道
-    if (sanitized.SMTPServer !== initial.SMTPServer) {
-      updates.push({ key: 'SMTPServer', value: sanitized.SMTPServer })
-    }
-    if (sanitized.SMTPPort !== initial.SMTPPort) {
-      updates.push({ key: 'SMTPPort', value: sanitized.SMTPPort })
-    }
-    if (sanitized.SMTPAccount !== initial.SMTPAccount) {
-      updates.push({ key: 'SMTPAccount', value: sanitized.SMTPAccount })
-    }
-    if (sanitized.SMTPFrom !== initial.SMTPFrom) {
-      updates.push({ key: 'SMTPFrom', value: sanitized.SMTPFrom })
-    }
-    if (sanitized.SMTPToken && sanitized.SMTPToken !== initial.SMTPToken) {
-      updates.push({ key: 'SMTPToken', value: sanitized.SMTPToken })
-    }
-    if (sanitized.SMTPSSLEnabled !== initial.SMTPSSLEnabled) {
-      updates.push({ key: 'SMTPSSLEnabled', value: sanitized.SMTPSSLEnabled })
-    }
-    if (sanitized.SMTPStartTLSEnabled !== initial.SMTPStartTLSEnabled) {
-      updates.push({
-        key: 'SMTPStartTLSEnabled',
-        value: sanitized.SMTPStartTLSEnabled,
-      })
-    }
-    if (sanitized.SMTPInsecureSkipVerify !== initial.SMTPInsecureSkipVerify) {
-      updates.push({
-        key: 'SMTPInsecureSkipVerify',
-        value: sanitized.SMTPInsecureSkipVerify,
-      })
-    }
-    if (sanitized.SMTPForceAuthLogin !== initial.SMTPForceAuthLogin) {
-      updates.push({
-        key: 'SMTPForceAuthLogin',
-        value: sanitized.SMTPForceAuthLogin,
-      })
-    }
-
-    // 通道清单：密钥留空表示沿用它，序列化时不带 api_key 字段
     const providers = serializeEmailProviders(values.EmailProviders)
-    if (providers !== serializeEmailProviders(initialValues.EmailProviders)) {
-      updates.push({ key: 'EmailProviders', value: providers })
+    if (providers === serializeEmailProviders(initialValues.EmailProviders)) {
+      return
     }
-
     try {
-      for (const update of updates) {
-        await updateOption.mutateAsync(update)
-      }
-      form.setValue('SMTPToken', '')
+      await updateOption.mutateAsync({
+        key: 'EmailProviders',
+        value: providers,
+      })
+      // 保存成功后清掉一次性输入的密钥，靠 token_configured / api_key_configured 记住它还在
       form.setValue(
         'EmailProviders',
-        values.EmailProviders.map((entry) => ({ ...entry, apiKey: '' }))
+        values.EmailProviders.map((entry) => ({
+          ...entry,
+          apiKey: '',
+          token: '',
+        }))
       )
     } catch (error) {
       handleServerError(error)
@@ -205,237 +113,12 @@ export function EmailSettingsSection({
                     value={field.value}
                     onChange={field.onChange}
                     disabled={isSaving}
-                    smtpConfigured={smtpConfigured}
                   />
                 </FormControl>
                 <FormMessage />
               </FormItem>
             )}
           />
-          <>
-            <FormField
-              control={form.control}
-              name='SMTPServer'
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>{t('SMTP Host')}</FormLabel>
-                  <FormControl>
-                    <Input
-                      autoComplete='off'
-                      placeholder={t('smtp.example.com')}
-                      {...field}
-                      onChange={(event) => field.onChange(event.target.value)}
-                    />
-                  </FormControl>
-                  <FormDescription>
-                    {t('Hostname or IP of your SMTP provider')}
-                  </FormDescription>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            <div className='grid gap-6 @lg/content:grid-cols-2'>
-              <FormField
-                control={form.control}
-                name='SMTPPort'
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>{t('Port')}</FormLabel>
-                    <FormControl>
-                      <Input
-                        autoComplete='off'
-                        type='number'
-                        placeholder='587'
-                        {...field}
-                        onChange={(event) => field.onChange(event.target.value)}
-                      />
-                    </FormControl>
-                    <FormDescription>
-                      {t('Common ports include 25, 465, and 587')}
-                    </FormDescription>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <FormItem>
-                <FormLabel>{t('SMTP encryption')}</FormLabel>
-                <FormControl>
-                  <RadioGroup
-                    value={getSmtpSecurityMode({
-                      SMTPSSLEnabled: smtpSSL,
-                      SMTPStartTLSEnabled: smtpStartTLS,
-                    })}
-                    onValueChange={(value) => {
-                      const mode = value as SmtpSecurityMode
-                      form.setValue('SMTPSSLEnabled', mode === 'ssl_tls', {
-                        shouldDirty: true,
-                      })
-                      form.setValue(
-                        'SMTPStartTLSEnabled',
-                        mode === 'starttls',
-                        {
-                          shouldDirty: true,
-                        }
-                      )
-                    }}
-                    className='gap-3'
-                  >
-                    <div className='flex items-center gap-2'>
-                      <RadioGroupItem value='none' id='smtp-security-none' />
-                      <Label
-                        htmlFor='smtp-security-none'
-                        className='cursor-pointer font-normal'
-                      >
-                        {t('No encryption')}
-                      </Label>
-                    </div>
-                    <div className='flex items-center gap-2'>
-                      <RadioGroupItem
-                        value='ssl_tls'
-                        id='smtp-security-ssl-tls'
-                      />
-                      <Label
-                        htmlFor='smtp-security-ssl-tls'
-                        className='cursor-pointer font-normal'
-                      >
-                        {t('SSL/TLS')}
-                      </Label>
-                    </div>
-                    <div className='flex items-center gap-2'>
-                      <RadioGroupItem
-                        value='starttls'
-                        id='smtp-security-starttls'
-                      />
-                      <Label
-                        htmlFor='smtp-security-starttls'
-                        className='cursor-pointer font-normal'
-                      >
-                        {t('STARTTLS')}
-                      </Label>
-                    </div>
-                  </RadioGroup>
-                </FormControl>
-                <FormDescription>
-                  {t('Choose one SMTP transport security mode')}
-                </FormDescription>
-              </FormItem>
-
-              <FormField
-                control={form.control}
-                name='SMTPInsecureSkipVerify'
-                render={({ field }) => (
-                  <SettingsSwitchItem>
-                    <SettingsSwitchContent>
-                      <FormLabel>
-                        {t('Skip SMTP TLS certificate verification')}
-                      </FormLabel>
-                      <FormDescription>
-                        {t(
-                          'Allow self-signed or hostname-mismatched SMTP certificates'
-                        )}
-                      </FormDescription>
-                    </SettingsSwitchContent>
-                    <FormControl>
-                      <Switch
-                        checked={field.value}
-                        onCheckedChange={field.onChange}
-                      />
-                    </FormControl>
-                  </SettingsSwitchItem>
-                )}
-              />
-
-              <FormField
-                control={form.control}
-                name='SMTPForceAuthLogin'
-                render={({ field }) => (
-                  <SettingsSwitchItem>
-                    <SettingsSwitchContent>
-                      <FormLabel>{t('Force AUTH LOGIN')}</FormLabel>
-                      <FormDescription>
-                        {t('Force SMTP authentication using AUTH LOGIN method')}
-                      </FormDescription>
-                    </SettingsSwitchContent>
-                    <FormControl>
-                      <Switch
-                        checked={field.value}
-                        onCheckedChange={field.onChange}
-                      />
-                    </FormControl>
-                  </SettingsSwitchItem>
-                )}
-              />
-            </div>
-
-            <FormField
-              control={form.control}
-              name='SMTPAccount'
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>{t('Username')}</FormLabel>
-                  <FormControl>
-                    <Input
-                      autoComplete='off'
-                      placeholder={t('noreply@example.com')}
-                      {...field}
-                      onChange={(event) => field.onChange(event.target.value)}
-                    />
-                  </FormControl>
-                  <FormDescription>
-                    {t('Account used when authenticating with the SMTP server')}
-                  </FormDescription>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            <FormField
-              control={form.control}
-              name='SMTPFrom'
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>{t('From Address')}</FormLabel>
-                  <FormControl>
-                    <Input
-                      autoComplete='off'
-                      placeholder={t('New API &lt;noreply@example.com&gt;')}
-                      {...field}
-                      onChange={(event) => field.onChange(event.target.value)}
-                    />
-                  </FormControl>
-                  <FormDescription>
-                    {t('Display name and email used in outgoing messages')}
-                  </FormDescription>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            <FormField
-              control={form.control}
-              name='SMTPToken'
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>{t('Password / Access Token')}</FormLabel>
-                  <FormControl>
-                    <Input
-                      autoComplete='off'
-                      type='password'
-                      placeholder={t('Enter new token to update')}
-                      {...field}
-                      onChange={(event) => field.onChange(event.target.value)}
-                    />
-                  </FormControl>
-                  <FormDescription>
-                    {t('Leave blank to keep the existing credential')}
-                  </FormDescription>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-          </>
         </SettingsForm>
       </Form>
     </SettingsSection>

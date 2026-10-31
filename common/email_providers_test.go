@@ -3,6 +3,7 @@ package common
 
 import (
 	"encoding/json"
+	"strconv"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -17,6 +18,8 @@ func setEmailProvidersJSON(t *testing.T, raw string) {
 	}
 	OptionMap[EmailProvidersOptionKey] = raw
 }
+
+func itoa(value int) string { return strconv.Itoa(value) }
 
 func TestParseEmailProvidersRejectsMalformedLists(t *testing.T) {
 	_, err := ParseEmailProviders("{")
@@ -47,7 +50,8 @@ func TestValidateEmailProviders(t *testing.T) {
 	SMTPAccount = ""
 
 	require.Error(t, ValidateEmailProviders(`[{"id":"a","type":"resend"},{"id":"a","type":"resend"}]`), "ID 不能重复")
-	require.Error(t, ValidateEmailProviders(`[{"id":"a","type":"smtp"},{"id":"b","type":"smtp"}]`), "SMTP 只能一条")
+	// 多条 SMTP 现在允许：每条自带凭据
+	require.NoError(t, ValidateEmailProviders(`[{"id":"a","type":"smtp","server":"smtp.a.example","account":"a@a.example"},{"id":"b","type":"smtp","server":"smtp.b.example","account":"b@b.example"}]`), "可以有多条 SMTP")
 
 	bothActive := `[{"id":"a","type":"resend","api_key":"re_1","from":"a@b.co","active":true},{"id":"b","type":"resend","api_key":"re_2","from":"a@b.co","active":true}]`
 	require.Error(t, ValidateEmailProviders(bothActive), "只能有一条在用")
@@ -56,8 +60,8 @@ func TestValidateEmailProviders(t *testing.T) {
 	require.Error(t, ValidateEmailProviders(`[{"id":"a","type":"resend","api_key":"re_1","from":"bad","active":true}]`), "发件地址不合法")
 	require.Error(t, ValidateEmailProviders(`[{"id":"a","type":"smtp","active":true}]`), "在用的 SMTP 还没配")
 
-	SMTPServer = "smtp.example.com"
-	require.NoError(t, ValidateEmailProviders(`[{"id":"a","type":"smtp","active":true}]`))
+	// 在用的 SMTP 只看条目自己的 server/account，不看站点级选项
+	require.NoError(t, ValidateEmailProviders(`[{"id":"a","type":"smtp","server":"smtp.example.com","account":"a@example.com","active":true}]`))
 
 	// 先建清单、还没挑用哪条，是合法中间态
 	require.NoError(t, ValidateEmailProviders(`[{"id":"a","type":"resend","api_key":"re_1","from":"a@b.co"}]`))
@@ -118,4 +122,66 @@ func TestMaskEmailProvidersJSONNeverLeaksKeys(t *testing.T) {
 	require.NoError(t, json.Unmarshal([]byte(masked), &display))
 	require.True(t, display[0].Configured)
 	require.True(t, display[0].Active)
+}
+
+// 多 SMTP 的核心保证：发信读的是在用那条条目自己的服务器与账号，
+// 站点级的 SMTP* 变量此时完全不该参与。
+func TestSendEmailUsesActiveSMTPEntryInsteadOfGlobalOptions(t *testing.T) {
+	server := newFakeSMTPServer(t)
+	defer server.close()
+	withSMTPSettings(t)
+	withEmailProviderOptions(t)
+
+	// 全局指向一个不存在的服务器：如果实现回落到全局，这里就会失败
+	SMTPServer = "127.0.0.1"
+	SMTPPort = 1
+	SMTPAccount = "legacy@example.com"
+	SMTPToken = "legacy"
+	SMTPFrom = "legacy@example.com"
+	SystemName = "New API"
+
+	setEmailProvidersJSON(t, `[{"id":"smtp-main","name":"主 SMTP","type":"smtp","active":true,`+
+		`"server":"`+server.host+`","port":`+itoa(server.port)+`,"account":"sender@example.com",`+
+		`"token":"secret","from":"sender@example.com","start_tls_enabled":true,"insecure_skip_verify":true}]`)
+
+	err := SendEmail("Verification", "receiver@example.com", "<p>123456</p>")
+	require.NoError(t, err)
+	require.True(t, EmailDeliveryConfigured())
+}
+
+// 老配置落库的形态：只搬真正配过的通道，不在用的不动。
+func TestMaterializableEmailProviders(t *testing.T) {
+	withSMTPSettings(t)
+	withEmailProviderOptions(t)
+
+	// 什么都没配：不落库，设置页该显示空清单
+	setEmailProvidersJSON(t, "")
+	require.Nil(t, MaterializableEmailProviders())
+
+	// 老口径的 Resend 配置：落成一条，仍在用
+	setEmailProvidersJSON(t, "")
+	OptionMap["EmailProvider"] = EmailProviderTypeResend
+	OptionMap["ResendApiKey"] = "re_legacy"
+	OptionMap["ResendFrom"] = "system@example.com"
+	entries := MaterializableEmailProviders()
+	require.Len(t, entries, 1, "空的 SMTP 条目不该被搬进去")
+	require.Equal(t, EmailProviderTypeResend, entries[0].Type)
+	require.True(t, entries[0].Active)
+	require.Equal(t, "re_legacy", entries[0].APIKey)
+	OptionMap["ResendApiKey"] = ""
+	OptionMap["ResendFrom"] = ""
+
+	// 老口径的 SMTP 配置：搬服务器与账号，仍在用
+	setEmailProvidersJSON(t, "")
+	OptionMap["EmailProvider"] = EmailProviderTypeSMTP
+	SMTPServer = "smtp.example.com"
+	SMTPPort = 587
+	SMTPAccount = "sender@example.com"
+	SMTPToken = "secret"
+	SMTPServer = "smtp.example.com"
+	entries = MaterializableEmailProviders()
+	require.Len(t, entries, 1)
+	require.Equal(t, EmailProviderTypeSMTP, entries[0].Type)
+	require.Equal(t, "smtp.example.com", entries[0].Server)
+	require.True(t, entries[0].Active)
 }
