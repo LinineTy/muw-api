@@ -370,6 +370,28 @@ export type BillingSettings = {
   'quota_pool_setting.balance_limit': number
 }
 
+export type EmailProviderUsage = {
+  daily_used: number
+  daily_limit: number
+  daily_resets_at: string
+  monthly_used: number
+  monthly_limit: number
+  monthly_resets_at: string
+  rate_limit: number
+  rate_window: string
+}
+
+export type EmailProviderDomain = {
+  name: string
+  status: string
+  sending: boolean
+}
+
+export type EmailProviderUsageResponse = {
+  usage: EmailProviderUsage
+  domains: EmailProviderDomain[] | null
+}
+
 export type OperationsSettings = {
   DefaultCollapseSidebar: boolean
   DemoSiteEnabled: boolean

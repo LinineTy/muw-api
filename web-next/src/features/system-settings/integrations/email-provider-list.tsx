@@ -1,4 +1,5 @@
 // @muw-owned
+import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -16,6 +17,8 @@ import {
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
+
+import { getEmailProviderUsage } from '../api'
 
 // 一条发信通道。apiKey 只在前端暂存：服务端永远只回「配没配」，
 // 留空提交表示沿用原密钥。
@@ -41,6 +44,13 @@ function createId(type: EmailProviderDraft['type']) {
   return `${type}-${uuid ?? Date.now()}`
 }
 
+function formatResetTime(value: string) {
+  if (!value) return '—'
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return value
+  return date.toLocaleString()
+}
+
 export function isEmailProviderConfigured(
   entry: EmailProviderDraft,
   smtpConfigured: boolean
@@ -59,6 +69,17 @@ export function EmailProviderList({
   const { t } = useTranslation()
   const [editing, setEditing] = useState<EmailProviderDraft | null>(null)
   const [draft, setDraft] = useState<EmailProviderDraft | null>(null)
+  // 额度只在打开时才查：密钥不出服务端，页面上只留数字
+  const [usageTarget, setUsageTarget] = useState<EmailProviderDraft | null>(
+    null
+  )
+  const usage = useQuery({
+    queryKey: ['email-provider-usage', usageTarget?.id],
+    queryFn: () => getEmailProviderUsage(String(usageTarget?.id)),
+    enabled: Boolean(usageTarget?.id),
+    retry: false,
+    staleTime: 30_000,
+  })
 
   const activeId = value.find((entry) => entry.active)?.id ?? ''
 
@@ -185,6 +206,17 @@ export function EmailProviderList({
                     </p>
                   ) : null}
                 </div>
+                {entry.type === 'resend' ? (
+                  <Button
+                    type='button'
+                    variant='ghost'
+                    size='sm'
+                    disabled={disabled}
+                    onClick={() => setUsageTarget(entry)}
+                  >
+                    {t('Usage')}
+                  </Button>
+                ) : null}
                 <Button
                   type='button'
                   variant='ghost'
@@ -288,6 +320,79 @@ export function EmailProviderList({
             </Button>
             <Button type='button' disabled={disabled} onClick={saveEditor}>
               {t('Done')}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog
+        open={usageTarget !== null}
+        onOpenChange={(open) => !open && setUsageTarget(null)}
+      >
+        <DialogContent className='sm:max-w-md'>
+          <DialogHeader>
+            <DialogTitle>{t('Usage')}</DialogTitle>
+            <DialogDescription>
+              {usageTarget?.name.trim() || 'Resend'}
+            </DialogDescription>
+          </DialogHeader>
+          {usage.isPending ? (
+            <p className='text-muted-foreground text-sm'>{t('Loading')}</p>
+          ) : usage.isError ? (
+            <p className='text-destructive text-sm'>
+              {(usage.error as Error).message}
+            </p>
+          ) : usage.data ? (
+            <div className='space-y-4 text-sm'>
+              <div className='grid gap-3 sm:grid-cols-2'>
+                <div>
+                  <p className='text-muted-foreground text-xs'>
+                    {t('Used today')}
+                  </p>
+                  <p className='font-medium'>
+                    {`${usage.data.usage.daily_used} / ${usage.data.usage.daily_limit}`}
+                  </p>
+                  <p className='text-muted-foreground text-xs'>
+                    {`${t('Resets at')} ${formatResetTime(usage.data.usage.daily_resets_at)}`}
+                  </p>
+                </div>
+                <div>
+                  <p className='text-muted-foreground text-xs'>
+                    {t('Used this month')}
+                  </p>
+                  <p className='font-medium'>
+                    {`${usage.data.usage.monthly_used} / ${usage.data.usage.monthly_limit}`}
+                  </p>
+                  <p className='text-muted-foreground text-xs'>
+                    {`${t('Resets at')} ${formatResetTime(usage.data.usage.monthly_resets_at)}`}
+                  </p>
+                </div>
+              </div>
+              {usage.data.domains && usage.data.domains.length > 0 ? (
+                <div className='space-y-1'>
+                  <p className='text-xs font-medium'>{t('Sending domain')}</p>
+                  {usage.data.domains.map((domain) => (
+                    <div
+                      key={domain.name}
+                      className='flex items-center gap-2 text-xs'
+                    >
+                      <span className='font-mono'>{domain.name}</span>
+                      <Badge variant={domain.sending ? 'success' : 'warning'}>
+                        {domain.status}
+                      </Badge>
+                    </div>
+                  ))}
+                </div>
+              ) : null}
+            </div>
+          ) : null}
+          <DialogFooter>
+            <Button
+              type='button'
+              variant='ghost'
+              onClick={() => setUsageTarget(null)}
+            >
+              {t('Close')}
             </Button>
           </DialogFooter>
         </DialogContent>

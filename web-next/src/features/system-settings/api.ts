@@ -31,7 +31,18 @@ import type {
   UpdatePasskeyDomainsResponse,
   UpstreamChannelsResponse,
   UpstreamRatiosResponse,
+  EmailProviderUsageResponse,
 } from './types'
+
+// 额度来自服务商，密钥不出服务端
+export async function getEmailProviderUsage(id: string) {
+  const res = await api.get<{
+    success: boolean
+    message: string
+    data: EmailProviderUsageResponse
+  }>('/api/option/email_providers/usage', { params: { id } })
+  return res.data.data
+}
 
 export async function getSystemOptions() {
   const res = await api.get<SystemOptionsResponse>('/api/option/')
@@ -56,7 +67,6 @@ export async function updatePasskeyDomains(
   )
   return res.data
 }
-
 
 export async function startLogCleanupTask(targetTimestamp: number) {
   const res = await api.post<SystemTaskResponse<LogCleanupTask>>(
@@ -145,4 +155,3 @@ export async function fetchUpstreamRatios(request: FetchUpstreamRatiosRequest) {
   )
   return res.data
 }
-
