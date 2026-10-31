@@ -1,5 +1,6 @@
 {
   "translation": {
+    "Special usable groups": "特殊可用分組",
     "Reordered the channel priority": "調整了渠道優先級順序",
     "Reset the usage window of subscription {{id}}": "重置了訂閱 {{id}} 的用量視窗",
     "Uploaded a file": "上傳了檔案",

@@ -29,6 +29,8 @@ export const OPTION_KEY_LABELS: Record<string, string> = {
   ShareImage: 'Link preview image URL',
   GroupDescriptions: 'Group description',
   UserUsableGroups: 'Usable groups',
+  'group_ratio_setting.group_special_usable_group': 'Special usable groups',
+  UpdateCheckDevChannelEnabled: 'Check for development builds',
   // ---- 安全 · 风控（security/risk-control-section.tsx）----
   'credit_score_setting.enabled': 'Enable credit score system',
   'credit_score_setting.auto_freeze_enabled': 'Auto-freeze below threshold',

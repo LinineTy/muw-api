@@ -1,5 +1,6 @@
 {
   "translation": {
+    "Special usable groups": "特別に利用可能なグループ",
     "Reordered the channel priority": "チャネルの優先順位を並べ替えました",
     "Reset the usage window of subscription {{id}}": "サブスクリプション {{id}} の使用量ウィンドウをリセットしました",
     "Uploaded a file": "ファイルをアップロードしました",

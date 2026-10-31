@@ -1,5 +1,6 @@
 {
   "translation": {
+    "Special usable groups": "Особые доступные группы",
     "Reordered the channel priority": "Изменён порядок приоритета каналов",
     "Reset the usage window of subscription {{id}}": "Сброшено окно расхода подписки {{id}}",
     "Uploaded a file": "Загружен файл",
