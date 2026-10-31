@@ -8,12 +8,6 @@ import { PasswordInput } from '@/components/password-input'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu'
-import {
   Dialog,
   DialogContent,
   DialogDescription,
@@ -21,6 +15,12 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
@@ -116,7 +116,8 @@ export function EmailProviderList({
       id: createId(type),
       name: type === 'smtp' ? 'SMTP' : 'Resend',
       type,
-      active: false,
+      // 还没有任何一条在用（首条，或刚把在用的删掉）时，新加的这条直接用上
+      active: !value.some((item) => item.active),
       apiKey: '',
       apiKeyConfigured: false,
       token: '',
@@ -135,7 +136,18 @@ export function EmailProviderList({
   }
 
   const removeProvider = (id: string) => {
-    onChange(value.filter((entry) => entry.id !== id))
+    const removed = value.find((entry) => entry.id === id)
+    const rest = value.filter((entry) => entry.id !== id)
+    // 删掉的是在用那条：把第一条已配置的顶上，别留下「一条都没在用」
+    if (removed?.active && !rest.some((entry) => entry.active)) {
+      const fallback = rest.findIndex((entry) =>
+        isEmailProviderConfigured(entry)
+      )
+      if (fallback >= 0) {
+        rest[fallback] = { ...rest[fallback], active: true }
+      }
+    }
+    onChange(rest)
   }
 
   const securityMode = draft

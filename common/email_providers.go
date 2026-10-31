@@ -187,6 +187,8 @@ func EffectiveEmailProviders() []EmailProviderEntry {
 	}
 
 	if entries, err := ParseEmailProviders(raw); err == nil && len(entries) > 0 {
+		// 读的时候也补齐：库里可能存着「一条都没在用」（删掉在用那条留下的）
+		entries, _ = NormalizeEmailProviders(entries)
 		return entries
 	}
 
@@ -217,6 +219,37 @@ func EffectiveEmailProviders() []EmailProviderEntry {
 		ForceAuthLogin:     SMTPForceAuthLogin,
 	})
 	return entries
+}
+
+// MarshalEmailProviders 序列化成存储形态。
+func MarshalEmailProviders(entries []EmailProviderEntry) (string, error) {
+	data, err := json.Marshal(entries)
+	if err != nil {
+		return "", err
+	}
+	return string(data), nil
+}
+
+// NormalizeEmailProviders 维持一条不变式：清单里有通道，就有一条在用。
+// 删掉原来在用的那条之后清单会一条都不在用，此时页面每条都写着「已配置」，
+// 而整体状态是「未配置发信」—— 两边自相矛盾。这里把第一条已配置的设为在用。
+// 返回是否发生了变化，调用方据此决定要不要写库。
+func NormalizeEmailProviders(entries []EmailProviderEntry) ([]EmailProviderEntry, bool) {
+	if len(entries) == 0 {
+		return entries, false
+	}
+	for _, entry := range entries {
+		if entry.Active {
+			return entries, false
+		}
+	}
+	for i := range entries {
+		if EmailProviderIsConfigured(entries[i]) {
+			entries[i].Active = true
+			return entries, true
+		}
+	}
+	return entries, false
 }
 
 // MaterializableEmailProviders 是「老配置 → 清单」一次性落库用的形态：

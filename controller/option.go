@@ -215,6 +215,14 @@ func UpdateOption(c *gin.Context) {
 			common.ApiErrorMsg(c, mergeErr.Error())
 			return
 		}
+		// 有通道就必须有一条在用，否则存下去的是一份「看着配好、其实发不出」的清单
+		if entries, parseErr := common.ParseEmailProviders(merged); parseErr == nil {
+			if normalized, changed := common.NormalizeEmailProviders(entries); changed {
+				if data, marshalErr := common.MarshalEmailProviders(normalized); marshalErr == nil {
+					merged = data
+				}
+			}
+		}
 		option.Value = merged
 	case "BackgroundImage":
 		// 外链先拉到本地再存：跨域图片的像素读不到，前端就永远只能回落默认色；

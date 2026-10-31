@@ -185,3 +185,27 @@ func TestMaterializableEmailProviders(t *testing.T) {
 	require.Equal(t, "smtp.example.com", entries[0].Server)
 	require.True(t, entries[0].Active)
 }
+
+// 「有通道就有一条在用」：删掉在用的那条之后，不能留下一条都不在用的清单。
+func TestNormalizeEmailProvidersKeepsOneActive(t *testing.T) {
+	entries := []EmailProviderEntry{
+		{ID: "draft", Type: EmailProviderTypeResend},
+		{ID: "ready", Type: EmailProviderTypeResend, APIKey: "re_x", From: "a@example.com"},
+	}
+	out, changed := NormalizeEmailProviders(entries)
+	require.True(t, changed)
+	require.False(t, out[0].Active, "没配好的不该被选中")
+	require.True(t, out[1].Active)
+
+	_, changed = NormalizeEmailProviders([]EmailProviderEntry{{ID: "a", Active: true}})
+	require.False(t, changed, "已有在用就不动")
+
+	_, changed = NormalizeEmailProviders(nil)
+	require.False(t, changed, "空清单不动")
+
+	// 读路径也要补齐：库里存着 active:false 时，发信与展示都按「在用」理解
+	withSMTPSettings(t)
+	withEmailProviderOptions(t)
+	setEmailProvidersJSON(t, `[{"id":"ready","type":"resend","active":false,"api_key":"re_x","from":"a@example.com"}]`)
+	require.True(t, EmailDeliveryConfigured(), "清单里唯一配好的那条应当算在用")
+}

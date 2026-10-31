@@ -920,6 +920,25 @@ func EnsureEmailProvidersMaterialized() {
 	raw := strings.TrimSpace(common.OptionMap[common.EmailProvidersOptionKey])
 	common.OptionMapRWMutex.RUnlock()
 	if raw != "" {
+		// 清单已存在：只补「一条都没在用」这种状态
+		entries, err := common.ParseEmailProviders(raw)
+		if err != nil {
+			return
+		}
+		normalized, changed := common.NormalizeEmailProviders(entries)
+		if !changed {
+			return
+		}
+		data, err := common.MarshalEmailProviders(normalized)
+		if err != nil {
+			common.SysError("补齐邮件通道状态失败: " + err.Error())
+			return
+		}
+		if err := UpdateOption(common.EmailProvidersOptionKey, data); err != nil {
+			common.SysError("写入邮件通道清单失败: " + err.Error())
+			return
+		}
+		common.SysLog("邮件通道清单里没有一条在用，已把第一条已配置的设为在用")
 		return
 	}
 	entries := common.MaterializableEmailProviders()

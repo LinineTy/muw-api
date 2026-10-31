@@ -189,6 +189,31 @@ describe('email delivery settings', () => {
     )
   })
 
+  it('puts the first added provider to work instead of leaving none active', async () => {
+    const request = vi
+      .spyOn(api, 'put')
+      .mockResolvedValue({ data: { success: true } })
+    const user = renderEmail({ EmailProviders: '' })
+
+    await user.click(screen.getByRole('button', { name: 'Add provider' }))
+    await user.click(await screen.findByRole('menuitem', { name: 'Resend' }))
+    await user.type(
+      screen.getByLabelText('Sender email address'),
+      'a@example.com'
+    )
+    await user.type(screen.getByLabelText('Resend API key'), 're_new')
+    await user.click(screen.getByRole('button', { name: 'Done' }))
+
+    // 只有一条通道且没有别的在用 ⇒ 它自动成为在用
+    expect(screen.getByRole('radio', { name: 'Resend' })).toBeChecked()
+
+    await user.click(screen.getByRole('button', { name: 'Save Changes' }))
+    await waitFor(() => expect(request).toHaveBeenCalledTimes(1))
+    const payload = request.mock.calls[0][1] as { key: string; value: string }
+    const entries = JSON.parse(payload.value) as Array<Record<string, unknown>>
+    expect(entries[0]).toMatchObject({ type: 'resend', active: true })
+  })
+
   it('rejects two active providers and incomplete entries on the form boundary', () => {
     const schema = createEmailSchema((key) => key)
     const base = {
