@@ -11,7 +11,8 @@ import vi from '@/i18n/locales/vi.json'
 import zhTW from '@/i18n/locales/zh-TW.json'
 import zh from '@/i18n/locales/zh.json'
 
-import { renderAuditContent } from '../format'
+import { BACKEND_AUDIT_ACTIONS } from '../audit-templates.generated'
+import { AUDIT_TEMPLATES, renderAuditContent } from '../format'
 import { OPTION_KEY_LABELS } from '../option-key-labels'
 
 const LOCALES: Record<string, { translation: Record<string, string> }> = {
@@ -35,6 +36,15 @@ async function buildI18n(lng: string) {
 }
 
 describe('audit labels', () => {
+  // 后端声明的每一个动作都必须有展示文案：生成物 + 类型约束是第一道闸门，
+  // 这条是运行时的第二道（类型被断言绕过时也能拦住）。
+  test('every backend audit action has a display template', () => {
+    const missing = BACKEND_AUDIT_ACTIONS.filter(
+      (action) => !(action in AUDIT_TEMPLATES)
+    )
+    expect(missing).toEqual([])
+  })
+
   // 审计记录的「系统设置 更新」显示的是 option 键对应的设置页标签；
   // 标签写上了、七份语言包没跟上，页面上就会露英文——这里当硬约束钉住。
   test('every option key label has all locales', () => {

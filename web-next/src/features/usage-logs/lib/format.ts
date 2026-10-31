@@ -27,6 +27,7 @@ import {
 
 import type { UsageLog } from '../data/schema'
 import type { LogOtherData } from '../types'
+import type { BackendAuditAction } from './audit-templates.generated'
 import { OPTION_KEY_LABELS } from './option-key-labels'
 import { buildQuotaAuditOperation } from './quota-audit-operation'
 
@@ -450,7 +451,26 @@ export function formatDuration(
  * renders localized content at display time so audit/login logs are fully
  * translatable instead of being frozen to whatever language was written to DB.
  */
-export const AUDIT_TEMPLATES: Record<string, string> = {
+/** 只在前端出现的动作：登录、令牌、清理这类不走审计兜底表。 */
+type FrontendOnlyAuditAction =
+  | 'generic'
+  | 'log.clear'
+  | 'login'
+  | 'login.session_evicted'
+  | 'token.create'
+  | 'token.update'
+  | 'token.status_update'
+  | 'token.delete'
+  | 'token.delete_batch'
+  | 'token.key_view'
+  | 'token.key_view_batch'
+
+// 键必须与后端声明逐一对应：后端新增动作而这里没补文案时，TS 直接报错
+// （后端声明见 common/audit_content.go，生成物由 `go run ./tools/auditgen` 更新）。
+const AUDIT_TEMPLATE_TABLE: Record<
+  BackendAuditAction | FrontendOnlyAuditAction,
+  string
+> = {
   // 账户 / 模型元数据 / 厂商 / 代理 / 任务 / 模型组 / 插件 / OIDC
   'proxy.test': 'Tested proxy {{id}}',
   'proxy.update': 'Updated proxy {{id}}',
@@ -701,6 +721,8 @@ export const AUDIT_TEMPLATES: Record<string, string> = {
   // Generic middleware fallback
   generic: '{{method}} {{route}}',
 }
+
+export const AUDIT_TEMPLATES: Record<string, string> = AUDIT_TEMPLATE_TABLE
 
 /**
  * Render the localized content of an operation log from its structured
