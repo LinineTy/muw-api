@@ -84,6 +84,11 @@ func resendGET(apiKey string, path string, out any) error {
 	}
 	if response.StatusCode != http.StatusOK {
 		SysError(LogText("Resend read failed: path=%q status=%d", path, response.StatusCode))
+		// Resend 的 Key 可以只给「发信」权限，这种 Key 读不了额度与域名。
+		// 401 + restricted_api_key 就是它：直接说该换什么，别让页面只弹一个状态码。
+		if response.StatusCode == http.StatusUnauthorized && strings.Contains(string(body), "restricted_api_key") {
+			return NewMessage("This Resend API key can only send emails; usage and domain status need a key with read access")
+		}
 		return NewMessage("Resend email delivery failed (HTTP {{status}})", map[string]any{"status": response.StatusCode})
 	}
 	if err := json.Unmarshal(body, out); err != nil {

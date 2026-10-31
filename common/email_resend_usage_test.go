@@ -66,3 +66,18 @@ func TestResendReadRejectsEmptyKeyAndSurfacesStatus(t *testing.T) {
 	require.NotContains(t, err.Error(), "re_bad", "错误里不能带密钥")
 	require.Contains(t, err.Error(), "401")
 }
+
+// 只有发信权限的 Key 会 401：提示要能直接告诉用户该换成有读取权限的 Key。
+func TestResendReadExplainsRestrictedKey(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusUnauthorized)
+		_, _ = w.Write([]byte(`{"statusCode":401,"message":"This API key is restricted to only send emails","name":"restricted_api_key"}`))
+	}))
+	defer server.Close()
+	withResendAPIBase(t, server.URL)
+
+	_, err := FetchResendUsage("re_send_only")
+	require.Error(t, err)
+	require.Contains(t, err.Error(), "read access")
+	require.NotContains(t, err.Error(), "re_send_only", "错误里不能带密钥")
+}

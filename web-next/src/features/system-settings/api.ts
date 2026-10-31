@@ -17,6 +17,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { api } from '@/lib/api'
+import { requireServerSuccess } from '@/lib/server-error-message'
 
 import type {
   FetchUpstreamRatiosRequest,
@@ -41,7 +42,8 @@ export async function getEmailProviderUsage(id: string) {
     message: string
     data: EmailProviderUsageResponse
   }>('/api/option/email_providers/usage', { params: { id } })
-  return res.data.data
+  // 失败时带出服务端的说明（比如 Key 只有发信权限），别把 success:false 当成数据
+  return requireServerSuccess(res.data).data
 }
 
 export async function getSystemOptions() {
