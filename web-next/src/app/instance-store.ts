@@ -46,7 +46,18 @@ type AppInstancesStore = {
   /** 打开应用：已有同应用实例则激活，否则新建 */
   openApp: (
     appId: string,
-    options?: { path?: string; title?: string; params?: Record<string, string> }
+    options?: {
+      path?: string
+      title?: string
+      params?: Record<string, string>
+      /**
+       * 已有实例时是否跟到 `path` 去（深链用）。
+       *
+       * 默认不跟：抽屉 / Dock 反复打开同一个应用时，用户可能正停在它内部的
+       * 某一页，不能被入口地址拽回首页。
+       */
+      resetPath?: boolean
+    }
   ) => string
   activate: (id: string) => void
   close: (id: string) => void
@@ -170,12 +181,18 @@ export const useAppInstancesStore = create<AppInstancesStore>((set, get) => ({
     const existing = get().instances.find((item) => item.appId === appId)
     if (existing) {
       cancelPendingClose(existing.id)
+      const deepLink =
+        options?.resetPath && options.path && options.path !== existing.path
+          ? options.path
+          : undefined
       set((state) => ({
         activeId: existing.id,
         instances: state.instances.map((item) =>
           item.id === existing.id
             ? {
                 ...item,
+                // 地址变了 ⇒ 实例内的 memory router 会按新地址重建（见 AppHost）
+                ...(deepLink ? { path: deepLink } : {}),
                 minimized: false,
                 mounted: true,
                 closing: false,

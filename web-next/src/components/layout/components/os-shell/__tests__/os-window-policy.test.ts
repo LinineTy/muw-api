@@ -55,9 +55,8 @@ describe('resolveOsWindowAction', () => {
     ).toBe('host')
   })
 
-  test('交回主层:设置页与协议端点', () => {
-    expect(resolveOsWindowAction('/system-settings/site', deps())).toBe('host')
-    expect(resolveOsWindowAction('/settings/general', deps())).toBe('host')
+  test('交回主层:协议端点与独立页', () => {
+    expect(resolveOsWindowAction('/model-health', deps())).toBe('host')
     expect(resolveOsWindowAction('/oauth/consent?request=x', deps())).toBe(
       'host'
     )
@@ -83,10 +82,10 @@ describe('resolveOsWindowAction', () => {
     expect(resolveOsWindowAction('/console', scope)).toBe('host')
   })
 
-  test('交回主层优先于导航项与路由判据(设置页即使都命中也不留在窗口里)', () => {
+  test('交回主层优先于导航项与路由判据(协议端点即使都命中也不留在窗口里)', () => {
     expect(
       resolveOsWindowAction(
-        '/system-settings/site',
+        '/oauth/consent',
         deps({
           hasNavItem: () => true,
           routeScope: () => ({ exists: true, inShell: true }),
@@ -113,13 +112,13 @@ describe('osWindowEscapesToHost', () => {
   test('预加载一律放行 —— 悬停链接也会预加载,那时不能请求主层', () => {
     // defaultPreload: 'intent' 下鼠标划过 <Link> 就会预加载并跑 beforeLoad;
     // 此处若去请求主层,表现为「只是划过就把页面跳走 / 开出新窗口」
-    expect(osWindowEscapesToHost('/system-settings/site', 'preload')).toBe(
+    expect(osWindowEscapesToHost('/model-health', 'preload')).toBe(
       false
     )
     expect(osWindowEscapesToHost('/no-such-page', 'preload')).toBe(false)
   })
 
   test('不在窗口里(主层自己)一律放行', () => {
-    expect(osWindowEscapesToHost('/system-settings/site', 'enter')).toBe(false)
+    expect(osWindowEscapesToHost('/model-health', 'enter')).toBe(false)
   })
 })

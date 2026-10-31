@@ -29,6 +29,7 @@ import { Route as errors404RouteImport } from './routes/(errors)/404'
 import { Route as errors500RouteImport } from './routes/(errors)/500'
 import { Route as errors503RouteImport } from './routes/(errors)/503'
 import { Route as AuthenticatedChat2linkRouteImport } from './routes/_authenticated/chat2link'
+import { Route as AuthenticatedNextRouteRouteImport } from './routes/_authenticated/next/route'
 import { Route as AuthenticatedOsDesktopRouteImport } from './routes/_authenticated/os-desktop'
 import { Route as AuthenticatedSystemSettingsRouteRouteImport } from './routes/_authenticated/system-settings/route'
 import { Route as AboutIndexRouteImport } from './routes/about/index'
@@ -184,6 +185,11 @@ const AuthenticatedChat2linkRoute = AuthenticatedChat2linkRouteImport.update({
   path: '/chat2link',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedNextRouteRoute = AuthenticatedNextRouteRouteImport.update({
+  id: '/next',
+  path: '/next',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedOsDesktopRoute = AuthenticatedOsDesktopRouteImport.update({
   id: '/os-desktop',
   path: '/os-desktop',
@@ -287,9 +293,9 @@ const AuthenticatedModelsSectionRoute =
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 const AuthenticatedNextIndexRoute = AuthenticatedNextIndexRouteImport.update({
-  id: '/next/',
-  path: '/next/',
-  getParentRoute: () => AuthenticatedRouteRoute,
+  id: '/',
+  path: '/',
+  getParentRoute: () => AuthenticatedNextRouteRoute,
 } as any)
 const AuthenticatedOauthApplicationsRoute =
   AuthenticatedOauthApplicationsRouteImport.update({
@@ -399,15 +405,15 @@ const PricingModelIdIndexRoute = PricingModelIdIndexRouteImport.update({
 } as any)
 const AuthenticatedNextAppIndexRoute =
   AuthenticatedNextAppIndexRouteImport.update({
-    id: '/next/app/',
-    path: '/next/app/',
-    getParentRoute: () => AuthenticatedRouteRoute,
+    id: '/app/',
+    path: '/app/',
+    getParentRoute: () => AuthenticatedNextRouteRoute,
   } as any)
 const AuthenticatedNextAppAppIdRoute =
   AuthenticatedNextAppAppIdRouteImport.update({
-    id: '/next/app/$appId',
-    path: '/next/app/$appId',
-    getParentRoute: () => AuthenticatedRouteRoute,
+    id: '/app/$appId',
+    path: '/app/$appId',
+    getParentRoute: () => AuthenticatedNextRouteRoute,
   } as any)
 const AuthenticatedSystemSettingsAuthIndexRoute =
   AuthenticatedSystemSettingsAuthIndexRouteImport.update({
@@ -511,6 +517,7 @@ export interface FileRoutesByFullPath {
   '/activate': typeof ActivateRoute
   '/privacy-policy': typeof PrivacyPolicyRoute
   '/user-agreement': typeof UserAgreementRoute
+  '/next': typeof AuthenticatedNextRouteRouteWithChildren
   '/system-settings': typeof AuthenticatedSystemSettingsRouteRouteWithChildren
   '/forgot-password': typeof authForgotPasswordRoute
   '/login-result': typeof authLoginResultRoute
@@ -665,6 +672,7 @@ export interface FileRoutesById {
   '/activate': typeof ActivateRoute
   '/privacy-policy': typeof PrivacyPolicyRoute
   '/user-agreement': typeof UserAgreementRoute
+  '/_authenticated/next': typeof AuthenticatedNextRouteRouteWithChildren
   '/_authenticated/system-settings': typeof AuthenticatedSystemSettingsRouteRouteWithChildren
   '/(auth)/forgot-password': typeof authForgotPasswordRoute
   '/(auth)/login-result': typeof authLoginResultRoute
@@ -743,6 +751,7 @@ export interface FileRouteTypes {
     | '/activate'
     | '/privacy-policy'
     | '/user-agreement'
+    | '/next'
     | '/system-settings'
     | '/forgot-password'
     | '/login-result'
@@ -896,6 +905,7 @@ export interface FileRouteTypes {
     | '/activate'
     | '/privacy-policy'
     | '/user-agreement'
+    | '/_authenticated/next'
     | '/_authenticated/system-settings'
     | '/(auth)/forgot-password'
     | '/(auth)/login-result'
@@ -1132,6 +1142,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedChat2linkRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/next': {
+      id: '/_authenticated/next'
+      path: '/next'
+      fullPath: '/next'
+      preLoaderRoute: typeof AuthenticatedNextRouteRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/os-desktop': {
       id: '/_authenticated/os-desktop'
       path: '/os-desktop'
@@ -1267,10 +1284,10 @@ declare module '@tanstack/react-router' {
     }
     '/_authenticated/next/': {
       id: '/_authenticated/next/'
-      path: '/next'
+      path: '/'
       fullPath: '/next/'
       preLoaderRoute: typeof AuthenticatedNextIndexRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
+      parentRoute: typeof AuthenticatedNextRouteRoute
     }
     '/_authenticated/oauth/applications': {
       id: '/_authenticated/oauth/applications'
@@ -1400,17 +1417,17 @@ declare module '@tanstack/react-router' {
     }
     '/_authenticated/next/app/': {
       id: '/_authenticated/next/app/'
-      path: '/next/app'
+      path: '/app'
       fullPath: '/next/app/'
       preLoaderRoute: typeof AuthenticatedNextAppIndexRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
+      parentRoute: typeof AuthenticatedNextRouteRoute
     }
     '/_authenticated/next/app/$appId': {
       id: '/_authenticated/next/app/$appId'
-      path: '/next/app/$appId'
+      path: '/app/$appId'
       fullPath: '/next/app/$appId'
       preLoaderRoute: typeof AuthenticatedNextAppAppIdRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
+      parentRoute: typeof AuthenticatedNextRouteRoute
     }
     '/_authenticated/system-settings/auth/': {
       id: '/_authenticated/system-settings/auth/'
@@ -1555,6 +1572,24 @@ const authRouteRouteWithChildren = authRouteRoute._addFileChildren(
   authRouteRouteChildren,
 )
 
+interface AuthenticatedNextRouteRouteChildren {
+  AuthenticatedNextIndexRoute: typeof AuthenticatedNextIndexRoute
+  AuthenticatedNextAppAppIdRoute: typeof AuthenticatedNextAppAppIdRoute
+  AuthenticatedNextAppIndexRoute: typeof AuthenticatedNextAppIndexRoute
+}
+
+const AuthenticatedNextRouteRouteChildren: AuthenticatedNextRouteRouteChildren =
+  {
+    AuthenticatedNextIndexRoute: AuthenticatedNextIndexRoute,
+    AuthenticatedNextAppAppIdRoute: AuthenticatedNextAppAppIdRoute,
+    AuthenticatedNextAppIndexRoute: AuthenticatedNextAppIndexRoute,
+  }
+
+const AuthenticatedNextRouteRouteWithChildren =
+  AuthenticatedNextRouteRoute._addFileChildren(
+    AuthenticatedNextRouteRouteChildren,
+  )
+
 interface AuthenticatedSystemSettingsRouteRouteChildren {
   AuthenticatedSystemSettingsIndexRoute: typeof AuthenticatedSystemSettingsIndexRoute
   AuthenticatedSystemSettingsAuthSectionRoute: typeof AuthenticatedSystemSettingsAuthSectionRoute
@@ -1619,6 +1654,7 @@ const AuthenticatedSystemSettingsRouteRouteWithChildren =
   )
 
 interface AuthenticatedRouteRouteChildren {
+  AuthenticatedNextRouteRoute: typeof AuthenticatedNextRouteRouteWithChildren
   AuthenticatedSystemSettingsRouteRoute: typeof AuthenticatedSystemSettingsRouteRouteWithChildren
   AuthenticatedChat2linkRoute: typeof AuthenticatedChat2linkRoute
   AuthenticatedOsDesktopRoute: typeof AuthenticatedOsDesktopRoute
@@ -1634,7 +1670,6 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedIpAnalysisIndexRoute: typeof AuthenticatedIpAnalysisIndexRoute
   AuthenticatedKeysIndexRoute: typeof AuthenticatedKeysIndexRoute
   AuthenticatedModelsIndexRoute: typeof AuthenticatedModelsIndexRoute
-  AuthenticatedNextIndexRoute: typeof AuthenticatedNextIndexRoute
   AuthenticatedOperationsStatsIndexRoute: typeof AuthenticatedOperationsStatsIndexRoute
   AuthenticatedOrdersIndexRoute: typeof AuthenticatedOrdersIndexRoute
   AuthenticatedPlaygroundIndexRoute: typeof AuthenticatedPlaygroundIndexRoute
@@ -1648,11 +1683,10 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedUsageLogsIndexRoute: typeof AuthenticatedUsageLogsIndexRoute
   AuthenticatedUsersIndexRoute: typeof AuthenticatedUsersIndexRoute
   AuthenticatedWalletIndexRoute: typeof AuthenticatedWalletIndexRoute
-  AuthenticatedNextAppAppIdRoute: typeof AuthenticatedNextAppAppIdRoute
-  AuthenticatedNextAppIndexRoute: typeof AuthenticatedNextAppIndexRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
+  AuthenticatedNextRouteRoute: AuthenticatedNextRouteRouteWithChildren,
   AuthenticatedSystemSettingsRouteRoute:
     AuthenticatedSystemSettingsRouteRouteWithChildren,
   AuthenticatedChat2linkRoute: AuthenticatedChat2linkRoute,
@@ -1669,7 +1703,6 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedIpAnalysisIndexRoute: AuthenticatedIpAnalysisIndexRoute,
   AuthenticatedKeysIndexRoute: AuthenticatedKeysIndexRoute,
   AuthenticatedModelsIndexRoute: AuthenticatedModelsIndexRoute,
-  AuthenticatedNextIndexRoute: AuthenticatedNextIndexRoute,
   AuthenticatedOperationsStatsIndexRoute:
     AuthenticatedOperationsStatsIndexRoute,
   AuthenticatedOrdersIndexRoute: AuthenticatedOrdersIndexRoute,
@@ -1685,8 +1718,6 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedUsageLogsIndexRoute: AuthenticatedUsageLogsIndexRoute,
   AuthenticatedUsersIndexRoute: AuthenticatedUsersIndexRoute,
   AuthenticatedWalletIndexRoute: AuthenticatedWalletIndexRoute,
-  AuthenticatedNextAppAppIdRoute: AuthenticatedNextAppAppIdRoute,
-  AuthenticatedNextAppIndexRoute: AuthenticatedNextAppIndexRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =

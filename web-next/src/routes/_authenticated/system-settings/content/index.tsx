@@ -16,17 +16,10 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { createFileRoute, redirect } from '@tanstack/react-router'
+import { createFileRoute } from '@tanstack/react-router'
 
-import { CONTENT_DEFAULT_SECTION } from '@/features/system-settings/content/section-registry.tsx'
+import { SettingsGroupSections } from '@/features/system-settings/overview/group-sections'
 
-export const Route = createFileRoute(
-  '/_authenticated/system-settings/content/'
-)({
-  beforeLoad: () => {
-    throw redirect({
-      to: '/system-settings/content/$section',
-      params: { section: CONTENT_DEFAULT_SECTION },
-    })
-  },
+export const Route = createFileRoute('/_authenticated/system-settings/content/')({
+  component: () => <SettingsGroupSections groupId='content' />,
 })

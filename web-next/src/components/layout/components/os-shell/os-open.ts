@@ -20,11 +20,6 @@ export function isShellHomeUrl(pathname: string) {
   return pathname === OS_SHELL_HOME || pathname === '/console'
 }
 
-/** 系统设置类页面:退出多窗口,始终走主层完整布局(仅管理员可见) */
-export function isSettingsUrl(url: string) {
-  return url.startsWith('/settings') || url.startsWith('/system-settings')
-}
-
 /** 协议端点(授权同意页 / 第三方登录回调)不该被壳接管:
  *  它们的参数就是协议状态(state/request),渲染进窗口会打断授权流程,
  *  所以始终独立成页(与设置页一样走主层布局)。注意排除控制台页面 /oauth/applications。 */
@@ -43,13 +38,12 @@ export function isStandalonePageUrl(url: string) {
 }
 
 /**
- * 跳出控制台壳的页面：设置、协议端点、独立页。
- * 这三类都要走主层完整布局、不进窗口 —— 集中在这一处判定，别再各写各的并列条件。
+ * 跳出控制台壳的页面：协议端点与独立页。
+ * 这两类都要走主层完整布局、不进窗口 —— 集中在这一处判定，别再各写各的并列条件。
+ * （系统设置曾经也在这里；现在它是壳里的一个应用，有自己的窗口。）
  */
 export function isShellExemptUrl(url: string) {
-  return (
-    isSettingsUrl(url) || isStandaloneProtocolUrl(url) || isStandalonePageUrl(url)
-  )
+  return isStandaloneProtocolUrl(url) || isStandalonePageUrl(url)
 }
 
 export function getOsShellOpenWindow(): OsShellOpenWindow | undefined {

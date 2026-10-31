@@ -16,16 +16,10 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { createFileRoute, redirect } from '@tanstack/react-router'
+import { createFileRoute } from '@tanstack/react-router'
 
-export const Route = createFileRoute(
-  '/_authenticated/system-settings/request-policies/'
-)({
-  beforeLoad: () => {
-    throw redirect({
-      to: '/system-settings/request-policies/$section',
-      params: { section: 'routing' },
-      replace: true,
-    })
-  },
+import { SettingsGroupSections } from '@/features/system-settings/overview/group-sections'
+
+export const Route = createFileRoute('/_authenticated/system-settings/request-policies/')({
+  component: () => <SettingsGroupSections groupId='request-policies' />,
 })

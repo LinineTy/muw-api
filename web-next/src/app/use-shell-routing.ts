@@ -29,7 +29,9 @@ export function appInternalPath(app: Pick<AppEntry, 'id'>): string {
  */
 export function useShellRouting() {
   const navigate = useNavigate()
-  const { app: linkedAppId } = useSearch({ from: '/_authenticated/next/' })
+  const { app: linkedAppId, path: linkedPath } = useSearch({
+    from: '/_authenticated/next/',
+  })
   const instances = useAppInstancesStore((state) => state.instances)
   const activeId = useAppInstancesStore((state) => state.activeId)
   const restoreFromSession = useAppInstancesStore(
@@ -42,12 +44,17 @@ export function useShellRouting() {
 
   const activeAppId = instances.find((item) => item.id === activeId)?.appId
 
-  const focusApp = (appId: string) => {
+  const focusApp = (appId: string, path?: string) => {
     const app = getApp(appId)
     if (!app) return false
-    useAppInstancesStore
-      .getState()
-      .openApp(app.id, { path: app.entryPath, title: app.title })
+    // 深链带来的 path 优先（如设置里的某一项）；否则用它自己的入口地址
+    const deepLink = path && path.startsWith('/') ? path : undefined
+    useAppInstancesStore.getState().openApp(app.id, {
+      path: deepLink ?? app.entryPath,
+      title: app.title,
+      // 只有深链才把已打开的实例拽过去；普通「聚焦某个应用」保持它原位
+      resetPath: Boolean(deepLink),
+    })
     return true
   }
 
@@ -56,7 +63,7 @@ export function useShellRouting() {
     initialized.current = true
     restoreFromSession()
     lastLinkedAppId.current = linkedAppId
-    if (linkedAppId && focusApp(linkedAppId)) {
+    if (linkedAppId && focusApp(linkedAppId, linkedPath)) {
       syncedAppId.current = linkedAppId
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -68,7 +75,7 @@ export function useShellRouting() {
     lastLinkedAppId.current = linkedAppId
     if (!linkedAppId) return
     if (linkedAppId === activeAppId) return
-    if (!focusApp(linkedAppId)) {
+    if (!focusApp(linkedAppId, linkedPath)) {
       void navigate({ to: SHELL_HOME, replace: true })
       return
     }

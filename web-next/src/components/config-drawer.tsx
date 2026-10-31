@@ -18,7 +18,6 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import { Radio as RadioPrimitive } from '@base-ui/react/radio'
 import { RadioGroup as Radio } from '@base-ui/react/radio-group'
-import { useLocation } from '@tanstack/react-router'
 import { CircleCheck, Palette, RotateCcw } from 'lucide-react'
 import type { SVGProps } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -39,7 +38,6 @@ import {
   sideDrawerFormClassName,
   sideDrawerHeaderClassName,
 } from '@/components/drawer-layout'
-import { isSettingsUrl } from '@/components/layout/components/os-shell/os-open'
 import { Button } from '@/components/ui/button'
 import { Slider } from '@/components/ui/slider'
 import {
@@ -72,13 +70,9 @@ const Item = RadioPrimitive.Root
 
 export function ConfigDrawer({ trigger }: { trigger?: React.ReactElement }) {
   // 侧栏/布局两节只在"当前布局真的有活侧栏"时渲染:
-  // OS 桌面壳 v2 后 PC 管理端只有设置页退出多窗口走完整布局带侧栏,
-  // 其余页面全在窗口里(无侧栏)——桌面壳 Dock 打开的抽屉里这两节是
-  // 死配置,藏掉;设置页顶栏打开的抽屉仍可调(设置页侧栏还在消费)。
-  // 普通用户进不了设置页(仅管理员),等于永远看不到这两节。
-  const hasLiveSidebar = isSettingsUrl(
-    useLocation({ select: (s) => s.pathname })
-  )
+  // 管理端全在壳里(无侧栏),抽屉里「侧栏 / 布局」两节已没有消费方 —— 恒为 false。
+  // 设置页也从这里退场后,这两节在所有页面都不再出现。
+  const hasLiveSidebar = false
   const { t } = useTranslation()
   const { setOpen } = useSidebar()
   const { resetDir } = useDirection()

@@ -23,6 +23,7 @@ import {
   Radio,
   Receipt,
   ServerCog,
+  Settings,
   ShieldAlert,
   ShieldCheck,
   Ticket,
@@ -143,6 +144,11 @@ const ProbeGuard = appPage(() =>
 )
 const ModelGroups = appPage(() =>
   import('@/features/model-groups').then((m) => ({ default: m.ModelGroups }))
+)
+const SettingsApp = appPage(() =>
+  import('@/features/system-settings/overview').then((m) => ({
+    default: m.SettingsOverview,
+  }))
 )
 
 // 概览页删除后独立出来的三块内容（纯组件，不经过路由），合成一个应用、内部用页签切换
@@ -509,6 +515,18 @@ export const APP_MANIFEST: AppEntry[] = [
       requiredRole: ROLE.SUPER_ADMIN,
     },
     component: ModelGroups,
+  },
+  {
+    id: 'settings',
+    title: 'System Settings',
+    icon: Settings,
+    category: 'admin',
+    scope: 'admin',
+    visibility: { requiredRole: ROLE.SUPER_ADMIN },
+    component: SettingsApp,
+    // 设置自带一套分层路由（分组 → 条目），入口是分组卡片页
+    entryPath: '/system-settings',
+    legacyPaths: ['/system-settings', '/settings'],
   },
 ]
 

@@ -18,7 +18,6 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import { type TFunction } from 'i18next'
 
-import { SYSTEM_SETTINGS_VIEW } from '../config/system-settings.config'
 import type { NavGroup, SidebarView } from '../types'
 
 /**
@@ -30,7 +29,9 @@ import type { NavGroup, SidebarView } from '../types'
  *
  * Match priority is array order; the first matching `pathPattern` wins.
  */
-const SIDEBAR_VIEWS: readonly SidebarView[] = [SYSTEM_SETTINGS_VIEW]
+// 系统设置的 drill-in 侧栏已随「设置入壳」撤掉：分组与条目改由窗口内的
+// 卡片页 / 列表页承担，不再替换根导航。这里保留空表与 API，留给将来的同类视图。
+const SIDEBAR_VIEWS: readonly SidebarView[] = []
 
 /**
  * Resolve the active nested view for the given path.

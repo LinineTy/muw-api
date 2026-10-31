@@ -13,6 +13,8 @@ export const Route = createFileRoute('/_authenticated/next/')({
   validateSearch: z.object({
     /** 聚焦的功能 id（切换、通知、书签用） */
     app: z.string().optional(),
+    /** 一次性深链：打开该功能时定位到这条内部路径（深链重定向用，不常驻地址栏） */
+    path: z.string().optional(),
   }),
   component: () => null,
 })

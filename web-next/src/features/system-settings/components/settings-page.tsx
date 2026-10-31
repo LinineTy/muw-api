@@ -25,6 +25,7 @@ import { SectionPageLayout } from '@/components/layout'
 
 import { useSystemOptions, getOptionValue } from '../hooks/use-system-options'
 import type { SystemOption } from '../types'
+import { SettingsBreadcrumb } from './settings-breadcrumb'
 import { SettingsPageProvider } from './settings-page-context'
 
 type SettingsPageProps<
@@ -53,6 +54,8 @@ type SettingsPageProps<
 
 type SettingsPageFrameProps = {
   title: ReactNode
+  /** 顶部面包屑（设置窗口里没有常驻侧栏，位置线索只在它身上） */
+  breadcrumb?: ReactNode
   children: ReactNode
 }
 
@@ -68,6 +71,11 @@ function SettingsPageFrame(props: SettingsPageFrameProps) {
       titleStatusContainer={titleStatusContainer}
     >
       <SectionPageLayout>
+        {props.breadcrumb != null && (
+          <SectionPageLayout.Breadcrumb>
+            {props.breadcrumb}
+          </SectionPageLayout.Breadcrumb>
+        )}
         <SectionPageLayout.Title>
           <span className='inline-flex max-w-full min-w-0 items-center gap-2 align-middle'>
             <span className='truncate'>{props.title}</span>
@@ -117,6 +125,14 @@ export function SettingsPage<
   const params = useParams({ from: routePath as any })
   const activeSection = (params?.section ?? defaultSection) as TSectionId
   const sectionMeta = getSectionMeta(activeSection)
+  // routePath 形如 `/_authenticated/system-settings/<group>/$section`：
+  // 取 system-settings 后面那一段，别按下标硬取（前面还有 _authenticated）
+  const routeSegments = routePath.split('/')
+  const groupId =
+    routeSegments[routeSegments.indexOf('system-settings') + 1] ?? ''
+  const breadcrumb = (
+    <SettingsBreadcrumb groupId={groupId} title={t(sectionMeta.titleKey)} />
+  )
 
   const settings = useMemo(() => {
     const baseSettings = getOptionValue(
@@ -130,7 +146,10 @@ export function SettingsPage<
 
   if (isLoading) {
     return (
-      <SettingsPageFrame title={t(sectionMeta.titleKey)}>
+      <SettingsPageFrame
+        title={t(sectionMeta.titleKey)}
+        breadcrumb={breadcrumb}
+      >
         <div className='text-muted-foreground flex min-h-40 items-center justify-center text-sm'>
           {t(loadingMessage)}
         </div>
@@ -140,7 +159,10 @@ export function SettingsPage<
 
   if (isError && !data) {
     return (
-      <SettingsPageFrame title={t(sectionMeta.titleKey)}>
+      <SettingsPageFrame
+        title={t(sectionMeta.titleKey)}
+        breadcrumb={breadcrumb}
+      >
         <ErrorState
           title={t('Failed to load settings')}
           onRetry={() => void refetch()}
@@ -156,7 +178,10 @@ export function SettingsPage<
   )
 
   return (
-    <SettingsPageFrame title={t(sectionMeta.titleKey)}>
+    <SettingsPageFrame
+      title={t(sectionMeta.titleKey)}
+      breadcrumb={breadcrumb}
+    >
       {sectionContent}
     </SettingsPageFrame>
   )

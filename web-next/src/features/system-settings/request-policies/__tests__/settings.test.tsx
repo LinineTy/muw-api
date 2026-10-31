@@ -354,7 +354,8 @@ describe('request policy settings', () => {
     ['/system-settings/models/routing-reliability', 'routing'],
     ['/system-settings/security/sensitive-words', 'filtering'],
     ['/system-settings/operations/monitoring', 'health'],
-    ['/system-settings/request-policies/', 'routing'],
+    // 组入口不再自动跳第一个条目：它现在是组内列表页（无常驻侧栏方案的第二层），
+    // 具体条目由窗口内点击进入 —— 这一行原来断言的重定向已随设置入壳撤掉。
     ['/system-settings/request-policies/unknown', 'routing'],
   ])('%s opens the corresponding policy page', async (path, section) => {
     const router = await renderPolicies(path)
