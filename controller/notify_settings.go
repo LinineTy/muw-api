@@ -41,11 +41,11 @@ func GetNotifyCatalog(c *gin.Context) {
 		})
 	}
 	// 邮件通道当前是否真的配好了：模板改得再漂亮，没配发信也发不出去，页面要直说。
-	common.OptionMapRWMutex.RLock()
-	provider := common.OptionMap["EmailProvider"]
-	resendKey := strings.TrimSpace(common.OptionMap["ResendApiKey"])
-	common.OptionMapRWMutex.RUnlock()
-	emailConfigured := (provider == "resend" && resendKey != "") || (provider != "resend" && common.SMTPServer != "")
+	emailConfigured := common.EmailDeliveryConfigured()
+	provider := ""
+	if active := common.ActiveEmailProvider(); active != nil {
+		provider = active.Type
+	}
 
 	channelStats := service.NotificationChannelStats()
 	channelEntries := make([]notifyChannelEntry, 0, len(notification_setting.Channels()))
@@ -293,9 +293,14 @@ func SendNotifyTestEmail(c *gin.Context) {
 		common.ApiError(c, err)
 		return
 	}
-	to := strings.TrimSpace(user.Email)
+	// 收件地址与真实投递同一口径：先看通知邮箱，再回落到账号邮箱。
+	// 站点允许不绑邮箱使用，只认账号邮箱会让这类管理员永远发不出测试信。
+	to := strings.TrimSpace(user.GetSetting().NotificationEmail)
 	if to == "" {
-		common.ApiErrorMsg(c, "当前账号没有绑定邮箱，无法接收测试邮件")
+		to = strings.TrimSpace(user.Email)
+	}
+	if to == "" {
+		common.ApiErrorMsg(c, "当前账号既没有通知邮箱也没有绑定邮箱，无法接收测试邮件")
 		return
 	}
 

@@ -561,3 +561,64 @@ func TestSendEmailExplicitStartTLSRejectsUntrustedCertificateByDefault(t *testin
 	require.Error(t, err)
 	require.Contains(t, fmt.Sprint(err), "certificate")
 }
+
+// withEmailProviderOptions 保存并恢复发信方式相关的 option，避免污染其它用例。
+func withEmailProviderOptions(t *testing.T) {
+	t.Helper()
+	OptionMapRWMutex.RLock()
+	original := map[string]string{}
+	for _, key := range []string{"EmailProvider", "ResendApiKey", "ResendFrom", EmailProvidersOptionKey} {
+		original[key] = OptionMap[key]
+	}
+	OptionMapRWMutex.RUnlock()
+	t.Cleanup(func() {
+		OptionMapRWMutex.Lock()
+		defer OptionMapRWMutex.Unlock()
+		for key, value := range original {
+			if value == "" {
+				delete(OptionMap, key)
+				continue
+			}
+			OptionMap[key] = value
+		}
+	})
+}
+
+func setEmailProviderOptions(provider string, apiKey string, from string) {
+	OptionMapRWMutex.Lock()
+	defer OptionMapRWMutex.Unlock()
+	if OptionMap == nil {
+		OptionMap = map[string]string{}
+	}
+	OptionMap["EmailProvider"] = provider
+	OptionMap["ResendApiKey"] = apiKey
+	OptionMap["ResendFrom"] = from
+}
+
+// 发信通道状态与 sendEmailInner 的选择必须同一口径，否则界面会一直报
+// 「系统未配置发信服务器」——配好 Resend 也发不出去的样子。
+func TestEmailDeliveryConfiguredFollowsSelectedProvider(t *testing.T) {
+	withSMTPSettings(t)
+	withEmailProviderOptions(t)
+	SMTPServer = ""
+	SMTPAccount = ""
+
+	setEmailProviderOptions("resend", "re_test_key", "system@mail.example.com")
+	require.True(t, EmailDeliveryConfigured(), "Resend 配齐即视为可发信")
+
+	setEmailProviderOptions("resend", "", "system@mail.example.com")
+	require.False(t, EmailDeliveryConfigured(), "缺 API key 不算配好")
+
+	setEmailProviderOptions("resend", "re_test_key", "not-an-address")
+	require.False(t, EmailDeliveryConfigured(), "发件地址不合法不算配好")
+
+	setEmailProviderOptions("", "", "")
+	SMTPServer = "smtp.example.com"
+	require.True(t, EmailDeliveryConfigured(), "没有选择器时沿用 SMTP 口径")
+
+	SMTPServer = ""
+	require.False(t, EmailDeliveryConfigured(), "两个通道都没配")
+
+	setEmailProviderOptions("bogus", "re_test_key", "system@mail.example.com")
+	require.False(t, EmailDeliveryConfigured(), "未知发信方式不可用")
+}

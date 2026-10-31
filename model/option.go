@@ -76,6 +76,7 @@ func InitOptionMap() {
 	common.OptionMap["EmailProvider"] = "smtp"
 	common.OptionMap["ResendApiKey"] = ""
 	common.OptionMap["ResendFrom"] = ""
+	common.OptionMap[common.EmailProvidersOptionKey] = ""
 	common.OptionMap["SMTPFrom"] = ""
 	common.OptionMap["SMTPPort"] = strconv.Itoa(common.SMTPPort)
 	common.OptionMap["SMTPAccount"] = ""
@@ -285,6 +286,9 @@ func validateOptionValue(key string, value string) error {
 		if settings["EmailProvider"] == "resend" {
 			return common.ValidateResendConfiguration(settings["ResendApiKey"], settings["ResendFrom"])
 		}
+	}
+	if key == common.EmailProvidersOptionKey {
+		return common.ValidateEmailProviders(value)
 	}
 	if key == "ResendKeyConfigured" {
 		return common.NewMessage("Resend key configuration status is read-only")

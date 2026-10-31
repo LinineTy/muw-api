@@ -44,6 +44,10 @@ func GetStatus(c *gin.Context) {
 
 	cs := console_setting.GetConsoleSetting()
 	passkeySetting := system_setting.PasskeySettingsSnapshot()
+	// 发信通道状态要在拿 OptionMap 读锁之前算：EmailDeliveryConfigured 自己也会拿读锁，
+	// RWMutex 读锁不可重入（有写锁排队时会死锁）
+	emailDeliveryConfigured := common.EmailDeliveryConfigured()
+	emailProviders := common.EmailProviderEntriesForDisplay()
 	common.OptionMapRWMutex.RLock()
 	defer common.OptionMapRWMutex.RUnlock()
 
@@ -54,7 +58,12 @@ func GetStatus(c *gin.Context) {
 		"start_time":         common.StartTime,
 		"email_verification": common.EmailVerificationEnabled,
 		// 系统是否配了发信服务器：用户在个人设置里判断「邮件通知」是否真的发得出去
-		"smtp_configured":                common.SMTPServer != "" || common.SMTPAccount != "",
+		"smtp_configured": emailDeliveryConfigured,
+		// 逐条通道状态：任一条配好就算「已配置」，同时给出哪条在用
+		"email_delivery": gin.H{
+			"configured": emailDeliveryConfigured,
+			"providers":  emailProviders,
+		},
 		"github_oauth":                   common.GitHubOAuthEnabled,
 		"github_client_id":               common.GitHubClientId,
 		"discord_oauth":                  system_setting.GetDiscordSettings().Enabled,

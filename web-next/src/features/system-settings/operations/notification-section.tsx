@@ -547,7 +547,7 @@ function NotifyEditor({ entry, shell, saving, onSave }: NotifyEditorProps) {
     setTesting(true)
     try {
       await api.post('/api/option/notifications/test', { type })
-      toast.success(t('Test email sent to your account email'))
+      toast.success(t('Test email sent'))
     } catch (error) {
       toast.error((error as Error).message)
     } finally {

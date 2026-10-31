@@ -78,6 +78,10 @@ func GetOptions(c *gin.Context) {
 			continue
 		}
 		value := common.Interface2String(v)
+		if k == common.EmailProvidersOptionKey {
+			// 清单里带 Resend 密钥，只回「配没配」，值不出库
+			value = common.MaskEmailProvidersJSON(value)
+		}
 		isSensitiveKey := strings.HasSuffix(k, "Token") ||
 			strings.HasSuffix(k, "Secret") ||
 			strings.HasSuffix(k, "Key") ||
@@ -202,6 +206,16 @@ func UpdateOption(c *gin.Context) {
 		}
 	}
 	switch option.Key {
+	case common.EmailProvidersOptionKey:
+		common.OptionMapRWMutex.RLock()
+		storedProviders := common.OptionMap[common.EmailProvidersOptionKey]
+		common.OptionMapRWMutex.RUnlock()
+		merged, mergeErr := common.MergeEmailProviderSecrets(option.Value.(string), storedProviders)
+		if mergeErr != nil {
+			common.ApiErrorMsg(c, mergeErr.Error())
+			return
+		}
+		option.Value = merged
 	case "BackgroundImage":
 		// 外链先拉到本地再存：跨域图片的像素读不到，前端就永远只能回落默认色；
 		// 落地成同源文件后服务端顺手算好色相，前端直接读，不必再自己画 canvas。

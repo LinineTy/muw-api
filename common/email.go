@@ -99,22 +99,29 @@ func SendEmail(subject string, receiver string, content string) error {
 	return err
 }
 
+// EmailDeliveryConfigured 报告当前选定的发信通道是否已经配齐。
+// 与 sendEmailInner 的通道选择保持同一口径：没有选择器时走 SMTP，选了 resend 就只看 Resend。
+// 个人设置与通知目录页用它判断「邮件通知」是不是真的发得出去。
+func EmailDeliveryConfigured() bool {
+	active := ActiveEmailProvider()
+	return active != nil && EmailProviderIsConfigured(*active)
+}
+
 func sendEmailInner(subject string, receiver string, content string) error {
 	// 单入口套壳：验证码、绑定、告警、通知全部同一套版式
 	if emailShellApplier != nil {
 		content = emailShellApplier(subject, content)
 	}
-	OptionMapRWMutex.RLock()
-	provider := OptionMap["EmailProvider"]
-	resendKey := OptionMap["ResendApiKey"]
-	resendFrom := OptionMap["ResendFrom"]
-	OptionMapRWMutex.RUnlock()
-	// One selector controls delivery. Never fall back to a second provider:
-	// a failed response does not prove that the first provider did not send.
-	switch provider {
-	case "resend":
-		return sendResendEmail(resendKey, resendFrom, subject, receiver, content)
-	case "", "smtp": // Preserve existing installations without a selector.
+	// 清单里只有 active 那条发信。绝不在失败后换一条重发：
+	// 失败响应不能证明第一封没有投出去，重发会让收件人拿到两份验证码。
+	active := ActiveEmailProvider()
+	if active == nil {
+		return NewMessage("No email provider is selected")
+	}
+	switch active.Type {
+	case EmailProviderTypeResend:
+		return sendResendEmail(active.APIKey, active.From, subject, receiver, content)
+	case EmailProviderTypeSMTP: // 自建 SMTP 沿用 SMTP* 这组配置，继续走下面的发送逻辑
 	default:
 		return NewMessage("Email sending method must be SMTP or Resend")
 	}

@@ -379,10 +379,7 @@ export type OperationsSettings = {
   UserPreferencePolicy: string
   QuotaRemindEnabled: boolean
   QuotaRemindThreshold: string
-  EmailProvider: 'smtp' | 'resend'
-  ResendApiKey: string
-  ResendKeyConfigured: boolean
-  ResendFrom: string
+  EmailProviders: string
   SMTPServer: string
   SMTPPort: string
   SMTPAccount: string
