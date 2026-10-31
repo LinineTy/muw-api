@@ -111,6 +111,7 @@
     "Resets at": "Đặt lại lúc",
     "Sending domain": "Tên miền gửi",
     "Add Resend": "Thêm Resend",
+    "Add provider": "Thêm nhà cung cấp",
     "Add SMTP": "Thêm SMTP",
     "No email provider yet": "Chưa có nhà cung cấp email nào",
     "Used for delivery": "Đang dùng để gửi",

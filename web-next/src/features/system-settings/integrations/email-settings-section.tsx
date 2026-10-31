@@ -73,23 +73,22 @@ export function EmailSettingsSection({
 
   const onSubmit = async (values: EmailFormValues) => {
     const providers = serializeEmailProviders(values.EmailProviders)
-    if (providers === serializeEmailProviders(initialValues.EmailProviders)) {
-      return
-    }
     try {
       await updateOption.mutateAsync({
         key: 'EmailProviders',
         value: providers,
       })
-      // 保存成功后清掉一次性输入的密钥，靠 token_configured / api_key_configured 记住它还在
-      form.setValue(
-        'EmailProviders',
-        values.EmailProviders.map((entry) => ({
+      // 清掉一次性输入的密钥（靠 xxx_configured 记住它还在），并把这批值当作新基线：
+      // 保存按钮随之回到「没有改动」的禁用态
+      form.reset({
+        EmailProviders: values.EmailProviders.map((entry) => ({
           ...entry,
           apiKey: '',
           token: '',
-        }))
-      )
+          apiKeyConfigured: entry.apiKeyConfigured || entry.apiKey !== '',
+          tokenConfigured: entry.tokenConfigured || entry.token !== '',
+        })),
+      })
     } catch (error) {
       handleServerError(error)
     }
@@ -102,6 +101,8 @@ export function EmailSettingsSection({
           <SettingsPageFormActions
             onSave={form.handleSubmit(onSubmit)}
             isSaving={isSaving}
+            // 这个页面的改动全靠它落库，没改动时不该亮着
+            isSaveDisabled={!form.formState.isDirty}
           />
           <FormField
             control={form.control}

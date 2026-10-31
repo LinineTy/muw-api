@@ -111,6 +111,7 @@
     "Resets at": "Réinitialisation",
     "Sending domain": "Domaine d'envoi",
     "Add Resend": "Ajouter Resend",
+    "Add provider": "Ajouter un fournisseur",
     "Add SMTP": "Ajouter SMTP",
     "No email provider yet": "Aucun fournisseur d'e-mail pour l'instant",
     "Used for delivery": "Utilisé pour l'envoi",

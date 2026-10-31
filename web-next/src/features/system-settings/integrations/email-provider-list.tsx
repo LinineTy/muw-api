@@ -1,11 +1,18 @@
 // @muw-owned
 import { useQuery } from '@tanstack/react-query'
+import { Plus } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { PasswordInput } from '@/components/password-input'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
 import {
   Dialog,
   DialogContent,
@@ -143,26 +150,23 @@ export function EmailProviderList({
     <div className='space-y-3'>
       <div className='flex flex-wrap items-center justify-between gap-2'>
         <Label>{t('Email providers')}</Label>
-        <div className='flex gap-2'>
-          <Button
-            type='button'
-            variant='outline'
-            size='sm'
+        <DropdownMenu>
+          <DropdownMenuTrigger
+            render={<Button type='button' variant='outline' size='sm' />}
             disabled={disabled}
-            onClick={() => addProvider('resend')}
           >
-            {t('Add Resend')}
-          </Button>
-          <Button
-            type='button'
-            variant='outline'
-            size='sm'
-            disabled={disabled}
-            onClick={() => addProvider('smtp')}
-          >
-            {t('Add SMTP')}
-          </Button>
-        </div>
+            <Plus className='size-4' aria-hidden />
+            {t('Add provider')}
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align='end' className='w-40'>
+            <DropdownMenuItem onClick={() => addProvider('resend')}>
+              {t('Resend')}
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => addProvider('smtp')}>
+              {t('SMTP')}
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
 
       {value.length === 0 ? (

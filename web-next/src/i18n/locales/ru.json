@@ -111,6 +111,7 @@
     "Resets at": "Сброс",
     "Sending domain": "Домен отправки",
     "Add Resend": "Добавить Resend",
+    "Add provider": "Добавить отправителя",
     "Add SMTP": "Добавить SMTP",
     "No email provider yet": "Отправители почты ещё не добавлены",
     "Used for delivery": "Используется для отправки",

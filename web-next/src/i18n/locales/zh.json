@@ -111,6 +111,7 @@
     "Resets at": "重置时间",
     "Sending domain": "发信域名",
     "Add Resend": "添加 Resend",
+    "Add provider": "添加通道",
     "Add SMTP": "添加 SMTP",
     "No email provider yet": "还没有配置任何邮件通道",
     "Used for delivery": "当前发信",

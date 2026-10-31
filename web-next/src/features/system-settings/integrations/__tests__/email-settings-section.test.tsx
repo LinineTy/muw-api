@@ -123,7 +123,8 @@ describe('email delivery settings', () => {
       .mockResolvedValue({ data: { success: true } })
     const user = renderEmail()
 
-    await user.click(screen.getByRole('button', { name: 'Add SMTP' }))
+    await user.click(screen.getByRole('button', { name: 'Add provider' }))
+    await user.click(await screen.findByRole('menuitem', { name: 'SMTP' }))
     const name = screen.getByLabelText('Name')
     await user.clear(name)
     await user.type(name, '备用 SMTP')
@@ -169,10 +170,23 @@ describe('email delivery settings', () => {
     expect(entries[1]).not.toHaveProperty('token')
   })
 
-  it('shows an empty state when no provider exists yet', () => {
+  it('offers one add button and shows an empty state when nothing is configured', () => {
     renderEmail({ EmailProviders: '' })
     expect(screen.getByText('No email provider yet')).toBeVisible()
-    expect(screen.getByRole('button', { name: 'Add SMTP' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Add provider' })).toBeEnabled()
+    // 两个入口合成一个：不再有单独的 Add SMTP / Add Resend 按钮
+    expect(screen.queryByRole('button', { name: 'Add SMTP' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Add Resend' })).toBeNull()
+  })
+
+  it('keeps the save button disabled until something changes', async () => {
+    const user = renderEmail()
+    expect(screen.getByRole('button', { name: 'Save Changes' })).toBeDisabled()
+
+    await user.click(screen.getByRole('radio', { name: '自建 SMTP' }))
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Save Changes' })).toBeEnabled()
+    )
   })
 
   it('rejects two active providers and incomplete entries on the form boundary', () => {

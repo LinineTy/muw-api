@@ -111,6 +111,7 @@
     "Resets at": "リセット",
     "Sending domain": "送信ドメイン",
     "Add Resend": "Resend を追加",
+    "Add provider": "送信元を追加",
     "Add SMTP": "SMTP を追加",
     "No email provider yet": "メール送信元がまだありません",
     "Used for delivery": "送信に使用中",
