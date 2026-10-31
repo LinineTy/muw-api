@@ -150,6 +150,7 @@
     "Cache Write (30m)": "キャッシュ書込 (30m)",
     "Notifications to receive": "受け取る通知",
     "Low balance reminder": "残高不足の通知",
+    "The site default. Users can set their own threshold in personal settings.": "サイトの既定値です。個人設定で各自のしきい値に変更できます。",
     "Remind me once when my balance drops below the threshold": "残高がしきい値を下回ったときに一度だけ通知します",
     "Channel notifications": "チャネル通知",
     "No notifications are available to you right now": "現在、受け取れる通知はありません",

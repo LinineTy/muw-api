@@ -150,6 +150,7 @@
     "Cache Write (30m)": "缓存写入 (30m)",
     "Notifications to receive": "接收哪些通知",
     "Low balance reminder": "余额不足提醒",
+    "The site default. Users can set their own threshold in personal settings.": "站点默认值，用户可在个人设置里改成自己的阈值。",
     "Remind me once when my balance drops below the threshold": "余额低于阈值时提醒我一次",
     "Channel notifications": "渠道通知",
     "No notifications are available to you right now": "目前没有可接收的通知",

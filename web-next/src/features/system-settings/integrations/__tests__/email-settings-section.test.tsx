@@ -30,8 +30,6 @@ import { EmailSettingsSection } from '../email-settings-section'
 
 type EmailValues = ComponentProps<typeof EmailSettingsSection>['defaultValues']
 const defaults: EmailValues = {
-  QuotaRemindEnabled: true,
-  QuotaRemindThreshold: '0',
   EmailProviders: JSON.stringify([
     {
       id: 'smtp-1',

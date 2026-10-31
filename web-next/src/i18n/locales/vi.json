@@ -150,6 +150,7 @@
     "Cache Write (30m)": "Ghi cache (30m)",
     "Notifications to receive": "Thông báo muốn nhận",
     "Low balance reminder": "Nhắc nhở khi số dư thấp",
+    "The site default. Users can set their own threshold in personal settings.": "Giá trị mặc định của trang. Người dùng có thể tự đặt ngưỡng riêng trong phần cài đặt cá nhân.",
     "Remind me once when my balance drops below the threshold": "Nhắc tôi một lần khi số dư giảm xuống dưới ngưỡng",
     "Channel notifications": "Thông báo về kênh",
     "No notifications are available to you right now": "Hiện không có thông báo nào dành cho bạn",

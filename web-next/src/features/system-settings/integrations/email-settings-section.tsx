@@ -34,13 +34,9 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import { Switch } from '@/components/ui/switch'
-import { getCurrencyDisplay, getCurrencyLabel } from '@/lib/currency'
-import { parseQuotaFromDollars, quotaUnitsToDollars } from '@/lib/format'
 import { handleServerError } from '@/lib/handle-server-error'
 
 import {
-  SettingsControlChildren,
-  SettingsControlGroup,
   SettingsForm,
   SettingsSwitchContent,
   SettingsSwitchItem,
@@ -83,9 +79,6 @@ export function EmailSettingsSection({
     () => ({
       ...defaultValues,
       EmailProviders: parseEmailProviderDefaults(defaultValues.EmailProviders),
-      QuotaRemindThreshold: String(
-        quotaUnitsToDollars(Number(defaultValues.QuotaRemindThreshold) || 0)
-      ),
     }),
     [defaultValues]
   )
@@ -95,19 +88,16 @@ export function EmailSettingsSection({
     defaultValues: initialValues,
   })
 
-  const [smtpServer, smtpAccount, smtpSSL, smtpStartTLS, quotaRemindEnabled] =
-    useWatch({
-      control: form.control,
-      name: [
-        'SMTPServer',
-        'SMTPAccount',
-        'SMTPSSLEnabled',
-        'SMTPStartTLSEnabled',
-        'QuotaRemindEnabled',
-      ],
-    })
+  const [smtpServer, smtpAccount, smtpSSL, smtpStartTLS] = useWatch({
+    control: form.control,
+    name: [
+      'SMTPServer',
+      'SMTPAccount',
+      'SMTPSSLEnabled',
+      'SMTPStartTLSEnabled',
+    ],
+  })
   const smtpConfigured = smtpServer.trim() !== '' || smtpAccount.trim() !== ''
-  const tokensOnly = getCurrencyDisplay().meta.kind === 'tokens'
   const isSaving = form.formState.isSubmitting || updateOption.isPending
   useResetForm(form, isSaving ? undefined : initialValues)
 
@@ -181,21 +171,6 @@ export function EmailSettingsSection({
     const providers = serializeEmailProviders(values.EmailProviders)
     if (providers !== serializeEmailProviders(initialValues.EmailProviders)) {
       updates.push({ key: 'EmailProviders', value: providers })
-    }
-
-    if (values.QuotaRemindEnabled !== defaultValues.QuotaRemindEnabled) {
-      updates.push({
-        key: 'QuotaRemindEnabled',
-        value: values.QuotaRemindEnabled,
-      })
-    }
-
-    const threshold = values.QuotaRemindThreshold.trim()
-    if (threshold !== initialValues.QuotaRemindThreshold) {
-      updates.push({
-        key: 'QuotaRemindThreshold',
-        value: String(parseQuotaFromDollars(Number(threshold || 0))),
-      })
     }
 
     try {
@@ -461,59 +436,6 @@ export function EmailSettingsSection({
               )}
             />
           </>
-          <SettingsControlGroup>
-            <FormField
-              control={form.control}
-              name='QuotaRemindEnabled'
-              render={({ field }) => (
-                <SettingsSwitchItem>
-                  <SettingsSwitchContent>
-                    <FormLabel>{t('Low balance reminder')}</FormLabel>
-                    <FormDescription>
-                      {t(
-                        'Remind users through their chosen notification method when their balance drops below the threshold'
-                      )}
-                    </FormDescription>
-                  </SettingsSwitchContent>
-                  <FormControl>
-                    <Switch
-                      checked={field.value}
-                      onCheckedChange={field.onChange}
-                    />
-                  </FormControl>
-                </SettingsSwitchItem>
-              )}
-            />
-
-            {quotaRemindEnabled && (
-              <SettingsControlChildren>
-                <FormField
-                  control={form.control}
-                  name='QuotaRemindThreshold'
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>
-                        {t('Default reminder threshold')} ({getCurrencyLabel()})
-                      </FormLabel>
-                      <FormControl>
-                        <Input
-                          autoComplete='off'
-                          type='number'
-                          min={0}
-                          step={tokensOnly ? 1 : 0.000001}
-                          {...field}
-                          onChange={(event) =>
-                            field.onChange(event.target.value)
-                          }
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              </SettingsControlChildren>
-            )}
-          </SettingsControlGroup>
         </SettingsForm>
       </Form>
     </SettingsSection>

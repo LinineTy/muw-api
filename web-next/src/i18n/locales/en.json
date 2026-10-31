@@ -150,6 +150,7 @@
     "Cache Write (30m)": "Cache Write (30m)",
     "Notifications to receive": "Notifications to receive",
     "Low balance reminder": "Low balance reminder",
+    "The site default. Users can set their own threshold in personal settings.": "The site default. Users can set their own threshold in personal settings.",
     "Remind me once when my balance drops below the threshold": "Remind me once when my balance drops below the threshold",
     "Channel notifications": "Channel notifications",
     "No notifications are available to you right now": "No notifications are available to you right now",

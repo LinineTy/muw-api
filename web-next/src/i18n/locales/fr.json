@@ -150,6 +150,7 @@
     "Cache Write (30m)": "Écriture cache (30m)",
     "Notifications to receive": "Notifications à recevoir",
     "Low balance reminder": "Rappel de solde faible",
+    "The site default. Users can set their own threshold in personal settings.": "Valeur par défaut du site. Chaque utilisateur peut définir son propre seuil dans ses paramètres personnels.",
     "Remind me once when my balance drops below the threshold": "Me prévenir une fois lorsque mon solde passe sous le seuil",
     "Channel notifications": "Notifications des canaux",
     "No notifications are available to you right now": "Aucune notification n’est disponible pour vous pour le moment",

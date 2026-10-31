@@ -64,6 +64,7 @@ const OPERATIONS_SECTIONS = [
     build: (settings: OperationsSettings) => (
       <MonitoringSettingsSection
         defaultValues={{
+          QuotaRemindEnabled: settings.QuotaRemindEnabled,
           QuotaRemindThreshold: settings.QuotaRemindThreshold,
         }}
       />
@@ -75,8 +76,6 @@ const OPERATIONS_SECTIONS = [
     build: (settings: OperationsSettings) => (
       <EmailSettingsSection
         defaultValues={{
-          QuotaRemindEnabled: settings.QuotaRemindEnabled,
-          QuotaRemindThreshold: settings.QuotaRemindThreshold,
           EmailProviders: settings.EmailProviders,
           SMTPServer: settings.SMTPServer,
           SMTPPort: settings.SMTPPort,

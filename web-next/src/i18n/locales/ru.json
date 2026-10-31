@@ -150,6 +150,7 @@
     "Cache Write (30m)": "Запись кэша (30m)",
     "Notifications to receive": "Получаемые уведомления",
     "Low balance reminder": "Напоминание о низком балансе",
+    "The site default. Users can set their own threshold in personal settings.": "Значение по умолчанию для сайта. Пользователь может задать свой порог в личных настройках.",
     "Remind me once when my balance drops below the threshold": "Напомнить один раз, когда баланс опустится ниже порога",
     "Channel notifications": "Уведомления о каналах",
     "No notifications are available to you right now": "Сейчас для вас нет доступных уведомлений",
