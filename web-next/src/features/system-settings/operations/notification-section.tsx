@@ -32,6 +32,31 @@ import { api } from '@/lib/api'
 
 import { SettingsSection } from '../components/settings-section'
 
+/**
+ * 条目卡里的一条事实：小标签 + 值，条目之间用竖线分隔。
+ * 收件人是长句，允许换行；其余单行截断。
+ */
+function NotifyFact(props: {
+  label: string
+  value: React.ReactNode
+  wrap?: boolean
+}) {
+  return (
+    <span className='inline-flex min-w-0 items-baseline gap-1.5 text-xs not-first:border-s not-first:ps-3'>
+      <span className='text-muted-foreground shrink-0'>{props.label}</span>
+      <span
+        className={
+          props.wrap
+            ? 'text-foreground min-w-0 whitespace-normal'
+            : 'text-foreground min-w-0 truncate'
+        }
+      >
+        {props.value}
+      </span>
+    </span>
+  )
+}
+
 type NotifyVar = { name: string; label: string; sample: string }
 
 type NotifyOverride = {
@@ -284,7 +309,8 @@ export function NotificationSection() {
     },
   })
 
-  const entries = data?.types ?? []
+  // 目录是稳定引用，否则下面那个 useMemo 每次渲染都会重算
+  const entries = useMemo(() => data?.types ?? [], [data?.types])
   const active = useMemo(
     () => entries.find((entry) => entry.type === activeType) ?? null,
     [entries, activeType]
@@ -331,6 +357,10 @@ export function NotificationSection() {
             </ul>
           </div>
         ) : null}
+
+        <div className='pt-1 text-sm font-medium'>
+          {t('Notification channels')}
+        </div>
 
         {data ? (
           <div className='grid gap-2 sm:grid-cols-2 lg:grid-cols-3'>
@@ -404,11 +434,36 @@ export function NotificationSection() {
           </div>
         ) : null}
 
+        <div className='flex items-center gap-2 pt-1 text-sm font-medium'>
+          {t('Notification types')}
+          {entries.length > 0 ? (
+            <span className='text-muted-foreground text-xs font-normal'>
+              {entries.length}
+            </span>
+          ) : null}
+        </div>
+
         <div className='flex flex-col gap-2'>
           {isLoading ? (
             <p className='text-muted-foreground text-sm'>{t('Loading...')}</p>
           ) : (
-            entries.map((entry) => (
+            entries.map((entry) => {
+              const allowed = entry.allowed_channels ?? CHANNEL_ORDER
+              let channelText = allowed
+                .map((key) => t(CHANNEL_LABEL_KEYS[key] ?? key))
+                .join(' + ')
+              if (allowed.length === 0) {
+                channelText = t('Disabled')
+              } else if (CHANNEL_ORDER.every((key) => allowed.includes(key))) {
+                channelText = t('All {{count}} channels', {
+                  count: allowed.length,
+                })
+              }
+              const counted = CHANNEL_ORDER.filter(
+                (key) => (data?.matrix_stats?.[entry.type]?.[key] ?? 0) > 0
+              )
+
+              return (
               <div
                 key={entry.type}
                 role='button'
@@ -444,49 +499,35 @@ export function NotificationSection() {
                   {entry.trigger}
                 </p>
 
-                <div className='text-muted-foreground flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1 text-xs'>
-                  <span className='inline-flex min-w-0 gap-1'>
-                    <span>{t('Channels')}</span>
-                    <span className='text-foreground'>
-                      {(entry.allowed_channels ?? CHANNEL_ORDER).length === 0
-                        ? t('Disabled')
-                        : (entry.allowed_channels ?? CHANNEL_ORDER)
-                            .map((key) => t(CHANNEL_LABEL_KEYS[key] ?? key))
-                            .join(' · ')}
-                    </span>
-                  </span>
-                  <span className='inline-flex min-w-0 gap-1'>
-                    <span>{t('Recipients')}</span>
-                    <span className='text-foreground'>{entry.recipients}</span>
-                  </span>
-                  <span className='inline-flex gap-1'>
-                    <span>{t('Last sent')}</span>
-                    <span className='text-foreground'>
-                      {formatLastSent(entry.stats.last_at, t('Never sent'))}
-                    </span>
-                  </span>
-                  <span className='inline-flex gap-1'>
-                    <span>{t('In-app messages')}</span>
-                    <span className='text-foreground'>{entry.stats.total}</span>
-                  </span>
-                </div>
-
-                <div className='flex min-w-0 flex-wrap items-center gap-1'>
-                  {CHANNEL_ORDER.filter(
-                    (key) => (data?.matrix_stats?.[entry.type]?.[key] ?? 0) > 0
-                  ).map((key) => (
-                    <span
-                      key={key}
-                      className='bg-muted rounded px-1.5 py-0.5 text-[11px] whitespace-nowrap'
-                      title={t(CHANNEL_LABEL_KEYS[key])}
-                    >
-                      {t(CHANNEL_LABEL_KEYS[key])}{' '}
-                      {data?.matrix_stats?.[entry.type]?.[key]}
-                    </span>
-                  ))}
+                <div className='flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 border-t pt-2'>
+                  <NotifyFact label={t('Recipients')} value={entry.recipients} wrap />
+                  <NotifyFact label={t('Channels')} value={channelText} />
+                  <NotifyFact
+                    label={t('Last sent')}
+                    value={formatLastSent(entry.stats.last_at, t('Never sent'))}
+                  />
+                  <NotifyFact
+                    label={t('In-app count')}
+                    value={entry.stats.total}
+                  />
+                  {counted.length > 0 ? (
+                    <div className='ms-auto flex shrink-0 items-center gap-1'>
+                      {counted.map((key) => (
+                        <span
+                          key={key}
+                          className='bg-muted text-muted-foreground rounded px-1.5 py-0.5 text-[11px] whitespace-nowrap'
+                          title={t(CHANNEL_LABEL_KEYS[key])}
+                        >
+                          {t(CHANNEL_LABEL_KEYS[key])}{' '}
+                          {data?.matrix_stats?.[entry.type]?.[key]}
+                        </span>
+                      ))}
+                    </div>
+                  ) : null}
                 </div>
               </div>
-            ))
+              )
+            })
           )}
         </div>
       </div>
