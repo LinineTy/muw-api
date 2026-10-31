@@ -139,6 +139,58 @@ describe('NotificationSection', () => {
         disabled: false,
         subject: '快没钱了',
         body: '',
+        // 没改过通道 = 保持这类通知当前可用的全部通道
+        channels: ['web', 'email', 'webhook', 'bark', 'gotify'],
+      })
+    )
+  })
+
+
+  it('lets an admin drop one channel for a single type', async () => {
+    vi.spyOn(api, 'get').mockResolvedValue({ data: catalog } as never)
+    const put = vi
+      .spyOn(api, 'put')
+      .mockResolvedValue({ data: { success: true } } as never)
+    renderSection()
+
+    await userEvent.click(await screen.findByText('余额不足提醒'))
+    await screen.findByLabelText('Subject')
+    // 「这类通知发往」里取消邮件，只留站内
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Email' }))
+    await userEvent.click(screen.getByTestId('notify-template-save'))
+
+    await waitFor(() =>
+      expect(put).toHaveBeenCalledWith('/api/option/notifications', {
+        type: 'quota_exceed',
+        disabled: false,
+        subject: '',
+        body: '',
+        channels: ['web', 'webhook', 'bark', 'gotify'],
+      })
+    )
+  })
+
+  it('treats an empty channel selection as turning the type off', async () => {
+    vi.spyOn(api, 'get').mockResolvedValue({ data: catalog } as never)
+    const put = vi
+      .spyOn(api, 'put')
+      .mockResolvedValue({ data: { success: true } } as never)
+    renderSection()
+
+    await userEvent.click(await screen.findByText('余额不足提醒'))
+    await screen.findByLabelText('Subject')
+    for (const label of ['In-app', 'Email', 'Webhook', 'Bark', 'Gotify']) {
+      await userEvent.click(screen.getByRole('checkbox', { name: label }))
+    }
+    await userEvent.click(screen.getByTestId('notify-template-save'))
+
+    await waitFor(() =>
+      expect(put).toHaveBeenCalledWith('/api/option/notifications', {
+        type: 'quota_exceed',
+        disabled: true,
+        subject: '',
+        body: '',
+        channels: [],
       })
     )
   })

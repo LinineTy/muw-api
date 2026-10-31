@@ -2,7 +2,9 @@
 package controller
 
 import (
+	"encoding/json"
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -21,6 +23,9 @@ type notifyCatalogEntry struct {
 	DefaultSubject string                          `json:"default_subject"`
 	DefaultBody    string                          `json:"default_body"`
 	Stats          model.UserNotificationTypeStats `json:"stats"`
+	// 这类通知允许走哪些通道（没单独配过 = 站点开着的全部通道）。
+	// 名字与 Descriptor.channels（展示用的中文通道名）区分开，别互相覆盖。
+	AllowedChannels []string `json:"allowed_channels"`
 }
 
 // GetNotifyCatalog 返回站点所有通知类型。主题/正文按请求者的语言渲染默认值，
@@ -38,6 +43,7 @@ func GetNotifyCatalog(c *gin.Context) {
 			DefaultSubject: descriptor.DefaultSubject(lang),
 			DefaultBody:    descriptor.DefaultBody(lang),
 			Stats:          stats[descriptor.Type],
+			AllowedChannels: notification_setting.TypeChannelsFor(descriptor.Type),
 		})
 	}
 	// 邮件通道当前是否真的配好了：模板改得再漂亮，没配发信也发不出去，页面要直说。
@@ -86,6 +92,8 @@ type notifyTemplateUpdateRequest struct {
 	Disabled bool   `json:"disabled"`
 	Subject  string `json:"subject"`
 	Body     string `json:"body"`
+	// 该类型允许走的通道；nil = 不改。站内消息会被服务端补回来（不可取消）。
+	Channels []string `json:"channels"`
 }
 
 // UpdateNotifyTemplate 保存单条通知的站点级覆盖。整条为空即删掉覆盖、回到内置文案。
@@ -122,7 +130,56 @@ func UpdateNotifyTemplate(c *gin.Context) {
 		common.ApiError(c, err)
 		return
 	}
+	if request.Channels != nil {
+		if err := saveNotifyTypeChannels(notifyType, request.Channels); err != nil {
+			common.ApiError(c, err)
+			return
+		}
+	}
 	c.JSON(http.StatusOK, gin.H{"success": true, "message": ""})
+}
+
+// saveNotifyTypeChannels 保存「这类通知走哪些通道」。
+// 一个都不勾 = 这类通知整类停发（含站内），与旧的「停用这类通知」等价：
+// 所以这里同时把 override.disabled 标上，页面与统计仍能显示「已关闭」。
+func saveNotifyTypeChannels(notifyType string, channels []string) error {
+	clean := make([]string, 0, len(channels))
+	for _, channel := range channels {
+		channel = strings.TrimSpace(channel)
+		if channel == "" {
+			continue
+		}
+		if !notification_setting.IsChannel(channel) {
+			return common.NewMessage("Unknown notification channel: {{channel}}", map[string]any{"channel": channel})
+		}
+		if !slices.Contains(clean, channel) {
+			clean = append(clean, channel)
+		}
+	}
+
+	next := notification_setting.TypeChannelsSnapshot()
+	next[notifyType] = clean
+	encoded, err := json.Marshal(next)
+	if err != nil {
+		return err
+	}
+	if err := model.UpdateOption(notification_setting.TypeChannelsOptionKey, string(encoded)); err != nil {
+		return err
+	}
+
+	// 通道清空即整类停发：把 override 的开关同步过去（模板内容保持不动）
+	current := notification_setting.Snapshot()
+	override := current[notifyType]
+	if override.Disabled != (len(clean) == 0) {
+		override.Disabled = len(clean) == 0
+		current[notifyType] = override
+		payload, err := notification_setting.EncodeOverrides(current)
+		if err != nil {
+			return err
+		}
+		return model.UpdateOption(notification_setting.OptionKey, payload)
+	}
+	return nil
 }
 
 type notifyChannelUpdateRequest struct {

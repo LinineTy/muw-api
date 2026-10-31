@@ -300,6 +300,11 @@ func validateOptionValue(key string, value string) error {
 			return err
 		}
 	}
+	if key == notification_setting.TypeChannelsOptionKey {
+		if _, err := notification_setting.ParseTypeChannels(value); err != nil {
+			return err
+		}
+	}
 	if key == notification_setting.EmailShellOptionKey {
 		if _, err := notification_setting.ParseEmailShell(value); err != nil {
 			return err
@@ -734,6 +739,8 @@ func updateOptionMap(key string, value string) (err error) {
 		err = notification_setting.SetOverridesFromJSONString(value)
 	case notification_setting.ChannelsOptionKey:
 		err = notification_setting.SetChannelStatesFromJSONString(value)
+	case notification_setting.TypeChannelsOptionKey:
+		err = notification_setting.SetTypeChannelsFromJSONString(value)
 	case notification_setting.EmailShellOptionKey:
 		err = notification_setting.SetEmailShellFromJSONString(value)
 	case "QuotaRemindThreshold":

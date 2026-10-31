@@ -6,6 +6,7 @@ import { toast } from 'sonner'
 
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
 import {
   Dialog,
   DialogContent,
@@ -57,6 +58,8 @@ type NotifyTypeEntry = {
   default_subject: string
   default_body: string
   stats: NotifyStats
+  /** 这类通知允许走哪些通道（一个都不勾 = 整类停发） */
+  allowed_channels?: string[]
 }
 
 type NotifyChannelStat = { enabled: number; configured: number }
@@ -231,6 +234,7 @@ export function NotificationSection() {
       disabled: boolean
       subject: string
       body: string
+      channels?: string[]
     }) => {
       await api.put('/api/option/notifications', payload)
     },
@@ -442,6 +446,16 @@ export function NotificationSection() {
 
                 <div className='text-muted-foreground flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1 text-xs'>
                   <span className='inline-flex min-w-0 gap-1'>
+                    <span>{t('Channels')}</span>
+                    <span className='text-foreground'>
+                      {(entry.allowed_channels ?? CHANNEL_ORDER).length === 0
+                        ? t('Disabled')
+                        : (entry.allowed_channels ?? CHANNEL_ORDER)
+                            .map((key) => t(CHANNEL_LABEL_KEYS[key] ?? key))
+                            .join(' · ')}
+                    </span>
+                  </span>
+                  <span className='inline-flex min-w-0 gap-1'>
                     <span>{t('Recipients')}</span>
                     <span className='text-foreground'>{entry.recipients}</span>
                   </span>
@@ -523,6 +537,7 @@ type NotifyEditorProps = {
     disabled: boolean
     subject: string
     body: string
+    channels: string[]
   }) => void
 }
 
@@ -532,14 +547,24 @@ function NotifyEditor({ entry, shell, saving, onSave }: NotifyEditorProps) {
   const { status } = useStatus()
   const systemName = String(status?.systemName ?? '')
   const [disabled, setDisabled] = useState(Boolean(entry.override.disabled))
+  // 站点给这类通知挑的通道；一个都不勾等于整类停发（与旧的「停用」同义）
+  const [channels, setChannels] = useState<string[]>(
+    entry.allowed_channels ?? CHANNEL_ORDER
+  )
   const [subject, setSubject] = useState(entry.override.subject ?? '')
   const [body, setBody] = useState(entry.override.body ?? '')
 
   const resetToDefault = () => {
     setDisabled(false)
+    setChannels(CHANNEL_ORDER)
     setSubject('')
     setBody('')
-    onSave({ disabled: false, subject: '', body: '' })
+    onSave({
+      disabled: false,
+      subject: '',
+      body: '',
+      channels: CHANNEL_ORDER,
+    })
   }
 
   const [testing, setTesting] = useState(false)
@@ -567,9 +592,10 @@ function NotifyEditor({ entry, shell, saving, onSave }: NotifyEditorProps) {
     .join('')
   // 会走邮件的通知真的套上全局外壳再发出，预览也套上，否则「看到的样子」和
   // 「收到的样子」不一致；能不能走邮件由后端在目录里标注（mail）而不是看前缀
-  const previewHtml = (entry.mail ?? entry.type.startsWith('mail_'))
-    ? wrapEmailShell(previewSubject, previewBody, shell, systemName)
-    : `<style>body{font:13px/1.6 system-ui;margin:0}p{margin:0 0 8px}</style>${plainBodyHtml}`
+  const previewHtml =
+    (entry.mail ?? entry.type.startsWith('mail_'))
+      ? wrapEmailShell(previewSubject, previewBody, shell, systemName)
+      : `<style>body{font:13px/1.6 system-ui;margin:0}p{margin:0 0 8px}</style>${plainBodyHtml}`
 
   return (
     <>
@@ -604,21 +630,53 @@ function NotifyEditor({ entry, shell, saving, onSave }: NotifyEditorProps) {
               )}
             </p>
           ) : (
-            <div className='flex items-center justify-between rounded-md border px-3 py-2'>
+            <div className='space-y-2 rounded-md border px-3 py-2'>
               <div>
                 <div className='text-sm font-medium'>
-                  {t('Send this notification')}
+                  {t('This notification goes to')}
                 </div>
                 <p className='text-muted-foreground text-xs'>
                   {t(
-                    'Turning this off stops the notification site-wide, including in-app messages.'
+                    'Pick the channels this type may use. Clearing all of them stops the notification site-wide, in-app messages included.'
                   )}
                 </p>
               </div>
-              <Switch
-                checked={!disabled}
-                onCheckedChange={(checked) => setDisabled(!checked)}
-              />
+              <div className='flex flex-wrap gap-3'>
+                {CHANNEL_ORDER.map((key) => {
+                  const checked = channels.includes(key)
+                  return (
+                    <label
+                      key={key}
+                      className='flex cursor-pointer items-center gap-2 text-sm'
+                    >
+                      <Checkbox
+                        checked={checked}
+                        onCheckedChange={(next) => {
+                          const enabled = Boolean(next)
+                          setChannels((current) =>
+                            enabled
+                              ? CHANNEL_ORDER.filter(
+                                  (item) =>
+                                    item === key || current.includes(item)
+                                )
+                              : current.filter((item) => item !== key)
+                          )
+                          // 任一通道被勾上就该恢复发送；全不勾由后端标成停用
+                          if (enabled) setDisabled(false)
+                        }}
+                      />
+                      {t(CHANNEL_LABEL_KEYS[key])}
+                    </label>
+                  )
+                })}
+              </div>
+              {channels.length === 0 ? (
+                <p className='text-destructive text-xs'>
+                  {t(
+                    'No channel selected: this notification will not be sent.'
+                  )}
+                </p>
+              ) : null}
             </div>
           )}
 
@@ -702,7 +760,15 @@ function NotifyEditor({ entry, shell, saving, onSave }: NotifyEditorProps) {
         <Button
           data-testid='notify-template-save'
           disabled={!entry.editable || saving}
-          onClick={() => onSave({ disabled, subject, body })}
+          onClick={() =>
+            onSave({
+              // 一个通道都不勾 = 整类停发
+              disabled: disabled || channels.length === 0,
+              subject,
+              body,
+              channels,
+            })
+          }
         >
           {t('Save')}
         </Button>

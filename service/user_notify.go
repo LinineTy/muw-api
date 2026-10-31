@@ -126,6 +126,9 @@ func NotifyUser(userId int, userEmail string, userSetting dto.UserSetting, data 
 		return nil
 	}
 	data = rendered
+	// 站点「类型 × 通道」与用户渠道取交集之前，先把原始类型留住：
+	// 下面 data.Type 会被收敛成分类，按分类算就分不出「探测」和「渠道测试」了。
+	rawType := data.Type
 	// 用户侧矩阵先收敛成这个类型的渠道集合，再按站点整条通道开关过滤
 	notifyTypes := userSetting.EffectiveChannels(data.Type)
 
@@ -146,6 +149,10 @@ func NotifyUser(userId int, userEmail string, userSetting dto.UserSetting, data 
 	deliver := make([]string, 0, len(notifyTypes))
 	for _, notifyType := range notifyTypes {
 		if !notification_setting.ChannelEnabled(notifyType) {
+			continue
+		}
+		// 站点可以按类型挑通道：探测只走站内、余额提醒只走邮件，都在这层拦
+		if !notification_setting.TypeChannelAllowed(rawType, notifyType) {
 			continue
 		}
 		deliver = append(deliver, notifyType)

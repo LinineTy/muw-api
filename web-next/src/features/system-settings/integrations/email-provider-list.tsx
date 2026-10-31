@@ -1,6 +1,6 @@
 // @muw-owned
 import { useQuery } from '@tanstack/react-query'
-import { Plus } from 'lucide-react'
+import { Gauge, Pencil, Plus, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -25,6 +25,11 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import { Switch } from '@/components/ui/switch'
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from '@/components/ui/tooltip'
 
 import { getEmailProviderUsage } from '../api'
 import type { EmailProviderDraftValue } from './email-settings-schema'
@@ -232,35 +237,59 @@ export function EmailProviderList({
                   ) : null}
                 </div>
                 {entry.type === 'resend' ? (
-                  <Button
-                    type='button'
-                    variant='ghost'
-                    size='sm'
-                    disabled={disabled}
-                    onClick={() => setUsageTarget(entry)}
-                  >
-                    {t('Usage')}
-                  </Button>
+                  <Tooltip>
+                    <TooltipTrigger
+                      render={
+                        <Button
+                          type='button'
+                          variant='ghost'
+                          size='icon-sm'
+                          disabled={disabled}
+                          aria-label={t('Usage')}
+                          onClick={() => setUsageTarget(entry)}
+                        />
+                      }
+                    >
+                      <Gauge className='size-4' aria-hidden />
+                    </TooltipTrigger>
+                    <TooltipContent>{t('Usage')}</TooltipContent>
+                  </Tooltip>
                 ) : null}
-                <Button
-                  type='button'
-                  variant='ghost'
-                  size='sm'
-                  disabled={disabled}
-                  onClick={() => openEditor(entry)}
-                >
-                  {t('Edit')}
-                </Button>
-                <Button
-                  type='button'
-                  variant='ghost'
-                  size='sm'
-                  className='text-destructive'
-                  disabled={disabled}
-                  onClick={() => removeProvider(entry.id)}
-                >
-                  {t('Delete')}
-                </Button>
+                <Tooltip>
+                  <TooltipTrigger
+                    render={
+                      <Button
+                        type='button'
+                        variant='ghost'
+                        size='icon-sm'
+                        disabled={disabled}
+                        aria-label={t('Edit')}
+                        onClick={() => openEditor(entry)}
+                      />
+                    }
+                  >
+                    <Pencil className='size-4' aria-hidden />
+                  </TooltipTrigger>
+                  <TooltipContent>{t('Edit')}</TooltipContent>
+                </Tooltip>
+                <Tooltip>
+                  <TooltipTrigger
+                    render={
+                      <Button
+                        type='button'
+                        variant='ghost'
+                        size='icon-sm'
+                        className='text-destructive'
+                        disabled={disabled}
+                        aria-label={t('Delete')}
+                        onClick={() => removeProvider(entry.id)}
+                      />
+                    }
+                  >
+                    <Trash2 className='size-4' aria-hidden />
+                  </TooltipTrigger>
+                  <TooltipContent>{t('Delete')}</TooltipContent>
+                </Tooltip>
               </div>
             )
           })}
