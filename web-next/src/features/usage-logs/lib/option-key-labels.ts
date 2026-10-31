@@ -13,6 +13,22 @@
  * Keep this in sync with `web-next/src/features/system-settings/` form labels.
  */
 export const OPTION_KEY_LABELS: Record<string, string> = {
+  // ---- 通知 / 邮件通道 / 模型自动禁用 ----
+  'notify.templates': 'Notification templates',
+  'notify.channels': 'Notification channels',
+  'notify.type_channels': 'Notification channels per type',
+  'notify.email_shell': 'Notification email layout',
+  'model_guard.rules': 'Model auto-disable rules',
+  EmailProviders: 'Email providers',
+  EmailProvider: 'Email provider',
+  ResendApiKey: 'Resend API key',
+  ResendFrom: 'Sender address',
+
+  // ---- 站点信息 / 分组 ----
+  SiteDescription: 'Site description',
+  ShareImage: 'Link preview image URL',
+  GroupDescriptions: 'Group description',
+  UserUsableGroups: 'Usable groups',
   // ---- 安全 · 风控（security/risk-control-section.tsx）----
   'credit_score_setting.enabled': 'Enable credit score system',
   'credit_score_setting.auto_freeze_enabled': 'Auto-freeze below threshold',

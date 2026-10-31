@@ -464,6 +464,8 @@ export const AUDIT_TEMPLATES: Record<string, string> = {
   'model_group.user_group_assign':
     'Updated model groups assigned to user groups',
   'option.model_pricing_preview': 'Previewed model pricing changes',
+  'option.notifications_test': 'Sent a test notification',
+  'account.coding_plan_reset': 'Reset the coding plan usage of account {{id}}',
   'option.request_policy': 'Updated request routing policy',
   'group_pin.product_save': 'Saved a pinned-group product',
   'group_pin.release': "Released a user's pinned group",

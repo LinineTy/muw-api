@@ -1,5 +1,16 @@
 {
   "translation": {
+    "Sent a test notification": "テスト通知を送信しました",
+    "Notification templates": "通知テンプレート",
+    "Notification channels": "通知チャネル",
+    "Notification channels per type": "通知の種類ごとの送信チャネル",
+    "Notification email layout": "通知メールのレイアウト",
+    "Model auto-disable rules": "モデル自動無効化ルール",
+    "Usable groups": "利用可能なグループ",
+    "Email provider": "メールプロバイダー",
+    "Sender address": "送信元アドレス",
+    "Daily notification digest": "毎日の通知ダイジェスト",
+    "Reset the coding plan usage of account {{id}}": "アカウント {{id}} のコーディングプラン使用量をリセットしました",
     "Recent delivery failures": "最近の配信失敗",
     "System mail": "システムメール",
     "Send test email": "テストメールを送信",

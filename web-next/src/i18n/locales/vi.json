@@ -1,5 +1,16 @@
 {
   "translation": {
+    "Sent a test notification": "Đã gửi một thông báo thử",
+    "Notification templates": "Mẫu thông báo",
+    "Notification channels": "Kênh thông báo",
+    "Notification channels per type": "Kênh theo từng loại thông báo",
+    "Notification email layout": "Bố cục email thông báo",
+    "Model auto-disable rules": "Quy tắc tự động vô hiệu hoá mô hình",
+    "Usable groups": "Nhóm khả dụng",
+    "Email provider": "Nhà cung cấp email",
+    "Sender address": "Địa chỉ người gửi",
+    "Daily notification digest": "Tổng hợp thông báo hằng ngày",
+    "Reset the coding plan usage of account {{id}}": "Đã đặt lại mức dùng gói lập trình của tài khoản {{id}}",
     "Recent delivery failures": "Lỗi gửi gần đây",
     "System mail": "Thư hệ thống",
     "Send test email": "Gửi thư thử",

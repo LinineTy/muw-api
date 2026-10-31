@@ -54,6 +54,17 @@ var auditRouteActions = map[string]string{
 	"DELETE /api/option/channel_affinity_cache": "option.clear_affinity_cache",
 	"PUT /api/option/":                          "option.update",
 
+	// 通知 / 邮件通道 / 模型自动禁用：这几个 handler 只把选项键写进
+	// audit_option_key，action 由这里登记；不登记就退化成 "PUT /api/option/xxx"。
+	"PUT /api/option/notifications":            "option.update",
+	"PUT /api/option/notification_channels":    "option.update",
+	"PUT /api/option/notification_email_shell": "option.update",
+	"PUT /api/option/model_guard":              "option.update",
+	"POST /api/option/notifications/test":      "option.notifications_test",
+
+	// 编码套餐用量重置：没有手动埋点，靠路由参数 :id 渲染被重置的账户。
+	"POST /api/account/:id/coding_plan/reset": "account.coding_plan_reset",
+
 	// 自定义 OAuth（root）
 	"POST /api/custom-oauth-provider/":          "custom_oauth.create",
 	"PUT /api/custom-oauth-provider/:id":        "custom_oauth.update",

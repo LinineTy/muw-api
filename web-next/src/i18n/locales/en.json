@@ -1,5 +1,16 @@
 {
   "translation": {
+    "Sent a test notification": "Sent a test notification",
+    "Notification templates": "Notification templates",
+    "Notification channels": "Notification channels",
+    "Notification channels per type": "Notification channels per type",
+    "Notification email layout": "Notification email layout",
+    "Model auto-disable rules": "Model auto-disable rules",
+    "Usable groups": "Usable groups",
+    "Email provider": "Email provider",
+    "Sender address": "Sender address",
+    "Daily notification digest": "Daily notification digest",
+    "Reset the coding plan usage of account {{id}}": "Reset the coding plan usage of account {{id}}",
     "Recent delivery failures": "Recent delivery failures",
     "System mail": "System mail",
     "Send test email": "Send test email",

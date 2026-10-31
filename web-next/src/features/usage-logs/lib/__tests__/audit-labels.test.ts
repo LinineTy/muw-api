@@ -1,0 +1,117 @@
+// @muw-owned
+import { createInstance } from 'i18next'
+import { describe, expect, test } from 'vitest'
+
+import { SYSTEM_TASK_TYPE_LABEL } from '@/features/system-info/constants'
+import en from '@/i18n/locales/en.json'
+import fr from '@/i18n/locales/fr.json'
+import ja from '@/i18n/locales/ja.json'
+import ru from '@/i18n/locales/ru.json'
+import vi from '@/i18n/locales/vi.json'
+import zhTW from '@/i18n/locales/zh-TW.json'
+import zh from '@/i18n/locales/zh.json'
+
+import { renderAuditContent } from '../format'
+import { OPTION_KEY_LABELS } from '../option-key-labels'
+
+const LOCALES: Record<string, { translation: Record<string, string> }> = {
+  en,
+  zh,
+  'zh-TW': zhTW,
+  fr,
+  ja,
+  ru,
+  vi,
+}
+
+async function buildI18n(lng: string) {
+  const instance = createInstance()
+  await instance.init({
+    lng,
+    fallbackLng: 'en',
+    resources: LOCALES,
+    initImmediate: false,
+  })
+  return instance
+}
+
+describe('audit labels', () => {
+  // 审计记录的「系统设置 更新」显示的是 option 键对应的设置页标签；
+  // 标签写上了、七份语言包没跟上，页面上就会露英文——这里当硬约束钉住。
+  test('every option key label has all locales', () => {
+    const missing: string[] = []
+    for (const label of Object.values(OPTION_KEY_LABELS)) {
+      for (const [locale, bundle] of Object.entries(LOCALES)) {
+        if (!(label in bundle.translation)) {
+          missing.push(`${locale}:${label}`)
+        }
+      }
+    }
+    expect(missing).toEqual([])
+  })
+
+  // 系统任务队列按这张表出可选项与行标题；漏登记会直接显示 task type 原始码。
+  test('every system task type label has all locales', () => {
+    const missing: string[] = []
+    for (const label of Object.values(SYSTEM_TASK_TYPE_LABEL)) {
+      for (const [locale, bundle] of Object.entries(LOCALES)) {
+        if (!(label in bundle.translation)) {
+          missing.push(`${locale}:${label}`)
+        }
+      }
+    }
+    expect(missing).toEqual([])
+  })
+
+  test('renders a notification setting change with its Chinese label', async () => {
+    const i18n = await buildI18n('zh')
+    expect(
+      renderAuditContent(
+        {
+          op: { action: 'option.update', params: { key: 'notify.templates' } },
+        },
+        i18n.t
+      )
+    ).toBe('修改系统设置 通知模板')
+  })
+
+  test('falls back to the raw option key when no label is registered', async () => {
+    const i18n = await buildI18n('zh')
+    expect(
+      renderAuditContent(
+        {
+          op: {
+            action: 'option.update',
+            params: { key: 'some_dynamic_setting_group.field' },
+          },
+        },
+        i18n.t
+      )
+    ).toBe('修改系统设置 some_dynamic_setting_group.field')
+  })
+
+  test('renders the newer fallback actions in both languages', async () => {
+    const zhI18n = await buildI18n('zh')
+    const enI18n = await buildI18n('en')
+
+    expect(
+      renderAuditContent(
+        { op: { action: 'option.notifications_test', params: {} } },
+        zhI18n.t
+      )
+    ).toBe('发送了一封测试通知')
+    expect(
+      renderAuditContent(
+        { op: { action: 'option.notifications_test', params: {} } },
+        enI18n.t
+      )
+    ).toBe('Sent a test notification')
+
+    expect(
+      renderAuditContent(
+        { op: { action: 'account.coding_plan_reset', params: { id: '7' } } },
+        zhI18n.t
+      )
+    ).toBe('重置了账户 7 的编码套餐用量')
+  })
+})

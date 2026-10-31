@@ -1,5 +1,16 @@
 {
   "translation": {
+    "Sent a test notification": "Отправлено тестовое уведомление",
+    "Notification templates": "Шаблоны уведомлений",
+    "Notification channels": "Каналы уведомлений",
+    "Notification channels per type": "Каналы по типам уведомлений",
+    "Notification email layout": "Оформление писем уведомлений",
+    "Model auto-disable rules": "Правила автоотключения моделей",
+    "Usable groups": "Доступные группы",
+    "Email provider": "Провайдер почты",
+    "Sender address": "Адрес отправителя",
+    "Daily notification digest": "Ежедневная сводка уведомлений",
+    "Reset the coding plan usage of account {{id}}": "Сброшен расход тарифа кодинга у аккаунта {{id}}",
     "Recent delivery failures": "Недавние ошибки доставки",
     "System mail": "Системное письмо",
     "Send test email": "Отправить тестовое письмо",

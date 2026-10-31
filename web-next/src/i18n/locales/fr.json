@@ -1,5 +1,16 @@
 {
   "translation": {
+    "Sent a test notification": "Envoyé une notification de test",
+    "Notification templates": "Modèles de notification",
+    "Notification channels": "Canaux de notification",
+    "Notification channels per type": "Canaux par type de notification",
+    "Notification email layout": "Mise en page des e-mails de notification",
+    "Model auto-disable rules": "Règles de désactivation automatique des modèles",
+    "Usable groups": "Groupes utilisables",
+    "Email provider": "Fournisseur d'e-mail",
+    "Sender address": "Adresse d'expédition",
+    "Daily notification digest": "Récapitulatif quotidien des notifications",
+    "Reset the coding plan usage of account {{id}}": "Réinitialisé l'usage du forfait de codage du compte {{id}}",
     "Recent delivery failures": "Échecs d'envoi récents",
     "System mail": "Courrier système",
     "Send test email": "Envoyer un e-mail de test",

@@ -1,5 +1,16 @@
 {
   "translation": {
+    "Sent a test notification": "發送了一封測試通知",
+    "Notification templates": "通知範本",
+    "Notification channels": "通知通道",
+    "Notification channels per type": "各類通知的發送通道",
+    "Notification email layout": "通知郵件版式",
+    "Model auto-disable rules": "模型自動停用規則",
+    "Usable groups": "可用分組",
+    "Email provider": "郵件通道",
+    "Sender address": "寄件地址",
+    "Daily notification digest": "每日通知彙總",
+    "Reset the coding plan usage of account {{id}}": "重置了帳戶 {{id}} 的編碼套餐用量",
     "Recent delivery failures": "最近投遞失敗",
     "System mail": "系統郵件",
     "Send test email": "傳送測試郵件",

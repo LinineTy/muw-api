@@ -28,6 +28,8 @@ var auditContentTemplates = map[string]string{
 	"user.topup_complete":   "Completed top-up order for the user",
 	"user.oauth_unbind":     "Removed an OAuth binding for the user",
 	"option.update":         "Updated system setting ${key}",
+	// 通知页的「发送测试通知」：不写配置，只验证通道是否通畅。
+	"option.notifications_test": "Sent a test notification",
 
 	"option.passkey_domains":           "Updated Passkey domains: removed ${domains}; affected ${known}; unknown ${unknown}",
 	"option.passkey_domains_confirmed": "Confirmed removal of Passkey domains: ${domains}; affected ${known}; unknown ${unknown}",
@@ -158,11 +160,12 @@ var auditContentTemplates = map[string]string{
 	"user.email_binding_resend":              "Email confirmation code resend",
 	"redemption.delete_batch":                "Batch deleted ${count} redemption codes",
 	// 账户（凭证载体）：与渠道同构，但停/启的是账户。
-	"account.create":           "Created account ${name} (type ${type}, ID: ${id})",
-	"account.update":           "Updated account ${name} (ID: ${id})",
-	"account.delete":           "Deleted account ${name} (ID: ${id})",
-	"account.key_view":         "Viewed the key of account ${name} (ID: ${id})",
-	"account.multi_key_manage": "Managed account keys in multi-key mode",
+	"account.create":            "Created account ${name} (type ${type}, ID: ${id})",
+	"account.update":            "Updated account ${name} (ID: ${id})",
+	"account.delete":            "Deleted account ${name} (ID: ${id})",
+	"account.key_view":          "Viewed the key of account ${name} (ID: ${id})",
+	"account.multi_key_manage":  "Managed account keys in multi-key mode",
+	"account.coding_plan_reset": "Reset the coding plan usage of account ${id}",
 
 	// 模型元数据 / 定价
 	"model.delete_batch":   "Batch deleted ${count} models",
