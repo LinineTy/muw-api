@@ -23,6 +23,7 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
+import { ConfirmDialog } from '@/components/confirm-dialog'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -316,6 +317,7 @@ export function AccountMutateDrawer({
       toast.error(error instanceof Error ? error.message : t('Delete failed'))
     },
   })
+  const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false)
 
   const keyCount = key
     .split('\n')
@@ -846,7 +848,7 @@ export function AccountMutateDrawer({
                     toast.error(t('Account is referenced by channels'))
                     return
                   }
-                  deleteMutation.mutate(accountId)
+                  setDeleteConfirmOpen(true)
                 }}
               >
                 {t('Delete')}
@@ -870,6 +872,21 @@ export function AccountMutateDrawer({
           </div>
         </div>
       </SheetContent>
+      <ConfirmDialog
+        open={deleteConfirmOpen}
+        onOpenChange={setDeleteConfirmOpen}
+        title={t('Delete Account')}
+        desc={t('Delete account "{{name}}"? This cannot be undone.', {
+          name: name.trim() || `#${accountId}`,
+        })}
+        confirmText={t('Delete')}
+        destructive
+        isLoading={deleteMutation.isPending}
+        handleConfirm={() => {
+          if (accountId === null) return
+          deleteMutation.mutate(accountId)
+        }}
+      />
     </Sheet>
   )
 }

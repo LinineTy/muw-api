@@ -21,6 +21,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
+import { ConfirmDialog } from '@/components/confirm-dialog'
 import { MultiSelect } from '@/components/multi-select'
 import { TimeSelect } from '@/components/time-select'
 import { Badge } from '@/components/ui/badge'
@@ -142,6 +143,7 @@ export function ModelGuardSection() {
   const [payload, setPayload] = useState<GuardPayload | null>(null)
   const [draft, setDraft] = useState<GuardRule | null>(null)
   const [saving, setSaving] = useState(false)
+  const [pendingDelete, setPendingDelete] = useState<GuardRule | null>(null)
 
   const load = useCallback(async () => {
     try {
@@ -238,6 +240,10 @@ export function ModelGuardSection() {
   const channelLabel = (id: number) =>
     channelOptions.find((option) => option.value === String(id))?.label ??
     `#${id}`
+  const ruleTargetLabel = (rule: GuardRule) =>
+    (rule.target ?? 'model') === 'channel'
+      ? (rule.channels ?? []).map(channelLabel).join(', ')
+      : (rule.models ?? []).join(', ')
   const modelOptions = (payload?.models ?? []).map((name) => ({
     value: name,
     label: name,
@@ -332,9 +338,7 @@ export function ModelGuardSection() {
                 <div className='flex min-w-0 flex-1 flex-col gap-1'>
                   <div className='flex flex-wrap items-center gap-2'>
                     <span className='truncate text-sm font-medium'>
-                      {(rule.target ?? 'model') === 'channel'
-                        ? (rule.channels ?? []).map(channelLabel).join(', ')
-                        : (rule.models ?? []).join(', ')}
+                      {ruleTargetLabel(rule)}
                     </span>
                     {status?.active ? (
                       <Badge variant='destructive'>
@@ -384,7 +388,7 @@ export function ModelGuardSection() {
                   <Button
                     variant='ghost'
                     size='sm'
-                    onClick={() => void remove(rule.id)}
+                    onClick={() => setPendingDelete(rule)}
                   >
                     {t('Delete')}
                   </Button>
@@ -630,6 +634,24 @@ export function ModelGuardSection() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <ConfirmDialog
+        open={pendingDelete !== null}
+        onOpenChange={(open) => !open && setPendingDelete(null)}
+        title={t('Delete Rule')}
+        desc={t(
+          'Delete the auto-disable rule for {{target}}? This cannot be undone.',
+          { target: pendingDelete ? ruleTargetLabel(pendingDelete) : '' }
+        )}
+        confirmText={t('Delete')}
+        destructive
+        isLoading={saving}
+        handleConfirm={() => {
+          if (!pendingDelete) return
+          const id = pendingDelete.id
+          void remove(id).then(() => setPendingDelete(null))
+        }}
+      />
     </SettingsSection>
   )
 }
