@@ -1,5 +1,9 @@
 {
   "translation": {
+    "Reordered the channel priority": "チャネルの優先順位を並べ替えました",
+    "Reset the usage window of subscription {{id}}": "サブスクリプション {{id}} の使用量ウィンドウをリセットしました",
+    "Uploaded a file": "ファイルをアップロードしました",
+    "Deleted file {{id}}": "ファイル {{id}} を削除しました",
     "Sent a test notification": "テスト通知を送信しました",
     "Notification templates": "通知テンプレート",
     "Notification channels": "通知チャネル",

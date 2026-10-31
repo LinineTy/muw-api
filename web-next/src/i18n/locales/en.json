@@ -1,5 +1,9 @@
 {
   "translation": {
+    "Reordered the channel priority": "Reordered the channel priority",
+    "Reset the usage window of subscription {{id}}": "Reset the usage window of subscription {{id}}",
+    "Uploaded a file": "Uploaded a file",
+    "Deleted file {{id}}": "Deleted file {{id}}",
     "Sent a test notification": "Sent a test notification",
     "Notification templates": "Notification templates",
     "Notification channels": "Notification channels",

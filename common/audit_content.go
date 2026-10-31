@@ -166,6 +166,10 @@ var auditContentTemplates = map[string]string{
 	"account.key_view":          "Viewed the key of account ${name} (ID: ${id})",
 	"account.multi_key_manage":  "Managed account keys in multi-key mode",
 	"account.coding_plan_reset": "Reset the coding plan usage of account ${id}",
+	"subscription.reset_window": "Reset the usage window of subscription ${id}",
+	"channel.priority_reorder":  "Reordered the channel priority",
+	"file.upload":               "Uploaded a file",
+	"file.delete":               "Deleted file ${id}",
 
 	// 模型元数据 / 定价
 	"model.delete_batch":   "Batch deleted ${count} models",

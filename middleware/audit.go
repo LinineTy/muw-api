@@ -65,6 +65,12 @@ var auditRouteActions = map[string]string{
 	// 编码套餐用量重置：没有手动埋点，靠路由参数 :id 渲染被重置的账户。
 	"POST /api/account/:id/coding_plan/reset": "account.coding_plan_reset",
 
+	// 渠道排序 / 订阅窗口重置 / 附件库：同样没有手动埋点。
+	"POST /api/channel/priority/reorder":                          "channel.priority_reorder",
+	"POST /api/subscription/admin/user_subscriptions/:id/reset_window": "subscription.reset_window",
+	"POST /api/files/":      "file.upload",
+	"DELETE /api/files/:id": "file.delete",
+
 	// 自定义 OAuth（root）
 	"POST /api/custom-oauth-provider/":          "custom_oauth.create",
 	"PUT /api/custom-oauth-provider/:id":        "custom_oauth.update",

@@ -1,5 +1,9 @@
 {
   "translation": {
+    "Reordered the channel priority": "调整了渠道优先级顺序",
+    "Reset the usage window of subscription {{id}}": "重置了订阅 {{id}} 的用量窗口",
+    "Uploaded a file": "上传了文件",
+    "Deleted file {{id}}": "删除了文件 {{id}}",
     "Sent a test notification": "发送了一封测试通知",
     "Notification templates": "通知模板",
     "Notification channels": "通知通道",

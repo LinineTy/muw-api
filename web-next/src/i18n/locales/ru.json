@@ -1,5 +1,9 @@
 {
   "translation": {
+    "Reordered the channel priority": "Изменён порядок приоритета каналов",
+    "Reset the usage window of subscription {{id}}": "Сброшено окно расхода подписки {{id}}",
+    "Uploaded a file": "Загружен файл",
+    "Deleted file {{id}}": "Удалён файл {{id}}",
     "Sent a test notification": "Отправлено тестовое уведомление",
     "Notification templates": "Шаблоны уведомлений",
     "Notification channels": "Каналы уведомлений",

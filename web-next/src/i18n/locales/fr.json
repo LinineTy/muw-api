@@ -1,5 +1,9 @@
 {
   "translation": {
+    "Reordered the channel priority": "Réordonné la priorité des canaux",
+    "Reset the usage window of subscription {{id}}": "Réinitialisé la fenêtre d'usage de l'abonnement {{id}}",
+    "Uploaded a file": "Téléversé un fichier",
+    "Deleted file {{id}}": "Supprimé le fichier {{id}}",
     "Sent a test notification": "Envoyé une notification de test",
     "Notification templates": "Modèles de notification",
     "Notification channels": "Canaux de notification",

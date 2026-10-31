@@ -30,7 +30,6 @@ async function buildI18n(lng: string) {
     lng,
     fallbackLng: 'en',
     resources: LOCALES,
-    initImmediate: false,
   })
   return instance
 }
