@@ -30,10 +30,6 @@ import { useEffect } from 'react'
 
 import { useInAppInstance } from '@/app/instance-context'
 import type { AppInstanceRouting } from '@/app/instance-navigation'
-import {
-  currentOsWindowHref,
-  osWindowEscapesToHost,
-} from '@/components/layout/components/os-shell/os-window-policy'
 import { Toaster } from '@/components/ui/sonner'
 import { ThemeCustomizationProvider } from '@/context/theme-customization-provider'
 import { saveAffiliateCode } from '@/features/auth/lib/storage'
@@ -192,13 +188,6 @@ export const Route = createRootRouteWithContext<{
 }>()({
   // 应用初始化与路由解析前统一校验会话
   beforeLoad: async ({ location, cause, context }) => {
-    // 窗口 iframe 内的跳转先交主层裁决:主层接管时(开新窗 / 跳出壳)取消这次
-    // 窗内导航留在原页,放行才继续走窗口自己的路由 —— 详见 os-window-policy.ts
-    // (预加载不算跳转:悬停链接也会预加载,那时不能去动主层)
-    if (osWindowEscapesToHost(location.href, cause)) {
-      throw redirect({ href: currentOsWindowHref(), replace: true })
-    }
-
     // 壳内实例的跳转裁决:目标属于别的应用就交壳切换,本次实例内导航取消
     const instance = context.appInstance
     if (
