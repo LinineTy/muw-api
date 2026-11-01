@@ -1,11 +1,14 @@
 // @muw-owned
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import type { ReactElement } from 'react'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 
+import { useAuthStore } from '@/stores/auth-store'
+
 import { AppHost } from '../app-host'
+import { useAppInstancesStore } from '../instance-store'
 import { loadRouteTree } from '../route-tree'
 
 // 宿主经 routeTree 会拉进全部页面，其中含图表库：vchart 的 ESM 构建是
@@ -53,6 +56,51 @@ describe('应用宿主（组件化形态）', () => {
     // 布局层被短路：侧栏 / 顶栏都不进实例
     expect(container.querySelector('[data-slot="sidebar"]')).toBeNull()
     expect(container.querySelector('header')).toBeNull()
+  })
+
+  it('窗口里的 500 错误页点「返回首页」：关窗口 + 主层回首页，不把整页塞进窗口', async () => {
+    const close = vi.spyOn(useAppInstancesStore.getState(), 'close')
+    const shellNavigate = vi.fn()
+    const host = window as unknown as { __shellNavigate?: (href: string) => void }
+    const previousNavigate = host.__shellNavigate
+    host.__shellNavigate = shellNavigate
+    useAuthStore.setState((state) => ({
+      ...state,
+      auth: {
+        ...state.auth,
+        user: { id: 1, username: 'tester', role: 100 } as never,
+        accessToken: 'test-token',
+      },
+    }))
+
+    const { container } = renderInQueryClient(
+      <AppHost
+        instance={{
+          id: 'inst-500',
+          appId: 'keys',
+          path: '/errors/internal-server-error',
+          params: {},
+        }}
+      />
+    )
+
+    // 窗口里先长出 500 错误页（这里就是报告里的那一步）
+    const button = await screen.findByText('Back to Home', undefined, {
+      timeout: 10_000,
+    })
+    fireEvent.click(button)
+
+    // 交壳：关掉窗口 + 主层去首页；实例自己不再导航，整页不落进窗口
+    await waitFor(() => expect(close).toHaveBeenCalledWith('inst-500'))
+    expect(shellNavigate).toHaveBeenCalledWith('/')
+    expect(container.querySelector('[data-slot="public-layout"]')).toBeNull()
+
+    host.__shellNavigate = previousNavigate
+    close.mockRestore()
+    useAuthStore.setState((state) => ({
+      ...state,
+      auth: { ...state.auth, user: null, accessToken: null },
+    }))
   })
 
   it('两个实例并存：各自渲染自己的页面，互不影响', async () => {
