@@ -1,11 +1,10 @@
 // @muw-owned
 
-import { Search, Settings } from 'lucide-react'
+import { Search } from 'lucide-react'
 import type { Transition } from 'motion/react'
 import { useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { useShellNavigate } from '@/components/layout/components/shell/open'
 import {
   ContextMenu,
   ContextMenuContent,
@@ -71,7 +70,6 @@ export function AppDrawer(props: { onOpenApp: (app: AppEntry) => void }) {
   const apps = scope === 'admin' ? adminApps : userApps
   const desktopIcons = useDesktopIconsStore((s) => s.ids)
   const addIcon = useDesktopIconsStore((s) => s.add)
-  const shellNavigate = useShellNavigate()
   const removeIcon = useDesktopIconsStore((s) => s.remove)
 
   const filtered = useMemo(() => {
@@ -141,18 +139,6 @@ export function AppDrawer(props: { onOpenApp: (app: AppEntry) => void }) {
               </button>
             ))}
           </div>
-        )}
-        {isAdmin && (
-          <button
-            type='button'
-            aria-label={t('Settings')}
-            title={t('Settings')}
-            data-testid='app-drawer-settings'
-            onClick={() => shellNavigate('/system-settings')}
-            className='text-muted-foreground hover:text-foreground hover:bg-accent ml-auto flex size-8 items-center justify-center rounded-lg'
-          >
-            <Settings className='size-4' aria-hidden='true' />
-          </button>
         )}
       </div>
 
