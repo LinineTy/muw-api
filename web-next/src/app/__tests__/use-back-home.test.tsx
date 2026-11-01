@@ -9,12 +9,12 @@ import {
 import { fireEvent, render, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 
-import { useBackHome } from '../use-back-home'
 import type { AppInstanceRouting } from '../instance-navigation'
+import { useBackHome } from '../use-back-home'
 
 function Harness() {
   const backHome = useBackHome()
-  return <button onClick={backHome}>home</button>
+  return <button type='button' onClick={backHome}>home</button>
 }
 
 const rootRoute = createRootRouteWithContext<{

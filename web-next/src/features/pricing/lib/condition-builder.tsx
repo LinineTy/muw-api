@@ -3,7 +3,6 @@ import { AlertTriangle, Plus, X } from 'lucide-react'
 import type { ReactNode } from 'react'
 
 import { Button } from '@/components/ui/button'
-
 import type { Dnf } from '@/features/pricing/lib/billing-expr'
 import type { ConditionIssue } from '@/features/pricing/lib/condition-format'
 import { cn } from '@/lib/utils'
@@ -32,7 +31,10 @@ type ConditionBuilderProps<T> = {
   /** Precomputed issues for this group (see checkRequestDnfIssues). */
   issues?: ConditionIssue[]
   /** Localizes an issue's i18n key (with params) for rendering. */
-  translateIssue: (key: string, params?: Record<string, string | number>) => string
+  translateIssue: (
+    key: string,
+    params?: Record<string, string | number>
+  ) => string
 }
 
 /**
@@ -45,7 +47,10 @@ function IssueList({
   translateIssue,
 }: {
   issues: ConditionIssue[]
-  translateIssue: (key: string, params?: Record<string, string | number>) => string
+  translateIssue: (
+    key: string,
+    params?: Record<string, string | number>
+  ) => string
 }) {
   const hasError = issues.some((issue) => issue.severity === 'error')
   return (
@@ -100,7 +105,8 @@ export function ConditionBuilder<T>({
   translateIssue,
 }: ConditionBuilderProps<T>) {
   const groupIssues = issues.filter(
-    (issue) => issue.branchIndex === undefined && issue.conditionIndex === undefined
+    (issue) =>
+      issue.branchIndex === undefined && issue.conditionIndex === undefined
   )
   const branchIssues = (branchIndex: number) =>
     issues.filter(

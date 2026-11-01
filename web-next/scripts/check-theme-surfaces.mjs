@@ -35,7 +35,9 @@ function walk(dir, out = []) {
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
     const p = path.join(dir, e.name)
     if (e.isDirectory()) walk(p, out)
-    else if (/\.tsx?$/.test(e.name) && !/\.test\.tsx?$/.test(e.name)) out.push(p)
+    else if (/\.tsx?$/.test(e.name) && !/\.test\.tsx?$/.test(e.name)) {
+      out.push(p)
+    }
   }
   return out
 }
@@ -49,11 +51,17 @@ for (const file of walk(ROOT)) {
     if (line.trim().startsWith('*') || line.trim().startsWith('//')) return
     if (/--glass-(?![t]\b)/.test(line) && !GLASS_ALLOW_FILES.includes(rel)) {
       if (/var\(--glass-/.test(line)) {
-        push(`${rel}:${i + 1}:glass-var`, `组件引用了 --glass-*：${line.trim().slice(0, 80)}`)
+        push(
+          `${rel}:${i + 1}:glass-var`,
+          `组件引用了 --glass-*：${line.trim().slice(0, 80)}`
+        )
       }
     }
     if (/backdrop-blur-\[var\(/.test(line)) {
-      push(`${rel}:${i + 1}:blur-var`, `组件里写了变量模糊：${line.trim().slice(0, 80)}`)
+      push(
+        `${rel}:${i + 1}:blur-var`,
+        `组件里写了变量模糊：${line.trim().slice(0, 80)}`
+      )
     }
   })
 }
@@ -76,13 +84,21 @@ for (const file of walk(ROOT)) {
     }
     const body = src.slice(braceIdx + 1, j - 1)
     const compactSel = sel.replace(/\s+/g, ' ').trim()
-    const slotSel = sel.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\s+/g, ' ').trim()
+    const slotSel = sel
+      .replace(/\/\*[\s\S]*?\*\//g, '')
+      .replace(/\s+/g, ' ')
+      .trim()
     if (
       /\[data-slot=/.test(slotSel) &&
       /(^|\n)\s*(background-color|backdrop-filter):/.test(body)
     ) {
-      const slots = [...new Set(slotSel.match(/\[data-slot='[a-z-]+'\]/g) || [])].join(' ')
-      push(`theme-presets.css:slot-surface:${slots || compactSel.slice(0, 80)}`, `按组件刷表面：${slots || compactSel.slice(0, 80)}`)
+      const slots = [
+        ...new Set(slotSel.match(/\[data-slot='[a-z-]+'\]/g) || []),
+      ].join(' ')
+      push(
+        `theme-presets.css:slot-surface:${slots || compactSel.slice(0, 80)}`,
+        `按组件刷表面：${slots || compactSel.slice(0, 80)}`
+      )
     }
     i = j
   }
@@ -93,7 +109,12 @@ for (const file of walk(ROOT)) {
   const src = fs.readFileSync(PRESETS, 'utf8')
   src.split('\n').forEach((line, i) => {
     const m = /backdrop-filter:\s*blur\((\d+)px\)/.exec(line)
-    if (m) push(`theme-presets.css:hardcoded-blur:${m[1]}px`, `写死的模糊半径 ${m[1]}px：${line.trim().slice(0, 70)}`)
+    if (m) {
+      push(
+        `theme-presets.css:hardcoded-blur:${m[1]}px`,
+        `写死的模糊半径 ${m[1]}px：${line.trim().slice(0, 70)}`
+      )
+    }
   })
 }
 
@@ -102,14 +123,24 @@ for (const file of walk(ROOT)) {
   const src = fs.readFileSync(PRESETS, 'utf8')
   src.split('\n').forEach((line, i) => {
     const m = /backdrop-filter:\s*blur\((\d+)px\)/.exec(line)
-    if (m) push(`theme-presets.css:hardcoded-blur:${m[1]}px`, `写死的模糊半径 ${m[1]}px：${line.trim().slice(0, 70)}`)
+    if (m) {
+      push(
+        `theme-presets.css:hardcoded-blur:${m[1]}px`,
+        `写死的模糊半径 ${m[1]}px：${line.trim().slice(0, 70)}`
+      )
+    }
   })
 }
 
 const update = process.argv.includes('--update-baseline')
-const baseline = fs.existsSync(BASELINE) ? new Set(JSON.parse(fs.readFileSync(BASELINE, 'utf8'))) : new Set()
+const baseline = fs.existsSync(BASELINE)
+  ? new Set(JSON.parse(fs.readFileSync(BASELINE, 'utf8')))
+  : new Set()
 if (update) {
-  fs.writeFileSync(BASELINE, JSON.stringify([...new Set(hits.map((h) => h.key))].sort(), null, 0) + '\n')
+  fs.writeFileSync(
+    BASELINE,
+    `${JSON.stringify([...new Set(hits.map((h) => h.key))].sort(), null, 0)}\n`
+  )
   console.log(`baseline updated: ${hits.length} entries`)
   process.exit(0)
 }
@@ -121,5 +152,7 @@ if (!fresh.length) {
 }
 console.log(`theme surfaces: ${hits.length} total, ${fresh.length} new\n`)
 for (const h of fresh) console.log(`  ${h.detail}  [${h.key}]`)
-console.log('\n表面颜色/模糊请走 token（--surface-*）或 data-shell-surface；组件里不要引用 --glass-*。')
+console.log(
+  '\n表面颜色/模糊请走 token（--surface-*）或 data-shell-surface；组件里不要引用 --glass-*。'
+)
 process.exit(1)

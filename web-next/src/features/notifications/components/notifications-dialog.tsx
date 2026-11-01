@@ -1,4 +1,5 @@
 // @muw-owned
+/* eslint-disable react-refresh/only-export-components -- 组件与它的常量/类型同文件是项目既有惯例 */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Check, CheckCheck, Inbox, Trash2 } from 'lucide-react'
 import { useState } from 'react'
@@ -209,16 +210,13 @@ export function NotificationsDialog({
       counts.some((c) => c.type === tab.value && c.total > 0)
   )
   const typeUnread = (value: string) =>
-    value === ''
-      ? unread
-      : (counts.find((c) => c.type === value)?.unread ?? 0)
+    value === '' ? unread : (counts.find((c) => c.type === value)?.unread ?? 0)
 
   const markRead = useMutation({
     mutationFn: (ids: number[]) => markNotificationsRead(ids),
     onMutate: (ids) => {
-      queryClient.setQueryData<UserNotificationPage>(
-        queryKey,
-        (old) => applyMarkedRead(old, ids)
+      queryClient.setQueryData<UserNotificationPage>(queryKey, (old) =>
+        applyMarkedRead(old, ids)
       )
     },
     onError: resync,
@@ -227,19 +225,16 @@ export function NotificationsDialog({
   const markAll = useMutation({
     mutationFn: markAllNotificationsRead,
     onMutate: () => {
-      queryClient.setQueryData<UserNotificationPage>(
-        queryKey,
-        (old) => {
-          if (!old) return old
-          const marked =
-            applyMarkedRead(
-              old,
-              old.items.map((item) => item.id)
-            ) ?? old
-          // 服务端清的是全部未读（不止本页），角标直接归零
-          return { ...marked, unread: 0 }
-        }
-      )
+      queryClient.setQueryData<UserNotificationPage>(queryKey, (old) => {
+        if (!old) return old
+        const marked =
+          applyMarkedRead(
+            old,
+            old.items.map((item) => item.id)
+          ) ?? old
+        // 服务端清的是全部未读（不止本页），角标直接归零
+        return { ...marked, unread: 0 }
+      })
     },
     onError: resync,
   })

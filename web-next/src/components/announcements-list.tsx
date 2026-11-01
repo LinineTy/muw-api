@@ -1,4 +1,5 @@
 // @muw-owned
+/* eslint-disable react-refresh/only-export-components -- 组件与它的常量/类型同文件是项目既有惯例 */
 import type { TFunction } from 'i18next'
 import { Megaphone } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
@@ -32,7 +33,10 @@ interface AnnouncementsListProps {
 /**
  * Get relative time string from a date
  */
-export function getRelativeTime(publishDate: string | Date, t: TFunction): string {
+export function getRelativeTime(
+  publishDate: string | Date,
+  t: TFunction
+): string {
   if (!publishDate) return ''
 
   const now = new Date()
@@ -158,12 +162,8 @@ export function AnnouncementsList({
     <div className='flex flex-col'>
       {announcements.map((item, idx) => {
         const announcementKey = getAnnouncementRenderKey(item)
-        const publishDate = item.publishDate
-          ? new Date(item.publishDate)
-          : null
-        const relativeTime = publishDate
-          ? getRelativeTime(publishDate, t)
-          : ''
+        const publishDate = item.publishDate ? new Date(item.publishDate) : null
+        const relativeTime = publishDate ? getRelativeTime(publishDate, t) : ''
         const absoluteTime = publishDate
           ? formatDateTimeObject(publishDate)
           : ''

@@ -157,12 +157,9 @@ export function ChannelBoundAccounts(props: ChannelBoundAccountsProps) {
     }
   }, [open])
 
-  const addableAccounts = useMemo(
-    () =>
-      bindableAccounts.filter(
-        (acc) => !boundBindings.some((b) => b.account_id === acc.id)
-      ),
-    [bindableAccounts, boundBindings]
+  // useWatch 每次返回新数组，用 useMemo 等于每帧都重算；列表本来就不长，直接算
+  const addableAccounts = bindableAccounts.filter(
+    (acc) => !boundBindings.some((b) => b.account_id === acc.id)
   )
 
   const boundAccountId = boundBindings.length

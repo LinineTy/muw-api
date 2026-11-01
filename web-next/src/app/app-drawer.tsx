@@ -1,4 +1,5 @@
 // @muw-owned
+/* eslint-disable react-refresh/only-export-components -- 组件与它的常量/类型同文件是项目既有惯例 */
 
 import { Search } from 'lucide-react'
 import type { Transition } from 'motion/react'

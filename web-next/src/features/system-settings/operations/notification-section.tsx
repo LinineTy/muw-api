@@ -200,10 +200,11 @@ function wrapEmailShell(
     `<tr><td align="center" style="padding:28px 12px">` +
     `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" ` +
     `style="max-width:560px;width:100%;background:#ffffff;border:1px solid #e6e8ec;border-radius:14px;overflow:hidden">` +
-    `<tr><td height="4" style="height:4px;line-height:4px;font-size:0;background:${accent}">&nbsp;</td></tr>` +
-    headerRow +
-    titleRow +
-    `<tr><td style="padding:8px 26px 26px 26px;font-family:${font};font-size:15px;line-height:1.75;color:#1f2937">${body}</td></tr>` +
+    `<tr><td height="4" style="height:4px;line-height:4px;font-size:0;background:${accent}">&nbsp;</td></tr>${
+      headerRow
+    }${
+      titleRow
+    }<tr><td style="padding:8px 26px 26px 26px;font-family:${font};font-size:15px;line-height:1.75;color:#1f2937">${body}</td></tr>` +
     `<tr><td style="padding:16px 26px;border-top:1px solid #eef0f3;font-family:${font};font-size:12px;line-height:1.65;color:#6b7280">${footer}</td></tr>` +
     `</table></td></tr></table></div>`
   )
@@ -464,68 +465,75 @@ export function NotificationSection() {
               )
 
               return (
-              <div
-                key={entry.type}
-                role='button'
-                tabIndex={0}
-                onClick={() => setActiveType(entry.type)}
-                onKeyDown={(event) => {
-                  if (event.key === 'Enter' || event.key === ' ') {
-                    event.preventDefault()
-                    setActiveType(entry.type)
-                  }
-                }}
-                className='hover:bg-muted/40 focus-visible:ring-ring/50 flex w-full min-w-0 cursor-pointer flex-col gap-1.5 rounded-md border px-3 py-2 text-left transition focus-visible:ring-[3px] focus-visible:outline-none'
-              >
-                <div className='flex min-w-0 flex-wrap items-center gap-2'>
-                  <span className='text-sm font-medium'>{entry.title}</span>
-                  {entry.audience === 'admin' ? (
-                    <Badge variant='outline'>{t('Admin')}</Badge>
-                  ) : (
-                    <Badge variant='outline'>{t('User')}</Badge>
-                  )}
-                  {entry.override.disabled ? (
-                    <Badge variant='destructive'>{t('Disabled')}</Badge>
-                  ) : null}
-                  {hasOverride(entry.override) && !entry.override.disabled ? (
-                    <Badge variant='secondary'>{t('Customized')}</Badge>
-                  ) : null}
-                  {!entry.editable ? (
-                    <Badge variant='outline'>{t('System template')}</Badge>
-                  ) : null}
-                </div>
+                <div
+                  key={entry.type}
+                  role='button'
+                  tabIndex={0}
+                  onClick={() => setActiveType(entry.type)}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter' || event.key === ' ') {
+                      event.preventDefault()
+                      setActiveType(entry.type)
+                    }
+                  }}
+                  className='hover:bg-muted/40 focus-visible:ring-ring/50 flex w-full min-w-0 cursor-pointer flex-col gap-1.5 rounded-md border px-3 py-2 text-left transition focus-visible:ring-[3px] focus-visible:outline-none'
+                >
+                  <div className='flex min-w-0 flex-wrap items-center gap-2'>
+                    <span className='text-sm font-medium'>{entry.title}</span>
+                    {entry.audience === 'admin' ? (
+                      <Badge variant='outline'>{t('Admin')}</Badge>
+                    ) : (
+                      <Badge variant='outline'>{t('User')}</Badge>
+                    )}
+                    {entry.override.disabled ? (
+                      <Badge variant='destructive'>{t('Disabled')}</Badge>
+                    ) : null}
+                    {hasOverride(entry.override) && !entry.override.disabled ? (
+                      <Badge variant='secondary'>{t('Customized')}</Badge>
+                    ) : null}
+                    {!entry.editable ? (
+                      <Badge variant='outline'>{t('System template')}</Badge>
+                    ) : null}
+                  </div>
 
-                <p className='text-muted-foreground min-w-0 text-xs'>
-                  {entry.trigger}
-                </p>
+                  <p className='text-muted-foreground min-w-0 text-xs'>
+                    {entry.trigger}
+                  </p>
 
-                <div className='flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 border-t pt-2'>
-                  <NotifyFact label={t('Recipients')} value={entry.recipients} wrap />
-                  <NotifyFact label={t('Channels')} value={channelText} />
-                  <NotifyFact
-                    label={t('Last sent')}
-                    value={formatLastSent(entry.stats.last_at, t('Never sent'))}
-                  />
-                  <NotifyFact
-                    label={t('In-app count')}
-                    value={entry.stats.total}
-                  />
-                  {counted.length > 0 ? (
-                    <div className='ms-auto flex shrink-0 items-center gap-1'>
-                      {counted.map((key) => (
-                        <span
-                          key={key}
-                          className='bg-muted text-muted-foreground rounded px-1.5 py-0.5 text-[11px] whitespace-nowrap'
-                          title={t(CHANNEL_LABEL_KEYS[key])}
-                        >
-                          {t(CHANNEL_LABEL_KEYS[key])}{' '}
-                          {data?.matrix_stats?.[entry.type]?.[key]}
-                        </span>
-                      ))}
-                    </div>
-                  ) : null}
+                  <div className='flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 border-t pt-2'>
+                    <NotifyFact
+                      label={t('Recipients')}
+                      value={entry.recipients}
+                      wrap
+                    />
+                    <NotifyFact label={t('Channels')} value={channelText} />
+                    <NotifyFact
+                      label={t('Last sent')}
+                      value={formatLastSent(
+                        entry.stats.last_at,
+                        t('Never sent')
+                      )}
+                    />
+                    <NotifyFact
+                      label={t('In-app count')}
+                      value={entry.stats.total}
+                    />
+                    {counted.length > 0 ? (
+                      <div className='ms-auto flex shrink-0 items-center gap-1'>
+                        {counted.map((key) => (
+                          <span
+                            key={key}
+                            className='bg-muted text-muted-foreground rounded px-1.5 py-0.5 text-[11px] whitespace-nowrap'
+                            title={t(CHANNEL_LABEL_KEYS[key])}
+                          >
+                            {t(CHANNEL_LABEL_KEYS[key])}{' '}
+                            {data?.matrix_stats?.[entry.type]?.[key]}
+                          </span>
+                        ))}
+                      </div>
+                    ) : null}
+                  </div>
                 </div>
-              </div>
               )
             })
           )}

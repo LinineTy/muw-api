@@ -33,10 +33,12 @@ function extOf(name: string): string {
 // 按 MIME + 扩展名判定媒体类型;不认识的返回 null。
 function classifyFile(file: File): 'image' | 'video' | null {
   const ext = extOf(file.name)
-  if (file.type.startsWith('image/') || IMAGE_EXTENSIONS.has(ext))
+  if (file.type.startsWith('image/') || IMAGE_EXTENSIONS.has(ext)) {
     return 'image'
-  if (file.type.startsWith('video/') || VIDEO_EXTENSIONS.has(ext))
+  }
+  if (file.type.startsWith('video/') || VIDEO_EXTENSIONS.has(ext)) {
     return 'video'
+  }
   return null
 }
 

@@ -1,4 +1,5 @@
 // @muw-owned
+/* eslint-disable react-refresh/only-export-components -- 组件与它的常量/类型同文件是项目既有惯例 */
 import { useQuery } from '@tanstack/react-query'
 import { Gauge, Pencil, Plus, Trash2 } from 'lucide-react'
 import { useState } from 'react'

@@ -498,7 +498,8 @@ type ChannelConfigFieldsProps = {
 /** 每条通道自己的参数；没有参数的通道（站内消息）只说明一句。 */
 function ChannelConfigFields(props: ChannelConfigFieldsProps) {
   const { t } = useTranslation()
-  const { method, settings, onFieldChange, smtpConfigured, accountEmail } = props
+  const { method, settings, onFieldChange, smtpConfigured, accountEmail } =
+    props
 
   if (method === 'email') {
     return (

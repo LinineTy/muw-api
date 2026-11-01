@@ -1,7 +1,6 @@
 // @muw-owned
 
-import type { ReactNode } from 'react'
-import { useState, useEffect } from 'react'
+import { type ReactNode, useState, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
@@ -192,11 +191,7 @@ export function ProductPurchaseDialog(props: Props) {
           setConfirming(false)
         }
       }}
-      title={
-        <>
-          {props.title}
-        </>
-      }
+      title={props.title}
       contentClassName='max-sm:w-[calc(100vw-1.5rem)] sm:max-w-md'
       titleClassName='flex items-center gap-2'
       contentHeight='auto'

@@ -31,22 +31,20 @@ export function SettingsBreadcrumb(props: {
       </Link>
       <span aria-hidden='true'>/</span>
       {group ? (
-        <>
-          {props.title ? (
-            <>
-              <Link
-                to={settingsGroupPath(group.id) as never}
-                className='hover:text-foreground shrink-0 transition-colors'
-              >
-                {t(group.titleKey)}
-              </Link>
-              <span aria-hidden='true'>/</span>
-              <span className='text-foreground truncate'>{props.title}</span>
-            </>
-          ) : (
-            <span className='text-foreground shrink-0'>{t(group.titleKey)}</span>
-          )}
-        </>
+        props.title ? (
+          <>
+            <Link
+              to={settingsGroupPath(group.id) as never}
+              className='hover:text-foreground shrink-0 transition-colors'
+            >
+              {t(group.titleKey)}
+            </Link>
+            <span aria-hidden='true'>/</span>
+            <span className='text-foreground truncate'>{props.title}</span>
+          </>
+        ) : (
+          <span className='text-foreground shrink-0'>{t(group.titleKey)}</span>
+        )
       ) : (
         <span className='text-foreground truncate'>{props.title}</span>
       )}

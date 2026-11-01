@@ -51,7 +51,11 @@ export function QuotaPoolClaimCard({
   const { t } = useTranslation()
   // 额度池金额显示统一 2 位小数（大值保留 K/M 缩写）
   const fmtQuota = (v: number) =>
-    formatQuotaWithCurrency(v, { digitsLarge: 2, digitsSmall: 2, abbreviate: true })
+    formatQuotaWithCurrency(v, {
+      digitsLarge: 2,
+      digitsSmall: 2,
+      abbreviate: true,
+    })
   const [currentMonth, setCurrentMonth] = useState(() => {
     const now = new Date()
     return new Date(now.getFullYear(), now.getMonth(), 1)
@@ -264,13 +268,7 @@ export function QuotaPoolClaimCard({
   const weekDays = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa']
 
   const periodLabel = (value: string) =>
-    t(
-      value === 'daily'
-        ? 'Daily'
-        : value === 'monthly'
-          ? 'Monthly'
-          : 'Weekly'
-    )
+    t(value === 'daily' ? 'Daily' : value === 'monthly' ? 'Monthly' : 'Weekly')
 
   const amountSummary = useMemo(() => {
     if (!statusData) return ''
@@ -387,34 +385,34 @@ export function QuotaPoolClaimCard({
 
         {/* Stats */}
         <div className='grid grid-cols-3 gap-px border-b'>
-              <div className='bg-card p-3 text-center @md/content:p-5'>
-                <div className='text-xl font-semibold tracking-tight tabular-nums @md/content:text-2xl'>
-                  {status?.user_count || 0}
-                </div>
-                <div className='text-muted-foreground mt-0.5 text-[10px] font-medium @md/content:mt-1 @md/content:text-xs'>
-                  {t('Claims this period')}
-                </div>
-              </div>
-              <div className='bg-card p-3 text-center @md/content:p-5'>
-                <div className='text-xl font-semibold tracking-tight tabular-nums @md/content:text-2xl'>
-                  {fmtQuota(status?.user_granted || 0)}
-                </div>
-                <div className='text-muted-foreground mt-0.5 text-[10px] font-medium @md/content:mt-1 @md/content:text-xs'>
-                  {t('Earned this period')}
-                </div>
-              </div>
-              <div className='bg-card p-3 text-center @md/content:p-5'>
-                <div className='text-xl font-semibold tracking-tight tabular-nums @md/content:text-2xl'>
-                  {fmtQuota(status?.global_granted || 0)}
-                </div>
-                <div className='text-muted-foreground mt-0.5 text-[10px] font-medium @md/content:mt-1 @md/content:text-xs'>
-                  {t('Global issued this period')}
-                </div>
-              </div>
+          <div className='bg-card p-3 text-center @md/content:p-5'>
+            <div className='text-xl font-semibold tracking-tight tabular-nums @md/content:text-2xl'>
+              {status?.user_count || 0}
             </div>
+            <div className='text-muted-foreground mt-0.5 text-[10px] font-medium @md/content:mt-1 @md/content:text-xs'>
+              {t('Claims this period')}
+            </div>
+          </div>
+          <div className='bg-card p-3 text-center @md/content:p-5'>
+            <div className='text-xl font-semibold tracking-tight tabular-nums @md/content:text-2xl'>
+              {fmtQuota(status?.user_granted || 0)}
+            </div>
+            <div className='text-muted-foreground mt-0.5 text-[10px] font-medium @md/content:mt-1 @md/content:text-xs'>
+              {t('Earned this period')}
+            </div>
+          </div>
+          <div className='bg-card p-3 text-center @md/content:p-5'>
+            <div className='text-xl font-semibold tracking-tight tabular-nums @md/content:text-2xl'>
+              {fmtQuota(status?.global_granted || 0)}
+            </div>
+            <div className='text-muted-foreground mt-0.5 text-[10px] font-medium @md/content:mt-1 @md/content:text-xs'>
+              {t('Global issued this period')}
+            </div>
+          </div>
+        </div>
 
-            {!collapsed && (
-              <>
+        {!collapsed && (
+          <>
             {/* Calendar */}
             <div className='p-4 @md/content:p-6'>
               <div className='space-y-3 @md/content:space-y-4'>
@@ -478,7 +476,7 @@ export function QuotaPoolClaimCard({
                           !isToday && claimed && 'font-semibold'
                         )}
                       >
-                        <span className='tabular-nums leading-none'>
+                        <span className='leading-none tabular-nums'>
                           {dayNum}
                         </span>
                         {claimed ? (
@@ -492,9 +490,7 @@ export function QuotaPoolClaimCard({
                           >
                             <span className='text-[9px] @md/content:text-[10px]'>
                               +{formatQuotaShort(dayRecord.quota)}
-                              {dayRecord.count > 1
-                                ? `×${dayRecord.count}`
-                                : ''}
+                              {dayRecord.count > 1 ? `×${dayRecord.count}` : ''}
                             </span>
                           </span>
                         ) : checkedIn ? (
@@ -599,8 +595,8 @@ export function QuotaPoolClaimCard({
                 </div>
               </div>
             </div>
-              </>
-            )}
+          </>
+        )}
       </Card>
     </TooltipProvider>
   )

@@ -27,7 +27,6 @@ import {
 import { Switch } from '@/components/ui/switch'
 import { useUserGroupOptions } from '@/features/model-groups/hooks/use-group-options'
 
-
 import {
   SettingsForm,
   SettingsSwitchContent,
@@ -47,12 +46,8 @@ const subscriptionSettingsSchema = z.object({
   SubscriptionMaxSimultaneous: z.number().int().min(0),
 })
 
-type SubscriptionSettingsFormValues = z.infer<
-  typeof subscriptionSettingsSchema
->
-type SubscriptionSettingsFormInput = z.input<
-  typeof subscriptionSettingsSchema
->
+type SubscriptionSettingsFormValues = z.infer<typeof subscriptionSettingsSchema>
+type SubscriptionSettingsFormInput = z.input<typeof subscriptionSettingsSchema>
 
 type SubscriptionSettingsSectionProps = {
   defaultValues: {
@@ -70,10 +65,8 @@ const buildFormDefaults = (
 ): SubscriptionSettingsFormInput => ({
   SubscriptionAutoRenewEnabled: defaults.SubscriptionAutoRenewEnabled,
   SubscriptionPriorityEnabled: defaults.SubscriptionPriorityEnabled,
-  SubscriptionGroupUpgradeEnabled:
-    defaults.SubscriptionGroupUpgradeEnabled,
-  SubscriptionExclusiveGroupEnabled:
-    defaults.SubscriptionExclusiveGroupEnabled,
+  SubscriptionGroupUpgradeEnabled: defaults.SubscriptionGroupUpgradeEnabled,
+  SubscriptionExclusiveGroupEnabled: defaults.SubscriptionExclusiveGroupEnabled,
   SubscriptionGroupPriorities: defaults.SubscriptionGroupPriorities,
   SubscriptionMaxSimultaneous: defaults.SubscriptionMaxSimultaneous ?? 0,
 })
@@ -84,8 +77,13 @@ function parsePriorityRows(
 ): { group: string; priority: number }[] {
   try {
     const parsed: unknown = JSON.parse(value || '{}')
-    if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed))
+    if (
+      typeof parsed !== 'object' ||
+      parsed === null ||
+      Array.isArray(parsed)
+    ) {
       return []
+    }
     return Object.entries(parsed).map(([group, priority]) => ({
       group,
       priority: Number(priority) || 0,
@@ -171,7 +169,11 @@ function GroupPrioritiesEditor({
                   <SelectValue placeholder={t('Group name')} />
                 </SelectTrigger>
               </FormControl>
-              <SelectContent side='bottom' align='start' alignItemWithTrigger={false}>
+              <SelectContent
+                side='bottom'
+                align='start'
+                alignItemWithTrigger={false}
+              >
                 {options.map((g) => (
                   <SelectItem key={g} value={g}>
                     {g}
@@ -399,9 +401,7 @@ export function SubscriptionSettingsSection({
                     step={1}
                     {...field}
                     onChange={(e) =>
-                      field.onChange(
-                        Number.parseInt(e.target.value, 10) || 0
-                      )
+                      field.onChange(Number.parseInt(e.target.value, 10) || 0)
                     }
                   />
                 </FormControl>

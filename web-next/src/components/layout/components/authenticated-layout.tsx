@@ -17,5 +17,5 @@ type AuthenticatedLayoutProps = {
  * 重算分支，于是从新壳闪回旧桌面（慢网下能停好几秒）。
  */
 export function AuthenticatedLayout(props: AuthenticatedLayoutProps) {
-  return <>{props.children ?? <AnimatedOutlet />}</>
+  return props.children ?? <AnimatedOutlet />
 }

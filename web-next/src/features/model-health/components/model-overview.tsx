@@ -155,8 +155,7 @@ export function ModelOverview({
             sub={sampleSub(n)}
             tone={successTone(overview.success_rate)}
           />
-          <>
-            <MetricCard
+          <MetricCard
               label={`${t('Latency')}${t('Median')}`}
               value={
                 overview.latency_samples > 0
@@ -181,7 +180,6 @@ export function ModelOverview({
               }
               sub={sampleSub(overview.tps_samples, true)}
             />
-          </>
         </div>
       ) : (
         // 样本不足时不再把四张卡都塞成「样本不足」，只留成功率 + 一句说明，

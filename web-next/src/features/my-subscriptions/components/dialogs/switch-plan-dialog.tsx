@@ -1,4 +1,5 @@
 // @muw-owned
+/* eslint-disable react-refresh/only-export-components -- 组件与它的常量/类型同文件是项目既有惯例 */
 import { ArrowLeftRight, TrendingDown, TrendingUp } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -8,20 +9,20 @@ import { Dialog } from '@/components/dialog'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Separator } from '@/components/ui/separator'
-import { useSystemConfig } from '@/hooks/use-system-config'
-import { formatQuota } from '@/lib/format'
-import { DEFAULT_CURRENCY_CONFIG } from '@/stores/system-config-store'
 import {
   formatDuration,
   parseRenewTerms,
   planDurationSeconds,
 } from '@/features/subscriptions/lib'
-
-import { paySubscriptionBalance } from '../../api'
 import type {
   SubscriptionPlan,
   UserSubscription,
 } from '@/features/subscriptions/types'
+import { useSystemConfig } from '@/hooks/use-system-config'
+import { formatQuota } from '@/lib/format'
+import { DEFAULT_CURRENCY_CONFIG } from '@/stores/system-config-store'
+
+import { paySubscriptionBalance } from '../../api'
 import { useMySubscriptions } from '../my-subscriptions-provider'
 
 interface Props {
@@ -41,7 +42,8 @@ export function calcSubscriptionRemainingValue(
   // 用续费条款快照的周期时长与价格估值：续费只延长 end_time 不更新 start_time，
   // 用 end-start 当分母会被历史续费拉伸、稀释当前套餐价值。无快照回退当前套餐。
   const renewTerms = parseRenewTerms(sub?.renew_terms)
-  const periodSeconds = renewTerms?.duration_seconds ?? planDurationSeconds(plan)
+  const periodSeconds =
+    renewTerms?.duration_seconds ?? planDurationSeconds(plan)
   if (!periodSeconds || periodSeconds <= 0) return 0
   const price = renewTerms?.price_amount ?? Number(plan.price_amount || 0)
   const remain = Math.max(0, Number(sub.end_time || 0) - Date.now() / 1000)
@@ -187,8 +189,7 @@ export function SwitchPlanDialog(props: Props) {
             <div className='flex items-center justify-between font-medium'>
               <span className='text-muted-foreground'>{amountLabel}</span>
               <span className={amountClassName}>
-                {payAmount ? '+' : refundAmount ? '-' : ''}$
-                {diffAbs.toFixed(2)}
+                {payAmount ? '+' : refundAmount ? '-' : ''}${diffAbs.toFixed(2)}
               </span>
             </div>
           </div>
@@ -242,12 +243,8 @@ export function SwitchPlanDialog(props: Props) {
             </div>
             <div className='flex items-center justify-between font-medium'>
               <span className='text-muted-foreground'>{amountLabel}</span>
-              <span
-                className={amountClassName}
-                data-slot='switch-plan-amount'
-              >
-                {payAmount ? '+' : refundAmount ? '-' : ''}$
-                {diffAbs.toFixed(2)}
+              <span className={amountClassName} data-slot='switch-plan-amount'>
+                {payAmount ? '+' : refundAmount ? '-' : ''}${diffAbs.toFixed(2)}
               </span>
             </div>
             <p className='text-muted-foreground flex items-center gap-1 text-xs'>
