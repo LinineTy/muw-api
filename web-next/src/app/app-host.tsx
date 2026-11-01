@@ -65,20 +65,6 @@ class AppErrorBoundary extends Component<
 }
 
 /**
- * 实例内跳转的落点判据见 `resolveInstanceNavigation`：属于别的应用就交壳切过去
- * （已有实例则切换，没有就新开），本实例取消这次导航、留在原地。
- */
-function handleInstanceNavigate(href: string, currentAppId: string): boolean {
-  const decision = resolveInstanceNavigation(href, currentAppId)
-  if (decision.kind === 'stay') return false
-
-  useAppInstancesStore
-    .getState()
-    .openApp(decision.app.id, { path: href, title: decision.app.title })
-  return true
-}
-
-/**
  * 应用宿主（组件化形态）：窗口内直接渲染应用组件，不再用 iframe。
  *
  * 每个实例拿到自己的 memory history —— 实例内部的跳转、查询串状态照旧走
@@ -153,12 +139,27 @@ function InstanceRouter(props: { instance: HostInstance }) {
     }
   }, [])
 
-  const routing = useMemo<AppInstanceRouting>(
-    () => ({
+  // 落点判据见 `resolveInstanceNavigation`：整页级目标交主层（关窗 + 主层导航），
+  // 属于别的应用就交壳切过去，其余留在本实例。
+  const routing = useMemo<AppInstanceRouting>(() => {
+    const routing: AppInstanceRouting = {
       id: instance.id,
       appId: instance.appId,
       currentHref: () => currentHref.current,
-      requestNavigate: (href) => handleInstanceNavigate(href, instance.appId),
+      requestNavigate: (href) => {
+        const decision = resolveInstanceNavigation(href, instance.appId)
+        if (decision.kind === 'stay') return false
+
+        if (decision.kind === 'switch') {
+          useAppInstancesStore
+            .getState()
+            .openApp(decision.app.id, { path: href, title: decision.app.title })
+          return true
+        }
+
+        routing.leave(decision.href)
+        return true
+      },
       leave: (href) => {
         // 这个窗口已经渲染不了目标：先关掉它，再让主层导航过去
         useAppInstancesStore.getState().close(instance.id)
@@ -167,9 +168,9 @@ function InstanceRouter(props: { instance: HostInstance }) {
         }
         host.__shellNavigate?.(href)
       },
-    }),
-    [instance.id, instance.appId]
-  )
+    }
+    return routing
+  }, [instance.id, instance.appId])
 
   const router = useMemo(() => {
     if (!routeTree) return null
