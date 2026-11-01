@@ -159,6 +159,14 @@ function InstanceRouter(props: { instance: HostInstance }) {
       appId: instance.appId,
       currentHref: () => currentHref.current,
       requestNavigate: (href) => handleInstanceNavigate(href, instance.appId),
+      leave: (href) => {
+        // 这个窗口已经渲染不了目标：先关掉它，再让主层导航过去
+        useAppInstancesStore.getState().close(instance.id)
+        const host = window as unknown as {
+          __shellNavigate?: (href: string) => void
+        }
+        host.__shellNavigate?.(href)
+      },
     }),
     [instance.id, instance.appId]
   )

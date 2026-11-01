@@ -23,6 +23,12 @@ export type AppInstanceRouting = {
    *          false 表示目标仍在当前应用内，放行让实例自己导航。
    */
   requestNavigate: (href: string) => boolean
+  /**
+   * 离开窗口：目标要由主层渲染（公开页、桌面壳自己、协议端点）。
+   *
+   * 壳会关掉这个窗口，再把主层导航过去 —— 在窗口里渲染整页会套娃。
+   */
+  leave: (href: string) => void
 }
 
 export type InstanceNavigationDecision =

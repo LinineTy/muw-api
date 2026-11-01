@@ -16,14 +16,15 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { useNavigate, useRouter } from '@tanstack/react-router'
+import { useRouter } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 
+import { useBackHome } from '@/app/use-back-home'
 import { Button } from '@/components/ui/button'
 
 export function NotFoundError() {
   const { t } = useTranslation()
-  const navigate = useNavigate()
+  const backHome = useBackHome()
   const { history } = useRouter()
   return (
     <div className='h-svh'>
@@ -38,7 +39,7 @@ export function NotFoundError() {
           <Button variant='outline' onClick={() => history.go(-1)}>
             {t('Go Back')}
           </Button>
-          <Button onClick={() => navigate({ to: '/' })}>
+          <Button onClick={backHome}>
             {t('Back to Home')}
           </Button>
         </div>
