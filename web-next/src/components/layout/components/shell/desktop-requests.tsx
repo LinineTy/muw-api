@@ -7,8 +7,8 @@ import { getUserQuotaDates } from '@/features/dashboard/api'
 import { USAGE_LOGS_DEFAULT_SECTION } from '@/features/usage-logs/section-registry'
 import { formatNumber } from '@/lib/format'
 
-import { useOsShellNavigate } from './os-open'
-import { OsWidget, WIDGET_CLICKABLE_CLASS } from './os-widget'
+import { useShellNavigate } from './open'
+import { Widget, WIDGET_CLICKABLE_CLASS } from './widget'
 
 /**
  * OS 桌面 · 今日请求数小组件（1x1）
@@ -20,9 +20,9 @@ import { OsWidget, WIDGET_CLICKABLE_CLASS } from './os-widget'
  * 1x1 放不下趋势线，所以形态是"标签 + 大数字 + 今天"，不硬塞进度条（请求数没有天然百分比，
  * 硬造一个比值只会误导）。点击 = 打开使用日志（能看到构成这个数字的每一条）。
  */
-export function OsDesktopRequests() {
+export function DesktopRequests() {
   const { t } = useTranslation()
-  const osNavigate = useOsShellNavigate()
+  const shellNavigate = useShellNavigate()
 
   const { start, end } = useMemo(() => {
     const now = new Date()
@@ -35,7 +35,7 @@ export function OsDesktopRequests() {
   }, [])
 
   const { data } = useQuery({
-    queryKey: ['os-widget-today-requests', start],
+    queryKey: ['widget-today-requests', start],
     queryFn: async () => {
       const res = await getUserQuotaDates({
         start_timestamp: start,
@@ -50,12 +50,12 @@ export function OsDesktopRequests() {
   })
 
   return (
-    <OsWidget size='1x1'>
+    <Widget size='1x1'>
       <button
         type='button'
         // 使用日志的规范 URL = `/usage-logs/<默认分区>`（侧栏用的就是它）。
         // 传 `/usage-logs` 只是 redirect stub → 窗口标题变原始路径、Dock 没图标（2026-09-13截图）
-        onClick={() => osNavigate(`/usage-logs/${USAGE_LOGS_DEFAULT_SECTION}`)}
+        onClick={() => shellNavigate(`/usage-logs/${USAGE_LOGS_DEFAULT_SECTION}`)}
         className={WIDGET_CLICKABLE_CLASS}
       >
         <span className='text-muted-foreground truncate text-[0.6875rem] leading-none'>
@@ -68,6 +68,6 @@ export function OsDesktopRequests() {
           {t('Today')}
         </span>
       </button>
-    </OsWidget>
+    </Widget>
   )
 }

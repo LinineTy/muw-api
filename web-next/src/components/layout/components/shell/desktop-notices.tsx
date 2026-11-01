@@ -13,8 +13,8 @@ import { useNotifications } from '@/hooks/use-notifications'
 import { formatDateTimeObject } from '@/lib/time'
 import { cn } from '@/lib/utils'
 
-import { useOsNoticeStore } from './os-notice-store'
-import { OsWidget } from './os-widget'
+import { useNoticeStore } from './notice-store'
+import { Widget } from './widget'
 
 /**
  * OS 桌面 · 时间线公告**小组件**（3x2）
@@ -26,17 +26,17 @@ import { OsWidget } from './os-widget'
  * 也就不存在「鼠标移出页面后接缝处冒黑线、只有重绘才恢复」那类合成层陈旧绘制问题。
  * 默认显示最新一条；点卡体或底部箭头都能翻（循环）。无公告时不渲染，桌面保持干净。
  *
- * 2026-09-12 晚：迁入小组件系统（os-widget.tsx）当第一个样例。
+ * 2026-09-12 晚：迁入小组件系统（widget.tsx）当第一个样例。
  * 尺寸改由网格 span 决定（3x2 = 21.5 × 12.75rem），组件内不再写 `w-[21rem]` / 固定高度 ——
  * 那次的「宽度跟着公告长短变、右边漏空档」就是"组件自己定尺寸"造成的，系统里不再有这种口子。
  */
-export function OsDesktopNotices() {
+export function DesktopNotices() {
   const { t } = useTranslation()
   const { announcements, loading, unreadAnnouncementsCount } = useNotifications()
   const total = announcements.length
   const [active, setActive] = useState(0)
-  const collapsed = useOsNoticeStore((state) => state.collapsed)
-  const setCollapsed = useOsNoticeStore((state) => state.setCollapsed)
+  const collapsed = useNoticeStore((state) => state.collapsed)
+  const setCollapsed = useNoticeStore((state) => state.setCollapsed)
   // 收起后**先把格子让出来**：淡出 300ms 再卸载。
   // 之前只做透明+右移，格子还占着（2026-09-12：向右隐藏后仍占着宽度），
   // 而且 translate 溢出还会把组件的横向滚动条顶出来。
@@ -122,7 +122,7 @@ export function OsDesktopNotices() {
   const absoluteTime = publishDate ? formatDateTimeObject(publishDate) : ''
 
   return (
-    <OsWidget
+    <Widget
       size='3x2'
       aria-hidden={hidden}
       title={t('System Announcements')}
@@ -201,6 +201,6 @@ export function OsDesktopNotices() {
           ) : null}
         </div>
       </div>
-    </OsWidget>
+    </Widget>
   )
 }

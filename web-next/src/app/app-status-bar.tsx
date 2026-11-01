@@ -9,11 +9,11 @@ import { LanguageSwitcher } from '@/components/language-switcher'
 import {
   FAB_BALL_SM,
   FAB_ICON_SM,
-} from '@/components/layout/components/os-shell/os-ball-style'
-import { useOsShellNavigate } from '@/components/layout/components/os-shell/os-open'
-import { OsPreferencesDialog } from '@/components/layout/components/os-shell/os-preferences-dialog'
-import { OsQuickLinksDialog } from '@/components/layout/components/os-shell/os-quick-links-dialog'
-import { OsThirdPartyDialog } from '@/components/layout/components/os-shell/os-third-party-dialog'
+} from '@/components/layout/components/shell/fab-style'
+import { useShellNavigate } from '@/components/layout/components/shell/open'
+import { PreferencesDialog } from '@/components/layout/components/shell/preferences-dialog'
+import { QuickLinksDialog } from '@/components/layout/components/shell/quick-links-dialog'
+import { ThirdPartyDialog } from '@/components/layout/components/shell/third-party-dialog'
 import { SystemBrand } from '@/components/layout/components/system-brand'
 import { ProfileDropdown } from '@/components/profile-dropdown'
 import { useDirection } from '@/context/direction-provider'
@@ -28,20 +28,20 @@ import { cn } from '@/lib/utils'
 /**
  * 状态栏（桌面 / 平板）：只放全局入口，不承载功能导航。
  *
- * 形态与旧壳左细条一致，球体沿用同一套配方（`FAB_BALL_SM`）：
+ * 球体沿用同一套配方（`FAB_BALL_SM`）：
  *   上端 = 品牌（点去站点首页）
  *   下端 = [ 应用抽屉 · 快速导航 · 消息 · 偏好设置 · 第三方接入 ]
  *          ──────
  *          [ 语言 · 主题 · 头像 · 设置 ]
  *
- * 「抽屉」是新壳的功能入口（旧壳对应的是 Dock 上的开始磁贴）；
- * 其余球复用旧壳组件 —— 它们的跳转统一走 `window.__osShellOpenWindow`，
- * 由 `useShellBridge()` 接到新壳的实例列表上。
+ * 「抽屉」是功能入口（应用清单）；
+ * 其余球复用通用组件 —— 它们的跳转统一走 `window.__shellOpenWindow`，
+ * 由 `useShellBridge()` 接到壳的实例列表上。
  */
 export function AppStatusBar(props: { onOpenApps: () => void }) {
   const { dir } = useDirection()
   const side: 'left' | 'right' = dir === 'rtl' ? 'left' : 'right'
-  const osNavigate = useOsShellNavigate()
+  const shellNavigate = useShellNavigate()
   const { t } = useTranslation()
 
   return (
@@ -100,7 +100,7 @@ export function AppStatusBar(props: { onOpenApps: () => void }) {
           <ProfileDropdown
             contentSide={side}
             contentAlign='center'
-            onNavigate={(path) => osNavigate(path)}
+            onNavigate={(path) => shellNavigate(path)}
             trigger={
               <button
                 type='button'
@@ -136,7 +136,7 @@ function QuickLinksBall() {
       >
         <Globe className={FAB_ICON_SM} aria-hidden='true' />
       </button>
-      <OsQuickLinksDialog open={open} onOpenChange={setOpen} />
+      <QuickLinksDialog open={open} onOpenChange={setOpen} />
     </>
   )
 }
@@ -190,7 +190,7 @@ function PreferencesBall() {
       >
         <Component className={FAB_ICON_SM} aria-hidden='true' />
       </button>
-      <OsPreferencesDialog open={open} onOpenChange={setOpen} />
+      <PreferencesDialog open={open} onOpenChange={setOpen} />
     </>
   )
 }
@@ -218,7 +218,7 @@ function ThirdPartyBall() {
       >
         <MessageSquare className={FAB_ICON_SM} aria-hidden='true' />
       </button>
-      <OsThirdPartyDialog open={open} onOpenChange={setOpen} />
+      <ThirdPartyDialog open={open} onOpenChange={setOpen} />
     </>
   )
 }

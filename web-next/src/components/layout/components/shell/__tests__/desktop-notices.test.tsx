@@ -2,7 +2,7 @@
 import { render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, test, vi } from 'vitest'
 
-import { OsDesktopNotices } from '../os-desktop-notices'
+import { DesktopNotices } from '../desktop-notices'
 
 /**
  * 桌面公告卡 · 「新公告自动展开」回归网
@@ -51,14 +51,14 @@ afterEach(() => {
   state = { announcements: [], loading: false, unreadAnnouncementsCount: 0 }
 })
 
-describe('OsDesktopNotices', () => {
+describe('DesktopNotices', () => {
   test('未读数增加（新公告到来）时，已收起的卡片自动展开', async () => {
     state = {
       announcements: [announcement(1, '第一条')],
       loading: false,
       unreadAnnouncementsCount: 1,
     }
-    const { container, rerender } = render(<OsDesktopNotices />)
+    const { container, rerender } = render(<DesktopNotices />)
     // 首帧是淡入前的透明态（entered=false），等 rAF 跑完
     await waitFor(() =>
       expect(card(container)).not.toHaveAttribute('aria-hidden', 'true')
@@ -66,7 +66,7 @@ describe('OsDesktopNotices', () => {
 
     // 点 × 收起 → 先透明（过渡），随后整卡卸载、把格子还给网格
     screen.getByLabelText('Close').click()
-    rerender(<OsDesktopNotices />)
+    rerender(<DesktopNotices />)
     await waitFor(() => expect(card(container)?.getAttribute('aria-hidden')).toBe('true'))
     await waitFor(() => expect(card(container)).toBeNull(), { timeout: 2000 })
 
@@ -76,7 +76,7 @@ describe('OsDesktopNotices', () => {
       loading: false,
       unreadAnnouncementsCount: 2,
     }
-    rerender(<OsDesktopNotices />)
+    rerender(<DesktopNotices />)
     await waitFor(() =>
       expect(card(container)).not.toHaveAttribute('aria-hidden', 'true')
     )
@@ -88,19 +88,19 @@ describe('OsDesktopNotices', () => {
       loading: false,
       unreadAnnouncementsCount: 1,
     }
-    const { container, rerender } = render(<OsDesktopNotices />)
+    const { container, rerender } = render(<DesktopNotices />)
     screen.getByLabelText('Close').click()
-    rerender(<OsDesktopNotices />)
+    rerender(<DesktopNotices />)
     await waitFor(() => expect(card(container)).toBeNull(), { timeout: 2000 })
 
     // 重渲染（数字没变）也不能自己冒出来
-    rerender(<OsDesktopNotices />)
+    rerender(<DesktopNotices />)
     expect(card(container)).toBeNull()
   })
 
   test('没有公告时不渲染', () => {
     state = { announcements: [], loading: false, unreadAnnouncementsCount: 0 }
-    const { container } = render(<OsDesktopNotices />)
+    const { container } = render(<DesktopNotices />)
     expect(card(container)).toBeNull()
   })
 })

@@ -2,31 +2,30 @@
 
 import { useEffect } from 'react'
 
-import { isShellExemptUrl } from '@/components/layout/components/os-shell/os-open'
+import { isShellExemptUrl } from '@/components/layout/components/shell/open'
 
 import { useAppInstancesStore } from './instance-store'
 import { matchAppByLegacyPath } from './manifest'
 
-/** 旧壳留出的开窗入口：全局组件（快速导航 / 头像菜单 / 消息 / 磁贴）都用它交出跳转 */
+/** 开窗入口：全局组件（快速导航 / 头像菜单 / 消息 / 状态栏）都用它交出跳转 */
 type ShellOpenWindowBridge = (url: string) => boolean
 
 /**
- * 把旧壳的「开窗」入口接到新壳上。
+ * 把全局入口的「开窗」交到壳的实例列表上。
  *
- * 旧壳里那些全局入口统一调用 `window.__osShellOpenWindow(url)`，返回 false 表示
- * 宿主不接管（设置页、协议端点、独立页交回路由）。新壳装上这个桥之后，同一批
- * 组件不用改一行就能在新壳里"开应用"而不是跳页面。
+ * 这些全局入口统一调用 `window.__shellOpenWindow(url)`，返回 false 表示宿主不
+ * 接管（协议端点、独立页交回路由）。接上桥之后，同一批组件开应用而不是跳页面。
  */
 export function useShellBridge() {
   const openApp = useAppInstancesStore((state) => state.openApp)
 
   useEffect(() => {
     const host = window as unknown as {
-      __osShellOpenWindow?: ShellOpenWindowBridge
+      __shellOpenWindow?: ShellOpenWindowBridge
     }
-    const previous = host.__osShellOpenWindow
+    const previous = host.__shellOpenWindow
 
-    host.__osShellOpenWindow = (url) => {
+    host.__shellOpenWindow = (url) => {
       if (isShellExemptUrl(url)) return false
       const pathname = url.split('?')[0]
       const app = matchAppByLegacyPath(pathname)
@@ -36,7 +35,7 @@ export function useShellBridge() {
     }
 
     return () => {
-      host.__osShellOpenWindow = previous
+      host.__shellOpenWindow = previous
     }
   }, [openApp])
 }

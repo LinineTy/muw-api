@@ -7,8 +7,8 @@ import { getUserLogStats } from '@/features/usage-logs/api'
 import { formatQuota } from '@/lib/format'
 import { getSelf } from '@/lib/api'
 
-import { useOsShellNavigate } from './os-open'
-import { OsWidget } from './os-widget'
+import { useShellNavigate } from './open'
+import { Widget } from './widget'
 
 /**
  * OS 桌面 · 余额小组件（2x1）
@@ -21,12 +21,12 @@ import { OsWidget } from './os-widget'
  * 注意：两个 useQuery 都写在 hooks 顶层（用 `enabled` 控制而不是提前 return），
  * 余额没拿到就整块不渲染 —— 宁可少一个组件，也不要空壳。
  */
-export function OsDesktopBalance() {
+export function DesktopBalance() {
   const { t } = useTranslation()
-  const osNavigate = useOsShellNavigate()
+  const shellNavigate = useShellNavigate()
 
   const { data: selfData } = useQuery({
-    queryKey: ['os-widget-self'],
+    queryKey: ['widget-self'],
     queryFn: getSelf,
     staleTime: 60000,
   })
@@ -39,7 +39,7 @@ export function OsDesktopBalance() {
   }, [])
 
   const { data: todayQuota } = useQuery({
-    queryKey: ['os-widget-today-quota', todayStart],
+    queryKey: ['widget-today-quota', todayStart],
     queryFn: async () => {
       const res = await getUserLogStats({
         start_timestamp: todayStart,
@@ -56,10 +56,10 @@ export function OsDesktopBalance() {
     user && typeof user.quota === 'number' ? formatQuota(user.quota) : null
 
   return (
-    <OsWidget size='2x1'>
+    <Widget size='2x1'>
       <button
         type='button'
-        onClick={() => osNavigate('/wallet')}
+        onClick={() => shellNavigate('/wallet')}
         // 不用 WIDGET_CLICKABLE_CLASS 的 justify-between：那会把大数字压到卡底（2026-09-12
         // "余额往上挪点"）。这里标签行贴顶（与相邻卡的标签同一水平线），数字在剩余空间里居中。
         className='focus-visible:ring-ring/40 flex h-full w-full cursor-pointer flex-col text-left outline-none focus-visible:ring-2'
@@ -77,6 +77,6 @@ export function OsDesktopBalance() {
           </span>
         </span>
       </button>
-    </OsWidget>
+    </Widget>
   )
 }

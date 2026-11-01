@@ -34,12 +34,12 @@ export const WHALE_SOUND_FILES: Record<
   { press: string; release: string }
 > = {
   duck: {
-    press: '/os-whale/duck-press.mp3',
-    release: '/os-whale/duck-release.mp3',
+    press: '/whale/duck-press.mp3',
+    release: '/whale/duck-release.mp3',
   },
   fx1: {
-    press: '/os-whale/fx1-press.mp3',
-    release: '/os-whale/fx1-release.mp3',
+    press: '/whale/fx1-press.mp3',
+    release: '/whale/fx1-release.mp3',
   },
 }
 
@@ -64,10 +64,10 @@ function clampVolume(value: number): number {
   return Math.min(1, Math.max(0, Math.round(value * 100) / 100))
 }
 
-type OsWhaleStore = {
+type WhaleStore = {
   /**
    * 整个挂件的显隐（2026-09-14：「万一不想看了还能关掉」）。
-   * 关掉 = `OsWhale` 直接不渲染：盒子/像素命中/气泡/音效一起消失，右下角点击照常穿透。
+   * 关掉 = `Whale` 直接不渲染：盒子/像素命中/气泡/音效一起消失，右下角点击照常穿透。
    * 入口在侧栏「鲸鱼」球 —— 球属于竖条、不受这里影响，所以关了还能再打开。
    */
   visible: boolean
@@ -86,7 +86,7 @@ type OsWhaleStore = {
   setVisible: (visible: boolean) => void
 }
 
-export const useOsWhaleStore = create<OsWhaleStore>()(
+export const useWhaleStore = create<WhaleStore>()(
   persist(
     (set) => ({
       visible: true,
@@ -101,6 +101,7 @@ export const useOsWhaleStore = create<OsWhaleStore>()(
       setVisible: (visible) => set({ visible }),
     }),
     {
+      // 持久化键：改名会让已保存的挂件偏好失效
       name: 'os-whale',
       partialize: (state) => ({
         visible: state.visible,
@@ -111,7 +112,7 @@ export const useOsWhaleStore = create<OsWhaleStore>()(
       }),
       // 存进去的可能是手改过的脏值，读出来一律过一遍边界
       merge: (persisted, current) => {
-        const saved = (persisted ?? {}) as Partial<OsWhaleStore>
+        const saved = (persisted ?? {}) as Partial<WhaleStore>
         return {
           ...current,
           visible: saved.visible !== false,

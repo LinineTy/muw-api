@@ -3,7 +3,7 @@ import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { OsThirdPartyDialog } from '../os-third-party-dialog'
+import { ThirdPartyDialog } from '../third-party-dialog'
 
 // http 客户端走 <Link> 进站内 /chat/<id>：测试里换成普通 a（把 $chatId 填上）
 vi.mock('@tanstack/react-router', async (importOriginal) => ({
@@ -61,14 +61,14 @@ vi.mock('@/features/chat/hooks/use-active-chat-key', () => ({
   fetchActiveChatKey: () => fetchActiveChatKey(),
 }))
 
-describe('OsThirdPartyDialog', () => {
+describe('ThirdPartyDialog', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     vi.restoreAllMocks()
   })
 
   it('列出客户端：http 的进站内窗口、本地客户端带密钥拉起、fluent 过滤掉', () => {
-    render(<OsThirdPartyDialog open onOpenChange={() => {}} />)
+    render(<ThirdPartyDialog open onOpenChange={() => {}} />)
 
     // fluent 不渲染
     expect(screen.queryByText('Fluent')).toBeNull()
@@ -87,7 +87,7 @@ describe('OsThirdPartyDialog', () => {
     const user = userEvent.setup()
     const open = vi.spyOn(window, 'open').mockReturnValue(null)
     const onOpenChange = vi.fn()
-    render(<OsThirdPartyDialog open onOpenChange={onOpenChange} />)
+    render(<ThirdPartyDialog open onOpenChange={onOpenChange} />)
 
     await user.click(screen.getByText('Plain Client'))
 
@@ -100,7 +100,7 @@ describe('OsThirdPartyDialog', () => {
   it('需要密钥的本地客户端：先取密钥再拼链接拉起', async () => {
     const user = userEvent.setup()
     const open = vi.spyOn(window, 'open').mockReturnValue(null)
-    render(<OsThirdPartyDialog open onOpenChange={() => {}} />)
+    render(<ThirdPartyDialog open onOpenChange={() => {}} />)
 
     await user.click(screen.getByText('Cherry Studio'))
 

@@ -13,14 +13,14 @@ import { persist } from 'zustand/middleware'
  * 注意：按浏览器存，同一浏览器换账号登录会沿用上一个人的显隐 —— 目前可接受，
  * 真要多账号隔离再说（那属于"偏好要不要跟账号走"，跟后端同步是同一个决定）。
  */
-type OsWidgetStore = {
+type WidgetStore = {
   /** id → true 表示被用户隐藏 */
   hidden: Record<string, boolean>
   toggle: (id: string) => void
   show: (id: string) => void
 }
 
-export const useOsWidgetStore = create<OsWidgetStore>()(
+export const useWidgetStore = create<WidgetStore>()(
   persist(
     (set, get) => ({
       hidden: {},
@@ -33,6 +33,7 @@ export const useOsWidgetStore = create<OsWidgetStore>()(
       },
     }),
     {
+      // 持久化键：改名会让已保存的挂件偏好失效
       name: 'os-desktop-widgets',
       partialize: (state) => ({ hidden: state.hidden }),
     }

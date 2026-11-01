@@ -3,21 +3,21 @@ import { useNavigate } from '@tanstack/react-router'
 import { useCallback } from 'react'
 
 /**
- * OS 桌面壳开窗能力(宿主注入):
- * authenticated-layout 桌面分支挂载 window.__osShellOpenWindow,
- * 全局组件(头像菜单/搜索/导航球/空态网格)通过它把"路由跳转"转成"开新窗口"。
- * 返回 true = 已开窗处理;false = 宿主不处理(如设置页走主层完整布局),调用方回退路由。
- * 故意走 window 注入而非模块 import——经 use-os-nav 的模块链会形成
- * 跨 chunk 循环依赖,打包后绑定丢失(ReferenceError)。
+ * 壳的开窗能力(宿主注入):
+ * 壳挂载时由 app/shell-bridge.ts 接上 window.__shellOpenWindow,
+ * 全局组件(头像菜单/搜索/状态栏/空态网格)通过它把"路由跳转"转成"开新窗口"。
+ * 返回 true = 已开窗处理;false = 宿主不接管(协议端点和独立页交回路由)。
+ * 故意走 window 注入而非模块 import——模块链会形成跨 chunk 循环依赖,
+ * 打包后绑定丢失(ReferenceError)。
  */
-export type OsShellOpenWindow = (url: string) => boolean
+export type ShellOpenWindow = (url: string) => boolean
 
 /** 壳的桌面路径:刷新/深链/从设置返回的落点,不再是 /dashboard(概览) */
-export const OS_SHELL_HOME = '/next'
+export const SHELL_HOME = '/next'
 
 /** 壳自身路径(含旧别名 /console)——窗口里再跳它没有意义,一律交回主层 */
 export function isShellHomeUrl(pathname: string) {
-  return pathname === OS_SHELL_HOME || pathname === '/console'
+  return pathname === SHELL_HOME || pathname === '/console'
 }
 
 /** 协议端点(授权同意页 / 第三方登录回调)不该被壳接管:
@@ -46,22 +46,22 @@ export function isShellExemptUrl(url: string) {
   return isStandaloneProtocolUrl(url) || isStandalonePageUrl(url)
 }
 
-export function getOsShellOpenWindow(): OsShellOpenWindow | undefined {
-  return (window as unknown as { __osShellOpenWindow?: OsShellOpenWindow })
-    .__osShellOpenWindow
+export function getShellOpenWindow(): ShellOpenWindow | undefined {
+  return (window as unknown as { __shellOpenWindow?: ShellOpenWindow })
+    .__shellOpenWindow
 }
 
 /**
  * 环境感知跳转:
- * - 桌面壳且非设置页:openWindow 开新窗口
- * - 设置页/iframe 内容/移动端/默认布局:正常路由跳转(传 fallback 用调用方原逻辑)
+ * - 壳已接上开窗入口:交点开成新窗口
+ * - 未接上(移动端/独立页/壳尚未挂载):正常路由跳转(传 fallback 用调用方原逻辑)
  */
-export function useOsShellNavigate() {
+export function useShellNavigate() {
   const navigate = useNavigate()
 
   return useCallback(
     (url: string, fallback?: () => void): boolean => {
-      const open = getOsShellOpenWindow()
+      const open = getShellOpenWindow()
       if (open?.(url)) return true
       if (fallback) {
         fallback()

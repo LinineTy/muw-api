@@ -3,12 +3,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { OS_WIDGETS } from '@/components/layout/components/os-shell/os-widget-registry'
+import { WIDGETS } from '@/components/layout/components/shell/widget-registry'
 
 /** 多格组件内部格子之间的缝：取 4px，与组件之间的间距一致（原来无缝会贴死，
  *  给到 12px 又比外侧间距还宽、不协调）。 */
 const WIDGET_INNER_GAP = '0.25rem'
-import { useOsWidgetStore } from '@/components/layout/components/os-shell/os-widget-store'
+import { useWidgetStore } from '@/components/layout/components/shell/widget-store'
 import {
   ContextMenu,
   ContextMenuContent,
@@ -39,7 +39,7 @@ import type { AppEntry } from './types'
  * - 图标从抽屉右键「添加到桌面」来；图标/组件各自右键有自己的菜单
  * - 桌面空白处右键 →「整理桌面」：进去之后**所有条目都可拖**，松手吸附格子，
  *   压到别人就把对方**挤到最近空位**（挤开的结果一并落盘）
- * - 网格度量与旧壳一致（列 7rem / 行 6.25rem / 缝 0.25·0.5rem），所以图标与组件卡对齐
+ * - 网格度量（列 7rem / 行 6.25rem / 缝 0.25·0.5rem），所以图标与组件卡对齐
  * - 窗口是绝对定位的兄弟层，天然盖在桌面之上，最小化后桌面自然露出
  */
 const ICON_SPAN: DesktopSpan = { col: 1, row: 1 }
@@ -58,14 +58,14 @@ type DesktopItem =
       region: 'right'
       kind: 'widget'
       id: string
-      Render: (typeof OS_WIDGETS)[number]['Render']
+      Render: (typeof WIDGETS)[number]['Render']
     }
 
 export function AppDesktop() {
   const { t } = useTranslation()
   const ids = useDesktopIconsStore((state) => state.ids)
   const removeIcon = useDesktopIconsStore((state) => state.remove)
-  const hiddenWidgets = useOsWidgetStore((state) => state.hidden)
+  const hiddenWidgets = useWidgetStore((state) => state.hidden)
   const cells = useDesktopLayoutStore((state) => state.cells)
   const setCells = useDesktopLayoutStore((state) => state.setCells)
   const [editing, setEditing] = useState(false)
@@ -98,7 +98,7 @@ export function AppDesktop() {
 
   const metrics: DesktopMetrics = measureGrid(size.w, size.h, rootFont)
   const apps = ids.map((id) => getApp(id)).filter((app) => app !== undefined)
-  const widgets = OS_WIDGETS.filter((entry) => !hiddenWidgets[entry.id])
+  const widgets = WIDGETS.filter((entry) => !hiddenWidgets[entry.id])
   const items: DesktopItem[] = [
     ...apps.map((app) => ({
       key: `app:${app.id}`,
@@ -183,7 +183,7 @@ export function AppDesktop() {
           <div className='h-full w-full p-4'>
             <div
               ref={boardRef}
-              data-os-desktop=''
+              data-shell-desktop=''
               data-testid='app-desktop-board'
               className={cn(
                 'relative h-full w-full',

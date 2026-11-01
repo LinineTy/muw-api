@@ -6,8 +6,8 @@ import { AnimatePresence, motion } from 'motion/react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { useOsShellNavigate } from '@/components/layout/components/os-shell/os-open'
-import { OsPreferencesDialog } from '@/components/layout/components/os-shell/os-preferences-dialog'
+import { useShellNavigate } from '@/components/layout/components/shell/open'
+import { PreferencesDialog } from '@/components/layout/components/shell/preferences-dialog'
 import { ProfileDropdown } from '@/components/profile-dropdown'
 import { getModelHealth } from '@/features/model-health/api'
 import { summarizeModelHealth } from '@/features/model-health/lib/summary'
@@ -53,7 +53,7 @@ function healthTone(value: number | null) {
  */
 function ModelHealthPill() {
   const { t } = useTranslation()
-  const osNavigate = useOsShellNavigate()
+  const shellNavigate = useShellNavigate()
 
   const { data } = useQuery({
     queryKey: ['model-health', 1, false],
@@ -75,7 +75,7 @@ function ModelHealthPill() {
       type='button'
       aria-label={t('Model Health')}
       title={t('Model Health')}
-      onClick={() => osNavigate('/model-health')}
+      onClick={() => shellNavigate('/model-health')}
       className='border-border/60 hover:bg-accent flex h-7 shrink-0 items-center gap-1 rounded-full border px-2'
     >
       <HeartPulse className={cn('size-3.5', tone)} aria-hidden='true' />
@@ -88,7 +88,7 @@ function ModelHealthPill() {
 
 export function MobileShell() {
   const { t } = useTranslation()
-  const osNavigate = useOsShellNavigate()
+  const shellNavigate = useShellNavigate()
   const instances = useAppInstancesStore((state) => state.instances)
   const activeId = useAppInstancesStore((state) => state.activeId)
   const activate = useAppInstancesStore((state) => state.activate)
@@ -139,7 +139,7 @@ export function MobileShell() {
         )}
         <ProfileDropdown
           contentAlign='end'
-          onNavigate={(path) => osNavigate(path)}
+          onNavigate={(path) => shellNavigate(path)}
           onOpenPreferences={() => setPrefsOpen(true)}
           trigger={
             <button
@@ -307,7 +307,7 @@ export function MobileShell() {
         )}
       </AnimatePresence>
 
-      <OsPreferencesDialog open={prefsOpen} onOpenChange={setPrefsOpen} />
+      <PreferencesDialog open={prefsOpen} onOpenChange={setPrefsOpen} />
       {closeConfirm}
     </div>
   )

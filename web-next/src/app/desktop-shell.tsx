@@ -3,7 +3,7 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { useState } from 'react'
 
-import { OsWhale } from '@/components/layout/components/os-shell/os-whale'
+import { Whale } from '@/components/layout/components/shell/whale'
 import { cn } from '@/lib/utils'
 
 import { AppDesktop } from './app-desktop'
@@ -51,7 +51,7 @@ export function DesktopShell() {
 
       {instances.length > 0 && <AppDock />}
 
-      <OsWhale />
+      <Whale />
 
       <AnimatePresence>
         {drawerOpen && (

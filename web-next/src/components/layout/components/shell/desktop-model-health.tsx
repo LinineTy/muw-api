@@ -5,8 +5,8 @@ import { useTranslation } from 'react-i18next'
 import { getModelHealth } from '@/features/model-health/api'
 import { summarizeModelHealth } from '@/features/model-health/lib/summary'
 
-import { useOsShellNavigate } from './os-open'
-import { OsWidget, WIDGET_CLICKABLE_CLASS } from './os-widget'
+import { useShellNavigate } from './open'
+import { Widget, WIDGET_CLICKABLE_CLASS } from './widget'
 
 /**
  * OS 桌面 · 模型健康度小组件（1x1）
@@ -23,9 +23,9 @@ import { OsWidget, WIDGET_CLICKABLE_CLASS } from './os-widget'
  * 早期版本直接 return null，结果他那边库里没有测试记录 → 整张卡消失、下面还留个洞；
  * 组件"悄悄消失"比"显示一个 —"糟糕得多。只在**没有任何可信数值**时给 —，绝不显示假的 100%。
  */
-export function OsDesktopModelHealth() {
+export function DesktopModelHealth() {
   const { t } = useTranslation()
-  const osNavigate = useOsShellNavigate()
+  const shellNavigate = useShellNavigate()
 
   const { data } = useQuery({
     queryKey: ['model-health', 1, false],
@@ -51,10 +51,10 @@ export function OsDesktopModelHealth() {
   const barWidth = value ?? 0
 
   return (
-    <OsWidget size='1x1'>
+    <Widget size='1x1'>
       <button
         type='button'
-        onClick={() => osNavigate('/model-health')}
+        onClick={() => shellNavigate('/model-health')}
         className={WIDGET_CLICKABLE_CLASS}
       >
         <span className='text-muted-foreground truncate text-[0.6875rem] leading-none'>
@@ -70,6 +70,6 @@ export function OsDesktopModelHealth() {
           />
         </span>
       </button>
-    </OsWidget>
+    </Widget>
   )
 }

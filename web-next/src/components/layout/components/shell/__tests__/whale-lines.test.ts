@@ -9,7 +9,7 @@ import {
   WHALE_SNARK_LINES,
   WHALE_SOLO_LINES,
   WHALE_WHINE_LINES,
-} from '../os-whale-lines'
+} from '../whale-lines'
 
 /**
  * 小鲸鱼台词池 · 「只有嘴，没有数据」的护栏

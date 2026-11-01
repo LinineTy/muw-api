@@ -54,7 +54,7 @@ function RowTrailing({ type, loading }: { type: ChatPreset['type']; loading: boo
  *
  * `fluent` 类型和其它两处入口一样过滤掉（它是上游残留类型，站内不渲染）。
  */
-export function OsThirdPartyDialog({
+export function ThirdPartyDialog({
   open,
   onOpenChange,
 }: {

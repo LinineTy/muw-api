@@ -2,19 +2,19 @@
 import { act, fireEvent, render } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 
-import { OsWhale } from '../os-whale'
+import { Whale } from '../whale'
 import {
   WHALE_GIF_FAIL_LINES,
   WHALE_PRAISE_LINES,
   WHALE_SNARK_LINES,
   WHALE_SOLO_LINES,
   WHALE_WHINE_LINES,
-} from '../os-whale-lines'
+} from '../whale-lines'
 import {
-  useOsWhaleStore,
+  useWhaleStore,
   WHALE_DEFAULT_SCALE,
   WHALE_DEFAULT_SOUND_SET,
-} from '../os-whale-store'
+} from '../whale-store'
 
 /**
  * 小鲸鱼挂件 · 手感契约
@@ -47,7 +47,7 @@ beforeEach(() => {
   vi.spyOn(window.HTMLMediaElement.prototype, 'pause').mockImplementation(
     () => undefined
   )
-  useOsWhaleStore.setState({
+  useWhaleStore.setState({
     scale: WHALE_DEFAULT_SCALE,
     soundOn: true,
     volume: 1,
@@ -96,9 +96,9 @@ function bubbleText(container: HTMLElement) {
   return container.textContent ?? ''
 }
 
-describe('OsWhale', () => {
+describe('Whale', () => {
   test('右下角定格，尺寸跟着 store 的倍数走（默认 1.2 倍）', () => {
-    const { container } = render(<OsWhale />)
+    const { container } = render(<Whale />)
     const shell = whaleShell(container)
     expect(shell.className).toContain('fixed')
     expect(shell.className).toContain('right-0')
@@ -108,12 +108,12 @@ describe('OsWhale', () => {
     // jsdom 的 CSS 解析器不认识 clamp/calc，直接看 inline style 原文
     expect(shell.getAttribute('style')).toContain('* 1.2)')
 
-    act(() => useOsWhaleStore.getState().setScale(1.8))
+    act(() => useWhaleStore.getState().setScale(1.8))
     expect(whaleShell(container).getAttribute('style')).toContain('* 1.8)')
   })
 
   test('按下去压扁（底部不动），松手回弹', () => {
-    const { container } = render(<OsWhale />)
+    const { container } = render(<Whale />)
     const body = whaleBody(container)
     expect(body.style.transformOrigin).toBe('50% 100%')
 
@@ -125,53 +125,53 @@ describe('OsWhale', () => {
   })
 
   test('按压出声；音效关掉就不出声', () => {
-    render(<OsWhale />)
+    render(<Whale />)
     tapWhale()
     expect(played.some((src) => src.includes('duck-press.mp3'))).toBe(true)
 
     played = []
-    act(() => useOsWhaleStore.getState().setSoundOn(false))
+    act(() => useWhaleStore.getState().setSoundOn(false))
     tapWhale()
     expect(played).toEqual([])
   })
 
   test('切音效集后按压走另一套素材（小黄鸭 → 音效 1）', () => {
-    render(<OsWhale />)
-    act(() => useOsWhaleStore.getState().setSoundSet('fx1'))
+    render(<Whale />)
+    act(() => useWhaleStore.getState().setSoundSet('fx1'))
     played = []
     tapWhale()
     // 切集要重建 Audio：按的必须是 fx1 那套，不能还挂着上一集的 src
     expect(played.some((src) => src.includes('fx1-press.mp3'))).toBe(true)
     expect(played.some((src) => src.includes('duck-press.mp3'))).toBe(false)
 
-    act(() => useOsWhaleStore.getState().setSoundSet('duck'))
+    act(() => useWhaleStore.getState().setSoundSet('duck'))
     played = []
     tapWhale()
     expect(played.some((src) => src.includes('duck-press.mp3'))).toBe(true)
   })
 
   test('整个挂件可关可开：关掉后什么都不渲染，其它偏好原样保留', () => {
-    const { container } = render(<OsWhale />)
+    const { container } = render(<Whale />)
     expect(whaleShell(container)).toBeTruthy()
 
-    act(() => useOsWhaleStore.getState().setScale(1.8))
-    act(() => useOsWhaleStore.getState().setVisible(false))
+    act(() => useWhaleStore.getState().setScale(1.8))
+    act(() => useWhaleStore.getState().setVisible(false))
     // 关掉 = 整块不渲染（盒子/像素命中/气泡/音效一起消失），右下角点击照常穿透
     expect(container.firstElementChild).toBeNull()
 
-    act(() => useOsWhaleStore.getState().setVisible(true))
+    act(() => useWhaleStore.getState().setVisible(true))
     const shell = whaleShell(container)
     expect(shell.className).toContain('fixed')
     expect(shell.getAttribute('style')).toContain('* 1.8)')
   })
 
   test('关掉后不再吞指针事件（点原位置不会出声、不会张嘴）', () => {
-    const { container } = render(<OsWhale />)
+    const { container } = render(<Whale />)
     tapWhale()
     expect(played.length).toBeGreaterThan(0)
     if (bubbleText(container)) tapWhale() // 收掉刚打开的气泡
 
-    act(() => useOsWhaleStore.getState().setVisible(false))
+    act(() => useWhaleStore.getState().setVisible(false))
     played = []
     tapWhale()
     expect(played).toEqual([])
@@ -180,7 +180,7 @@ describe('OsWhale', () => {
 
   test('点一下张嘴说一句台词，再点一次闭嘴', () => {
     vi.useFakeTimers()
-    const { container } = render(<OsWhale />)
+    const { container } = render(<Whale />)
     expect(bubbleText(container)).toBe('')
 
     tapWhale()
@@ -201,7 +201,7 @@ describe('OsWhale', () => {
 
   test('5 秒后自动收起', () => {
     vi.useFakeTimers()
-    const { container } = render(<OsWhale />)
+    const { container } = render(<Whale />)
     tapWhale()
     const before = bubbleText(container)
 
@@ -213,7 +213,7 @@ describe('OsWhale', () => {
 
   test('位移超过阈值视为拖动，不触发台词', () => {
     vi.useFakeTimers()
-    const { container } = render(<OsWhale />)
+    const { container } = render(<Whale />)
     act(() => {
       pointer('pointerDown', 200, 200)
       pointer('pointerMove', 206, 206)
@@ -223,14 +223,14 @@ describe('OsWhale', () => {
   })
 
   test('被窗口盖住时不再吞点击（幽灵吞点击回归）', () => {
-    const { container } = render(<OsWhale />)
+    const { container } = render(<Whale />)
     const shell = whaleShell(container)
-    const whaleBox = container.querySelector('[data-os-whale]')
+    const whaleBox = container.querySelector('[data-shell-whale]')
     expect(whaleBox).toBe(shell)
 
     // 造一个"压在鲸鱼上面"的窗口元素（窗口层 zIndex 10~45 > 鲸鱼 z-0）
     const winEl = document.createElement('div')
-    winEl.setAttribute('data-os-window', 'w1')
+    winEl.setAttribute('data-shell-window', 'w1')
     document.body.appendChild(winEl)
 
     const doc = document as unknown as {
@@ -252,7 +252,7 @@ describe('OsWhale', () => {
       expect(played.length).toBeGreaterThan(0)
 
       // ③ 该点最上层是鲸鱼自己的子层（气泡展开时的 pointer-events-auto 层）⇒ 也算露着
-      const inner = container.querySelector('[data-os-whale] img') as Element
+      const inner = container.querySelector('[data-shell-whale] img') as Element
       doc.elementFromPoint = () => inner
       played = []
       tapWhale()
@@ -265,7 +265,7 @@ describe('OsWhale', () => {
   })
 
   test('层级 = 桌面装饰层（z-0，必须被窗口 zIndex 10~45 盖住）', () => {
-    const { container } = render(<OsWhale />)
+    const { container } = render(<Whale />)
     const cls = whaleShell(container).className
     expect(cls).toContain('z-0')
     expect(cls).not.toContain('z-40')

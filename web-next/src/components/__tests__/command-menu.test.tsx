@@ -22,8 +22,8 @@ vi.mock('@/context/search-provider', () => ({
   useSearch: () => ({ open: true, setOpen: () => {} }),
 }))
 
-vi.mock('@/components/layout/components/os-shell/os-open', () => ({
-  useOsShellNavigate: () => () => {},
+vi.mock('@/components/layout/components/shell/open', () => ({
+  useShellNavigate: () => () => {},
 }))
 
 import { CommandMenu } from '../command-menu'

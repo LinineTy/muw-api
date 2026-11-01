@@ -14,7 +14,7 @@ import { MobileShell } from './mobile-shell'
  * 「同时可见几个」—— 桌面 / 平板多窗口，手机单窗口 + 最近任务。
  *
  * 外壳自带 `LayoutProvider` / `SidebarProvider`：状态栏里的品牌、主题抽屉等
- * 都是旧壳的现成组件，它们要这两个上下文（设置页仍走站点布局、另有一份）。
+ * 是既有组件，它们要这两个上下文（主层的公开页另有一份）。
  */
 export function AppShell() {
   const isMobile = useIsMobile()

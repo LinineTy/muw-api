@@ -3,7 +3,7 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 
-import type { OsWidgetSize } from '@/components/layout/components/os-shell/os-widget'
+import type { WidgetSize } from '@/components/layout/components/shell/widget'
 
 /**
  * 桌面布局：**整张桌面一块网格**，图标与小组件都落在格子上、可以混排。
@@ -11,7 +11,7 @@ import type { OsWidgetSize } from '@/components/layout/components/os-shell/os-wi
  * 键 = 条目身份（`app:<应用 id>` / `widget:<组件 id>`），值 = 落格（列 / 行）。
  * 与窗口位置、组件显隐同级 —— 本机桌面偏好，存浏览器本地。
  *
- * 度量（与旧壳一致，图标与组件卡严格对齐）：
+ * 度量（图标与组件卡严格对齐）：
  *   列 7rem、行 6.25rem、列缝 0.25rem、行缝 0.5rem
  */
 export type DesktopCell = { col: number; row: number }
@@ -35,8 +35,8 @@ export type DesktopMetrics = {
 
 export type DesktopSpan = { col: number; row: number }
 
-/** 组件尺寸档 → 占几格（与 os-widget.tsx 的 SIZE_SPAN 同一套口径） */
-export const WIDGET_SPAN: Record<OsWidgetSize, DesktopSpan> = {
+/** 组件尺寸档 → 占几格（与 widget.tsx 的 SIZE_SPAN 同一套口径） */
+export const WIDGET_SPAN: Record<WidgetSize, DesktopSpan> = {
   '1x1': { col: 1, row: 1 },
   '2x1': { col: 2, row: 1 },
   '2x2': { col: 2, row: 2 },
@@ -46,7 +46,7 @@ export const WIDGET_SPAN: Record<OsWidgetSize, DesktopSpan> = {
 /**
  * 缺省落位时的扫描区域：
  * - `left`：图标 —— 从左上角**列优先**往下排（一列排满再排下一列，桌面的直觉）
- * - `right`：小组件 —— 从右上角往左排，贴住桌面右侧，与旧壳的"右栏组件"观感一致
+ * - `right`：小组件 —— 从右上角往左排，贴住桌面右侧
  */
 export type PlacedItem = {
   key: string

@@ -8,19 +8,19 @@ import {
   pickWhaleGifFailBubble,
   type WhaleBubbleContent,
   type WhaleLine,
-} from './os-whale-lines'
-import { useOsWhaleStore, WHALE_SOUND_FILES } from './os-whale-store'
+} from './whale-lines'
+import { useWhaleStore, WHALE_SOUND_FILES } from './whale-store'
 
 /**
  * OS 桌面 · 小鲸鱼挂件（右下角常驻的装饰件）
  *
- * 出处：MeteorNOX/DeepSeek-Balance-Whale-Widget（MIT，素材许可见 public/os-whale/）。
+ * 出处：MeteorNOX/DeepSeek-Balance-Whale-Widget（MIT，素材许可见 public/whale/）。
  * 2026-09-14：「只要好玩的，数据的不要」—— 于是这个移植版**砍掉了原版全部数据面**：
  * 余额 / 今日已用 / 每轮消耗 / 峰谷定价 / 60s 刷新 / 记账模式，以及依附于拖拽的
  * 四边吸附、左吸附镜像、汉堡菜单。留下的只有手感与嘴：
  *
  * - 鲸鱼娘本体定格右下角（原版就是 `right:0;bottom:0`）
- * - 按住压扁（底部不动）、松手回弹，带按压/松手音效（两套：小黄鸭 / 音效 1，见 os-whale-store.ts）
+ * - 按住压扁（底部不动）、松手回弹，带按压/松手音效（两套：小黄鸭 / 音效 1，见 whale-store.ts）
  * - 点一下张嘴说一句台词（5 秒自动收），有 rua 动图那段
  * - 大小从侧栏「偏好设置」弹窗调（os-preferences-dialog.tsx），存浏览器本地
  *
@@ -36,8 +36,8 @@ import { useOsWhaleStore, WHALE_SOUND_FILES } from './os-whale-store'
  *    `z-0` 之后窗口会压在鲸鱼上面，而命中判定是 document 级按坐标算的 —— 不补这层
  *    检查，被盖住的地方照样吞掉点击：窗口里的按钮看得见、点不动，还找不到原因。
  */
-const WHALE_IMAGE = '/os-whale/whale.png'
-const WHALE_GIF = '/os-whale/rua.gif'
+const WHALE_IMAGE = '/whale/whale.png'
+const WHALE_GIF = '/whale/rua.gif'
 
 /** 气泡设计稿边长（原版 SVG viewBox 宽），所有字号按它等比换算 */
 const DESIGN = 1026
@@ -61,17 +61,17 @@ const TEXT_INK = '#536ba9'
  *
  * 为什么需要：挂件的点击是靠 **document 级监听 + 坐标命中**吞掉的，跟"谁在最上层"
  * 没关系 —— 层级降到 `z-0`（桌面装饰层）之后，窗口会盖在鲸鱼上面，如果还按坐标吞，
- * 就会出现"窗口内容看得见、点不动"的幽灵吞点击（窗口里是同源 iframe，父层 capture
+ * 就会出现"窗口内容看得见、点不动"的幽灵吞点击（窗口与鲸鱼同在一份文档里，父层 capture
  * 照样拦得住）。判据看**该点最上层的元素属于哪一层**：
- * - 桌面层（`data-os-desktop`）或挂件自己（`data-os-whale`，气泡展开时才有货）⇒ 露着
+ * - 桌面层（`data-shell-desktop`）或挂件自己（`data-shell-whale`，气泡展开时才有货）⇒ 露着
  * - body/html ⇒ 那里没别的东西，也算露着
- * - 其余（窗口 iframe / 弹窗遮罩 / Dock / 侧栏球…）⇒ 被盖住，放行
+ * - 其余（窗口 / 弹窗遮罩 / Dock / 状态栏…）⇒ 被盖住，放行
  *   ※ 全屏的"点外部关闭"层也算：Base UI 打开菜单时会给主内容 inert 并铺一层
  *     `data-base-ui-inert` 的全屏层，这一点上最上层就不是桌面了 —— 放行的语义正好：
  *     菜单开着时点鲸鱼，这一下该去关菜单（以前鲸鱼会把这一下吞掉、菜单卡着不关）。
  *
  * 注意挂件盒子是 `pointer-events:none`，所以 elementFromPoint **永远不会**返回盒子本身；
- * 只有气泡展开时的 `pointer-events-auto` 子层会被返回，靠 `data-os-whale` 认领。
+ * 只有气泡展开时的 `pointer-events-auto` 子层会被返回，靠 `data-shell-whale` 认领。
  */
 function whaleIsExposed(point: { clientX: number; clientY: number }) {
   // jsdom 没有 layout（elementFromPoint 不可用/不可靠）⇒ 拿不到就按"露着"处理，
@@ -85,7 +85,7 @@ function whaleIsExposed(point: { clientX: number; clientY: number }) {
   }
   if (!top) return true
   if (top === document.body || top === document.documentElement) return true
-  return Boolean(top.closest('[data-os-desktop],[data-os-whale]'))
+  return Boolean(top.closest('[data-shell-desktop],[data-shell-whale]'))
 }
 
 /** 一行台词的排版：字号跟着 `--whale-u` 走，气泡整体放大缩小时文字同步 */
@@ -113,11 +113,11 @@ function lineStyle(line: WhaleLine): React.CSSProperties {
   }
 }
 
-export function OsWhale() {
-  const visible = useOsWhaleStore((state) => state.visible)
-  const scale = useOsWhaleStore((state) => state.scale)
-  const volume = useOsWhaleStore((state) => state.volume)
-  const soundSet = useOsWhaleStore((state) => state.soundSet)
+export function Whale() {
+  const visible = useWhaleStore((state) => state.visible)
+  const scale = useWhaleStore((state) => state.scale)
+  const volume = useWhaleStore((state) => state.volume)
+  const soundSet = useWhaleStore((state) => state.soundSet)
 
   const imageRef = useRef<HTMLImageElement>(null)
   const bodyRef = useRef<HTMLDivElement>(null)
@@ -183,7 +183,7 @@ export function OsWhale() {
   const playRelease = useCallback(() => {
     const release = releaseAudioRef.current
     if (!release || releasePlayedRef.current) return
-    if (!useOsWhaleStore.getState().soundOn) return
+    if (!useWhaleStore.getState().soundOn) return
     releasePlayedRef.current = true
     try {
       release.currentTime = 0
@@ -197,7 +197,7 @@ export function OsWhale() {
     const press = pressAudioRef.current
     const release = releaseAudioRef.current
     if (!press || !release) return
-    if (!useOsWhaleStore.getState().soundOn) return
+    if (!useWhaleStore.getState().soundOn) return
     try {
       if (releaseTimerRef.current) {
         window.clearTimeout(releaseTimerRef.current)
@@ -429,7 +429,7 @@ export function OsWhale() {
   return (
     <div
       aria-hidden='true'
-      data-os-whale=''
+      data-shell-whale=''
       // ⚠️ 层级 = **桌面装饰层**，和磁贴/小组件同级（2026-09-15：「鲸鱼应该是和
       //   小组件一个等级的」）：
       //     桌面磁贴/小组件（流内元素，无 z）→ 鲸鱼 z-0 → 窗口 zIndex 10~45

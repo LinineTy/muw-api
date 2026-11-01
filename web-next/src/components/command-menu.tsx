@@ -20,7 +20,7 @@ import { ArrowRight, ChevronRight, Laptop, Moon, Sun } from 'lucide-react'
 import React from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { useOsShellNavigate } from '@/components/layout/components/os-shell/os-open'
+import { useShellNavigate } from '@/components/layout/components/shell/open'
 import {
   Command,
   CommandDialog,
@@ -41,7 +41,7 @@ export function CommandMenu() {
   const { t } = useTranslation()
   const { setTheme } = useTheme()
   const { open, setOpen } = useSearch()
-  const osNavigate = useOsShellNavigate()
+  const shellNavigate = useShellNavigate()
 
   // 用侧边栏视图同一份导航：它已经按角色与侧边栏配置过滤过，
   // 搜索里不会出现用户点不开的页面。
@@ -71,7 +71,7 @@ export function CommandMenu() {
                         key={`${navItem.url}-${i}`}
                         value={navItem.title}
                         onSelect={() => {
-                          runCommand(() => osNavigate(navItem.url as string))
+                          runCommand(() => shellNavigate(navItem.url as string))
                         }}
                       >
                         <div className='flex size-4 items-center justify-center'>
@@ -86,7 +86,7 @@ export function CommandMenu() {
                       key={`${navItem.title}-${subItem.url}-${i}`}
                       value={`${navItem.title}-${subItem.url}`}
                       onSelect={() => {
-                        runCommand(() => osNavigate(subItem.url as string))
+                        runCommand(() => shellNavigate(subItem.url as string))
                       }}
                     >
                       <div className='flex size-4 items-center justify-center'>

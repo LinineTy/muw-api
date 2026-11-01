@@ -8,7 +8,7 @@ import { cn } from '@/lib/utils'
  *
  * 定位：桌面右侧**分区**里的数据卡（左区是图标网格，两区共用同一套度量）。
  * 度量与图标网格完全一致 —— 列 7rem、行 6.25rem、列缝 0.25rem、行缝 0.5rem，
- * 所以小组件的边缘天然和图标对齐（见 os-widget-grid.tsx 的 WIDGET_GRID_STYLE）。
+ * 所以小组件的边缘天然和图标对齐（度量定义在 app/desktop-layout.ts 的 CELL）。
  *
  * ⚠️ 核心纪律：**尺寸由网格 span 决定，绝不由内容决定**。
  * 组件内容只负责"填满给它的格子"，不许撑开或缩小自己 —— 2026-09-12 踩过：
@@ -29,10 +29,10 @@ import { cn } from '@/lib/utils'
  * 单行卡只有 6.25rem(100px) 高，用大卡的档位会让圆角吃掉三四成高度、内容贴到弧线上
  * 像"糊边"（2026-09-12 实测性能显示那两张 1x1 最明显），所以小卡降一档。
  */
-export type OsWidgetSize = '1x1' | '2x1' | '2x2' | '3x2' | '3x3'
+export type WidgetSize = '1x1' | '2x1' | '2x2' | '3x2' | '3x3'
 
 const SIZE_SPAN: Record<
-  OsWidgetSize,
+  WidgetSize,
   { col: number; row: number; radius: string }
 > = {
   '1x1': { col: 1, row: 1, radius: 'rounded-lg' },
@@ -52,8 +52,8 @@ const SIZE_SPAN: Record<
 export const WIDGET_CLICKABLE_CLASS =
   'focus-visible:ring-ring/40 flex h-full w-full cursor-pointer flex-col justify-between gap-1 text-left outline-none focus-visible:ring-2'
 
-export interface OsWidgetProps {
-  size: OsWidgetSize
+export interface WidgetProps {
+  size: WidgetSize
   /** 标题行；1x1 这种小格子建议不传，直接用内容区的数字 */
   title?: ReactNode
   subtitle?: ReactNode
@@ -68,7 +68,7 @@ export interface OsWidgetProps {
   'aria-hidden'?: boolean
 }
 
-export function OsWidget({
+export function Widget({
   size,
   title,
   subtitle,
@@ -78,7 +78,7 @@ export function OsWidget({
   className,
   bodyClassName,
   'aria-hidden': ariaHidden,
-}: OsWidgetProps) {
+}: WidgetProps) {
   const span = SIZE_SPAN[size]
   // 1x1 只有 7×6.25rem，标题行用小一号字（正文内边距**不**再收紧，见下）
   const compact = size === '1x1'

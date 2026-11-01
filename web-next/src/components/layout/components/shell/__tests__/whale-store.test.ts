@@ -2,13 +2,13 @@
 import { describe, expect, test } from 'vitest'
 
 import {
-  useOsWhaleStore,
+  useWhaleStore,
   WHALE_DEFAULT_SCALE,
   WHALE_DEFAULT_SOUND_SET,
   WHALE_MAX_SCALE,
   WHALE_MIN_SCALE,
   WHALE_SOUND_FILES,
-} from '../os-whale-store'
+} from '../whale-store'
 
 /**
  * 小鲸鱼挂件偏好（大小 / 音效开关 / 音效集 / 音量）
@@ -19,14 +19,14 @@ import {
  */
 describe('小鲸鱼挂件偏好', () => {
   test('默认：1.2 倍、音效开、音量满、音效集 = 小黄鸭、挂件可见', () => {
-    useOsWhaleStore.setState({
+    useWhaleStore.setState({
       visible: true,
       scale: WHALE_DEFAULT_SCALE,
       soundOn: true,
       volume: 1,
       soundSet: WHALE_DEFAULT_SOUND_SET,
     })
-    const state = useOsWhaleStore.getState()
+    const state = useWhaleStore.getState()
     expect(state.scale).toBe(WHALE_DEFAULT_SCALE)
     expect(state.scale).toBe(1.2)
     expect(state.soundOn).toBe(true)
@@ -35,59 +35,59 @@ describe('小鲸鱼挂件偏好', () => {
     expect(state.visible).toBe(true)
   })
 
-  test('整个挂件可以关（关了 OsWhale 整块不渲染，见 os-whale.tsx 的 early return）', () => {
-    useOsWhaleStore.getState().setVisible(false)
-    expect(useOsWhaleStore.getState().visible).toBe(false)
-    useOsWhaleStore.getState().setVisible(true)
-    expect(useOsWhaleStore.getState().visible).toBe(true)
+  test('整个挂件可以关（关了 Whale 整块不渲染，见 whale.tsx 的 early return）', () => {
+    useWhaleStore.getState().setVisible(false)
+    expect(useWhaleStore.getState().visible).toBe(false)
+    useWhaleStore.getState().setVisible(true)
+    expect(useWhaleStore.getState().visible).toBe(true)
   })
 
   test('大小夹在 0.6–2.0，并按 0.1 取整', () => {
-    const { setScale } = useOsWhaleStore.getState()
+    const { setScale } = useWhaleStore.getState()
     setScale(99)
-    expect(useOsWhaleStore.getState().scale).toBe(WHALE_MAX_SCALE)
+    expect(useWhaleStore.getState().scale).toBe(WHALE_MAX_SCALE)
     setScale(0)
-    expect(useOsWhaleStore.getState().scale).toBe(WHALE_MIN_SCALE)
+    expect(useWhaleStore.getState().scale).toBe(WHALE_MIN_SCALE)
     setScale(1.23456)
-    expect(useOsWhaleStore.getState().scale).toBe(1.2)
+    expect(useWhaleStore.getState().scale).toBe(1.2)
     setScale(Number.NaN)
-    expect(useOsWhaleStore.getState().scale).toBe(WHALE_DEFAULT_SCALE)
+    expect(useWhaleStore.getState().scale).toBe(WHALE_DEFAULT_SCALE)
   })
 
   test('音量夹在 0–1（保留两位）', () => {
-    const { setVolume } = useOsWhaleStore.getState()
+    const { setVolume } = useWhaleStore.getState()
     setVolume(3)
-    expect(useOsWhaleStore.getState().volume).toBe(1)
+    expect(useWhaleStore.getState().volume).toBe(1)
     setVolume(-1)
-    expect(useOsWhaleStore.getState().volume).toBe(0)
+    expect(useWhaleStore.getState().volume).toBe(0)
     setVolume(0.4567)
-    expect(useOsWhaleStore.getState().volume).toBe(0.46)
+    expect(useWhaleStore.getState().volume).toBe(0.46)
   })
 
-  test('音效开关可关（关了就不出声，见 os-whale 的音效门）', () => {
-    useOsWhaleStore.getState().setSoundOn(false)
-    expect(useOsWhaleStore.getState().soundOn).toBe(false)
-    useOsWhaleStore.getState().setSoundOn(true)
-    expect(useOsWhaleStore.getState().soundOn).toBe(true)
+  test('音效开关可关（关了就不出声，见 whale.tsx 的音效门）', () => {
+    useWhaleStore.getState().setSoundOn(false)
+    expect(useWhaleStore.getState().soundOn).toBe(false)
+    useWhaleStore.getState().setSoundOn(true)
+    expect(useWhaleStore.getState().soundOn).toBe(true)
   })
 
   test('音效集可切（小黄鸭 ⇄ 音效 1），脏值回落默认', () => {
-    const { setSoundSet } = useOsWhaleStore.getState()
+    const { setSoundSet } = useWhaleStore.getState()
     setSoundSet('fx1')
-    expect(useOsWhaleStore.getState().soundSet).toBe('fx1')
+    expect(useWhaleStore.getState().soundSet).toBe('fx1')
     setSoundSet('duck')
-    expect(useOsWhaleStore.getState().soundSet).toBe('duck')
+    expect(useWhaleStore.getState().soundSet).toBe('duck')
     // localStorage 被手改 / 以后删掉集合名时不能把鲸鱼卡成无声
     setSoundSet('fx2' as never)
-    expect(useOsWhaleStore.getState().soundSet).toBe(WHALE_DEFAULT_SOUND_SET)
+    expect(useWhaleStore.getState().soundSet).toBe(WHALE_DEFAULT_SOUND_SET)
   })
 
   test('两套素材各自成套，路径互不相同', () => {
     const { duck, fx1 } = WHALE_SOUND_FILES
-    expect(duck.press).toBe('/os-whale/duck-press.mp3')
-    expect(duck.release).toBe('/os-whale/duck-release.mp3')
-    expect(fx1.press).toBe('/os-whale/fx1-press.mp3')
-    expect(fx1.release).toBe('/os-whale/fx1-release.mp3')
+    expect(duck.press).toBe('/whale/duck-press.mp3')
+    expect(duck.release).toBe('/whale/duck-release.mp3')
+    expect(fx1.press).toBe('/whale/fx1-press.mp3')
+    expect(fx1.release).toBe('/whale/fx1-release.mp3')
     // 按压与松手不能是同一个文件（同文件会互相抢断，原版专门为此加了 100ms 重叠逻辑）
     for (const set of [duck, fx1]) expect(set.press).not.toBe(set.release)
   })

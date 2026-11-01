@@ -17,18 +17,18 @@ import { useIsMobile } from '@/hooks/use-mobile'
 import { useTopNavLinks } from '@/hooks/use-top-nav-links'
 import { cn } from '@/lib/utils'
 
-import { FAB_BALL_SM, FAB_ICON_SM } from './os-ball-style'
-import { useOsNoticeStore } from './os-notice-store'
-import { OsQuickLinksDialog } from './os-quick-links-dialog'
-import { OsThirdPartyDialog } from './os-third-party-dialog'
+import { FAB_BALL_SM, FAB_ICON_SM } from './fab-style'
+import { useNoticeStore } from './notice-store'
+import { QuickLinksDialog } from './quick-links-dialog'
+import { ThirdPartyDialog } from './third-party-dialog'
 import {
   WHALE_MAX_SCALE,
   WHALE_MIN_SCALE,
   type WhaleSoundSet,
-  useOsWhaleStore,
-} from './os-whale-store'
-import { OS_WIDGETS } from './os-widget-registry'
-import { useOsWidgetStore } from './os-widget-store'
+  useWhaleStore,
+} from './whale-store'
+import { WIDGETS } from './widget-registry'
+import { useWidgetStore } from './widget-store'
 
 /**
  * 音效集选项（label 是 i18n key，也就是英文原句 —— 与项目其它文案一致）。
@@ -192,11 +192,11 @@ function GlobalEntriesSection({
  * 原来竖条上是两颗球（组件显隐 / 鲸鱼设置），都是"桌面装饰"的开关，分散在两处。
  * 合并成一颗球 + 一个弹窗后：竖条少一颗球，两个功能在同一个地方定义。
  *
- * 公告卡的开关**也收进来了**：它本来就是个桌面组件（OS_WIDGETS 里的一员），
+ * 公告卡的开关**也收进来了**：它本来就是个桌面组件（WIDGETS 里的一员），
  * 之前独占一颗铃铛球 —— 那颗铃铛现在让给「消息」入口。
- * 勾选状态仍然读 `os-notice-store.collapsed`（卡上的 × 和这里操作同一个东西）。
+ * 勾选状态仍然读 notice-store 的 collapsed（卡上的 × 和这里操作同一个东西）。
  */
-export function OsPreferencesDialog({
+export function PreferencesDialog({
   open,
   onOpenChange,
 }: {
@@ -204,21 +204,21 @@ export function OsPreferencesDialog({
   onOpenChange: (open: boolean) => void
 }) {
   const { t } = useTranslation()
-  const hidden = useOsWidgetStore((state) => state.hidden)
-  const toggleWidget = useOsWidgetStore((state) => state.toggle)
-  const noticeCollapsed = useOsNoticeStore((state) => state.collapsed)
-  const setNoticeCollapsed = useOsNoticeStore((state) => state.setCollapsed)
+  const hidden = useWidgetStore((state) => state.hidden)
+  const toggleWidget = useWidgetStore((state) => state.toggle)
+  const noticeCollapsed = useNoticeStore((state) => state.collapsed)
+  const setNoticeCollapsed = useNoticeStore((state) => state.setCollapsed)
 
-  const scale = useOsWhaleStore((state) => state.scale)
-  const visible = useOsWhaleStore((state) => state.visible)
-  const soundOn = useOsWhaleStore((state) => state.soundOn)
-  const soundSet = useOsWhaleStore((state) => state.soundSet)
-  const volume = useOsWhaleStore((state) => state.volume)
-  const setScale = useOsWhaleStore((state) => state.setScale)
-  const setSoundOn = useOsWhaleStore((state) => state.setSoundOn)
-  const setSoundSet = useOsWhaleStore((state) => state.setSoundSet)
-  const setVisible = useOsWhaleStore((state) => state.setVisible)
-  const setVolume = useOsWhaleStore((state) => state.setVolume)
+  const scale = useWhaleStore((state) => state.scale)
+  const visible = useWhaleStore((state) => state.visible)
+  const soundOn = useWhaleStore((state) => state.soundOn)
+  const soundSet = useWhaleStore((state) => state.soundSet)
+  const volume = useWhaleStore((state) => state.volume)
+  const setScale = useWhaleStore((state) => state.setScale)
+  const setSoundOn = useWhaleStore((state) => state.setSoundOn)
+  const setSoundSet = useWhaleStore((state) => state.setSoundSet)
+  const setVisible = useWhaleStore((state) => state.setVisible)
+  const setVolume = useWhaleStore((state) => state.setVolume)
 
   const isMobile = useIsMobile()
   const [sub, setSub] = useState<SubPanel>(null)
@@ -240,11 +240,11 @@ export function OsPreferencesDialog({
 
           {/* 桌面组件与鲸鱼是桌面壳的装饰：手机壳没有桌面，整块收起 */}
           <div className={cn('flex flex-col gap-6', isMobile && 'hidden')}>
-            {/* 桌面组件：注册表是唯一来源（加/删组件只改 os-widget-registry） */}
+            {/* 桌面组件：注册表是唯一来源（加/删组件只改 widget-registry） */}
             <section className='space-y-2.5'>
               <h3 className='text-sm font-medium'>{t('Desktop widgets')}</h3>
               <div className='grid gap-2 sm:grid-cols-2'>
-                {OS_WIDGETS.map((item) => {
+                {WIDGETS.map((item) => {
                   // 公告卡有自己的 store（卡上的 × 也用它），勾选状态取自那里
                   const isNotice = item.id === 'announcements'
                   const checked = isNotice ? !noticeCollapsed : !hidden[item.id]
@@ -362,13 +362,13 @@ export function OsPreferencesDialog({
       </Dialog>
 
       {sub === 'quick-links' ? (
-        <OsQuickLinksDialog open onOpenChange={() => setSub(null)} />
+        <QuickLinksDialog open onOpenChange={() => setSub(null)} />
       ) : null}
       {sub === 'notifications' ? (
         <NotificationsDialog open onOpenChange={() => setSub(null)} />
       ) : null}
       {sub === 'third-party' ? (
-        <OsThirdPartyDialog open onOpenChange={() => setSub(null)} />
+        <ThirdPartyDialog open onOpenChange={() => setSub(null)} />
       ) : null}
     </>
   )

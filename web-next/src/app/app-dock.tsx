@@ -18,7 +18,7 @@ import { useCloseGuard } from './use-close-guard'
 import { getApp } from './manifest'
 
 /**
- * 底部 Dock：已打开窗口的**图标球**（与旧壳 os-dock 同一套手感、尺寸收小一号）。
+ * 底部 Dock：已打开窗口的**图标球**（比状态栏按钮大一号，手感与窗口栏按钮一致）。
  *
  * - 纯图标、无文字：应用名走悬浮气泡与 `title`
  * - 点击按 macOS 习惯：已最小化 → 唤起；当前激活 → 最小化；其余 → 置顶

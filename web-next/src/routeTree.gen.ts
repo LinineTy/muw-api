@@ -30,7 +30,6 @@ import { Route as errors500RouteImport } from './routes/(errors)/500'
 import { Route as errors503RouteImport } from './routes/(errors)/503'
 import { Route as AuthenticatedChat2linkRouteImport } from './routes/_authenticated/chat2link'
 import { Route as AuthenticatedNextRouteRouteImport } from './routes/_authenticated/next/route'
-import { Route as AuthenticatedOsDesktopRouteImport } from './routes/_authenticated/os-desktop'
 import { Route as AuthenticatedSystemSettingsRouteRouteImport } from './routes/_authenticated/system-settings/route'
 import { Route as AboutIndexRouteImport } from './routes/about/index'
 import { Route as ModelHealthIndexRouteImport } from './routes/model-health/index'
@@ -188,11 +187,6 @@ const AuthenticatedChat2linkRoute = AuthenticatedChat2linkRouteImport.update({
 const AuthenticatedNextRouteRoute = AuthenticatedNextRouteRouteImport.update({
   id: '/next',
   path: '/next',
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
-const AuthenticatedOsDesktopRoute = AuthenticatedOsDesktopRouteImport.update({
-  id: '/os-desktop',
-  path: '/os-desktop',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedSystemSettingsRouteRoute =
@@ -533,7 +527,6 @@ export interface FileRoutesByFullPath {
   '/500': typeof errors500Route
   '/503': typeof errors503Route
   '/chat2link': typeof AuthenticatedChat2linkRoute
-  '/os-desktop': typeof AuthenticatedOsDesktopRoute
   '/oauth/$provider': typeof OauthProviderRoute
   '/oauth/consent': typeof OauthConsentRoute
   '/about/': typeof AboutIndexRoute
@@ -608,7 +601,6 @@ export interface FileRoutesByTo {
   '/500': typeof errors500Route
   '/503': typeof errors503Route
   '/chat2link': typeof AuthenticatedChat2linkRoute
-  '/os-desktop': typeof AuthenticatedOsDesktopRoute
   '/oauth/$provider': typeof OauthProviderRoute
   '/oauth/consent': typeof OauthConsentRoute
   '/about': typeof AboutIndexRoute
@@ -688,7 +680,6 @@ export interface FileRoutesById {
   '/(errors)/500': typeof errors500Route
   '/(errors)/503': typeof errors503Route
   '/_authenticated/chat2link': typeof AuthenticatedChat2linkRoute
-  '/_authenticated/os-desktop': typeof AuthenticatedOsDesktopRoute
   '/oauth/$provider': typeof OauthProviderRoute
   '/oauth/consent': typeof OauthConsentRoute
   '/about/': typeof AboutIndexRoute
@@ -767,7 +758,6 @@ export interface FileRouteTypes {
     | '/500'
     | '/503'
     | '/chat2link'
-    | '/os-desktop'
     | '/oauth/$provider'
     | '/oauth/consent'
     | '/about/'
@@ -842,7 +832,6 @@ export interface FileRouteTypes {
     | '/500'
     | '/503'
     | '/chat2link'
-    | '/os-desktop'
     | '/oauth/$provider'
     | '/oauth/consent'
     | '/about'
@@ -921,7 +910,6 @@ export interface FileRouteTypes {
     | '/(errors)/500'
     | '/(errors)/503'
     | '/_authenticated/chat2link'
-    | '/_authenticated/os-desktop'
     | '/oauth/$provider'
     | '/oauth/consent'
     | '/about/'
@@ -1147,13 +1135,6 @@ declare module '@tanstack/react-router' {
       path: '/next'
       fullPath: '/next'
       preLoaderRoute: typeof AuthenticatedNextRouteRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/os-desktop': {
-      id: '/_authenticated/os-desktop'
-      path: '/os-desktop'
-      fullPath: '/os-desktop'
-      preLoaderRoute: typeof AuthenticatedOsDesktopRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/system-settings': {
@@ -1657,7 +1638,6 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedNextRouteRoute: typeof AuthenticatedNextRouteRouteWithChildren
   AuthenticatedSystemSettingsRouteRoute: typeof AuthenticatedSystemSettingsRouteRouteWithChildren
   AuthenticatedChat2linkRoute: typeof AuthenticatedChat2linkRoute
-  AuthenticatedOsDesktopRoute: typeof AuthenticatedOsDesktopRoute
   AuthenticatedChatChatIdRoute: typeof AuthenticatedChatChatIdRoute
   AuthenticatedErrorsErrorRoute: typeof AuthenticatedErrorsErrorRoute
   AuthenticatedModelsSectionRoute: typeof AuthenticatedModelsSectionRoute
@@ -1690,7 +1670,6 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedSystemSettingsRouteRoute:
     AuthenticatedSystemSettingsRouteRouteWithChildren,
   AuthenticatedChat2linkRoute: AuthenticatedChat2linkRoute,
-  AuthenticatedOsDesktopRoute: AuthenticatedOsDesktopRoute,
   AuthenticatedChatChatIdRoute: AuthenticatedChatChatIdRoute,
   AuthenticatedErrorsErrorRoute: AuthenticatedErrorsErrorRoute,
   AuthenticatedModelsSectionRoute: AuthenticatedModelsSectionRoute,

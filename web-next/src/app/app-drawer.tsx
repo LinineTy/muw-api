@@ -5,7 +5,7 @@ import type { Transition } from 'motion/react'
 import { useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { useOsShellNavigate } from '@/components/layout/components/os-shell/os-open'
+import { useShellNavigate } from '@/components/layout/components/shell/open'
 import {
   ContextMenu,
   ContextMenuContent,
@@ -71,7 +71,7 @@ export function AppDrawer(props: { onOpenApp: (app: AppEntry) => void }) {
   const apps = scope === 'admin' ? adminApps : userApps
   const desktopIcons = useDesktopIconsStore((s) => s.ids)
   const addIcon = useDesktopIconsStore((s) => s.add)
-  const osNavigate = useOsShellNavigate()
+  const shellNavigate = useShellNavigate()
   const removeIcon = useDesktopIconsStore((s) => s.remove)
 
   const filtered = useMemo(() => {
@@ -148,7 +148,7 @@ export function AppDrawer(props: { onOpenApp: (app: AppEntry) => void }) {
             aria-label={t('Settings')}
             title={t('Settings')}
             data-testid='app-drawer-settings'
-            onClick={() => osNavigate('/system-settings')}
+            onClick={() => shellNavigate('/system-settings')}
             className='text-muted-foreground hover:text-foreground hover:bg-accent ml-auto flex size-8 items-center justify-center rounded-lg'
           >
             <Settings className='size-4' aria-hidden='true' />

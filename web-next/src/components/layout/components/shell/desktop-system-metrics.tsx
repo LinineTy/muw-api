@@ -4,8 +4,8 @@ import { useTranslation } from 'react-i18next'
 import { useSystemLoad } from '@/features/dashboard/hooks/use-system-load'
 import { useDashboardContentVisibility } from '@/features/dashboard/hooks/use-status-data'
 
-import { useOsShellNavigate } from './os-open'
-import { OsWidget, WIDGET_CLICKABLE_CLASS } from './os-widget'
+import { useShellNavigate } from './open'
+import { Widget, WIDGET_CLICKABLE_CLASS } from './widget'
 
 /**
  * OS 桌面 · 系统负载小组件（**两个 1x1**，摆在组件区最上面）
@@ -41,7 +41,7 @@ function MetricWidget(props: {
   const clamped = percent === undefined ? null : Math.max(0, Math.min(100, percent))
 
   return (
-    <OsWidget size='1x1'>
+    <Widget size='1x1'>
       <button type='button' onClick={onOpen} className={WIDGET_CLICKABLE_CLASS}>
         <span className='text-muted-foreground text-[0.6875rem] leading-none'>
           {label}
@@ -58,13 +58,13 @@ function MetricWidget(props: {
           />
         </span>
       </button>
-    </OsWidget>
+    </Widget>
   )
 }
 
-export function OsDesktopSystemMetrics() {
+export function DesktopSystemMetrics() {
   const { t } = useTranslation()
-  const osNavigate = useOsShellNavigate()
+  const shellNavigate = useShellNavigate()
   // 后台"显示系统负载"开关（与概览页同一份判定）
   const { systemLoad: enabled } = useDashboardContentVisibility()
   const { load } = useSystemLoad(enabled)
@@ -77,7 +77,7 @@ export function OsDesktopSystemMetrics() {
   // 早先写 `/dashboard` 只是 index 路由的 redirect stub：页面能打开，但
   // matchOsNavItem 匹配不到 → 窗口标题退化成原始路径、Dock 也没有图标
   // （2026-09-13截图）。开窗一律传能被导航表识别的 URL。
-  const open = () => osNavigate('/system-info')
+  const open = () => shellNavigate('/system-info')
 
   return (
     <>
