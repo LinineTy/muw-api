@@ -2,6 +2,7 @@
 
 import { SidebarProvider } from '@/components/ui/sidebar'
 import { LayoutProvider } from '@/context/layout-provider'
+import { SearchProvider } from '@/context/search-provider'
 import { useIsMobile } from '@/hooks/use-mobile'
 
 import { DesktopShell } from './desktop-shell'
@@ -21,13 +22,15 @@ export function AppShell() {
 
   return (
     <LayoutProvider>
-      <SidebarProvider
-        defaultOpen={false}
-        className='h-svh overflow-hidden'
-        data-shell='app'
-      >
-        {isMobile ? <MobileShell /> : <DesktopShell />}
-      </SidebarProvider>
+      <SearchProvider>
+        <SidebarProvider
+          defaultOpen={false}
+          className='h-svh overflow-hidden'
+          data-shell='app'
+        >
+          {isMobile ? <MobileShell /> : <DesktopShell />}
+        </SidebarProvider>
+      </SearchProvider>
     </LayoutProvider>
   )
 }

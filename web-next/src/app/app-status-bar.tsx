@@ -1,6 +1,13 @@
 // @muw-owned
 
-import { Bell, Component, Globe, House, MessageSquare } from 'lucide-react'
+import {
+  Bell,
+  Component,
+  Globe,
+  House,
+  MessageSquare,
+  Search as SearchIcon,
+} from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -11,6 +18,7 @@ import {
   FAB_ICON_SM,
 } from '@/components/layout/components/shell/fab-style'
 import { useShellNavigate } from '@/components/layout/components/shell/open'
+import { useSearch } from '@/context/search-provider'
 import { PreferencesDialog } from '@/components/layout/components/shell/preferences-dialog'
 import { QuickLinksDialog } from '@/components/layout/components/shell/quick-links-dialog'
 import { ThirdPartyDialog } from '@/components/layout/components/shell/third-party-dialog'
@@ -66,6 +74,7 @@ export function AppStatusBar(props: { onOpenApps: () => void }) {
 
       <div className='flex flex-col items-center'>
         <div className='flex flex-col items-center gap-0.5'>
+          <SearchBall />
           <QuickLinksBall />
           <NotificationsBall />
           <PreferencesBall />
@@ -113,6 +122,25 @@ export function AppStatusBar(props: { onOpenApps: () => void }) {
         </div>
       </div>
     </nav>
+  )
+}
+
+/** 搜索：⌘K 之外的可见入口，打开命令面板（页面 + 设置项） */
+function SearchBall() {
+  const { t } = useTranslation()
+  const { setOpen } = useSearch()
+
+  return (
+    <button
+      type='button'
+      aria-label={t('Search')}
+      title={t('Search')}
+      data-testid='open-search'
+      onClick={() => setOpen(true)}
+      className={FAB_BALL_SM}
+    >
+      <SearchIcon className={FAB_ICON_SM} aria-hidden='true' />
+    </button>
   )
 }
 
