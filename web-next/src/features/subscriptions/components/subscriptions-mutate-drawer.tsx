@@ -899,7 +899,8 @@ export function SubscriptionsMutateDrawer({
                         同一个网格，列宽取各行最大值 ⇒ 既不被截断，数值也仍然对得齐。 */}
                     <div className='grid grid-cols-[max-content_minmax(0,4rem)_minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1'>
                       {(resetWindows || []).map((row, index) => {
-                        const isCap =
+                        // 窗口时长覆盖整个有效期：整个订阅期只有这一份额度。
+                        const coversValidity =
                           windowRowDurationSeconds(row) >
                           planValiditySeconds(form.getValues())
                         return (
@@ -1013,7 +1014,7 @@ export function SubscriptionsMutateDrawer({
                               </TooltipTrigger>
                               <TooltipContent>{t('Delete')}</TooltipContent>
                             </Tooltip>
-                            {isCap && (
+                            {coversValidity && (
                               <span className='col-span-full text-xs text-amber-700 dark:text-amber-300'>
                                 {t(
                                   'Covers the whole validity · acts as the subscription total cap'

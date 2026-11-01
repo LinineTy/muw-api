@@ -79,7 +79,6 @@ function tierLabel(
   if (name === 'monthly_limit') return t('Monthly')
   if (name === 'daily_limit') return t('Daily')
   if (window?.window_unit === 'period') return t('Current period cap')
-  if (window?.is_cap) return t('Total cap')
   if (window?.window_unit) {
     const label = formatWindowDuration(
       { unit: window.window_unit, value: window.window_value },
@@ -173,7 +172,7 @@ function QuotaTierRow({
   const label = tierLabel(tier.name, t, tier)
   let title = t('Used {{pct}}%', { pct: formatPercent(used) })
   if (tier.is_cap) {
-    title = `${title} · ${t('Total cap')}`
+    title = `${title} · ${t('No reset within the subscription period')}`
   } else if (tier.resets_at) {
     title = `${title} · ${t('Reset')} ${formatResetsAt(tier.resets_at)}`
   }

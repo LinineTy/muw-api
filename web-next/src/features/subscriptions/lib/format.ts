@@ -186,19 +186,15 @@ export function isPeriodCapWindow(
   return (w?.unit || '') === 'period'
 }
 
-// 窗口行的标题：整订阅封顶优先，其次是当期上限，其余按时长周期。
+// 窗口行的标题：当期上限窗口固定叫「当期上限」，其余一律按自身周期显示。
+// 封顶不参与命名 —— 它只表示这个窗口的下一条边界落在订阅结束之后，
+// 用户看到的仍是「每 6 小时」「每周」。
 export function windowRowLabel(
   w: { unit?: string; value?: number },
-  isCap: boolean,
   t: TFunction
 ): string {
-  // 当期上限永远叫这个名：即使本期之后没有下一期（状态封顶），它也是「当期」的上限，
-  // 不是整订阅总上限。
   if (isPeriodCapWindow(w)) {
     return t('Current period cap')
-  }
-  if (isCap) {
-    return t('Total cap')
   }
   return formatWindowPeriod(w, t)
 }
@@ -221,6 +217,32 @@ export function windowAllowanceLabel(
     amount,
     period: formatWindowPeriodLabel(w, t),
   })
+}
+
+// 窗口按自身节奏走到的下一条边界（与后端 calcWindowNextReset 同一套算术）。
+// 订阅结束早于这条边界时，后端把 next_reset_at 存成 0 表示本期内不再重置；
+// 展示层仍按这里算出的时间顺延显示，所以用户看到的永远是"下次重置 xx"。
+export function nextWindowBoundary(
+  baseUnix: number,
+  w: { unit?: string; value?: number }
+): number {
+  const v = Number(w?.value || 0)
+  if (!baseUnix || v <= 0) return 0
+  switch (w?.unit) {
+    case 'month': {
+      const d = new Date(baseUnix * 1000)
+      d.setMonth(d.getMonth() + v)
+      return Math.floor(d.getTime() / 1000)
+    }
+    case 'week':
+      return baseUnix + v * 7 * 86400
+    case 'day':
+      return baseUnix + v * 86400
+    case 'hour':
+      return baseUnix + v * 3600
+    default:
+      return 0
+  }
 }
 
 // 动态窗口是否作为本订阅封顶上限（时长 > 套餐有效期）。

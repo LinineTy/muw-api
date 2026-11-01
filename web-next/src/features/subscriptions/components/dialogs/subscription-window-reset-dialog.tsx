@@ -17,7 +17,11 @@ import { formatQuota } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
 import { resetUserSubscriptionWindow } from '../../api'
-import { buildLimitRows, type WindowUsageRow } from '../../lib'
+import {
+  buildLimitRows,
+  formatCompactTimestamp,
+  type WindowUsageRow,
+} from '../../lib'
 import type { AdminUserSubscriptionSummary } from '../../types'
 import { useSubscriptions } from '../subscriptions-provider'
 
@@ -104,8 +108,8 @@ export function SubscriptionWindowResetDialog({
                       </div>
                       <div className='text-muted-foreground text-xs tabular-nums'>
                         {formatQuota(row.used)} / {formatQuota(row.total)}
-                        {row.noReset
-                          ? ` · ${t('No further reset this period')}`
+                        {row.resetAt
+                          ? ` · ${t('Reset')} ${formatCompactTimestamp(row.resetAt)}`
                           : ''}
                       </div>
                     </div>
@@ -148,15 +152,9 @@ export function SubscriptionWindowResetDialog({
           open
           onOpenChange={(v) => !v && setTarget(null)}
           title={t('Reset window')}
-          desc={
-            target.isCap
-              ? t(
-                  'Resetting the total cap window hands out a new period allowance immediately — treat it as a grant, not a refund.'
-                )
-              : t(
-                  'Resetting clears the used amount of this window and starts a fresh cycle from now. Continue?'
-                )
-          }
+          desc={t(
+            'Resetting clears the used amount of this window and starts a fresh cycle from now. Continue?'
+          )}
           confirmText={t('Reset window')}
           handleConfirm={handleConfirm}
           isLoading={resetting}
