@@ -1114,12 +1114,18 @@ export function useChannelsColumns(
           if (status === 3) {
             let statusReason = ''
             let statusTime = ''
+            let disableSources: string[] = []
             try {
               const otherInfo = channel.other_info
                 ? JSON.parse(channel.other_info)
                 : null
               if (otherInfo) {
                 statusReason = otherInfo.status_reason || ''
+                if (otherInfo.disable_sources) {
+                  disableSources = Object.values(
+                    otherInfo.disable_sources as Record<string, string>
+                  )
+                }
                 statusTime = otherInfo.status_time
                   ? formatTimestampToDate(otherInfo.status_time)
                   : ''
@@ -1142,10 +1148,20 @@ export function useChannelsColumns(
                     </TooltipTrigger>
                     <TooltipContent side='top' className='max-w-xs'>
                       <div className='space-y-1 text-xs'>
-                        {statusReason && (
-                          <div className='wrap-anywhere'>
-                            {t('Reason:')} {statusReason}
+                        {disableSources.length > 0 ? (
+                          <div className='space-y-0.5'>
+                            {disableSources.map((reason, index) => (
+                              <div key={index} className='wrap-anywhere'>
+                                · {reason}
+                              </div>
+                            ))}
                           </div>
+                        ) : (
+                          statusReason && (
+                            <div className='wrap-anywhere'>
+                              {t('Reason:')} {statusReason}
+                            </div>
+                          )
                         )}
                         {statusTime && (
                           <div>

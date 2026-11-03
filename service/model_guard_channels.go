@@ -1,9 +1,9 @@
 // @muw-owned
-// 渠道目标的自动禁用：时段窗口内或编码套餐余量超阈值时，**真的**把渠道置为自动
-// 停用，窗口结束/余量回落再恢复。
+// 渠道目标的自动禁用：时段窗口内把渠道停掉，窗口结束再放行。
 //
-// 只恢复自己停的那些：手动停用、relay 错误停用的渠道一律不碰 —— 判据是
-// status_reason 是否带本功能的前缀，与账户自动启停同一套「谁停的谁恢复」规矩。
+// 停用改成「谁在按着」的集合（见 model/channel_disable_sources.go）：本功能只写、
+// 只摘自己的 guard:<ruleId> 那一条 —— 账户自动控制按着的那条不会被它放掉，反过来
+// 它也不会因为别人先停过就写不进自己的理由。
 package service
 
 import (
@@ -24,6 +24,8 @@ const (
 	// modelGuardChannelInterval 对账间隔。窗口粒度是分钟，30 秒足够跟手，
 	// 代价只是一次内存判定 + 一条按状态的查询。
 	modelGuardChannelInterval = 30 * time.Second
+	// modelGuardSourcePrefix 本功能在渠道停用来源里的键前缀。
+	modelGuardSourcePrefix = "guard:"
 )
 
 // StartModelGuardChannelReconciler 启动渠道规则对账（只在主节点跑）。
@@ -43,7 +45,7 @@ func StartModelGuardChannelReconciler() {
 
 // ReconcileModelGuardChannels 把渠道调成「此刻规则要求的样子」。
 //
-// 幂等：状态已经对就不写库；没有渠道规则且自己也没停过任何渠道时直接返回。
+// 幂等：已经按着的规则不重复写库；没有渠道规则且自己也没按着任何渠道时直接返回。
 func ReconcileModelGuardChannels(ctx context.Context) {
 	rules := model_guard.ChannelRules()
 	now := time.Now()
@@ -59,25 +61,30 @@ func ReconcileModelGuardChannels(ctx context.Context) {
 		}
 	}
 
-	var ours []*model.Channel
-	if err := model.DB.
-		Select("id", "name", "status", "other_info").
-		Where("status = ?", common.ChannelStatusAutoDisabled).
-		Find(&ours).Error; err != nil {
+	owned, err := model.ChannelDisableSourcesByChannel()
+	if err != nil {
 		logger.LogWarn(ctx, fmt.Sprintf("model guard: list auto-disabled channels failed: %v", err))
 		return
 	}
-	mine := make(map[int]*model.Channel, len(ours))
-	for _, channel := range ours {
-		if strings.HasPrefix(channelReason(channel), modelGuardChannelReason) {
-			mine[channel.Id] = channel
+	// 只看自己按着的那几条：来源键带 guard: 前缀。
+	guardOwned := make(map[int]map[string]string)
+	for id, sources := range owned {
+		for source, reason := range sources {
+			if !strings.HasPrefix(source, modelGuardSourcePrefix) {
+				continue
+			}
+			if guardOwned[id] == nil {
+				guardOwned[id] = make(map[string]string)
+			}
+			guardOwned[id][source] = reason
 		}
 	}
-	if len(rules) == 0 && len(mine) == 0 {
+	if len(rules) == 0 && len(guardOwned) == 0 {
 		return
 	}
 
 	changed := false
+	handled := make(map[int]bool, len(blocked))
 	for id, rule := range blocked {
 		channel, err := model.GetChannelById(id, false)
 		if err != nil || channel == nil {
@@ -87,13 +94,8 @@ func ReconcileModelGuardChannels(ctx context.Context) {
 		if channel.Status == common.ChannelStatusManuallyDisabled {
 			continue
 		}
-		// 已经是本功能停的，不要每 30 秒重写一次原因（会把「哪条规则停的」冲掉）
-		if channel.Status == common.ChannelStatusAutoDisabled &&
-			strings.HasPrefix(channelReason(channel), modelGuardChannelReason) {
-			continue
-		}
-		reason := modelGuardChannelReason + ruleLabel(rule)
-		if model.UpdateChannelStatus(channel.Id, "", common.ChannelStatusAutoDisabled, reason) {
+		desired := model.ChannelDisableSourceGuard(rule.Id)
+		if model.SetChannelDisableSource(id, desired, modelGuardChannelReason+ruleLabel(rule), guardEpisodeStart(rule, now)) {
 			changed = true
 			logger.LogInfo(ctx, fmt.Sprintf(
 				"model guard: channel %s (#%d) disabled by rule %s",
@@ -102,16 +104,30 @@ func ReconcileModelGuardChannels(ctx context.Context) {
 				CloseActiveWebSocketsForChannel(channel.Id, ChannelDisabledCloseReason)
 			}
 		}
+		handled[id] = true
+		// 同一条渠道上别的规则（或旧版迁移留下的占位）按着的那条要摘掉：
+		// 一条渠道此刻只认一条规则，否则规则换人之后旧的永远放不开。
+		for source := range guardOwned[id] {
+			if source == desired {
+				continue
+			}
+			if model.ClearChannelDisableSource(id, source) {
+				changed = true
+				logger.LogInfo(ctx, fmt.Sprintf(
+					"model guard: stale source %s released on channel #%d", source, id))
+			}
+		}
 	}
 
-	for id, channel := range mine {
-		if _, still := blocked[id]; still {
+	for id, sources := range guardOwned {
+		if handled[id] {
 			continue
 		}
-		if model.UpdateChannelStatus(id, "", common.ChannelStatusEnabled, "") {
-			changed = true
-			logger.LogInfo(ctx, fmt.Sprintf(
-				"model guard: channel %s (#%d) restored", channel.Name, id))
+		for source := range sources {
+			if model.ClearChannelDisableSource(id, source) {
+				changed = true
+				logger.LogInfo(ctx, fmt.Sprintf("model guard: channel #%d released (no rule faces it now)", id))
+			}
 		}
 	}
 
@@ -136,6 +152,23 @@ func channelRuleBlocks(rule model_guard.Rule, now time.Time) bool {
 		return ok && entry.Firing
 	default:
 		return false
+	}
+}
+
+// guardEpisodeStart 本轮条件开始生效的时刻，用来判断人工启用是否晚于它
+// （晚于就不再按回 —— 人优先，直到条件解除后重新命中）。
+func guardEpisodeStart(rule model_guard.Rule, now time.Time) int64 {
+	switch rule.When.Type {
+	case model_guard.TypeTime:
+		start := rule.WindowStart(now)
+		if start.IsZero() {
+			return 0
+		}
+		return start.Unix()
+	case model_guard.TypeQuota:
+		return quotaRuleFiredAt(rule.Id)
+	default:
+		return 0
 	}
 }
 

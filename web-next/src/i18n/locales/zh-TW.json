@@ -2706,6 +2706,8 @@
     "Empty periods are ignored. A period spanning midnight uses start > end": "空時間段會被忽略。跨午夜的時段用開始時間大於結束時間表示",
     "Empty value will be saved as {}.": "空值將儲存為 {}。",
     "Enable": "啟用",
+    "Held disabled automatically by:": "目前被這些自動規則按著：",
+    "Enable anyway?": "仍要啟用？",
     "Enable 2FA": "啟用 2FA",
     "Enable AI marker analysis": "啟用 AI 標記詞分析",
     "Enable All": "啟用全部",

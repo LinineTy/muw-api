@@ -1715,7 +1715,13 @@ func UpdateChannelStatus(c *gin.Context) {
 		common.ApiErrorI18n(c, i18n.MsgInvalidParams)
 		return
 	}
-	changed := model.UpdateChannelStatus(id, "", req.Status, "manual operation")
+	var changed bool
+	if req.Status == common.ChannelStatusEnabled {
+		// 人工启用优先：摘掉全部自动化来源，本轮条件命中期间不再按回。
+		changed = model.EnableChannelManuallyWithReason(id, "manual operation")
+	} else {
+		changed = model.UpdateChannelStatus(id, "", req.Status, "manual operation")
+	}
 	if changed {
 		model.InitChannelCache()
 		if req.Status != common.ChannelStatusEnabled {
@@ -1743,7 +1749,13 @@ func BatchUpdateChannelStatus(c *gin.Context) {
 	changedCount := 0
 	var disabledIDs []int
 	for _, id := range req.Ids {
-		if model.UpdateChannelStatus(id, "", req.Status, "manual batch operation") {
+		var changed bool
+		if req.Status == common.ChannelStatusEnabled {
+			changed = model.EnableChannelManuallyWithReason(id, "manual batch operation")
+		} else {
+			changed = model.UpdateChannelStatus(id, "", req.Status, "manual batch operation")
+		}
+		if changed {
 			changedCount++
 			if req.Status != common.ChannelStatusEnabled {
 				disabledIDs = append(disabledIDs, id)

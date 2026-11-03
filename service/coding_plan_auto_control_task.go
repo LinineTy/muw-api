@@ -179,11 +179,13 @@ func DisableAccountWithChannels(ctx context.Context, account *model.Account, mem
 		return false
 	}
 	logger.LogInfo(ctx, fmt.Sprintf("coding plan auto-control: disabled account_id=%d name=%s", account.Id, account.Name))
-	// 渠道侧：绑定的账户还有能用的就只跳过本账户；全不可用才禁用渠道。
-	// 只联动原本可用的渠道：手动禁用的渠道保持手动禁用。
+	// 渠道侧：绑定的账户还有能用的就只跳过本账户；全不可用才记一条账户来源。
+	// 记来源不要求渠道本来是启用的 —— 别的机制按着它时我们也要留下自己那条，
+	// 否则对方放行之后渠道会亮着、却一个能用的账户都没有。
+	source := model.ChannelDisableSourceAccount(account.Id)
 	disabledChannels := 0
 	for _, ch := range members {
-		if ch.Status != common.ChannelStatusEnabled {
+		if ch.Status == common.ChannelStatusManuallyDisabled {
 			continue
 		}
 		usable, err := model.HasUsableBoundAccount(ch.Id)
@@ -195,7 +197,7 @@ func DisableAccountWithChannels(ctx context.Context, account *model.Account, mem
 			logger.LogInfo(ctx, fmt.Sprintf("coding plan auto-control: account skipped by channel (still has usable account): account_id=%d channel_id=%d name=%s", account.Id, ch.Id, ch.Name))
 			continue
 		}
-		if model.UpdateChannelStatus(ch.Id, "", common.ChannelStatusAutoDisabled, reason) {
+		if model.SetChannelDisableSource(ch.Id, source, reason, 0) {
 			changed = true
 			disabledChannels++
 			logger.LogInfo(ctx, fmt.Sprintf("coding plan auto-control: channel disabled (all bound accounts unusable): account_id=%d channel_id=%d name=%s", account.Id, ch.Id, ch.Name))
@@ -224,15 +226,10 @@ func EnableAccountWithChannels(ctx context.Context, account *model.Account, memb
 	}
 	logger.LogInfo(ctx, fmt.Sprintf("coding plan auto-control: re-enabled account_id=%d name=%s", account.Id, account.Name))
 	recoveredChannels := 0
+	source := model.ChannelDisableSourceAccount(account.Id)
 	for _, ch := range members {
-		// 只恢复自己禁的:渠道状态是自动禁用且原因匹配套餐标记。
-		if ch.Status != common.ChannelStatusAutoDisabled {
-			continue
-		}
-		if fmt.Sprint(ch.GetOtherInfo()["status_reason"]) != disableReason {
-			continue
-		}
-		if model.UpdateChannelStatus(ch.Id, "", common.ChannelStatusEnabled, recoverReason) {
+		// 只摘自己那条；别的来源还按着就继续停着。
+		if model.ClearChannelDisableSource(ch.Id, source) {
 			changed = true
 			recoveredChannels++
 			logger.LogInfo(ctx, fmt.Sprintf("coding plan auto-control: linked channel re-enabled: account_id=%d channel_id=%d name=%s", account.Id, ch.Id, ch.Name))

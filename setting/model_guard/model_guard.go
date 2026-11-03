@@ -178,12 +178,28 @@ func (r Rule) CoversNow(now time.Time) (bool, time.Time) {
 }
 
 func (w When) matches(now time.Time) (bool, time.Time) {
+	matched, _, end := w.window(now)
+	return matched, end
+}
+
+// WindowStart 当前生效窗口的起点；不在窗口内返回零值。
+// 给「人工启用后本轮不再按回」判断用：规则的重置点是窗口起点，不是固定的冷却时间。
+func (r Rule) WindowStart(now time.Time) time.Time {
+	matched, start, _ := r.When.window(now)
+	if !matched {
+		return time.Time{}
+	}
+	return start
+}
+
+// window 返回是否命中，以及窗口的起止时刻。
+func (w When) window(now time.Time) (bool, time.Time, time.Time) {
 	loc := w.location()
 	local := now.In(loc)
 	from, okFrom := parseClock(w.From)
 	to, okTo := parseClock(w.To)
 	if !okFrom || !okTo || from == to {
-		return false, time.Time{}
+		return false, time.Time{}, time.Time{}
 	}
 	cur := local.Hour()*60 + local.Minute()
 	today := local.Weekday()
@@ -196,19 +212,19 @@ func (w When) matches(now time.Time) (bool, time.Time) {
 	if from < to {
 		// 同一天内：只在星期匹配的当天生效
 		if w.dayAllowed(int(today)) && cur >= from && cur < to {
-			return true, at(0, to)
+			return true, at(0, from), at(0, to)
 		}
-		return false, time.Time{}
+		return false, time.Time{}, time.Time{}
 	}
 	// 跨零点：窗口从前一天的 From 延续到今天 To；星期按**开始那天**算
 	if w.dayAllowed(int(today)) && cur >= from {
-		return true, at(1, to)
+		return true, at(0, from), at(1, to)
 	}
 	yesterday := (int(today) + 6) % 7
 	if w.dayAllowed(yesterday) && cur < to {
-		return true, at(0, to)
+		return true, at(-1, from), at(0, to)
 	}
-	return false, time.Time{}
+	return false, time.Time{}, time.Time{}
 }
 
 // ResumeAt 给出时段规则下一次开始生效的时刻（用于界面展示）。

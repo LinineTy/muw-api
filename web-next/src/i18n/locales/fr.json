@@ -2706,6 +2706,8 @@
     "Empty periods are ignored. A period spanning midnight uses start > end": "Empty periods are ignored. A period spanning midnight uses start > end",
     "Empty value will be saved as {}.": "Une valeur vide sera enregistrée comme {}.",
     "Enable": "Enable",
+    "Held disabled automatically by:": "Held disabled automatically by:",
+    "Enable anyway?": "Enable anyway?",
     "Enable 2FA": "Activer 2FA",
     "Enable AI marker analysis": "Enable AI marker analysis",
     "Enable All": "Tout activer",

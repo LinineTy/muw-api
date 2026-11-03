@@ -50,6 +50,14 @@ func DisableChannel(channelError types.ChannelError, reason string) {
 }
 
 func EnableChannel(channelId int, usingKey string, channelName string) {
+	// 还有自动化来源按着它时不要点亮：那是别人（账户余量 / 模型规则）的停用理由，
+	// 测活成功只能证明"请求通得了"，证明不了"该放行"。
+	if channel, err := model.GetChannelById(channelId, false); err == nil && channel != nil {
+		if len(channel.ChannelDisableSources()) > 0 {
+			common.SysLog(common.LogText("channel %q (#%d) still holds automatic disable sources, skip auto enable", channelName, channelId))
+			return
+		}
+	}
 	success := model.UpdateChannelStatus(channelId, usingKey, common.ChannelStatusEnabled, "")
 	if success {
 		params := map[string]any{"Name": channelName, "Id": channelId}

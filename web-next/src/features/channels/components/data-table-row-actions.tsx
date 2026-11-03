@@ -84,6 +84,7 @@ export function DataTableRowActions({ row }: DataTableRowActionsProps) {
   const queryClient = useQueryClient()
   const currentUser = useAuthStore((s) => s.auth.user)
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false)
+  const [enableConfirmOpen, setEnableConfirmOpen] = useState(false)
   const [isTesting, setIsTesting] = useState(false)
   const [isTogglingStatus, setIsTogglingStatus] = useState(false)
 
@@ -142,16 +143,36 @@ export function DataTableRowActions({ row }: DataTableRowActionsProps) {
     setOpen('multi-key-manage')
   }
 
-  const handleToggleStatus = async (
-    e?: React.MouseEvent<HTMLButtonElement>
-  ) => {
-    e?.stopPropagation()
+  // 还按着这条渠道的自动来源：人工启用会一次性忽略它们，先让人看清在覆盖什么。
+  const disableReasons = (() => {
+    try {
+      const info = channel.other_info ? JSON.parse(channel.other_info) : null
+      const sources = info?.disable_sources
+      if (!sources || typeof sources !== 'object') return []
+      return Object.values(sources as Record<string, string>).filter(Boolean)
+    } catch {
+      return []
+    }
+  })()
+
+  const doToggleStatus = async () => {
     setIsTogglingStatus(true)
     try {
       await handleToggleChannelStatus(channel.id, channel.status, queryClient)
     } finally {
       setIsTogglingStatus(false)
     }
+  }
+
+  const handleToggleStatus = async (
+    e?: React.MouseEvent<HTMLButtonElement>
+  ) => {
+    e?.stopPropagation()
+    if (!isEnabled && disableReasons.length > 0) {
+      setEnableConfirmOpen(true)
+      return
+    }
+    await doToggleStatus()
   }
 
   let statusIcon = <Power className='size-4' />
@@ -366,6 +387,29 @@ export function DataTableRowActions({ row }: DataTableRowActionsProps) {
         </DropdownMenuContent>
       </DropdownMenu>
 
+      <ConfirmDialog
+        open={enableConfirmOpen}
+        onOpenChange={setEnableConfirmOpen}
+        title={t('Enable')}
+        desc={
+          <div className='space-y-1 text-sm'>
+            <div>{t('Held disabled automatically by:')}</div>
+            <ul className='list-disc space-y-0.5 pl-4'>
+              {disableReasons.map((reason, index) => (
+                <li key={index} className='wrap-anywhere'>
+                  {reason}
+                </li>
+              ))}
+            </ul>
+            <div>{t('Enable anyway?')}</div>
+          </div>
+        }
+        confirmText={t('Enable')}
+        handleConfirm={() => {
+          setEnableConfirmOpen(false)
+          void doToggleStatus()
+        }}
+      />
       <ConfirmDialog
         open={deleteConfirmOpen}
         onOpenChange={setDeleteConfirmOpen}

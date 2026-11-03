@@ -251,6 +251,9 @@ var migrations = []Migration{
 	// subscription_plans.allow_renew 列（套餐级「允许续费」开关）：已有表上的新列，
 	// 存量库走"跳过 AutoMigrate"路径，由 ensureSubscriptionPlanAllowRenewColumn 幂等补齐。
 	{Name: "261028-plan-allow-renew", Up: func(db *gorm.DB) error { return nil }},
+	// 渠道停用从「一个原因」改为「谁按着的一列集合」（自动禁用归属区分、取并集）：
+	// 存量 status_reason 折算成来源，实现见 channel_disable_sources_migration.go。
+	{Name: "261104-channel-disable-sources", Up: migrateChannelDisableSources},
 }
 
 // ensureSchemaMigrationsTable 用纯 SQL 建 schema_migrations（主键 name，自带日期前缀），

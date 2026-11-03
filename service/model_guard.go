@@ -113,6 +113,8 @@ type quotaGuardEntry struct {
 	Firing bool
 	Used   float64
 	At     int64
+	// FiredAt 本轮开始命中的时刻（unix）：人工启用晚于它就不再按回。
+	FiredAt int64
 }
 
 var (
@@ -126,6 +128,16 @@ func loadQuotaGuardState(ruleId string) (quotaGuardEntry, bool) {
 	defer quotaGuardMu.RUnlock()
 	entry, ok := quotaGuardState[ruleId]
 	return entry, ok
+}
+
+// quotaRuleFiredAt 本轮开始命中的时刻（unix）；没见过命中返回 0。
+func quotaRuleFiredAt(ruleId string) int64 {
+	quotaGuardMu.RLock()
+	defer quotaGuardMu.RUnlock()
+	if entry, ok := quotaGuardState[ruleId]; ok {
+		return entry.FiredAt
+	}
+	return 0
 }
 
 // RefreshModelGuardQuotaState 按最新余量快照重算所有余量规则是否命中。
@@ -172,11 +184,20 @@ func RefreshModelGuardQuotaState(ctx context.Context) {
 			continue
 		}
 		firing := best >= rule.When.UsedGte
-		if previous, ok := quotaGuardState[rule.Id]; ok && previous.Firing {
+		previous, hadPrevious := quotaGuardState[rule.Id]
+		if hadPrevious && previous.Firing {
 			// 已经拦下了：要回落到释放线以下才解除（滞回），避免在阈值上下反复
 			firing = best >= rule.When.ReleaseBelow
 		}
-		quotaGuardState[rule.Id] = quotaGuardEntry{Firing: firing, Used: best, At: time.Now().Unix()}
+		nowUnix := time.Now().Unix()
+		entry := quotaGuardEntry{Firing: firing, Used: best, At: nowUnix}
+		switch {
+		case firing && (!hadPrevious || !previous.Firing):
+			entry.FiredAt = nowUnix
+		case hadPrevious:
+			entry.FiredAt = previous.FiredAt
+		}
+		quotaGuardState[rule.Id] = entry
 		if previous, seen := quotaGuardSeen[rule.Id]; !seen || previous != firing {
 			quotaGuardSeen[rule.Id] = firing
 			state := "released"

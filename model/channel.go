@@ -1387,6 +1387,13 @@ func UpdateChannelStatus(channelId int, usingKey string, status int, reason stri
 }
 
 func EnableChannelByTag(tag string) error {
+	// 人工按标签启用也走「人优先」：先摘掉自动化来源，再点亮。
+	var tagged []*Channel
+	if err := DB.Select("id").Where("tag = ?", tag).Find(&tagged).Error; err == nil {
+		for _, channel := range tagged {
+			EnableChannelManuallyWithReason(channel.Id, "manual tag operation")
+		}
+	}
 	err := DB.Model(&Channel{}).Where("tag = ?", tag).Update("status", common.ChannelStatusEnabled).Error
 	if err != nil {
 		return err
