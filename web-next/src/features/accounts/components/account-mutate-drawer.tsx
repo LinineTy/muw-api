@@ -178,9 +178,7 @@ export function AccountMutateDrawer({
           (account.coding_plan_provider ?? '') !== '' &&
           account.coding_plan_provider !== CODING_PLAN_PROVIDER_DISABLED
         setRuleEnabled(
-          !planOn &&
-            Boolean((account.disable_status_codes ?? '').trim()) &&
-            Boolean((account.disable_keywords ?? '').trim())
+          !planOn && Boolean((account.disable_status_codes ?? '').trim())
         )
         setRuleStatusCodes(account.disable_status_codes ?? '')
         setRuleKeywords(account.disable_keywords ?? '')
@@ -556,7 +554,9 @@ export function AccountMutateDrawer({
                     {t('Manual disable rule')}
                   </p>
                   <p className='text-muted-foreground text-xs'>
-                    {t('Both must match; one keyword per line')}
+                    {t(
+                      'Status codes are required; error keywords are optional (one per line, all must match when set).'
+                    )}
                   </p>
                 </div>
                 <Switch

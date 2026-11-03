@@ -304,9 +304,7 @@ export function useAccountsColumns(options: {
         enableHiding: false,
         cell: ({ row }) => {
           const a = row.original.account
-          const on =
-            Boolean((a.disable_status_codes ?? '').trim()) &&
-            Boolean((a.disable_keywords ?? '').trim())
+          const on = Boolean((a.disable_status_codes ?? '').trim())
           if (!on) {
             return <span className='text-muted-foreground/40 text-xs'>-</span>
           }

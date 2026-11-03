@@ -38,8 +38,13 @@ func TestValidateAccountDisableModesAreMutuallyExclusive(t *testing.T) {
 			account: &model.Account{Name: "a", CodingPlanProvider: &none, DisableStatusCodes: "429", DisableKeywords: "insufficient"},
 		},
 		{
-			name:    "规则只填一半 -> 不算开",
+			name:    "规则只填状态码也算开 -> 拦下",
 			account: &model.Account{Name: "a", CodingPlanProvider: plan, DisableStatusCodes: "429"},
+			wantErr: true,
+		},
+		{
+			name:    "规则只填关键词、没有状态码 -> 不算开",
+			account: &model.Account{Name: "a", CodingPlanProvider: plan, DisableKeywords: "insufficient"},
 		},
 		{
 			name:    "套餐为空串 + 规则 -> 放行",

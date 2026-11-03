@@ -249,8 +249,7 @@ func validateAccount(account *model.Account, isAdd bool) error {
 	if account.DisableRuleThreshold < 0 || account.DisableRuleThreshold > 100 {
 		return fmt.Errorf("手动停用规则的连续命中次数必须在 0-100 之间（0 与 1 都表示首次命中即停）")
 	}
-	ruleOn := strings.TrimSpace(account.DisableStatusCodes) != "" &&
-		strings.TrimSpace(account.DisableKeywords) != ""
+	ruleOn := strings.TrimSpace(account.DisableStatusCodes) != ""
 	if planOn && ruleOn {
 		return fmt.Errorf("编码套餐监控与手动停用规则只能开一个")
 	}

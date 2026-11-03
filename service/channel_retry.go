@@ -56,7 +56,7 @@ func parseChannelRetryRange(part string) (int, int, bool) {
 	return code, code, true
 }
 
-// AccountDisableRule 账户手动配置的停用规则（状态码 + 错误信息，两项都命中才停用）。
+// AccountDisableRule 账户手动配置的停用规则（状态码必填；错误信息可选，填了才要求同时命中）。
 // 规则挂在账户上而不是渠道上：额度/凭证是账户属性，同一账户被多个渠道绑定时只需
 // 停一处，选路自会跳过它（与套餐自动控停账户的语义一致）。
 type AccountDisableRule struct {
@@ -72,7 +72,7 @@ func AccountDisableRuleFromAccount(account *model.Account) *AccountDisableRule {
 	if account == nil {
 		return nil
 	}
-	if strings.TrimSpace(account.DisableStatusCodes) == "" || strings.TrimSpace(account.DisableKeywords) == "" {
+	if strings.TrimSpace(account.DisableStatusCodes) == "" {
 		return nil
 	}
 	return &AccountDisableRule{

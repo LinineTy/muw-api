@@ -70,17 +70,17 @@ func EnableChannel(channelId int, usingKey string, channelName string) {
 }
 
 // ShouldDisableByRule 按账户自己配的规则判断要不要停用。
-// 状态码与错误信息**两项都配且同时命中**才停用 —— 规则是运营自己下的意图，
-// 一旦命中就说明确实没得用了，没必要再放宽条件。
+// 状态码必填；错误信息可选 —— 填了就要求同时命中（状态码 + 关键词之一），
+// 没填就只看状态码。规则是运营自己下的意图，配了哪几项就按哪几项判。
 func ShouldDisableByRule(statusCodes string, keywords string, err *types.NewAPIError) bool {
 	if err == nil {
 		return false
 	}
 	statusCodes = strings.TrimSpace(statusCodes)
-	keywords = strings.TrimSpace(keywords)
-	if statusCodes == "" || keywords == "" {
+	if statusCodes == "" {
 		return false
 	}
+	keywords = strings.TrimSpace(keywords)
 	matchedCode := false
 	for _, r := range ParseChannelRetryRanges(statusCodes) {
 		if err.StatusCode >= r.Start && err.StatusCode <= r.End {
@@ -90,6 +90,10 @@ func ShouldDisableByRule(statusCodes string, keywords string, err *types.NewAPIE
 	}
 	if !matchedCode {
 		return false
+	}
+	if keywords == "" {
+		// 没配关键词：状态码命中即停用。
+		return true
 	}
 	message := strings.ToLower(err.Error())
 	for _, keyword := range strings.Split(keywords, "\n") {

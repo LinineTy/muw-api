@@ -42,9 +42,7 @@ function AccountCardComponent({
   const disableRuleCell = renderCell('disable_rule')
   const actionsCell = renderCell('actions')
   const monitored = isCodingPlanMonitored(account.coding_plan_provider)
-  const hasDisableRule =
-    Boolean((account.disable_status_codes ?? '').trim()) &&
-    Boolean((account.disable_keywords ?? '').trim())
+  const hasDisableRule = Boolean((account.disable_status_codes ?? '').trim())
 
   const field = (label: string, node: ReactNode) => (
     <div className='min-w-0'>

@@ -8,7 +8,7 @@ import (
 	"github.com/QuantumNous/new-api/relaykit/types"
 )
 
-// TestShouldDisableByRule 覆盖手动停用规则：状态码与错误信息必须同时命中。
+// TestShouldDisableByRule 覆盖手动停用规则：状态码必填；错误信息可选，填了才要求同时命中。
 func TestShouldDisableByRule(t *testing.T) {
 	cases := []struct {
 		name        string
@@ -67,10 +67,17 @@ func TestShouldDisableByRule(t *testing.T) {
 			want:        true,
 		},
 		{
-			name:        "只配状态码不生效",
+			name:        "只配状态码即停用",
 			statusCodes: "429",
 			keywords:    "",
 			err:         &types.NewAPIError{Err: errors.New("insufficient balance"), StatusCode: 429},
+			want:        true,
+		},
+		{
+			name:        "只配状态码、状态码不匹配",
+			statusCodes: "429",
+			keywords:    "",
+			err:         &types.NewAPIError{Err: errors.New("server error"), StatusCode: 500},
 			want:        false,
 		},
 		{
