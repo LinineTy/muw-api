@@ -654,7 +654,10 @@ func SetupContextForSelectedChannel(c *gin.Context, channel *model.Channel, mode
 	common.SetContextKey(c, constant.ContextKeyChannelModelMapping, channel.GetModelMapping())
 	common.SetContextKey(c, constant.ContextKeyChannelStatusCodeMapping, channel.GetStatusCodeMapping())
 
-	key, index, account, newAPIError := channel.GetNextEnabledKeyWithAccount()
+	// 余量规则点名的账户在这条渠道上暂时不服务这几个模型：换下一个账户。
+	key, index, account, newAPIError := channel.GetNextEnabledKeyWithAccountExcept(func(account *model.Account) bool {
+		return service.ModelGuardSkipsAccount(channel.Id, account.Id, modelName)
+	})
 	if newAPIError != nil {
 		// 本次尝试没拿到凭证：清掉上一次尝试残留的账户，日志才不会把这次失败记到别的账户上。
 		common.SetContextKey(c, constant.ContextKeyChannelAccountId, 0)

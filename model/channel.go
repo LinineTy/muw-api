@@ -513,15 +513,25 @@ func (channel *Channel) GetNextEnabledKey() (string, int, *types.NewAPIError) {
 // GetNextEnabledKeyWithAccount 在返回选中 key 的同时返回它所属的账户（走渠道自身
 // key 列的 legacy 渠道返回 nil）。选路结果原样交给调用方，下游记录日志时无需再查库。
 func (channel *Channel) GetNextEnabledKeyWithAccount() (string, int, *Account, *types.NewAPIError) {
+	return channel.GetNextEnabledKeyWithAccountExcept(nil)
+}
+
+// GetNextEnabledKeyWithAccountExcept 同 GetNextEnabledKeyWithAccount，但允许调用方按账户
+// 排除：模型自动禁用的余量规则据此让某个账户暂时不服务某些模型（渠道还有别的账户就照常
+// 服务）。exclude 为 nil 时与不带排除完全一致。
+func (channel *Channel) GetNextEnabledKeyWithAccountExcept(exclude func(*Account) bool) (string, int, *Account, *types.NewAPIError) {
 	// 多账户：绑定的多个账户参与轮询，用法与渠道自身的多 key 完全一致（顺序轮询、
 	// 单个在账户侧启停、失败切走）。只绑一个账户时行为与单账户路径完全一致。
 	if len(channel.BoundAccounts) > 0 {
 		// 单账户时该路径恒选中同一个账户，与下面"委托 Account"完全等价；
 		// 零个已挂账户时才落到 legacy 渠道列。
-		return channel.getNextKeyAcrossAccounts()
+		return channel.getNextKeyAcrossAccountsExcept(exclude)
 	}
 	// 挂账户时凭证与多 key 状态全部委托账户（锁按账户 id，共享账户跨渠道轮询安全）。
 	if channel.Account != nil {
+		if exclude != nil && exclude(channel.Account) {
+			return "", 0, nil, types.NewError(errors.New("account skipped by rule"), types.ErrorCodeChannelNoAvailableKey)
+		}
 		key, keyIndex, apiErr := channel.Account.GetNextEnabledKey()
 		return key, keyIndex, channel.Account, apiErr
 	}

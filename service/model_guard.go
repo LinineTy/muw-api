@@ -215,6 +215,36 @@ func RefreshModelGuardQuotaState(ctx context.Context) {
 	}
 }
 
+// ModelGuardSkipsAccount 余量规则是否让这个账户暂时不服务这个模型。
+//
+// 只认「渠道目标 + 余量条件」的规则：它们点名账户与模型，命中时不该把整条渠道停掉
+// （那样会连坐同一渠道上还有额度的其它账户），而是在选路时跳过这个账户的这些模型。
+// 请求路径只读内存，命中状态由编码套餐任务每轮刷新。
+func ModelGuardSkipsAccount(channelId, accountId int, modelName string) bool {
+	if accountId <= 0 || strings.TrimSpace(modelName) == "" {
+		return false
+	}
+	for _, rule := range model_guard.QuotaRules() {
+		if !rule.IsChannelRule() || !rule.CoversChannel(channelId) || !rule.CoversModel(modelName) {
+			continue
+		}
+		named := false
+		for _, id := range rule.When.Accounts {
+			if id == accountId {
+				named = true
+				break
+			}
+		}
+		if !named {
+			continue
+		}
+		if entry, ok := loadQuotaGuardState(rule.Id); ok && entry.Firing {
+			return true
+		}
+	}
+	return false
+}
+
 // ModelGuardAccountIds 余量规则涉及的账户（显式点名的 + 规则模型正在服务的），
 // 供编码套餐任务决定「这一轮要查哪些账户的余量」。没开自动启停的账户也要查，
 // 否则余量规则永远拿不到数据。

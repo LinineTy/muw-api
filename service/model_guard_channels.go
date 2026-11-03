@@ -51,6 +51,11 @@ func ReconcileModelGuardChannels(ctx context.Context) {
 	now := time.Now()
 	blocked := make(map[int]model_guard.Rule, len(rules))
 	for _, rule := range rules {
+		// 余量规则不停整条渠道：它按「账户 × 模型」在选路上跳过（ModelGuardSkipsAccount），
+		// 同一渠道上还有额度的账户照常服务。只有时段规则是纯渠道条件，才整条停。
+		if rule.When.Type != model_guard.TypeTime {
+			continue
+		}
 		if !channelRuleBlocks(rule, now) {
 			continue
 		}

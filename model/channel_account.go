@@ -463,6 +463,11 @@ func nextAccountRotation(channelId, n int) int {
 // 全部不可用 → 返回 no available key 错误。调用方（middleware/distributor）据此把渠道
 // 置为不可用，语义与单账户渠道"key 全废"一致——即"绑定的账户全不可用，渠道才不可用"。
 func (channel *Channel) getNextKeyAcrossAccounts() (string, int, *Account, *types.NewAPIError) {
+	return channel.getNextKeyAcrossAccountsExcept(nil)
+}
+
+// getNextKeyAcrossAccountsExcept 同上，但跳过 exclude 认账的账户（被规则临时排除的出口）。
+func (channel *Channel) getNextKeyAcrossAccountsExcept(exclude func(*Account) bool) (string, int, *Account, *types.NewAPIError) {
 	accounts := channel.BoundAccounts
 	n := len(accounts)
 	if n == 0 {
@@ -478,6 +483,10 @@ func (channel *Channel) getNextKeyAcrossAccounts() (string, int, *Account, *type
 	for i := 0; i < n; i++ {
 		account := accounts[(start+i)%n]
 		if account == nil || account.Status != common.ChannelStatusEnabled {
+			continue
+		}
+		if exclude != nil && exclude(account) {
+			// 规则让这个账户暂时不服务这个模型：换下一个账户，不改账户状态。
 			continue
 		}
 		key, keyIndex, apiErr := account.GetNextEnabledKey()
