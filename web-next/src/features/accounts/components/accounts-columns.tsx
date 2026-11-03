@@ -18,7 +18,7 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import type { ColumnDef } from '@tanstack/react-table'
 import { KeyRound, Pencil, Trash2 } from 'lucide-react'
-import { AlertTriangle, Rocket } from 'lucide-react'
+import { AlertTriangle, Rocket, Zap } from 'lucide-react'
 import { CheckCircle2, XCircle } from 'lucide-react'
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -49,23 +49,44 @@ function typeLabel(type: number): string {
   return option?.label ?? String(type)
 }
 
-function AccountStatusCell({ status }: { status: number }) {
+function AccountStatusCell({
+  status,
+  autoControl,
+}: {
+  status: number
+  /** 该账户开了套餐余量自动控制：状态旁标一个闪电，悬停说明。 */
+  autoControl?: boolean
+}) {
   const { t } = useTranslation()
   const enabled = status === ACCOUNT_STATUS.ENABLED
   const autoDisabled = status === ACCOUNT_STATUS.AUTO_DISABLED
   return (
-    <StatusBadge
-      label={
-        enabled
-          ? t('Enabled')
-          : autoDisabled
-            ? t('Auto Disabled')
-            : t('Manually Disabled')
-      }
-      icon={enabled ? CheckCircle2 : autoDisabled ? AlertTriangle : XCircle}
-      variant={enabled ? 'success' : autoDisabled ? 'warning' : 'neutral'}
-      size='sm'
-    />
+    <div className='flex items-center gap-1'>
+      <StatusBadge
+        label={
+          enabled
+            ? t('Enabled')
+            : autoDisabled
+              ? t('Auto Disabled')
+              : t('Manually Disabled')
+        }
+        icon={enabled ? CheckCircle2 : autoDisabled ? AlertTriangle : XCircle}
+        variant={enabled ? 'success' : autoDisabled ? 'warning' : 'neutral'}
+        size='sm'
+      />
+      {autoControl && (
+        <TooltipProvider delay={150}>
+          <Tooltip>
+            <TooltipTrigger render={<span className='inline-flex' />}>
+              <Badge variant='secondary' className='px-1 text-[10px]'>
+                <Zap className='size-3' />
+              </Badge>
+            </TooltipTrigger>
+            <TooltipContent>{t('Auto control')}</TooltipContent>
+          </Tooltip>
+        </TooltipProvider>
+      )}
+    </div>
   )
 }
 
@@ -233,7 +254,10 @@ export function useAccountsColumns(options: {
           <DataTableColumnHeader column={column} title={t('Status')} />
         ),
         cell: ({ row }) => (
-          <AccountStatusCell status={row.original.account.status} />
+          <AccountStatusCell
+            status={row.original.account.status}
+            autoControl={Boolean(row.original.account.coding_plan_auto_control)}
+          />
         ),
       },
       {

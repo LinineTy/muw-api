@@ -32,6 +32,7 @@ import {
   SlidersHorizontal,
   Users,
   Rocket,
+  Zap,
 } from 'lucide-react'
 import { useState, useMemo, useContext, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -926,6 +927,10 @@ export function useChannelsColumns(
           const isMultiKey = isMultiKeyChannel(channel)
           const boundAccounts = channel.account_bindings ?? []
           const boundAccountCount = boundAccounts.length
+          // 账户侧的自动控制看不见：任一条绑定账户开着，就在徽章里标一个闪电。
+          const hasAutoControlAccount = boundAccounts.some(
+            (account) => account.coding_plan_auto_control
+          )
           // 挂账户时 channel_info.multi_key_mode 表示"账户之间的分配方式"（缺省=顺序轮询）；
           // 多 key 渠道沿用原来的语义（缺省=随机，对齐后端）。
           // 账户渠道看渠道自己的 account_mode（channel_info 是账户的合并视图，不能拿来判断）
@@ -975,6 +980,9 @@ export function useChannelsColumns(
                         <span className='border-border bg-muted text-primary inline-flex h-5 shrink-0 items-center justify-center gap-1 rounded-md border px-1.5' />
                       }
                     >
+                      {hasAutoControlAccount && (
+                        <Zap className='h-3 w-3 shrink-0' />
+                      )}
                       <Users className='h-3 w-3' />
                       <span className='text-[10px] leading-none'>
                         {boundAccountCount}
@@ -990,6 +998,9 @@ export function useChannelsColumns(
                             : ` · ${t('disabled in this channel')}`}
                           {account.is_multi_key
                             ? ` · ${account.key_enabled ?? 0}/${account.key_total ?? 0} ${t('keys')}`
+                            : ''}
+                          {account.coding_plan_auto_control
+                            ? ` · ${t('Auto control')}`
                             : ''}
                         </div>
                       ))}
