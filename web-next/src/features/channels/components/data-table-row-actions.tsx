@@ -395,8 +395,8 @@ export function DataTableRowActions({ row }: DataTableRowActionsProps) {
           <div className='space-y-1 text-sm'>
             <div>{t('Held disabled automatically by:')}</div>
             <ul className='list-disc space-y-0.5 pl-4'>
-              {disableReasons.map((reason, index) => (
-                <li key={index} className='wrap-anywhere'>
+              {[...new Set(disableReasons)].map((reason) => (
+                <li key={reason} className='wrap-anywhere'>
                   {reason}
                 </li>
               ))}

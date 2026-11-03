@@ -1150,8 +1150,8 @@ export function useChannelsColumns(
                       <div className='space-y-1 text-xs'>
                         {disableSources.length > 0 ? (
                           <div className='space-y-0.5'>
-                            {disableSources.map((reason, index) => (
-                              <div key={index} className='wrap-anywhere'>
+                            {[...new Set(disableSources)].map((reason) => (
+                              <div key={reason} className='wrap-anywhere'>
                                 · {reason}
                               </div>
                             ))}
