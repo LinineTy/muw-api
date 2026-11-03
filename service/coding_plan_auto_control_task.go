@@ -61,24 +61,15 @@ func RunCodingPlanAutoControlOnce() {
 		return
 	}
 
-	// 引用渠道一次加载(含 other_info/status,供联动过滤),按账户分组。
-	var channels []*model.Channel
-	err = model.DB.
-		Select("id", "name", "account_id", "status", "other_info").
-		Where("account_id IN ?", accountIds(accounts)).
-		Find(&channels).Error
-	if err != nil {
-		logger.LogWarn(ctx, fmt.Sprintf("coding plan auto-control: query member channels failed: %v", err))
-		return
-	}
-	channelsByAccount := make(map[int][]*model.Channel)
-	for _, ch := range channels {
-		channelsByAccount[ch.AccountId] = append(channelsByAccount[ch.AccountId], ch)
-	}
-
 	changed := false
 	for _, account := range accounts {
-		members := channelsByAccount[account.Id]
+		// 联动成员按绑定表取：channels.account_id 只是"主账户"遗留列，账户绑在别的
+		// 渠道上但不是主账户时，那条渠道也要能被联动到。
+		members, memberErr := model.GetChannelsBoundToAccount(account.Id)
+		if memberErr != nil {
+			logger.LogWarn(ctx, fmt.Sprintf("coding plan auto-control: query member channels failed: account_id=%d err=%v", account.Id, memberErr))
+			continue
+		}
 		provider, err := ResolveAccountCodingPlanProvider(account)
 		if err != nil {
 			continue // 厂商无法解析(如显式 none 却残留开关),跳过
@@ -141,15 +132,6 @@ func RunCodingPlanAutoControlOnce() {
 	}
 	// 余量快照更新完再算一次规则状态：这一步只读内存，不查库、不打外部接口
 	RefreshModelGuardQuotaState(ctx)
-}
-
-// accountIds 提取账户 id 列表(成员渠道查询用)。
-func accountIds(accounts []*model.Account) []int {
-	ids := make([]int, 0, len(accounts))
-	for _, a := range accounts {
-		ids = append(ids, a.Id)
-	}
-	return ids
 }
 
 // disableAccountWithChannels 禁用落点(已定):禁账户 + 联动禁用全部引用渠道。
