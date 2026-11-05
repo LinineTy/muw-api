@@ -146,9 +146,11 @@ func RecordChannelErrorLog(c *gin.Context, channelError types.ChannelError, err 
 	other.SetPublic("error_type", err.GetErrorType())
 	other.SetPublic("error_code", err.GetErrorCode())
 	other.SetPublic("status_code", err.StatusCode)
-	// 终局行带上"这条请求试了几次"，中间尝试不再单独成行，重试过程仍可从这一行读出来。
-	if relayInfo != nil && relayInfo.RetryIndex > 0 {
-		other.SetPublic("attempts", relayInfo.RetryIndex+1)
+	// 终局行带上"这条请求真正打到上游几次"：中间尝试不再单独成行，重试过程仍可从这一行读出来。
+	// 用 UpstreamAttempts 而不是 RetryIndex+1 —— 选路阶段的本地换渠道与上下文跳过也占一轮重试，
+	// 那些轮次没有打到上游，算进来会把"试了几次"读大。
+	if relayInfo != nil && relayInfo.UpstreamAttempts > 1 {
+		other.SetPublic("attempts", relayInfo.UpstreamAttempts)
 	}
 	// 上游把上下文超限写在 400 报文里：把它的上限带进日志，并在容器日志里提示一次，
 	// 方便回头给模型/渠道补 context_window（预检有配置才拦得住）。

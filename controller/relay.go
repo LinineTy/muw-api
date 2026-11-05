@@ -400,6 +400,8 @@ func Relay(c *gin.Context, relayFormat types.RelayFormat) {
 			newAPIError = relayHandler(c, relayInfo)
 		}
 
+		// 真正打到上游的一次（选路阶段被本地规则跳过的轮次不算）。
+		relayInfo.UpstreamAttempts++
 		// 健康记录只记最终态（见下方终局写入），这里只留下这次尝试的渠道与耗时。
 		lastAttemptChannel = channel
 		lastAttemptDurationMS = int(time.Since(attemptStart).Milliseconds())
@@ -982,6 +984,7 @@ func executeTaskSubmissionWith(
 
 		stage = "submit"
 		result, taskErr = submit(c, relayInfo)
+		relayInfo.UpstreamAttempts++
 		if requestErr := c.Request.Context().Err(); requestErr != nil {
 			diagnostics.cancelled("after_submit", retryParam.GetRetry()+1)
 			taskErr = service.TaskErrorWrapperLocal(requestErr, "request_cancelled", http.StatusRequestTimeout)

@@ -160,13 +160,16 @@ type RelayInfo struct {
 	// (dynamic-window remaining; math.MaxInt64 = unlimited). Used for quota-exceeded
 	// notifications and consume-log remaining display.
 	SubscriptionRemaining int64
-	IsClaudeBetaQuery                     bool // /v1/messages?beta=true
-	IsChannelTest                         bool // channel test request
-	RetryIndex                            int
-	LastError                             *types.NewAPIError
-	RuntimeHeadersOverride                map[string]any
-	UseRuntimeHeadersOverride             bool
-	ParamOverrideAudit                    []string
+	IsClaudeBetaQuery     bool // /v1/messages?beta=true
+	IsChannelTest         bool // channel test request
+	RetryIndex            int
+	// UpstreamAttempts 真正发起转发调用的次数（选路阶段被本地规则跳过的轮次不算）。
+	// 日志里的 attempts 取它：RetryIndex 是重试轮次，本地换渠道/上下文跳过也占一轮，两者会不一致。
+	UpstreamAttempts          int
+	LastError                 *types.NewAPIError
+	RuntimeHeadersOverride    map[string]any
+	UseRuntimeHeadersOverride bool
+	ParamOverrideAudit        []string
 
 	PriceData hosttypes.PriceData
 

@@ -10,6 +10,7 @@ import (
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/constant"
 	"github.com/QuantumNous/new-api/model"
+	relaycommon "github.com/QuantumNous/new-api/relay/common"
 	"github.com/QuantumNous/new-api/relaykit/types"
 
 	"github.com/gin-gonic/gin"
@@ -158,4 +159,24 @@ func TestProcessChannelErrorSkipsUsageLogForIntermediateAttempt(t *testing.T) {
 	assert.True(t, processChannelError(ctx, channelSnapshot, apiErr, nil, true),
 		"终局尝试要报告已落库")
 	assert.Equal(t, int64(1), countErrorLogs(), "终局尝试只写一行")
+
+	// attempts 取「真正打到上游的次数」，与重试轮次 RetryIndex 解耦：选路阶段的本地换渠道、
+	// 上下文跳过也各占一轮 retry，但没打到上游，算进来会把「试了几次」读大。
+	lastOther := func() map[string]any {
+		var stored model.Log
+		require.NoError(t, database.Order("id desc").First(&stored).Error)
+		parsed, parseErr := common.StrToMap(stored.Other)
+		require.NoError(t, parseErr)
+		return parsed
+	}
+
+	assert.True(t, processChannelError(ctx, channelSnapshot, apiErr,
+		&relaycommon.RelayInfo{RetryIndex: 4, UpstreamAttempts: 2}, true))
+	assert.Equal(t, float64(2), lastOther()["attempts"],
+		"attempts 要按上游尝试次数记，不能按重试轮次")
+
+	assert.True(t, processChannelError(ctx, channelSnapshot, apiErr,
+		&relaycommon.RelayInfo{RetryIndex: 3, UpstreamAttempts: 1}, true))
+	assert.NotContains(t, lastOther(), "attempts",
+		"只打了一次上游就不写 attempts")
 }
