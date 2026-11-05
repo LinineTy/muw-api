@@ -16,6 +16,8 @@ import (
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/model"
 	"github.com/QuantumNous/new-api/setting/operation_setting"
+
+	"gorm.io/gorm"
 )
 
 // minMarkerSuggestionLength AI 建议标记词的最小长度（按 rune 计），过滤掉过短
@@ -109,13 +111,21 @@ func setMarkerWatermark(v int64) {
 	}
 }
 
+// analysisScopedErrorLogs 标记词分析的取数口径：错误日志里排除「结论已定」的那些
+// （系统限制类、本地敏感词拦截，写入时已在 other 里打上 marker_analysis_exempt）。
+// other 可能为 NULL（旧行）或空串，两者都要留着。
+func analysisScopedErrorLogs(ctx context.Context) *gorm.DB {
+	return model.LOG_DB.WithContext(ctx).Model(&model.Log{}).
+		Where("type = ?", model.LogTypeError).
+		Where("content != ''").
+		Where("(other IS NULL OR other NOT LIKE ?)", markerAnalysisExemptPattern)
+}
+
 // CountMarkerAnalysisBacklog 统计水位线之后未分析的错误日志条数（累计，无窗口）。
 // 只依赖水位线做一次索引 COUNT，无需加载已分析集合，成本 O(1)。
 func CountMarkerAnalysisBacklog(ctx context.Context, watermark int64) (int64, error) {
 	var total int64
-	err := model.LOG_DB.WithContext(ctx).Model(&model.Log{}).
-		Where("type = ?", model.LogTypeError).
-		Where("content != ''").
+	err := analysisScopedErrorLogs(ctx).
 		Where("id > ?", watermark).
 		Count(&total).Error
 	return total, err
@@ -124,10 +134,7 @@ func CountMarkerAnalysisBacklog(ctx context.Context, watermark int64) (int64, er
 // countAllErrorLogs 统计全部错误日志条数（content 非空）。
 func countAllErrorLogs(ctx context.Context) (int64, error) {
 	var total int64
-	err := model.LOG_DB.WithContext(ctx).Model(&model.Log{}).
-		Where("type = ?", model.LogTypeError).
-		Where("content != ''").
-		Count(&total).Error
+	err := analysisScopedErrorLogs(ctx).Count(&total).Error
 	return total, err
 }
 
@@ -349,9 +356,7 @@ type markerAnalysisBatch struct {
 // 最多 markerAnalysisBatchSize 条）。同文本只保留一条，避免把重复错误喂给模型。
 func fetchMarkerAnalysisBatch(ctx context.Context, watermark, target int64) (*markerAnalysisBatch, error) {
 	var logs []model.Log
-	err := model.LOG_DB.WithContext(ctx).
-		Where("type = ?", model.LogTypeError).
-		Where("content != ''").
+	err := analysisScopedErrorLogs(ctx).
 		Where("id > ? AND id <= ?", watermark, target).
 		Order("id asc").Limit(markerAnalysisBatchSize).Find(&logs).Error
 	if err != nil {
@@ -360,17 +365,28 @@ func fetchMarkerAnalysisBatch(ctx context.Context, watermark, target int64) (*ma
 	if len(logs) == 0 {
 		return nil, nil
 	}
+	out := selectMarkerAnalysisCandidates(logs, operation_setting.GetCreditScoreSetting())
+	return &markerAnalysisBatch{Unique: out, MaxId: int64(logs[len(logs)-1].Id)}, nil
+}
+
+// selectMarkerAnalysisCandidates 从一批错误日志里挑出真正要喂模型的文案：
+// 空文本与重复文本只留一条；已被现有标记词命中的不再喂（那条拒绝已经定性，
+// 模型顶多把同一个词再报一遍）。跳过不影响水位线推进 —— 批量按 id 取到即算处理过。
+func selectMarkerAnalysisCandidates(logs []model.Log, markers *operation_setting.CreditScoreSetting) []errorLogCandidate {
 	seen := make(map[string]bool)
 	out := make([]errorLogCandidate, 0, len(logs))
 	for _, l := range logs {
-		text := truncate500(l.Content)
+		text := strings.TrimSpace(truncate500(l.Content))
 		if text == "" || seen[text] {
 			continue
 		}
 		seen[text] = true
+		if markers != nil && markers.MatchedViolationMarker(text) != "" {
+			continue
+		}
 		out = append(out, errorLogCandidate{Id: l.Id, Text: text})
 	}
-	return &markerAnalysisBatch{Unique: out, MaxId: int64(logs[len(logs)-1].Id)}, nil
+	return out
 }
 
 // errorLogCandidate 一条待分析错误日志：保留日志 ID 用于水位线推进与"已分析"审计标记。

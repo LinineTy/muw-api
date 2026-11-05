@@ -146,6 +146,8 @@ func RecordChannelErrorLog(c *gin.Context, channelError types.ChannelError, err 
 	other.SetPublic("error_type", err.GetErrorType())
 	other.SetPublic("error_code", err.GetErrorCode())
 	other.SetPublic("status_code", err.StatusCode)
+	// 系统限制类（限流/鉴权/超时/5xx/本地敏感词拦截）不进标记词分析。
+	MarkErrorLogAnalysisScope(other, err)
 	// 终局行带上"这条请求真正打到上游几次"：中间尝试不再单独成行，重试过程仍可从这一行读出来。
 	// 用 UpstreamAttempts 而不是 RetryIndex+1 —— 选路阶段的本地换渠道与上下文跳过也占一轮重试，
 	// 那些轮次没有打到上游，算进来会把"试了几次"读大。

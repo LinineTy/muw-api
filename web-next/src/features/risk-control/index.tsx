@@ -29,10 +29,18 @@ import {
   Users,
   Wrench,
 } from 'lucide-react'
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
+import { ConfirmDialog } from '@/components/confirm-dialog'
 import {
   DataTableBulkActions,
   DataTableColumnHeader,
@@ -40,16 +48,10 @@ import {
   useDebouncedColumnFilter,
   useDataTable,
 } from '@/components/data-table'
-import { SectionPageLayout } from '@/components/layout'
-import { ConfirmDialog } from '@/components/confirm-dialog'
 import { Dialog as SettingsDialog } from '@/components/dialog'
+import { SectionPageLayout } from '@/components/layout'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from '@/components/ui/collapsible'
 import {
   Card,
   CardContent,
@@ -57,6 +59,12 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card'
+import { Checkbox } from '@/components/ui/checkbox'
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from '@/components/ui/collapsible'
 import {
   Dialog,
   DialogContent,
@@ -64,12 +72,16 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
-import { Checkbox } from '@/components/ui/checkbox'
 import { IconBadge } from '@/components/ui/icon-badge'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Markdown } from '@/components/ui/markdown'
 import { Progress } from '@/components/ui/progress'
+import {
+  MobileToggleMenu,
+  ToggleMenuItem,
+  TogglePill,
+} from '@/components/ui/responsive-toggle'
 import {
   Select,
   SelectContent,
@@ -78,7 +90,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import { MobileToggleMenu, ToggleMenuItem, TogglePill } from '@/components/ui/responsive-toggle'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Textarea } from '@/components/ui/textarea'
@@ -170,16 +181,25 @@ function analysisTriggerLabel(
 
 // extractThinkBlocks 把内容里内联的 <think>…</think> 块抽出来归为思考（部分模型把思考
 // 直接写进 delta.content，而不是 reasoning_content）；未闭合的 <think>（流被截断）也归入思考。
-function extractThinkBlocks(text: string): { thinking: string; content: string } {
+function extractThinkBlocks(text: string): {
+  thinking: string
+  content: string
+} {
   let thinking = ''
-  const content = text.replaceAll(/<think>([\s\S]*?)<\/think>/g, (_m, inner: string) => {
-    thinking += inner
-    return ''
-  })
+  const content = text.replaceAll(
+    /<think>([\s\S]*?)<\/think>/g,
+    (_m, inner: string) => {
+      thinking += inner
+      return ''
+    }
+  )
   const openIdx = content.indexOf('<think>')
   if (openIdx !== -1) {
     thinking += content.slice(openIdx + 7).trim()
-    return { thinking: thinking.trim(), content: content.slice(0, openIdx).trim() }
+    return {
+      thinking: thinking.trim(),
+      content: content.slice(0, openIdx).trim(),
+    }
   }
   return { thinking: thinking.trim(), content: content.trim() }
 }
@@ -249,7 +269,10 @@ function parseConversationResponse(raw: string): {
           usage?: UsageStats
         }
         const delta = obj.choices?.[0]?.delta
-        if (typeof delta?.reasoning_content === 'string' && delta.reasoning_content) {
+        if (
+          typeof delta?.reasoning_content === 'string' &&
+          delta.reasoning_content
+        ) {
           thinkingParts.push(delta.reasoning_content)
         }
         if (typeof delta?.content === 'string' && delta.content) {
@@ -296,7 +319,9 @@ function parseConversationResponse(raw: string): {
     let thinking = thinkingParts.join('')
     const inline = extractThinkBlocks(contentParts.join(''))
     if (inline.thinking) {
-      thinking = thinking ? `${thinking}\n\n${inline.thinking}` : inline.thinking
+      thinking = thinking
+        ? `${thinking}\n\n${inline.thinking}`
+        : inline.thinking
     }
     return {
       thinking,
@@ -327,7 +352,8 @@ function parseConversationResponse(raw: string): {
     const contentVal = msg?.content ?? obj.content ?? obj.output_text
     let thinking =
       typeof msg?.reasoning_content === 'string' ? msg.reasoning_content : ''
-    if (typeof msg?.reasoning === 'string' && !thinking) thinking = msg.reasoning
+    if (typeof msg?.reasoning === 'string' && !thinking)
+      thinking = msg.reasoning
     const usage =
       obj.usage && typeof obj.usage === 'object'
         ? (obj.usage as UsageStats)
@@ -345,7 +371,9 @@ function parseConversationResponse(raw: string): {
     if (typeof contentVal === 'string' && contentVal) {
       const inline = extractThinkBlocks(contentVal)
       if (inline.thinking) {
-        thinking = thinking ? `${thinking}\n\n${inline.thinking}` : inline.thinking
+        thinking = thinking
+          ? `${thinking}\n\n${inline.thinking}`
+          : inline.thinking
       }
       return { thinking, content: inline.content, toolCalls, usage }
     }
@@ -369,7 +397,13 @@ function parseConversationResponse(raw: string): {
 // parseRequestTurns 把存储的请求文本按"角色行 + 内容行"拆成对话轮次（CombineText 的
 // OpenAI 格式：user/assistant 单独成行，后跟内容行）。首行不是角色（字符串 prompt）时
 // 整段视为一段，不强行拆分，避免误判。
-const REQUEST_ROLES = new Set(['user', 'assistant', 'system', 'tool', 'developer'])
+const REQUEST_ROLES = new Set([
+  'user',
+  'assistant',
+  'system',
+  'tool',
+  'developer',
+])
 
 type RequestTurn = { role: string; content: string[] }
 
@@ -844,8 +878,7 @@ function CreditLogsTab({ batchMode }: { batchMode: boolean }) {
       getCreditScoreLogs({
         p: pagination.pageIndex + 1,
         page_size: pagination.pageSize,
-        user_id:
-          uid && Number.isFinite(uid) && uid > 0 ? uid : undefined,
+        user_id: uid && Number.isFinite(uid) && uid > 0 ? uid : undefined,
         source:
           sourceFilter.length > 0 && !sourceFilter.includes('all')
             ? sourceFilter[0]
@@ -908,23 +941,26 @@ function CreditLogsTab({ batchMode }: { batchMode: boolean }) {
   })
 
   // 按 request_id 找到关联的对话记录并打开详情弹窗（证据链：扣分 → 对话原文）。
-  const handleViewConversation = useCallback(async (requestId: string) => {
-    try {
-      const res = await getConversationRecords({
-        request_id: requestId,
-        p: 1,
-        page_size: 1,
-      })
-      const found = res.items[0]
-      if (found) {
-        setConversationTarget(found)
-      } else {
-        toast.info(t('No conversation record found for this request.'))
+  const handleViewConversation = useCallback(
+    async (requestId: string) => {
+      try {
+        const res = await getConversationRecords({
+          request_id: requestId,
+          p: 1,
+          page_size: 1,
+        })
+        const found = res.items[0]
+        if (found) {
+          setConversationTarget(found)
+        } else {
+          toast.info(t('No conversation record found for this request.'))
+        }
+      } catch {
+        toast.error(t('Failed to look up the conversation record'))
       }
-    } catch {
-      toast.error(t('Failed to look up the conversation record'))
-    }
-  }, [t])
+    },
+    [t]
+  )
 
   const handleBatchRevert = () => {
     const ids = table.table
@@ -949,7 +985,9 @@ function CreditLogsTab({ batchMode }: { batchMode: boolean }) {
                 <Checkbox
                   checked={table.getIsAllPageRowsSelected()}
                   indeterminate={table.getIsSomePageRowsSelected()}
-                  onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)}
+                  onCheckedChange={(value) =>
+                    table.toggleAllPageRowsSelected(!!value)
+                  }
                   aria-label={t('Select all')}
                 />
               ),
@@ -1049,7 +1087,9 @@ function CreditLogsTab({ batchMode }: { batchMode: boolean }) {
                         variant='ghost'
                         size='icon'
                         aria-label={t('View conversation')}
-                        onClick={() => void handleViewConversation(log.request_id)}
+                        onClick={() =>
+                          void handleViewConversation(log.request_id)
+                        }
                         className='text-muted-foreground hover:text-foreground size-8'
                       />
                     }
@@ -1094,92 +1134,92 @@ function CreditLogsTab({ batchMode }: { batchMode: boolean }) {
         columns={columns}
         isLoading={isLoading}
         isFetching={isFetching}
-      emptyTitle={t('No records')}
-      emptyDescription={t('No credit score events yet.')}
-      skeletonKeyPrefix='risk-credit-logs'
-      toolbarProps={{
-        searchPlaceholder: t('Filter by user ID...'),
-        searchDebounceMs: 500,
-        onReset: () => {
-          // URL 为单一数据源：显式清掉 source/user_id 查询参数，避免服务端筛选
-          // 下工具栏重置按钮只清表内状态、URL 残留导致"重置了但筛选还在"。
-          onColumnFiltersChange([])
-          onGlobalFilterChange?.('')
-        },
-        preActions: (
-          <Button
-            variant='outline'
-            size='sm'
-            onClick={() => setKeywordRevertOpen(true)}
-          >
-            <ListFilter className='size-4' aria-hidden='true' />
-            {t('Revert by keyword')}
-          </Button>
-        ),
-        filters: [
-          {
-            columnId: 'source',
-            title: t('Source'),
-            // 每次渲染新建数组(而非模块常量):DataTableFacetedFilter 被 React.memo
-            // 缓存、浅比较 props,options 引用变化才能让 memo 失效、勾选状态随
-            // columnFilters 刷新(与 channels 页 [...CHANNEL_STATUS_OPTIONS] 一致)。
-            options: [...CREDIT_LOG_SOURCE_OPTIONS],
-            singleSelect: true,
+        emptyTitle={t('No records')}
+        emptyDescription={t('No credit score events yet.')}
+        skeletonKeyPrefix='risk-credit-logs'
+        toolbarProps={{
+          searchPlaceholder: t('Filter by user ID...'),
+          searchDebounceMs: 500,
+          onReset: () => {
+            // URL 为单一数据源：显式清掉 source/user_id 查询参数，避免服务端筛选
+            // 下工具栏重置按钮只清表内状态、URL 残留导致"重置了但筛选还在"。
+            onColumnFiltersChange([])
+            onGlobalFilterChange?.('')
           },
-        ],
-      }}
-      bulkActions={
-        batchMode ? (
-          <DataTableBulkActions table={table.table} entityName='credit log'>
+          preActions: (
             <Button
-              variant='destructive'
+              variant='outline'
               size='sm'
-              disabled={batchRevertMutation.isPending}
-              onClick={() => setBatchRevertOpen(true)}
+              onClick={() => setKeywordRevertOpen(true)}
             >
-              <RotateCcw className='size-4' aria-hidden='true' />
-              {t('Revert selected')}
+              <ListFilter className='size-4' aria-hidden='true' />
+              {t('Revert by keyword')}
             </Button>
-          </DataTableBulkActions>
-        ) : null
-      }
-    />
-    <RevertKeywordDialog
-      log={revertTarget}
-      onClose={() => setRevertTarget(null)}
-    />
-    <ConversationDetailDialog
-      record={conversationTarget}
-      onClose={() => setConversationTarget(null)}
-    />
-    <ConfirmDialog
-      open={batchRevertOpen}
-      onOpenChange={setBatchRevertOpen}
-      title={t('Revert selected deductions?')}
-      desc={t(
-        'Restores points for the selected sensitive-word deductions and removes the hit words from the sensitive-word library. Each affected user gets a single aggregated revert record.'
-      )}
-      destructive
-      confirmText={t('Revert selected')}
-      isLoading={batchRevertMutation.isPending}
-      handleConfirm={() => {
-        setBatchRevertOpen(false)
-        handleBatchRevert()
-      }}
-    />
-    <KeywordRevertDialog
-      open={keywordRevertOpen}
-      onOpenChange={setKeywordRevertOpen}
-      keyword={keyword}
-      onKeywordChange={setKeyword}
-      removeFromLibrary={keywordRemove}
-      onRemoveFromLibraryChange={setKeywordRemove}
-      isPending={keywordRevertMutation.isPending}
-      onConfirm={() => {
-        setKeywordRevertOpen(false)
-        keywordRevertMutation.mutate()
-      }}
-    />
+          ),
+          filters: [
+            {
+              columnId: 'source',
+              title: t('Source'),
+              // 每次渲染新建数组(而非模块常量):DataTableFacetedFilter 被 React.memo
+              // 缓存、浅比较 props,options 引用变化才能让 memo 失效、勾选状态随
+              // columnFilters 刷新(与 channels 页 [...CHANNEL_STATUS_OPTIONS] 一致)。
+              options: [...CREDIT_LOG_SOURCE_OPTIONS],
+              singleSelect: true,
+            },
+          ],
+        }}
+        bulkActions={
+          batchMode ? (
+            <DataTableBulkActions table={table.table} entityName='credit log'>
+              <Button
+                variant='destructive'
+                size='sm'
+                disabled={batchRevertMutation.isPending}
+                onClick={() => setBatchRevertOpen(true)}
+              >
+                <RotateCcw className='size-4' aria-hidden='true' />
+                {t('Revert selected')}
+              </Button>
+            </DataTableBulkActions>
+          ) : null
+        }
+      />
+      <RevertKeywordDialog
+        log={revertTarget}
+        onClose={() => setRevertTarget(null)}
+      />
+      <ConversationDetailDialog
+        record={conversationTarget}
+        onClose={() => setConversationTarget(null)}
+      />
+      <ConfirmDialog
+        open={batchRevertOpen}
+        onOpenChange={setBatchRevertOpen}
+        title={t('Revert selected deductions?')}
+        desc={t(
+          'Restores points for the selected sensitive-word deductions and removes the hit words from the sensitive-word library. Each affected user gets a single aggregated revert record.'
+        )}
+        destructive
+        confirmText={t('Revert selected')}
+        isLoading={batchRevertMutation.isPending}
+        handleConfirm={() => {
+          setBatchRevertOpen(false)
+          handleBatchRevert()
+        }}
+      />
+      <KeywordRevertDialog
+        open={keywordRevertOpen}
+        onOpenChange={setKeywordRevertOpen}
+        keyword={keyword}
+        onKeywordChange={setKeyword}
+        removeFromLibrary={keywordRemove}
+        onRemoveFromLibraryChange={setKeywordRemove}
+        isPending={keywordRevertMutation.isPending}
+        onConfirm={() => {
+          setKeywordRevertOpen(false)
+          keywordRevertMutation.mutate()
+        }}
+      />
     </>
   )
 }
@@ -1324,7 +1364,9 @@ function RevertKeywordDialog({
                 <span>
                   {t('User')} #{log.user_id}
                 </span>
-                <span>{t('Points')}: {log.points}</span>
+                <span>
+                  {t('Points')}: {log.points}
+                </span>
                 <span>{formatTs(log.created_at)}</span>
               </div>
               <p className='text-muted-foreground mt-1 break-all'>
@@ -1461,8 +1503,7 @@ function ConversationsTab() {
         page_size: pagination.pageSize,
         request_id: globalFilter || undefined,
         model_name: modelFilter || undefined,
-        user_id:
-          uid && Number.isFinite(uid) && uid > 0 ? uid : undefined,
+        user_id: uid && Number.isFinite(uid) && uid > 0 ? uid : undefined,
         status_code:
           statusNum && Number.isFinite(statusNum) && statusNum > 0
             ? statusNum
@@ -1644,7 +1685,7 @@ function ConversationDetailDialog({
 
   return (
     <Dialog open={record != null} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className='sm:max-w-2xl lg:max-w-3xl max-h-[85vh] overflow-y-auto'>
+      <DialogContent className='max-h-[85vh] overflow-y-auto sm:max-w-2xl lg:max-w-3xl'>
         <DialogHeader>
           <DialogTitle>
             {t('Conversation')} #{record?.id ?? ''} · {record?.model_name ?? ''}
@@ -1681,7 +1722,7 @@ function ConversationDetailDialog({
                         >
                           <span className='flex min-w-0 items-center gap-2'>
                             <span
-                              className={`shrink-0 text-[11px] font-medium uppercase tracking-wide ${REQUEST_ROLE_TEXT_COLOR[turn.role] ?? 'text-muted-foreground'}`}
+                              className={`shrink-0 text-[11px] font-medium tracking-wide uppercase ${REQUEST_ROLE_TEXT_COLOR[turn.role] ?? 'text-muted-foreground'}`}
                             >
                               {t(requestRoleLabel(turn.role))}
                             </span>
@@ -1694,7 +1735,9 @@ function ConversationDetailDialog({
                         <CollapsibleContent>
                           {body ? (
                             <div className='surface-tint-50 max-h-60 overflow-auto rounded-md p-3'>
-                              <Markdown breaks>{beautifyDropped(body)}</Markdown>
+                              <Markdown breaks>
+                                {beautifyDropped(body)}
+                              </Markdown>
                             </div>
                           ) : (
                             <div className='p-2 text-sm'>{t('Empty')}</div>
@@ -1749,7 +1792,7 @@ function ConversationDetailDialog({
                         <ChevronDown className='text-muted-foreground size-4 shrink-0 transition-transform group-data-[panel-open]:rotate-180' />
                       </CollapsibleTrigger>
                       <CollapsibleContent>
-                        <pre className='text-muted-foreground max-h-40 overflow-auto break-all whitespace-pre-wrap p-2 pt-0'>
+                        <pre className='text-muted-foreground max-h-40 overflow-auto p-2 pt-0 break-all whitespace-pre-wrap'>
                           {parsed.thinking}
                         </pre>
                       </CollapsibleContent>
@@ -1791,7 +1834,7 @@ function ConversationDetailDialog({
                           </CollapsibleTrigger>
                           {tc.arguments && (
                             <CollapsibleContent>
-                              <pre className='max-h-60 overflow-auto break-all whitespace-pre-wrap p-2 pt-0'>
+                              <pre className='max-h-60 overflow-auto p-2 pt-0 break-all whitespace-pre-wrap'>
                                 {tc.arguments}
                               </pre>
                             </CollapsibleContent>
@@ -1921,7 +1964,7 @@ function ErrorBacklogCard() {
         <CardTitle>{t('Error log backlog')}</CardTitle>
         <CardDescription>
           {t(
-            'All error logs since the site started, split by whether the AI marker analysis has already processed them. Unanalyzed counts accumulate since the last analysis (no time window).'
+            'Error logs eligible for AI marker analysis since the site started (system limits and local sensitive-word blocks excluded), split by whether the analysis has already processed them. Unanalyzed counts accumulate since the last analysis (no time window).'
           )}
         </CardDescription>
       </CardHeader>
@@ -1941,9 +1984,7 @@ function ErrorBacklogCard() {
               </span>
               <span className='flex items-center gap-1.5'>
                 <span className='text-muted-foreground'>{t('Unanalyzed')}</span>
-                <Badge
-                  variant={thresholdReached ? 'destructive' : 'warning'}
-                >
+                <Badge variant={thresholdReached ? 'destructive' : 'warning'}>
                   {unanalyzed}
                 </Badge>
               </span>
@@ -2027,16 +2068,14 @@ function CreditScoreDistributionCard() {
                 <span
                   className={`size-2.5 shrink-0 rounded-full ${SEGMENT_COLORS[s.segment] ?? 'bg-muted'}`}
                 />
-                <span className='w-14 shrink-0 font-medium'>
-                  {s.segment}
-                </span>
+                <span className='w-14 shrink-0 font-medium'>{s.segment}</span>
                 <div className='bg-muted h-1.5 min-w-0 flex-1 overflow-hidden rounded-full'>
                   <div
                     className={`h-full ${SEGMENT_COLORS[s.segment] ?? 'bg-muted'}`}
                     style={{ width: `${p}%` }}
                   />
                 </div>
-                <span className='text-muted-foreground w-24 shrink-0 text-right tabular-nums whitespace-nowrap'>
+                <span className='text-muted-foreground w-24 shrink-0 text-right whitespace-nowrap tabular-nums'>
                   {p}% · {s.count}
                 </span>
               </li>
@@ -2098,7 +2137,9 @@ function FullReanalysisCard() {
     void queryClient.invalidateQueries({
       queryKey: ['risk-control-analysis-logs'],
     })
-    void queryClient.invalidateQueries({ queryKey: ['risk-control-suggestions'] })
+    void queryClient.invalidateQueries({
+      queryKey: ['risk-control-suggestions'],
+    })
   }
 
   const forceMutation = useMutation({
@@ -2171,10 +2212,13 @@ function FullReanalysisCard() {
               </p>
             ) : (
               <p className='text-muted-foreground'>
-                {t('Last analysis: {{analyzed}} error texts, {{suggestions}} suggestions.', {
-                  analyzed: data.last.analyzed,
-                  suggestions: data.last.suggestions,
-                })}
+                {t(
+                  'Last analysis: {{analyzed}} error texts, {{suggestions}} suggestions.',
+                  {
+                    analyzed: data.last.analyzed,
+                    suggestions: data.last.suggestions,
+                  }
+                )}
               </p>
             )}
           </div>
@@ -2436,20 +2480,17 @@ function MarkersTab() {
                     {log.prompt_used === 'default' && (
                       <Badge variant='outline'>{t('Default prompt')}</Badge>
                     )}
-                    {log.prompt_used &&
-                      log.prompt_used !== 'default' && (
-                        <Badge
-                          variant='secondary'
-                          className='max-w-56 truncate'
-                          title={log.prompt_used}
-                        >
-                          {t('Custom prompt')}: {log.prompt_used}
-                        </Badge>
-                      )}
+                    {log.prompt_used && log.prompt_used !== 'default' && (
+                      <Badge
+                        variant='secondary'
+                        className='max-w-56 truncate'
+                        title={log.prompt_used}
+                      >
+                        {t('Custom prompt')}: {log.prompt_used}
+                      </Badge>
+                    )}
                     {log.model && (
-                      <span className='text-muted-foreground'>
-                        {log.model}
-                      </span>
+                      <span className='text-muted-foreground'>{log.model}</span>
                     )}
                   </div>
                   {log.error_message && (
@@ -2649,7 +2690,8 @@ function HitChart({
 
   const colors = getDashboardChartColors(data.length)
   const hasStack = Boolean(stackRows && stackRows.length > 0)
-  const stackSeries = hasStack && stackRows
+  const stackSeries =
+    hasStack && stackRows
       ? Array.from(new Set(stackRows.map((r) => r.series)))
       : []
   const pieValues = data
@@ -2830,10 +2872,18 @@ function StatsTab() {
     const name = s.username || `#${s.user_id}`
     const rows: Array<HitChartDataItem & { series: string }> = []
     if (s.keyword_count > 0) {
-      rows.push({ name, series: t('Sensitive-word hit'), value: s.keyword_count })
+      rows.push({
+        name,
+        series: t('Sensitive-word hit'),
+        value: s.keyword_count,
+      })
     }
     if (s.upstream_count > 0) {
-      rows.push({ name, series: t('Upstream violation'), value: s.upstream_count })
+      rows.push({
+        name,
+        series: t('Upstream violation'),
+        value: s.upstream_count,
+      })
     }
     return rows
   })
@@ -2905,7 +2955,9 @@ function StatsPreferencesDialog({
       open={open}
       onOpenChange={onOpenChange}
       title={t('Hit Statistics Defaults')}
-      description={t('Set the default time range for the hit statistics charts.')}
+      description={t(
+        'Set the default time range for the hit statistics charts.'
+      )}
       contentClassName='sm:max-w-md'
       contentHeight='auto'
       bodyClassName='grid gap-3'
@@ -3007,7 +3059,12 @@ export function RiskControlPage() {
         <TogglePill
           id='risk-credit-batch-mode'
           label={t('Batch Operations')}
-          icon={<ListChecks className='text-muted-foreground h-4 w-4' aria-hidden='true' />}
+          icon={
+            <ListChecks
+              className='text-muted-foreground h-4 w-4'
+              aria-hidden='true'
+            />
+          }
           checked={batchMode}
           onCheckedChange={setBatchMode}
         />

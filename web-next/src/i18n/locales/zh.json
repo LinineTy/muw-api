@@ -760,7 +760,7 @@
     "All conditions": "全部满足",
     "All conditions must match before this tier is used.": "所有条件都匹配后才会使用此阶梯。",
     "All edits are overwrite operations. Leave fields empty to keep current values unchanged.": "所有编辑都是覆盖操作。留空字段将保持当前值不变。",
-    "All error logs since the site started, split by whether the AI marker analysis has already processed them. Unanalyzed counts accumulate since the last analysis (no time window).": "建站以来的全部错误日志，按是否已被 AI 标记词分析处理过拆分。未分析数从上次分析起累计（无时间窗口）。",
+    "Error logs eligible for AI marker analysis since the site started (system limits and local sensitive-word blocks excluded), split by whether the analysis has already processed them. Unanalyzed counts accumulate since the last analysis (no time window).": "建站以来会进入 AI 标记词分析的错误日志（已排除系统限制与本地敏感词拦截），按是否已被分析处理过拆分。未分析数从上次分析起累计（无时间窗口）。",
     "All files exceed the maximum size.": "所有文件都超过最大尺寸。",
     "All group names live here. Ratio applies when calls are billed as this group; top-up ratio applies to users whose account is in this group.": "所有分组名称都在这里管理。倍率在调用按该分组计费时生效；充值倍率对所属该分组的用户生效。",
     "All groups share one pool of names managed in the pricing group table, but a name plays two different roles: as a user group it describes the user, as a token group it decides routing and billing.": "所有分组共用定价分组表中的同一批名称，但同一个名称有两种角色：作为用户分组表示用户身份，作为令牌分组决定路由和计费。",

@@ -608,6 +608,8 @@ func recordNoChannelErrorLog(c *gin.Context, apiErr *types.NewAPIError, relayInf
 	other.SetPublic("error_code", apiErr.GetErrorCode())
 	other.SetPublic("status_code", apiErr.StatusCode)
 	other.SetPublic("no_channel_selected", true)
+	// 选不到渠道是选路结论，与内容无关；但错误本身若是上游内容拒绝，仍要进分析。
+	service.MarkErrorLogAnalysisScope(other, apiErr)
 	model.RecordErrorLog(c, relayInfo.UserId, 0, relayInfo.OriginModelName,
 		c.GetString("token_name"), apiErr.MaskSensitiveErrorWithStatusCode(),
 		relayInfo.TokenId, 0, relayInfo.IsStream, c.GetString("group"), other)
@@ -627,6 +629,7 @@ func recordContextWindowErrorLog(c *gin.Context, relayInfo *relaycommon.RelayInf
 	other.SetPublic("error_code", apiErr.GetErrorCode())
 	other.SetPublic("status_code", apiErr.StatusCode)
 	other.SetPublic("context_window_exceeded", true)
+	other.SetPublic(service.MarkerAnalysisExemptKey, true)
 	model.RecordErrorLog(c, relayInfo.UserId, channelID, relayInfo.OriginModelName,
 		c.GetString("token_name"), apiErr.MaskSensitiveErrorWithStatusCode(),
 		relayInfo.TokenId, 0, relayInfo.IsStream, c.GetString("group"), other)
@@ -716,6 +719,7 @@ func recordPreConsumeErrorLog(c *gin.Context, relayInfo *relaycommon.RelayInfo, 
 	other.SetPublic("error_code", apiErr.GetErrorCode())
 	other.SetPublic("status_code", apiErr.StatusCode)
 	other.SetPublic("pre_consume_failed", true)
+	other.SetPublic(service.MarkerAnalysisExemptKey, true)
 	model.RecordErrorLog(c, relayInfo.UserId, 0, relayInfo.OriginModelName,
 		c.GetString("token_name"), apiErr.MaskSensitiveErrorWithStatusCode(),
 		relayInfo.TokenId, 0, relayInfo.IsStream, c.GetString("group"), other)

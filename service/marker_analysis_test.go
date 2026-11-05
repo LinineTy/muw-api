@@ -131,8 +131,9 @@ func TestAssociateSuggestionLogs(t *testing.T) {
 	assert.Empty(t, got[0].LogIds)
 }
 
-// TestAnalyzeMarkerBacklogFullFeedAdvancesWatermark 全量喂入：命中现有标记词/无安全提示词的
-// 日志也照喂（不做预筛），只按文本去重；成功后水位线推进到最大 id，建议按已有标记去重。
+// TestAnalyzeMarkerBacklogFullFeedAdvancesWatermark 水位线与去重：命中现有标记词的文案
+// 不再喂模型（已定性），其余按文本去重后喂入；成功后水位线推进到最大 id（跳过的也算处理过），
+// 建议按已有标记去重。
 func TestAnalyzeMarkerBacklogFullFeedAdvancesWatermark(t *testing.T) {
 	openMarkerAnalysisTestDB(t)
 	InitHttpClient() // 单测环境 httpClient 未由服务启动初始化
@@ -152,8 +153,8 @@ func TestAnalyzeMarkerBacklogFullFeedAdvancesWatermark(t *testing.T) {
 
 	summary, err := AnalyzeMarkerBacklog(context.Background(), "manual", false, nil)
 	require.NoError(t, err)
-	// 去重后喂 2 条（重复文本只喂一次），不预筛：命中现有标记词的也喂。
-	assert.Equal(t, 2, summary["analyzed"])
+	// 只喂 1 条：重复文本去重、命中现有标记词的预筛掉（已定性，不必再让模型发现一遍）。
+	assert.Equal(t, 1, summary["analyzed"])
 	// 建议去重：命中默认标记词的丢弃，只入 1 条。
 	assert.Equal(t, 1, summary["suggestions"])
 
@@ -166,14 +167,14 @@ func TestAnalyzeMarkerBacklogFullFeedAdvancesWatermark(t *testing.T) {
 	// 已分析标记落审计表。
 	var analyzedCount int64
 	require.NoError(t, model.DB.Model(&model.CreditMarkerAnalyzedLog{}).Count(&analyzedCount).Error)
-	assert.Equal(t, int64(2), analyzedCount)
+	assert.Equal(t, int64(1), analyzedCount)
 
 	// 落一条分析历史。
 	logs, total, err := model.ListCreditMarkerAnalysisLogs(0, 10)
 	require.NoError(t, err)
 	require.Equal(t, int64(1), total)
 	assert.Equal(t, "manual", logs[0].TriggeredBy)
-	assert.Equal(t, 2, logs[0].AnalyzedCount)
+	assert.Equal(t, 1, logs[0].AnalyzedCount)
 	// 用默认提示词跑：分析历史记录 prompt_used=default（审计可区分默认/自定义）。
 	assert.Equal(t, "default", logs[0].PromptUsed)
 }

@@ -48,6 +48,8 @@ func RecordSystemRejectLog(c *gin.Context, relayInfo *relaycommon.RelayInfo,
 	other.SetPublic("status_code", apiErr.StatusCode)
 	other.SetPublic("system_reject", true)
 	other.SetPublic("blocked_channel_id", channelID)
+	// 本站闸门（限速 / 自动禁用 / 无可用账户）与内容无关，不进标记词分析。
+	other.SetPublic(MarkerAnalysisExemptKey, true)
 
 	model.RecordErrorLog(c, c.GetInt("id"), channelID, modelName,
 		c.GetString("token_name"), apiErr.MaskSensitiveErrorWithStatusCode(),

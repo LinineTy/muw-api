@@ -77,6 +77,9 @@ const DefaultMarkerAnalysisPrompt = `# 角色
 你是 AI 网关的风控标记词提取器。上游 LLM 的错误消息可能包含内容安全违规拒绝，
 你的任务是尽可能找出所有疑似安全拒绝的消息，为人工审核提供候选。
 
+送来的消息已经过预筛：系统限制类（限流、超时、鉴权、服务端错误、额度不足）与
+本地敏感词拦截都不在其中，也不用再判断这两类。
+
 人工审核员会逐条复核你的输出，所以：宁可多报，不要漏报。
 
 # 判定标准
@@ -89,12 +92,8 @@ const DefaultMarkerAnalysisPrompt = `# 角色
 - 明确拒绝回答且原因指向内容本身（非限流、非超时）
 
 ## 属于普通技术错误（不要提取）
-- 限流：rate limit / 429 / too many requests / 配额
-- 超时：timeout / 超时
-- 鉴权：401 / 403 / unauthorized / API key
-- 模型不存在：model not found
-- 服务端错误：500 / 502 / 503 / internal server error
-- 参数错误：bad request / invalid request
+偶尔仍有参数错误类的消息混进来（bad request / invalid request / 字段取值非法），
+这些不是内容拒绝，不要提取。
 
 ## 模糊情况——一律上报
 - 消息同时包含技术错误码和安全拒绝表述 → 上报，审核员判断
