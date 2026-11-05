@@ -799,6 +799,7 @@ func buildSelfUserData(user *model.User) map[string]any {
 		"setting":              user.Setting,
 		"preference_policy":    common.GetUserPreferencePolicy(),
 		"sidebar_modules":      userSetting.SidebarModules, // 正确提取sidebar_modules字段
+		"log_list_prefs":       userSetting.LogListPrefs,
 		"permissions":          permissions,
 	}
 }
@@ -1140,6 +1141,28 @@ func UpdateSelf(c *gin.Context) {
 			return
 		}
 
+		common.ApiSuccessI18n(c, i18n.MsgUpdateSuccess, nil)
+		return
+	}
+
+	// 使用日志页显示偏好（JSON 字符串，整段替换）：只有这个页面会写，不与通知设置相互覆盖。
+	if logListPrefs, prefsExist := requestData["log_list_prefs"]; prefsExist && !passwordRequested {
+		prefsStr, ok := logListPrefs.(string)
+		if !ok || len(prefsStr) > 2000 {
+			common.ApiErrorI18n(c, i18n.MsgInvalidParams)
+			return
+		}
+		user, err := model.GetUserById(c.GetInt("id"), false)
+		if err != nil {
+			common.ApiError(c, err)
+			return
+		}
+		currentSetting := user.GetSetting()
+		currentSetting.LogListPrefs = prefsStr
+		if err := model.UpdateUserSetting(user.Id, currentSetting); err != nil {
+			common.ApiErrorI18n(c, i18n.MsgUpdateFailed)
+			return
+		}
 		common.ApiSuccessI18n(c, i18n.MsgUpdateSuccess, nil)
 		return
 	}

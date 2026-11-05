@@ -28,6 +28,8 @@
     "Recent delivery failures": "Recent delivery failures",
     "System mail": "System mail",
     "System block": "System block",
+    "Show system rejections": "Show system rejections",
+    "Hide system rejections": "Hide system rejections",
     "Rate limited by the gateway": "Rate limited by the gateway",
     "Model auto-disabled": "Model auto-disabled",
     "No available channel or account": "No available channel or account",

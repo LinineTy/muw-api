@@ -28,6 +28,8 @@
     "Recent delivery failures": "最近投遞失敗",
     "System mail": "系統郵件",
     "System block": "系統攔截",
+    "Show system rejections": "顯示系統攔截",
+    "Hide system rejections": "隱藏系統攔截",
     "Rate limited by the gateway": "本站限流",
     "Model auto-disabled": "模型自動停用",
     "No available channel or account": "無可用渠道或帳戶",

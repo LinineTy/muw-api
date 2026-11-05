@@ -160,8 +160,17 @@ export function buildApiParams(config: {
   searchParams: Record<string, unknown>
   columnFilters?: Array<{ id: string; value: unknown }>
   isAdmin: boolean
+  /** 把「系统拦截」类日志一起取出来（默认不取，见账户里的显示偏好） */
+  includeSystemReject?: boolean
 }): GetLogsParams {
-  const { page, pageSize, searchParams, columnFilters = [], isAdmin } = config
+  const {
+    page,
+    pageSize,
+    searchParams,
+    columnFilters = [],
+    isAdmin,
+    includeSystemReject = false,
+  } = config
 
   // Helper to process type parameter (single value from array)
   const processType = (value: unknown): number | undefined => {
@@ -200,6 +209,7 @@ export function buildApiParams(config: {
       ? { upstream_request_id: String(searchParams.upstreamRequestId) }
       : {}),
     ...buildTimeRangeParams(searchParams, false),
+    ...(includeSystemReject ? { include_system_reject: true } : {}),
   }
 
   // Override with column filters if present
@@ -243,8 +253,15 @@ export function buildApiParams(config: {
 export async function fetchLogsByCategory(
   config: FetchLogsConfig
 ): Promise<GetLogsResponse> {
-  const { logCategory, isAdmin, page, pageSize, searchParams, columnFilters } =
-    config
+  const {
+    logCategory,
+    isAdmin,
+    page,
+    pageSize,
+    searchParams,
+    columnFilters,
+    includeSystemReject,
+  } = config
 
   if (logCategory === 'common') {
     const params = buildApiParams({
@@ -253,6 +270,7 @@ export async function fetchLogsByCategory(
       searchParams,
       columnFilters,
       isAdmin,
+      includeSystemReject,
     })
     return isAdmin ? await getAllLogs(params) : await getUserLogs(params)
   }

@@ -453,6 +453,7 @@ export interface GetLogsParams {
   group?: string
   request_id?: string
   upstream_request_id?: string
+  include_system_reject?: boolean
 }
 
 export interface GetLogsResponse {
@@ -525,6 +526,8 @@ export interface FetchLogsConfig {
   pageSize: number
   searchParams: Record<string, unknown>
   columnFilters: Array<{ id: string; value: unknown }>
+  /** 通用日志是否包含「系统拦截」行（账户里的显示偏好，默认不含） */
+  includeSystemReject?: boolean
 }
 
 // ============================================================================

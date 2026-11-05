@@ -512,6 +512,18 @@ type LogFilter struct {
 	Group             string
 	RequestId         string
 	UpstreamRequestId string
+	// IncludeSystemReject 是否把「系统拦截」类日志一起列出来（默认不含）。
+	// 这类行是本站闸门/系统侧拒绝（限速、模型自动禁用、无可用渠道、上下文超宽、余额不足），
+	// 写入时在 other 上打了标记；判据与前端「系统拦截」小标同源。
+	IncludeSystemReject bool
+}
+
+// systemRejectLogPatterns 命中任一即视为系统拦截；LogOther 是紧凑 JSON，键值间无空格。
+var systemRejectLogPatterns = []string{
+	`%"system_reject":true%`,
+	`%"context_window_exceeded":true%`,
+	`%"pre_consume_failed":true%`,
+	`%"no_channel_selected":true%`,
 }
 
 func (f LogFilter) apply(tx *gorm.DB) (*gorm.DB, error) {
@@ -545,6 +557,20 @@ func (f LogFilter) apply(tx *gorm.DB) (*gorm.DB, error) {
 	}
 	if f.Group != "" {
 		tx = tx.Where("logs."+logGroupCol+" = ?", f.Group)
+	}
+	if !f.IncludeSystemReject {
+		// other 可能为 NULL（旧行）或空串，这两种都要留着。
+		condition := "(logs.other IS NULL OR ("
+		args := make([]any, 0, len(systemRejectLogPatterns))
+		for i, pattern := range systemRejectLogPatterns {
+			if i > 0 {
+				condition += " AND "
+			}
+			condition += "logs.other NOT LIKE ?"
+			args = append(args, pattern)
+		}
+		condition += "))"
+		tx = tx.Where(condition, args...)
 	}
 	return tx, nil
 }

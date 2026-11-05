@@ -33,6 +33,8 @@ func logFilterFromQuery(c *gin.Context, admin bool) model.LogFilter {
 		filter.Username = c.Query("username")
 		filter.Channel, _ = strconv.Atoi(c.Query("channel"))
 	}
+	// 系统拦截默认不列出：用户可以把开关打开（偏好存在账户里）。
+	filter.IncludeSystemReject = c.Query("include_system_reject") == "true"
 	return filter
 }
 

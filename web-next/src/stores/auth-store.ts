@@ -56,6 +56,8 @@ export interface AuthUser {
   language?: string
   setting?: Record<string, unknown> | string
   sidebar_modules?: string
+  /** 使用日志页显示偏好（JSON），如 {"show_system_reject":true} */
+  log_list_prefs?: string
   permissions?: UserPermissions
 }
 

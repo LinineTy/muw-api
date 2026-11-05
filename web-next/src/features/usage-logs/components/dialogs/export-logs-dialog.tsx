@@ -35,6 +35,7 @@ import {
   getLogCsvRow,
   toCsvLine,
 } from '../../lib/export'
+import { useShowSystemRejectPreference } from '../../lib/log-list-prefs'
 import { buildApiParams, getDefaultTimeRange } from '../../lib/utils'
 import { CompactDateTimeRangePicker } from '../compact-date-time-range-picker'
 import { useLogsViewScope } from '../usage-logs-provider'
@@ -52,6 +53,8 @@ export function ExportLogsDialog() {
   const { t } = useTranslation()
   const searchParams = route.useSearch()
   const { canManageScope, isAdminView } = useLogsViewScope()
+  // 导出跟着列表的显示口径走：列表隐藏了系统拦截，导出也不带。
+  const { showSystemReject } = useShowSystemRejectPreference()
   const { status } = useStatus()
   const [open, setOpen] = useState(false)
   const [range, setRange] = useState<{ start?: Date; end?: Date }>({})
@@ -108,6 +111,7 @@ export function ExportLogsDialog() {
             pageSize: 1,
             searchParams,
             isAdmin: isAdminView,
+            includeSystemReject: showSystemReject,
           }),
           p: undefined,
           page_size: undefined,

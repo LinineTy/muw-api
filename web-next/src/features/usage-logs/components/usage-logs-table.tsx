@@ -45,6 +45,7 @@ import {
 import { shouldShowBillingSource } from '../lib/billing-source'
 import { useColumnsByCategory } from '../lib/columns'
 import { parseLogOther } from '../lib/format'
+import { useShowSystemRejectPreference } from '../lib/log-list-prefs'
 import { fetchLogsByCategory } from '../lib/utils'
 import type { LogCategory } from '../types'
 import { CommonLogsFilterBar } from './common-logs-filter-bar'
@@ -160,6 +161,9 @@ export function UsageLogsTable({ logCategory }: UsageLogsTableProps) {
     ],
   })
 
+  // 系统拦截默认不列，开关状态存在账户里（见 log-list-prefs）。
+  const { showSystemReject } = useShowSystemRejectPreference()
+
   const { data, isLoading, isFetching } = useQuery({
     queryKey: [
       'logs',
@@ -169,6 +173,7 @@ export function UsageLogsTable({ logCategory }: UsageLogsTableProps) {
       pagination.pageSize,
       columnFilters,
       searchParams,
+      showSystemReject,
       t,
     ],
     queryFn: async () => {
@@ -179,6 +184,7 @@ export function UsageLogsTable({ logCategory }: UsageLogsTableProps) {
         pageSize: pagination.pageSize,
         searchParams,
         columnFilters,
+        includeSystemReject: showSystemReject,
       })
 
       if (!result?.success) {
