@@ -44,6 +44,9 @@ type RateLimitRule struct {
 	WindowTotal   int
 	WindowSuccess int
 	Concurrency   int
+	// ChannelScoped 这条档的桶是不是按渠道分开算的（计数键里含渠道 id）。
+	// 是的话超限只说明"这一条渠道满了"，换一条渠道就是另一个桶，值得换路重试。
+	ChannelScoped bool
 }
 
 // HasAny 这条档是否真的配了指标（全 0 = 空档，跳过）。
@@ -177,6 +180,17 @@ func GatewayRateLimitRules(userId, channelId int, modelName, groupName string) [
 	return out
 }
 
+// rateLimitScopeIsChannelScoped 桶只按渠道区分的档：渠道 / 渠道 × 模型 /
+// 渠道 × 模型组 / 用户 × 渠道 / 用户 × 渠道 × 模型。
+func rateLimitScopeIsChannelScoped(scope string) bool {
+	switch scope {
+	case RateLimitScopeChannel, RateLimitScopeChannelModel, RateLimitScopeChannelModelGroup,
+		RateLimitScopeUserChannel, RateLimitScopeUserChannelModel:
+		return true
+	}
+	return false
+}
+
 func ruleOf(r RateLimit, mark, key, target string) RateLimitRule {
 	return RateLimitRule{
 		Scope:         r.Scope,
@@ -188,6 +202,7 @@ func ruleOf(r RateLimit, mark, key, target string) RateLimitRule {
 		WindowTotal:   r.WindowTotal,
 		WindowSuccess: r.WindowSuccess,
 		Concurrency:   r.Concurrency,
+		ChannelScoped: rateLimitScopeIsChannelScoped(r.Scope),
 	}
 }
 

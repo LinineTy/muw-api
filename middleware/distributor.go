@@ -144,12 +144,43 @@ func Distribute() func(c *gin.Context) {
 		}
 		common.SetContextKey(c, constant.ContextKeyRequestStartTime, time.Now())
 		// 这一行的返回值上游是丢掉的：任务取结果那条路 channel 本来就是 nil，不选渠道。
-		// 限速是这里新加的、必须当场拦住，所以只对超限这一条收手，别的错误照旧不管。
-		if apiErr := SetupContextForSelectedChannel(c, channel, modelRequest.Model); apiErr != nil &&
-			apiErr.GetErrorCode() == types.ErrorCodeRateLimitExceeded {
-			// 第一跳就被限速拦下：Relay 还没进入，健康度不会记，日志在这里补一条。
-			service.RecordSystemRejectLog(c, nil, apiErr, modelRequest.Model, channel.Id)
-			abortWithOpenAiMessage(c, apiErr.StatusCode, apiErr.Error())
+		// 限速是这里新加的、必须当场拦住，别的错误照旧不管。
+		//
+		// 渠道桶（渠道 / 渠道×模型 / 渠道×模型组 / 用户×渠道…）超限只说明这一条渠道满了：
+		// 换下一条渠道（下一个优先级档）继续选，不把整次请求否掉；用户侧桶对所有渠道一致，
+		// 超限当轮终止。
+		var setupErr *types.NewAPIError
+		blockedChannel := channel
+		for hop := 0; ; hop++ {
+			setupErr = SetupContextForSelectedChannel(c, channel, modelRequest.Model)
+			if setupErr == nil {
+				break
+			}
+			if setupErr.GetErrorCode() != types.ErrorCodeRateLimitExceeded ||
+				types.IsSkipRetryError(setupErr) || hop >= common.RetryTimes {
+				break
+			}
+			service.AppendUsedChannel(c, channel.Id)
+			logger.LogInfo(c, fmt.Sprintf("换渠道重试（限速）：%s", setupErr.Error()))
+			next, _, selectErr := service.SelectChannelForRequest(c, modelRequest.Model, &service.RetryParam{
+				Ctx:         c,
+				ModelName:   modelRequest.Model,
+				TokenGroup:  common.GetContextKeyString(c, constant.ContextKeyUsingGroup),
+				RequestPath: c.Request.URL.Path,
+				Retry:       common.GetPointer(hop + 1),
+				Ceiling:     common.RetryTimes,
+			})
+			if selectErr != nil || next == nil || next.Id == channel.Id {
+				break
+			}
+			channel = next
+			blockedChannel = next
+		}
+		if setupErr != nil && setupErr.GetErrorCode() == types.ErrorCodeRateLimitExceeded {
+			// 换过渠道也都被拒：Relay 还没进入，健康度不会记，日志在这里补一条，
+			// 归属到真正被拒的那条渠道。
+			service.RecordSystemRejectLog(c, nil, setupErr, modelRequest.Model, blockedChannel.Id)
+			abortWithOpenAiMessage(c, setupErr.StatusCode, setupErr.Error())
 			return
 		}
 		c.Next()

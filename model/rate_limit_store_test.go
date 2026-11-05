@@ -77,3 +77,19 @@ func TestSaveRateLimitKeepsOnlyScopeFields(t *testing.T) {
 	_, err = SaveRateLimit(RateLimit{Scope: RateLimitScopeUserChannel, UserId: 1, ChannelId: 3, Rpm: 9, Enabled: true})
 	require.Error(t, err, "同用户同渠道不该再建一条")
 }
+
+// 桶按渠道分开算的档才能"换渠道重试"：ruleOf 用 ChannelScoped 标记它们。
+func TestRuleOfMarksChannelScoped(t *testing.T) {
+	for _, scope := range []string{
+		RateLimitScopeChannel, RateLimitScopeChannelModel, RateLimitScopeChannelModelGroup,
+		RateLimitScopeUserChannel, RateLimitScopeUserChannelModel,
+	} {
+		require.True(t, ruleOf(RateLimit{Scope: scope}, "M", "k", "t").ChannelScoped, scope)
+	}
+	for _, scope := range []string{
+		RateLimitScopeModel, RateLimitScopeUser, RateLimitScopeUserGroup,
+		RateLimitScopeModelGroup, RateLimitScopeUserModelGroup, RateLimitScopeUserModel,
+	} {
+		require.False(t, ruleOf(RateLimit{Scope: scope}, "M", "k", "t").ChannelScoped, scope)
+	}
+}

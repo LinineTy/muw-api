@@ -328,6 +328,16 @@ func Relay(c *gin.Context, relayFormat types.RelayFormat) {
 		attemptStart := time.Now()
 		channel, channelErr := getChannel(c, relayInfo, retryParam)
 		if channelErr != nil {
+			// 渠道桶限速只影响这一条渠道：换下一条（下一个优先级档）再试，不把整次
+			// 请求否掉；用户侧桶对所有渠道一致，仍然当轮终止。
+			if channelErr.GetErrorCode() == types.ErrorCodeRateLimitExceeded &&
+				!types.IsSkipRetryError(channelErr) && retryParam.GetRetry() < retryCeiling {
+				if blocked := common.GetContextKeyInt(c, constant.ContextKeyBlockedChannelId); blocked > 0 {
+					service.AppendUsedChannel(c, blocked)
+				}
+				logger.LogInfo(c, fmt.Sprintf("换渠道重试（限速）：%s", channelErr.Error()))
+				continue
+			}
 			logger.LogError(c, channelErr.Error())
 			newAPIError = channelErr
 			break
@@ -906,6 +916,15 @@ func executeTaskSubmissionWith(
 			var channelErr *types.NewAPIError
 			channel, channelErr = getChannel(c, relayInfo, retryParam)
 			if channelErr != nil {
+				// 同主循环：渠道桶限速换个渠道再来，用户侧桶当轮终止。
+				if channelErr.GetErrorCode() == types.ErrorCodeRateLimitExceeded &&
+					!types.IsSkipRetryError(channelErr) && retryParam.GetRetry() < common.RetryTimes {
+					if blocked := common.GetContextKeyInt(c, constant.ContextKeyBlockedChannelId); blocked > 0 {
+						service.AppendUsedChannel(c, blocked)
+					}
+					logger.LogInfo(c, fmt.Sprintf("换渠道重试（限速）：%s", channelErr.Error()))
+					continue
+				}
 				logger.LogError(c, channelErr.Error())
 				taskErr = service.TaskErrorWrapperLocal(channelErr.Err, "get_channel_failed", channelErr.StatusCode)
 				break

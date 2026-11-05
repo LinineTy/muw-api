@@ -21,6 +21,9 @@ import (
 
 // 限速（）：一次请求命中的每条限速各自判定，任一超限回 429（谁写响应见下）。
 // 计数口径：渠道 × 模型 = 全站共享一个桶（保护上游）；用户侧各档按用户各自计数。
+// 超限后的处置按桶区分：桶按渠道分开算的（channel / channel_model / channel_model_group /
+// user_channel / user_channel_model）只说明这一条渠道满了 ⇒ 换渠道重试；其余档对所有
+// 渠道一致 ⇒ 当轮终止（错误带 SkipRetry）。
 // 窗口：QPS = 1 秒固定窗、RPM = 60 秒固定窗、"窗口档"按记录里配的秒数；
 // 窗口档里的"成功上限"只有成功请求才计数（在飞占位、收尾释放）。
 // "并发上限"（Concurrency）限的是**同时在飞**的请求数：超限直接 429、不排队；它与成功上限
@@ -148,28 +151,28 @@ func takeGatewayRateLimitReservations(c *gin.Context) []*ruleReservation {
 	return pending
 }
 
-// rateLimitError 造一条 429：不重试（同一档对所有渠道一致）。
-func rateLimitError(message string) *types.NewAPIError {
-	return types.NewError(
-		errors.New(message),
-		types.ErrorCodeRateLimitExceeded,
-		types.ErrOptionWithStatusCode(http.StatusTooManyRequests),
-		types.ErrOptionWithSkipRetry(),
-	)
+// rateLimitError 造一条 429。retryOnOtherChannel 只对"桶按渠道分开算"的档为真：
+// 换一条渠道就是另一个桶，调用方可以继续选路；其余档对所有渠道一致，重试没有意义。
+func rateLimitError(message string, retryOnOtherChannel bool) *types.NewAPIError {
+	opts := []types.NewAPIErrorOptions{types.ErrOptionWithStatusCode(http.StatusTooManyRequests)}
+	if !retryOnOtherChannel {
+		opts = append(opts, types.ErrOptionWithSkipRetry())
+	}
+	return types.NewError(errors.New(message), types.ErrorCodeRateLimitExceeded, opts...)
 }
 
 // applyRateRule 判定一条限速档；点被占掉时返回占位（收尾要释放），第二返回值非 nil 表示超限
 // —— 只造错误、不写响应，写响应交给调用方。
 func applyRateRule(c *gin.Context, rule model.RateLimitRule, withSuccess bool) (*ruleReservation, *types.NewAPIError) {
 	if rule.Qps > 0 && !takeFixedWindow(c, rule.Key+":qps", rule.Qps, 1) {
-		return nil, rateLimitError(fmt.Sprintf("已达每秒请求上限（%d 次/秒）：%s", rule.Qps, rule.Target))
+		return nil, rateLimitError(fmt.Sprintf("已达每秒请求上限（%d 次/秒）：%s", rule.Qps, rule.Target), rule.ChannelScoped)
 	}
 	if rule.Rpm > 0 && !takeFixedWindow(c, rule.Key+":rpm", rule.Rpm, 60) {
-		return nil, rateLimitError(fmt.Sprintf("已达每分钟请求上限（%d 次/分钟）：%s", rule.Rpm, rule.Target))
+		return nil, rateLimitError(fmt.Sprintf("已达每分钟请求上限（%d 次/分钟）：%s", rule.Rpm, rule.Target), rule.ChannelScoped)
 	}
 	if rule.WindowSeconds > 0 && rule.WindowTotal > 0 &&
 		!takeFixedWindow(c, rule.Key+":win", rule.WindowTotal, rule.WindowSeconds) {
-		return nil, rateLimitError(fmt.Sprintf("已达每 %d 秒请求上限（%d 次）：%s", rule.WindowSeconds, rule.WindowTotal, rule.Target))
+		return nil, rateLimitError(fmt.Sprintf("已达每 %d 秒请求上限（%d 次）：%s", rule.WindowSeconds, rule.WindowTotal, rule.Target), rule.ChannelScoped)
 	}
 	// 在飞档：并发上限对所有请求生效；成功上限只有成功请求才计数（两者共用同一个在飞位）。
 	countSuccess := withSuccess && rule.WindowSuccess > 0
@@ -179,9 +182,9 @@ func applyRateRule(c *gin.Context, rule model.RateLimitRule, withSuccess bool) (
 	reservation, outcome := reserveInflight(rule, countSuccess)
 	switch outcome {
 	case inflightSuccessFull:
-		return nil, rateLimitError(fmt.Sprintf("已达每 %d 秒成功请求上限（%d 次）：%s", rule.WindowSeconds, rule.WindowSuccess, rule.Target))
+		return nil, rateLimitError(fmt.Sprintf("已达每 %d 秒成功请求上限（%d 次）：%s", rule.WindowSeconds, rule.WindowSuccess, rule.Target), rule.ChannelScoped)
 	case inflightConcurrencyFull:
-		return nil, rateLimitError(fmt.Sprintf("已达并发上限（%d 个同时在飞）：%s", rule.Concurrency, rule.Target))
+		return nil, rateLimitError(fmt.Sprintf("已达并发上限（%d 个同时在飞）：%s", rule.Concurrency, rule.Target), rule.ChannelScoped)
 	}
 	return reservation, nil
 }

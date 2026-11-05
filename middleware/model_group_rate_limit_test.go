@@ -469,3 +469,50 @@ func TestInflightOutcomeSeparatesSuccessAndConcurrency(t *testing.T) {
 	require.Equal(t, inflightConcurrencyFull, outcome)
 	held.Complete(false)
 }
+
+// gatewayErr 跑一次"选完渠道那一组"限速，把错误原样带回来（看它带不带 SkipRetry）。
+func gatewayErr(userId int, groupName string, channelId int, modelName string) *types.NewAPIError {
+	r := gin.New()
+	r.Use(func(c *gin.Context) {
+		c.Set("id", userId)
+		common.SetContextKey(c, constant.ContextKeyUsingGroup, groupName)
+		c.Next()
+	})
+	var captured *types.NewAPIError
+	r.POST("/v1/chat/completions", func(c *gin.Context) {
+		captured = CheckGatewayRateLimit(c, channelId, modelName)
+		c.Status(http.StatusOK)
+	})
+	r.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest("POST", "/v1/chat/completions", nil))
+	return captured
+}
+
+// 渠道桶超限只说明这一条渠道满了：换一条渠道就是另一个桶，错误不该带 SkipRetry。
+func TestChannelRateLimitAllowsAnotherChannel(t *testing.T) {
+	db := setupRateLimitTest(t)
+	seedLimits(t, db, []model.RateLimit{
+		{Scope: model.RateLimitScopeChannel, ChannelId: 5, Qps: 1, Enabled: true},
+	})
+
+	require.Nil(t, gatewayErr(7, "default", 5, "gpt-4o"))
+	err := gatewayErr(7, "default", 5, "gpt-4o")
+	require.NotNil(t, err)
+	require.Equal(t, types.ErrorCodeRateLimitExceeded, err.GetErrorCode())
+	require.False(t, types.IsSkipRetryError(err), "渠道桶应允许换渠道重试")
+
+	// 另一条渠道是另一个桶，不受影响
+	require.Nil(t, gatewayErr(7, "default", 6, "gpt-4o"))
+}
+
+// 用户侧桶对所有渠道一致：重试没有意义，仍然当轮终止。
+func TestUserRateLimitKeepsSkipRetry(t *testing.T) {
+	db := setupRateLimitTest(t)
+	seedLimits(t, db, []model.RateLimit{
+		{Scope: model.RateLimitScopeUserModel, UserId: 7, ModelName: "gpt-4o", Qps: 1, Enabled: true},
+	})
+
+	require.Nil(t, gatewayErr(7, "default", 5, "gpt-4o"))
+	err := gatewayErr(7, "default", 5, "gpt-4o")
+	require.NotNil(t, err)
+	require.True(t, types.IsSkipRetryError(err), "用户 × 模型的额度对所有渠道一致")
+}
