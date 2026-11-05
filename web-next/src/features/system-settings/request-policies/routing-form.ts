@@ -6,6 +6,9 @@ import { parseHttpStatusCodeRules } from '@/lib/http-status-code-rules'
 export function createRoutingPolicySchema(t: TFunction) {
   return z.object({
     RetryTimes: z.number().int().min(0).max(99),
+    ChannelCooldownEnabled: z.boolean(),
+    ChannelCooldownThreshold: z.number().int().min(1).max(100),
+    ChannelCooldownSeconds: z.number().int().min(1).max(3600),
     AutomaticRetryStatusCodes: z
       .string()
       .refine(
@@ -48,6 +51,9 @@ export function routingPolicyFormValues(
 ): RoutingPolicyFormValues {
   return {
     RetryTimes: Number(options.RetryTimes),
+    ChannelCooldownEnabled: options.ChannelCooldownEnabled === 'true',
+    ChannelCooldownThreshold: Number(options.ChannelCooldownThreshold) || 3,
+    ChannelCooldownSeconds: Number(options.ChannelCooldownSeconds) || 30,
     AutomaticRetryStatusCodes: options.AutomaticRetryStatusCodes,
     channel_affinity_setting: {
       enabled: options['channel_affinity_setting.enabled'] === 'true',
@@ -71,6 +77,9 @@ export function routingPolicyOptions(
 ): Record<string, string> {
   return {
     RetryTimes: String(values.RetryTimes),
+    ChannelCooldownEnabled: String(values.ChannelCooldownEnabled),
+    ChannelCooldownThreshold: String(values.ChannelCooldownThreshold),
+    ChannelCooldownSeconds: String(values.ChannelCooldownSeconds),
     AutomaticRetryStatusCodes: values.AutomaticRetryStatusCodes,
     ...Object.fromEntries(
       Object.entries(values.channel_affinity_setting).map(([key, value]) => [

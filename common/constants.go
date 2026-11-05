@@ -262,6 +262,14 @@ var (
 
 var RetryTimes = 0
 
+// 渠道限流冷却：同一渠道连续 N 次 429 后，在 T 秒内不再优先选中它。
+// 只在同一优先级档内部生效，不改变档位顺序（否则主 / 备 / 兜底的链路会被打乱）。
+var (
+	ChannelCooldownEnabled   = true
+	ChannelCooldownThreshold = 3
+	ChannelCooldownSeconds   = 30
+)
+
 //var RootUserEmail = ""
 
 var IsMasterNode bool

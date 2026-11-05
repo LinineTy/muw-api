@@ -45,6 +45,9 @@ const chooseSessionMode = async (element: HTMLElement, mode: string) => {
 
 const options = {
   RetryTimes: '2',
+  ChannelCooldownEnabled: 'true',
+  ChannelCooldownThreshold: '3',
+  ChannelCooldownSeconds: '30',
   'channel_affinity_setting.enabled': 'true',
   'channel_affinity_setting.session_mode': '',
   'channel_affinity_setting.switch_on_success': 'false',

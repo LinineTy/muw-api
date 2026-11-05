@@ -187,10 +187,6 @@ func GetRandomSatisfiedChannel(
 		return nil, nil
 	}
 
-	// 被上游限流打进短冷却的渠道先摘出去；全都在冷却时保持原样（宁可试一次，
-	// 也不要让用户直接拿到"无可用渠道"）。
-	channels = skipCoolingDownChannels(channels)
-
 	if len(channels) == 1 {
 		if channel, ok := channelsIDM[channels[0]]; ok {
 			return channel, nil
@@ -228,6 +224,16 @@ func GetRandomSatisfiedChannel(
 			}
 		} else {
 			return nil, fmt.Errorf("database consistency error: channel #%d does not exist, please contact the administrator", channelId)
+		}
+	}
+
+	// 冷却只在同一优先级档内摘：档位结构固定，重试序号不会因冷却前移，
+	// 主渠道 / 备选 / 兜底的顺序保持不变；整档都在冷却时保持原样，宁可试一次。
+	if filtered := skipCoolingDownChannelObjects(targetChannels); len(filtered) != len(targetChannels) {
+		targetChannels = filtered
+		sumWeight = 0
+		for _, channel := range targetChannels {
+			sumWeight += channel.GetWeight()
 		}
 	}
 

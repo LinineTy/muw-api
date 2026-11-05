@@ -242,8 +242,6 @@ func GetChannel(
 		}
 		abilities = filterAbilitiesByConstraints(abilities, model, filters)
 	}
-	// 与内存缓存路径一致：被上游限流打进短冷却的渠道先摘掉（全在冷却时保持原样）。
-	abilities = skipCoolingDownAbilities(abilities)
 	if len(abilities) > 0 {
 		priorities := make([]int64, 0)
 		seen := make(map[int64]bool)
@@ -265,6 +263,8 @@ func GetChannel(
 		abilities = lo.Filter(abilities, func(ability Ability, _ int) bool {
 			return ability.Priority == nil && targetPriority == 0 || ability.Priority != nil && *ability.Priority == targetPriority
 		})
+		// 与内存缓存路径一致：冷却只在同一优先级档内摘，档位结构与重试序号都不变。
+		abilities = skipCoolingDownAbilities(abilities)
 	}
 	channel := Channel{}
 	if len(abilities) > 0 {
