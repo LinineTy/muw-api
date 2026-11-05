@@ -407,13 +407,21 @@ func Relay(c *gin.Context, relayFormat types.RelayFormat) {
 
 	// 健康记录只记最终态：重试链路上的中间失败不再各自入账，避免污染模型健康页。
 	// 终局失败带上重试次数，面板里仍能看出这条是重试过的。
-	if newAPIError != nil && lastAttemptChannel != nil {
-		errMsg := newAPIError.Error()
-		if retryParam.GetRetry() > 0 {
-			errMsg = fmt.Sprintf("%s（重试 %d 次后仍失败）", errMsg, retryParam.GetRetry())
+	//
+	// 本站闸门拒绝（限速 / 模型自动禁用 / 无可用渠道或账户）除外：请求根本没到上游，
+	// 既不是渠道的病，也不是用户写错了请求 ⇒ 只写一条使用日志，健康度不动。
+	if newAPIError != nil {
+		if model.IsSystemRejectionError(newAPIError) {
+			service.RecordSystemRejectLog(c, relayInfo, newAPIError, relayInfo.OriginModelName,
+				common.GetContextKeyInt(c, constant.ContextKeyBlockedChannelId))
+		} else if lastAttemptChannel != nil {
+			errMsg := newAPIError.Error()
+			if retryParam.GetRetry() > 0 {
+				errMsg = fmt.Sprintf("%s（重试 %d 次后仍失败）", errMsg, retryParam.GetRetry())
+			}
+			recordUserTraffic(relayInfo, lastAttemptChannel, false, lastAttemptDurationMS,
+				errMsg, model.ClassifyRelayError(newAPIError))
 		}
-		recordUserTraffic(relayInfo, lastAttemptChannel, false, lastAttemptDurationMS,
-			errMsg, model.ClassifyRelayError(newAPIError))
 	}
 	// 上下文超限走的是配置性拒绝（不经过 processChannelError），使用日志里原本查不到。
 	// 每次尝试都倒在选路阶段时 lastAttemptChannel 为 nil，所以不并进上面那个分支。

@@ -41,6 +41,10 @@ const (
 	ContextKeyChannelIsMultiKey        ContextKey = "channel_is_multi_key"
 	ContextKeyChannelMultiKeyIndex     ContextKey = "channel_multi_key_index"
 	ContextKeyChannelKey               ContextKey = "channel_key"
+	// ContextKeyBlockedChannelId 记下"被本站闸门拒掉"的那条渠道（限速、无可用账户）。
+	// 限速判定发生在写入 ContextKeyChannelId 之前，终局日志按这个键归因，否则会
+	// 记到上一次尝试的渠道头上。
+	ContextKeyBlockedChannelId ContextKey = "blocked_channel_id"
 
 	// ContextKeyUpstreamRequestOrigin is the scheme and host of the last upstream
 	// request, which differs from the base URL for absolute Advanced Custom routes

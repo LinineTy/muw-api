@@ -158,6 +158,26 @@ func ClassifyRelayError(apiErr *types.NewAPIError) string {
 	return ErrorKindUpstream
 }
 
+// IsSystemRejectionError 判断这次失败是不是"本站闸门拒绝"：限速、模型自动禁用、
+// 选不到渠道、渠道没有可用账户。它们的共同点是请求根本没有到达上游 —— 既不是渠道
+// 的病，也不是用户把请求写错了。
+//
+// 这类拒绝不进模型健康度（健康页只回答"这条渠道/模型还能不能干活"），但要写一条
+// 使用日志留痕，见 service.RecordSystemRejectLog。
+func IsSystemRejectionError(apiErr *types.NewAPIError) bool {
+	if apiErr == nil {
+		return false
+	}
+	switch apiErr.GetErrorCode() {
+	case types.ErrorCodeRateLimitExceeded,
+		types.ErrorCodeModelUnavailable,
+		types.ErrorCodeGetChannelFailed,
+		types.ErrorCodeChannelNoAvailableKey:
+		return true
+	}
+	return false
+}
+
 // ChannelTestRecord persists one channel connectivity probe (scheduled
 // auto-test, manual test or real user traffic) so channel/model health can be
 // aggregated over time: success rate, latency trend and recent errors.

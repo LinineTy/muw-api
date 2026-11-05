@@ -14,6 +14,7 @@ import (
 	"github.com/QuantumNous/new-api/model"
 	relaycommon "github.com/QuantumNous/new-api/relay/common"
 	"github.com/QuantumNous/new-api/relaykit/types"
+	"github.com/QuantumNous/new-api/service"
 
 	"github.com/gin-gonic/gin"
 )
@@ -91,6 +92,8 @@ func ModelGroupRateLimit() gin.HandlerFunc {
 				}
 				reservation, limitErr := applyRateRule(c, rule, true)
 				if limitErr != nil {
+					// 用户侧限速发生在选路之前，健康度记不到这一步；补一条使用日志。
+					service.RecordSystemRejectLog(c, nil, limitErr, "", 0)
 					abortWithOpenAiMessage(c, http.StatusTooManyRequests, limitErr.Error())
 					return
 				}

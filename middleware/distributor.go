@@ -147,6 +147,8 @@ func Distribute() func(c *gin.Context) {
 		// 限速是这里新加的、必须当场拦住，所以只对超限这一条收手，别的错误照旧不管。
 		if apiErr := SetupContextForSelectedChannel(c, channel, modelRequest.Model); apiErr != nil &&
 			apiErr.GetErrorCode() == types.ErrorCodeRateLimitExceeded {
+			// 第一跳就被限速拦下：Relay 还没进入，健康度不会记，日志在这里补一条。
+			service.RecordSystemRejectLog(c, nil, apiErr, modelRequest.Model, channel.Id)
 			abortWithOpenAiMessage(c, apiErr.StatusCode, apiErr.Error())
 			return
 		}
@@ -619,6 +621,9 @@ func SetupContextForSelectedChannel(c *gin.Context, channel *model.Channel, mode
 	// 以及用户 × 模型 / 用户 × 渠道 / 用户 × 渠道 × 模型），超限回 429：
 	// 错误交回调用方 —— 谁写响应谁负责，别在这里既写响应又让调用方以为拿到了渠道。
 	if apiErr := CheckGatewayRateLimit(c, channel.Id, modelName); apiErr != nil {
+		// 拒绝发生在写入 ContextKeyChannelId 之前：单独记下被拒渠道，终局日志
+		// 与健康归因才不会算到上一次尝试的渠道头上。
+		common.SetContextKey(c, constant.ContextKeyBlockedChannelId, channel.Id)
 		return apiErr
 	}
 	common.SetContextKey(c, constant.ContextKeyChannelId, channel.Id)

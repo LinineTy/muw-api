@@ -357,3 +357,33 @@ func TestApplyChannelNames(t *testing.T) {
 		t.Fatalf("渠道已不存在时应保留快照名, got %q", out[1].ChannelName)
 	}
 }
+
+// ── 系统拒绝(IsSystemRejectionError)────────────────────────────
+
+// TestIsSystemRejectionError 本站闸门的拒绝不进健康度：这些错误码都代表请求没有
+// 到达上游，健康页不该把它们算成渠道失败。
+func TestIsSystemRejectionError(t *testing.T) {
+	newErr := func(code types.ErrorCode) *types.NewAPIError {
+		return types.NewErrorWithStatusCode(errors.New("boom"), code, 429)
+	}
+
+	for _, code := range []types.ErrorCode{
+		types.ErrorCodeRateLimitExceeded,
+		types.ErrorCodeModelUnavailable,
+		types.ErrorCodeGetChannelFailed,
+		types.ErrorCodeChannelNoAvailableKey,
+	} {
+		assert.True(t, IsSystemRejectionError(newErr(code)), "want system: %s", code)
+	}
+
+	for _, code := range []types.ErrorCode{
+		types.ErrorCodeBadResponseStatusCode,
+		types.ErrorCodeDoRequestFailed,
+		types.ErrorCodeContextWindowExceeded,
+		types.ErrorCodeInsufficientUserQuota,
+	} {
+		assert.False(t, IsSystemRejectionError(newErr(code)), "want non-system: %s", code)
+	}
+
+	assert.False(t, IsSystemRejectionError(nil))
+}
