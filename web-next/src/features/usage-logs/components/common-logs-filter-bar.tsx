@@ -19,7 +19,7 @@ For commercial licensing, please contact support@quantumnous.com
 import { useQueryClient, useIsFetching, useQuery } from '@tanstack/react-query'
 import { useNavigate, getRouteApi } from '@tanstack/react-router'
 import type { Table } from '@tanstack/react-table'
-import { Eye, EyeOff, ShieldBan } from 'lucide-react'
+import { Eye, EyeOff } from 'lucide-react'
 import { useState, useCallback, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -46,7 +46,6 @@ import { requireServerSuccess } from '@/lib/server-error-message'
 
 import { LOG_TYPE_ALL_VALUE, LOG_TYPE_FILTERS } from '../constants'
 import { buildSearchParams } from '../lib/filter'
-import { useShowSystemRejectPreference } from '../lib/log-list-prefs'
 import { getDefaultTimeRange } from '../lib/utils'
 import type { CommonLogFilters } from '../types'
 import { CommonLogsStats } from './common-logs-stats'
@@ -121,9 +120,6 @@ export function CommonLogsFilterBar<TData>(
   props: CommonLogsFilterBarProps<TData>
 ) {
   const { t } = useTranslation()
-  // 系统拦截默认不列；开关状态存在账户里，换设备也跟着走。
-  const { showSystemReject, setShowSystemReject } =
-    useShowSystemRejectPreference()
   const isMobile = useMediaQuery('(max-width: 640px)')
   const navigate = useNavigate()
   const queryClient = useQueryClient()
@@ -318,37 +314,6 @@ export function CommonLogsFilterBar<TData>(
     </Tooltip>
   )
 
-  const systemRejectToggle = (
-    <Tooltip>
-      <TooltipTrigger
-        render={
-          <Button
-            variant='ghost'
-            size='icon'
-            onClick={() => void setShowSystemReject(!showSystemReject)}
-            aria-label={
-              showSystemReject
-                ? t('Hide system rejections')
-                : t('Show system rejections')
-            }
-            className={
-              showSystemReject
-                ? 'size-7 text-amber-600 hover:text-amber-600 @max-2xl/content:size-11 dark:text-amber-400'
-                : 'text-muted-foreground hover:text-foreground size-7 @max-2xl/content:size-11'
-            }
-          />
-        }
-      >
-        <ShieldBan />
-      </TooltipTrigger>
-      <TooltipContent>
-        {showSystemReject
-          ? t('Hide system rejections')
-          : t('Show system rejections')}
-      </TooltipContent>
-    </Tooltip>
-  )
-
   const dateRangeFilter = (
     <LogsFilterField wide>
       <CompactDateTimeRangePicker
@@ -520,12 +485,7 @@ export function CommonLogsFilterBar<TData>(
       table={props.table}
       compactMobile
       stats={statsBar}
-      actionStart={
-        <>
-          {sensitiveToggle}
-          {systemRejectToggle}
-        </>
-      }
+      actionStart={sensitiveToggle}
       actionEnd={<ExportLogsDialog />}
       primaryFilters={
         <>

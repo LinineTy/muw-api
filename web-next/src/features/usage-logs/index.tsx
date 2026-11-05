@@ -17,11 +17,17 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { getRouteApi, useNavigate } from '@tanstack/react-router'
+import { ShieldBan } from 'lucide-react'
 import { useCallback, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { SectionPageLayout } from '@/components/layout'
 import type { NavGroup } from '@/components/layout/types'
+import {
+  MobileToggleMenu,
+  ToggleMenuItem,
+  TogglePill,
+} from '@/components/ui/responsive-toggle'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { CacheStatsDialog } from '@/features/system-settings/general/channel-affinity/cache-stats-dialog'
 import { useSidebarConfig } from '@/hooks/use-sidebar-config'
@@ -34,6 +40,7 @@ import {
   useUsageLogsContext,
 } from './components/usage-logs-provider'
 import { UsageLogsTable } from './components/usage-logs-table'
+import { useShowSystemRejectPreference } from './lib/log-list-prefs'
 import {
   isUsageLogsSectionId,
   USAGE_LOGS_DEFAULT_SECTION,
@@ -117,6 +124,10 @@ function UsageLogsContent() {
     [setViewScope]
   )
 
+  // 「系统拦截」默认不列，开关放标题行（与订单中心的分组显示同一处），状态存账户偏好。
+  const { showSystemReject, setShowSystemReject } =
+    useShowSystemRejectPreference()
+
   const pageMeta =
     activeCategory === 'common' ? SECTION_META.common : SECTION_META.task
   const showTaskSwitcher =
@@ -129,6 +140,25 @@ function UsageLogsContent() {
           {t(pageMeta.titleKey)}
         </SectionPageLayout.Title>
         <SectionPageLayout.Actions>
+          {activeCategory === 'common' && (
+            <div className='flex items-center gap-2'>
+              <TogglePill
+                id='logs-show-system-reject'
+                label={t('System rejections')}
+                icon={<ShieldBan className='text-muted-foreground size-4' />}
+                checked={showSystemReject}
+                onCheckedChange={(value) => void setShowSystemReject(value)}
+              />
+              <MobileToggleMenu>
+                <ToggleMenuItem
+                  label={t('System rejections')}
+                  icon={<ShieldBan className='size-4' />}
+                  checked={showSystemReject}
+                  onCheckedChange={(value) => void setShowSystemReject(value)}
+                />
+              </MobileToggleMenu>
+            </div>
+          )}
           {canManageScope && (
             <Tabs value={viewScope} onValueChange={handleViewScopeChange}>
               <TabsList>
