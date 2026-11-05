@@ -115,6 +115,9 @@ export interface ToolSurchargeItem {
 }
 
 export interface LogOtherData {
+  // Upstream attempts for this request (error logs only): counts the rounds that really
+  // reached an upstream, so local channel swaps and context-window skips are excluded.
+  attempts?: number
   admin_info?: {
     request_policy?: PolicyEvent[]
     is_multi_key?: boolean

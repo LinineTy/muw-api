@@ -732,6 +732,14 @@ export function DetailsDialog(props: DetailsDialogProps) {
             <DetailRow label={t('Retry Chain')} value={channelChain} mono />
           )}
 
+          {props.isAdmin && (other?.attempts ?? 0) > 1 && (
+            <DetailRow
+              label={t('Upstream Attempts')}
+              value={String(other?.attempts)}
+              mono
+            />
+          )}
+
           {props.log.token_name && (
             <DetailRow label={t('Token')} value={props.log.token_name} mono />
           )}

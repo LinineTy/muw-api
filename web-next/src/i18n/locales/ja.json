@@ -8023,6 +8023,7 @@
     "Upper bound of the random amount": "Upper bound of the random amount",
     "Upscale": "アップスケール",
     "Upstream": "アップストリーム",
+    "Upstream Attempts": "アップストリーム試行回数",
     "Upstream JSON response": "上流 JSON レスポンス",
     "Upstream Model": "Upstream Model",
     "Upstream Model Detection Settings": "アップストリームモデル検出設定",
@@ -9370,6 +9371,12 @@
     "no account picked": "アカウント未選択",
     "A channel in the window is disabled the same way as a manual stop, and restored when the window ends.": "時間帯の間、チャネルは手動停止と同じ扱いで無効化され、終了後に復元されます。",
     "Requests for these models are rejected before any upstream call.": "これらのモデルへのリクエストは上流呼び出し前に拒否されます。",
-    "Stop a model or a channel during set hours or when the coding plan runs low. Models are rejected before any upstream call; channels are disabled like a manual stop and restored afterwards.": "時間帯やコーディングプランの残量に応じて、モデルまたはチャネルを停止します。モデルは上流呼び出し前に拒否され、チャネルは手動停止と同じ扱いで無効化され、終了後に復元されます。"
+    "Stop a model or a channel during set hours or when the coding plan runs low. Models are rejected before any upstream call; channels are disabled like a manual stop and restored afterwards.": "時間帯やコーディングプランの残量に応じて、モデルまたはチャネルを停止します。モデルは上流呼び出し前に拒否され、チャネルは手動停止と同じ扱いで無効化され、終了後に復元されます。",
+    "All keys are disabled": "全部密钥均被禁用",
+    "coding plan quota exhausted": "编码套餐额度耗尽",
+    "coding plan quota recovered": "编码套餐额度已恢复",
+    "manual disable rule recovered": "手动停用规则已恢复",
+    "matched the manual disable rule": "命中手动停用规则",
+    "proxy unreachable": "代理不可达"
   }
 }
