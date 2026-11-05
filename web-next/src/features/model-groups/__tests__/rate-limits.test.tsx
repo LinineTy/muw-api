@@ -42,7 +42,7 @@ const limit: RateLimit = {
   enabled: true,
 }
 
-function renderBlock(rows: RateLimit[] = []) {
+function renderBlock(rows: RateLimit[] = [], mountedModels: string[] = ['gpt-4o']) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false, staleTime: Infinity } },
   })
@@ -57,7 +57,7 @@ function renderBlock(rows: RateLimit[] = []) {
   return render(
     <QueryClientProvider client={queryClient}>
       <I18nextProvider i18n={i18n}>
-        <RateLimits groups={groups} userGroups={['default', 'vip']} models={['gpt-4o']} />
+        <RateLimits groups={groups} userGroups={['default', 'vip']} models={mountedModels} />
       </I18nextProvider>
     </QueryClientProvider>
   )
@@ -236,4 +236,18 @@ describe('RateLimits', () => {
       expect(await screen.findByRole('option', { name: label })).toBeVisible()
     }
   })
+})
+
+// 限速查询的模型下拉读"全站模型"（所有渠道模型的并集），不读当前选中模型组的挂载
+// 清单 —— 否则不选模型组时列表是空的，模型根本选不出来。
+it('限速查询的模型下拉没选模型组也有东西可选', async () => {
+  const user = userEvent.setup()
+  renderBlock([], [])
+
+  await user.click(screen.getByRole('button', { name: 'Rate limit query' }))
+  const dialog = lastDialog()
+  await user.click(within(dialog).getByPlaceholderText('Search'))
+
+  expect(await screen.findByRole('option', { name: 'gpt-4o-mini' })).toBeVisible()
+  expect(screen.getByRole('option', { name: 'gpt-4o' })).toBeVisible()
 })

@@ -189,6 +189,18 @@ export function RateLimits({
   // 选模型时的可选项：选了渠道就以该渠道的模型为主；没选渠道（如「模型」全站桶、
   // 「模型组」这些本来就不带渠道的层次）取全站渠道的模型并集 —— 之前只接渠道与
   // 组挂载，没选渠道时列表是空的，模型根本选不出来
+  // 全站可选模型：所有渠道的模型并集 + 当前模型组挂载的模型。限速查询的模型
+  // 下拉读这一份 —— 它不能依赖"当前选中模型组挂了哪些模型"，不选组时那份是空列表。
+  const siteModels = useMemo(() => {
+    const set = new Set<string>(models)
+    for (const channel of channels) {
+      for (const model of channel.models ?? []) {
+        set.add(model)
+      }
+    }
+    return [...set].sort((a, b) => a.localeCompare(b))
+  }, [models, channels])
+
   const modelOptions = useMemo(() => {
     const set = new Set<string>(models)
     const picked = channels.find((c) => c.id === draft?.channel_id)
@@ -207,7 +219,7 @@ export function RateLimits({
         limits={limits}
         groups={groups}
         userGroups={userGroups}
-        models={models}
+        models={siteModels}
         channels={channels}
         onNew={(scope) =>
           setDraft({
