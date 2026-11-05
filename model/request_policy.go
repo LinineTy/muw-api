@@ -56,6 +56,10 @@ func requestPolicyDefaultOptions() map[string]string {
 	defaults["ChannelCooldownEnabled"] = strconv.FormatBool(common.ChannelCooldownEnabled)
 	defaults["ChannelCooldownThreshold"] = strconv.Itoa(common.ChannelCooldownThreshold)
 	defaults["ChannelCooldownSeconds"] = strconv.Itoa(common.ChannelCooldownSeconds)
+	defaults["RateLimitRetryBackoffEnabled"] = strconv.FormatBool(common.RateLimitRetryBackoffEnabled)
+	defaults["RateLimitRetryBackoffBaseMS"] = strconv.Itoa(common.RateLimitRetryBackoffBaseMS)
+	defaults["RateLimitRetryBackoffMaxMS"] = strconv.Itoa(common.RateLimitRetryBackoffMaxMS)
+	defaults["RateLimitRetryBackoffJitterPct"] = strconv.Itoa(common.RateLimitRetryBackoffJitterPct)
 	defaults["AutomaticRetryStatusCodes"] = operation_setting.AutomaticRetryStatusCodesToString()
 	defaults["AutomaticDisableStatusCodes"] = operation_setting.AutomaticDisableStatusCodesToString()
 	defaults["AutomaticDisableKeywords"] = operation_setting.AutomaticDisableKeywordsToString()
@@ -78,7 +82,7 @@ func IsRequestPolicyOption(key string) bool {
 	// 前四个是上游键；其余是 muw 开关（模型健康「逐模型测试」「记录真实用户流量」、
 	// OpenCode Zen 免费档补位工具），同步上游后重新落进该表单时，必须同时加进本白名单，
 	// 否则保存会 400 “not a request policy option”。
-	case "CheckSensitiveEnabled", "CheckSensitiveOnPromptEnabled", "SensitiveWords", "AutomaticEnableChannelEnabled", "ChannelDisableThreshold", "monitor_setting.auto_test_channel_enabled", "monitor_setting.auto_test_channel_minutes", "monitor_setting.channel_test_concurrency", "monitor_setting.channel_test_mode", "RetryTimes", "AutomaticRetryStatusCodes", "AutomaticDisableChannelEnabled", "AutomaticDisableStatusCodes", "AutomaticDisableKeywords", "monitor_setting.auto_test_all_models", "monitor_setting.record_user_traffic", "opencode_zen_setting.pad_all_tools", "ChannelCooldownEnabled", "ChannelCooldownThreshold", "ChannelCooldownSeconds":
+	case "CheckSensitiveEnabled", "CheckSensitiveOnPromptEnabled", "SensitiveWords", "AutomaticEnableChannelEnabled", "ChannelDisableThreshold", "monitor_setting.auto_test_channel_enabled", "monitor_setting.auto_test_channel_minutes", "monitor_setting.channel_test_concurrency", "monitor_setting.channel_test_mode", "RetryTimes", "AutomaticRetryStatusCodes", "AutomaticDisableChannelEnabled", "AutomaticDisableStatusCodes", "AutomaticDisableKeywords", "monitor_setting.auto_test_all_models", "monitor_setting.record_user_traffic", "opencode_zen_setting.pad_all_tools", "ChannelCooldownEnabled", "ChannelCooldownThreshold", "ChannelCooldownSeconds", "RateLimitRetryBackoffEnabled", "RateLimitRetryBackoffBaseMS", "RateLimitRetryBackoffMaxMS", "RateLimitRetryBackoffJitterPct":
 		return true
 	}
 	return false

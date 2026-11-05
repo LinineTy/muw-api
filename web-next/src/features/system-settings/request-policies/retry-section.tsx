@@ -127,6 +127,70 @@ export function RetrySection() {
           </div>
         </div>
       </SettingsCard>
+      <SettingsCard
+        title={t('Rate-limit retry backoff')}
+        className='shadow-none'
+      >
+        <div className='space-y-4'>
+          <FormField
+            control={form.control}
+            name='RateLimitRetryBackoffEnabled'
+            render={({ field }) => (
+              <SettingsSwitchField
+                controlId='RateLimitRetryBackoffEnabled'
+                checked={field.value}
+                onCheckedChange={field.onChange}
+                label={t('Wait before retrying a rate-limited request')}
+                description={t(
+                  'Starts at the base delay and doubles on each retry, capped at the maximum. Jitter spreads retries that started at the same time.'
+                )}
+              />
+            )}
+          />
+          <div className='grid gap-4 @md/content:grid-cols-3'>
+            {(
+              [
+                {
+                  name: 'RateLimitRetryBackoffBaseMS',
+                  label: t('Base delay (ms)'),
+                  max: 60000,
+                },
+                {
+                  name: 'RateLimitRetryBackoffMaxMS',
+                  label: t('Maximum delay (ms)'),
+                  max: 600000,
+                },
+                {
+                  name: 'RateLimitRetryBackoffJitterPct',
+                  label: t('Jitter (%)'),
+                  max: 100,
+                },
+              ] as const
+            ).map((item) => (
+              <FormField
+                key={item.name}
+                control={form.control}
+                name={item.name}
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>{item.label}</FormLabel>
+                    <FormControl>
+                      <Input
+                        type='number'
+                        min={0}
+                        max={item.max}
+                        step={1}
+                        {...safeNumberFieldProps(field)}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            ))}
+          </div>
+        </div>
+      </SettingsCard>
     </>
   )
 }

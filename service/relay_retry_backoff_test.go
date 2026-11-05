@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/relaykit/types"
 )
 
@@ -58,5 +59,48 @@ func TestSleepBeforeRateLimitRetryHonoursCancel(t *testing.T) {
 	}
 	if elapsed := time.Since(start); elapsed > 200*time.Millisecond {
 		t.Fatalf("cancelled wait took %s, expected an immediate return", elapsed)
+	}
+}
+
+// 开关与参数生效：关闭不等待，自定义基准/上限/抖动按设置取值。
+func TestRelayRetryBackoffHonoursSettings(t *testing.T) {
+	prevEnabled := common.RateLimitRetryBackoffEnabled
+	prevBase := common.RateLimitRetryBackoffBaseMS
+	prevMax := common.RateLimitRetryBackoffMaxMS
+	prevJitter := common.RateLimitRetryBackoffJitterPct
+	t.Cleanup(func() {
+		common.RateLimitRetryBackoffEnabled = prevEnabled
+		common.RateLimitRetryBackoffBaseMS = prevBase
+		common.RateLimitRetryBackoffMaxMS = prevMax
+		common.RateLimitRetryBackoffJitterPct = prevJitter
+	})
+
+	common.RateLimitRetryBackoffEnabled = false
+	if got := RelayRetryBackoff(1); got != 0 {
+		t.Fatalf("disabled backoff must be zero, got %s", got)
+	}
+
+	common.RateLimitRetryBackoffEnabled = true
+	common.RateLimitRetryBackoffBaseMS = 200
+	common.RateLimitRetryBackoffMaxMS = 500
+	common.RateLimitRetryBackoffJitterPct = 0
+	expected := map[int]time.Duration{
+		1: 200 * time.Millisecond,
+		2: 400 * time.Millisecond,
+		3: 500 * time.Millisecond,
+		9: 500 * time.Millisecond,
+	}
+	for attempt, want := range expected {
+		if got := RelayRetryBackoff(attempt); got != want {
+			t.Fatalf("attempt %d with custom settings: got %s, want %s", attempt, got, want)
+		}
+	}
+
+	common.RateLimitRetryBackoffJitterPct = 50
+	for i := 0; i < 50; i++ {
+		got := RelayRetryBackoff(1)
+		if got < 200*time.Millisecond || got >= 300*time.Millisecond {
+			t.Fatalf("jittered backoff %s outside [200ms, 300ms)", got)
+		}
 	}
 }

@@ -270,6 +270,14 @@ var (
 	ChannelCooldownSeconds   = 30
 )
 
+// 限流失败后的重试等待：起始时长逐次翻倍，不超过上限，再加一段随机抖动。
+var (
+	RateLimitRetryBackoffEnabled   = true
+	RateLimitRetryBackoffBaseMS    = 300
+	RateLimitRetryBackoffMaxMS     = 3000
+	RateLimitRetryBackoffJitterPct = 50
+)
+
 //var RootUserEmail = ""
 
 var IsMasterNode bool

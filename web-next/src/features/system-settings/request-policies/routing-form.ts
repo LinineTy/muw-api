@@ -9,6 +9,10 @@ export function createRoutingPolicySchema(t: TFunction) {
     ChannelCooldownEnabled: z.boolean(),
     ChannelCooldownThreshold: z.number().int().min(1).max(100),
     ChannelCooldownSeconds: z.number().int().min(1).max(3600),
+    RateLimitRetryBackoffEnabled: z.boolean(),
+    RateLimitRetryBackoffBaseMS: z.number().int().min(0).max(60000),
+    RateLimitRetryBackoffMaxMS: z.number().int().min(0).max(600000),
+    RateLimitRetryBackoffJitterPct: z.number().int().min(0).max(100),
     AutomaticRetryStatusCodes: z
       .string()
       .refine(
@@ -54,6 +58,14 @@ export function routingPolicyFormValues(
     ChannelCooldownEnabled: options.ChannelCooldownEnabled === 'true',
     ChannelCooldownThreshold: Number(options.ChannelCooldownThreshold) || 3,
     ChannelCooldownSeconds: Number(options.ChannelCooldownSeconds) || 30,
+    RateLimitRetryBackoffEnabled:
+      options.RateLimitRetryBackoffEnabled !== 'false',
+    RateLimitRetryBackoffBaseMS:
+      Number(options.RateLimitRetryBackoffBaseMS) || 300,
+    RateLimitRetryBackoffMaxMS:
+      Number(options.RateLimitRetryBackoffMaxMS) || 3000,
+    RateLimitRetryBackoffJitterPct:
+      Number(options.RateLimitRetryBackoffJitterPct) || 50,
     AutomaticRetryStatusCodes: options.AutomaticRetryStatusCodes,
     channel_affinity_setting: {
       enabled: options['channel_affinity_setting.enabled'] === 'true',
@@ -80,6 +92,12 @@ export function routingPolicyOptions(
     ChannelCooldownEnabled: String(values.ChannelCooldownEnabled),
     ChannelCooldownThreshold: String(values.ChannelCooldownThreshold),
     ChannelCooldownSeconds: String(values.ChannelCooldownSeconds),
+    RateLimitRetryBackoffEnabled: String(values.RateLimitRetryBackoffEnabled),
+    RateLimitRetryBackoffBaseMS: String(values.RateLimitRetryBackoffBaseMS),
+    RateLimitRetryBackoffMaxMS: String(values.RateLimitRetryBackoffMaxMS),
+    RateLimitRetryBackoffJitterPct: String(
+      values.RateLimitRetryBackoffJitterPct
+    ),
     AutomaticRetryStatusCodes: values.AutomaticRetryStatusCodes,
     ...Object.fromEntries(
       Object.entries(values.channel_affinity_setting).map(([key, value]) => [

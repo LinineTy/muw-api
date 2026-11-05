@@ -25,6 +25,10 @@ export type RetrySettings = {
   ChannelCooldownEnabled: boolean
   ChannelCooldownThreshold: number
   ChannelCooldownSeconds: number
+  RateLimitRetryBackoffEnabled: boolean
+  RateLimitRetryBackoffBaseMS: number
+  RateLimitRetryBackoffMaxMS: number
+  RateLimitRetryBackoffJitterPct: number
 }
 export type HealthSettings = {
   ChannelDisableThreshold: string
@@ -62,6 +66,10 @@ export const defaultRequestPolicySettings: RequestPolicySettings = {
   ChannelCooldownEnabled: true,
   ChannelCooldownThreshold: 3,
   ChannelCooldownSeconds: 30,
+  RateLimitRetryBackoffEnabled: true,
+  RateLimitRetryBackoffBaseMS: 300,
+  RateLimitRetryBackoffMaxMS: 3000,
+  RateLimitRetryBackoffJitterPct: 50,
   AutomaticRetryStatusCodes:
     '100-199,300-399,401-407,409-499,500-503,505-523,525-599',
   ChannelDisableThreshold: '',
