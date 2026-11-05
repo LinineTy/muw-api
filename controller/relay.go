@@ -984,7 +984,10 @@ func executeTaskSubmissionWith(
 
 		stage = "submit"
 		result, taskErr = submit(c, relayInfo)
-		relayInfo.UpstreamAttempts++
+		// 本地失败（参数/配额/取消）没有打到上游，不算一次尝试。
+		if taskErr == nil || !taskErr.LocalError {
+			relayInfo.UpstreamAttempts++
+		}
 		if requestErr := c.Request.Context().Err(); requestErr != nil {
 			diagnostics.cancelled("after_submit", retryParam.GetRetry()+1)
 			taskErr = service.TaskErrorWrapperLocal(requestErr, "request_cancelled", http.StatusRequestTimeout)
