@@ -25,7 +25,9 @@ import {
   ChevronRight,
   EyeOff,
   Landmark,
+  ListChecks,
   ListOrdered,
+  ShieldBan,
   Route,
   Ruler,
   Shuffle,
@@ -244,7 +246,6 @@ function ContextWindowOverrideBadge({ channel }: { channel: Channel }) {
     </TooltipProvider>
   )
 }
-
 
 /**
  * Priority cell component with inline editing
@@ -882,7 +883,10 @@ export function useChannelsColumns(
                 <TooltipTrigger
                   render={
                     <span className='text-muted-foreground inline-flex max-w-[160px] items-center gap-1 truncate text-xs'>
-                      <Landmark className='h-3 w-3 shrink-0' aria-hidden='true' />
+                      <Landmark
+                        className='h-3 w-3 shrink-0'
+                        aria-hidden='true'
+                      />
                       <span className='truncate'>{account.name}</span>
                     </span>
                   }
@@ -931,6 +935,12 @@ export function useChannelsColumns(
           const hasAutoControlAccount = boundAccounts.some(
             (account) => account.coding_plan_auto_control
           )
+          // 账户配了手动停用规则：与编码套餐自动控制一样，属于账户侧的「谁在管」。
+          const hasManualRuleAccount = boundAccounts.some(
+            (account) => account.disable_rule_enabled
+          )
+          // 点名了这条渠道的模型自动禁用规则（启用中的，按目标计算）。
+          const guardRules = channel.guard_rules ?? []
           // 挂账户时 channel_info.multi_key_mode 表示"账户之间的分配方式"（缺省=顺序轮询）；
           // 多 key 渠道沿用原来的语义（缺省=随机，对齐后端）。
           // 账户渠道看渠道自己的 account_mode（channel_info 是账户的合并视图，不能拿来判断）
@@ -983,6 +993,9 @@ export function useChannelsColumns(
                       {hasAutoControlAccount && (
                         <Zap className='h-3 w-3 shrink-0' />
                       )}
+                      {hasManualRuleAccount && (
+                        <ListChecks className='h-3 w-3 shrink-0' />
+                      )}
                       <Users className='h-3 w-3' />
                       <span className='text-[10px] leading-none'>
                         {boundAccountCount}
@@ -990,8 +1003,13 @@ export function useChannelsColumns(
                     </TooltipTrigger>
                     <TooltipContent side='top' className='space-y-0.5'>
                       {boundAccounts.map((account) => (
-                        <div key={account.account_id} className='flex items-center gap-1'>
-                          {account.has_proxy && <Rocket className='h-3 w-3 shrink-0' />}
+                        <div
+                          key={account.account_id}
+                          className='flex items-center gap-1'
+                        >
+                          {account.has_proxy && (
+                            <Rocket className='h-3 w-3 shrink-0' />
+                          )}
                           {account.name ?? `#${account.account_id}`}
                           {account.enabled
                             ? ''
@@ -1002,6 +1020,34 @@ export function useChannelsColumns(
                           {account.coding_plan_auto_control
                             ? ` · ${t('Auto control')}`
                             : ''}
+                          {account.disable_rule_enabled
+                            ? ` · ${t('Manual disable rule')}`
+                            : ''}
+                        </div>
+                      ))}
+                    </TooltipContent>
+                  </Tooltip>
+                </TooltipProvider>
+              )}
+              {guardRules.length > 0 && (
+                <TooltipProvider delay={100}>
+                  <Tooltip>
+                    <TooltipTrigger
+                      render={
+                        <span className='border-border bg-muted text-primary inline-flex h-5 shrink-0 items-center justify-center gap-1 rounded-md border px-1.5' />
+                      }
+                    >
+                      <ShieldBan className='h-3 w-3 shrink-0' />
+                      {guardRules.length > 1 && (
+                        <span className='text-[10px] leading-none'>
+                          {guardRules.length}
+                        </span>
+                      )}
+                    </TooltipTrigger>
+                    <TooltipContent side='top' className='space-y-0.5'>
+                      {guardRules.map((rule) => (
+                        <div key={rule.id} className='wrap-anywhere'>
+                          {t('Auto-disable rule')}: {rule.label}
                         </div>
                       ))}
                     </TooltipContent>

@@ -18,6 +18,7 @@
     "Notification channels": "通知通道",
     "Notification channels per type": "各类通知的发送通道",
     "Notification email layout": "通知邮件版式",
+    "Auto-disable rule": "自动禁用规则",
     "Model auto-disable rules": "模型自动禁用规则",
     "Usable groups": "可用分组",
     "Email provider": "邮件通道",

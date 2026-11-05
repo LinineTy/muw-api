@@ -117,6 +117,8 @@ export const channelSchema = z.object({
         // 编码套餐配置在账户上：渠道余量卡据此判断监控与显示自动控制状态
         coding_plan_provider: z.string().nullish(),
         coding_plan_auto_control: z.boolean().nullish(),
+        // 账户配了手动停用规则：渠道列表在账户徽章上标规则图标
+        disable_rule_enabled: z.boolean().optional(),
         // 账户自身的多 key 情况（列表里显示"这个账户有几把 key"）
         is_multi_key: z.boolean().optional(),
         key_enabled: z.number().optional(),
@@ -124,6 +126,10 @@ export const channelSchema = z.object({
       })
     )
     .nullish(),
+  // 启用中的模型自动禁用规则里点名了这条渠道的那些（响应侧计算，列表打标用）
+  guard_rules: z
+    .array(z.object({ id: z.string(), label: z.string() }))
+    .optional(),
   model_settings: z
     .array(
       z.object({

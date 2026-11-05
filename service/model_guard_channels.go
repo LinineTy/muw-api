@@ -184,6 +184,29 @@ func channelReason(channel *model.Channel) string {
 	return fmt.Sprint(channel.GetOtherInfo()["status_reason"])
 }
 
+// AttachChannelGuardRules 给渠道列表标出「哪些启用中的渠道规则点名了它」。
+// 只看规则的目标渠道（rule.Channels），不看此刻是否在时段内：列表上的标记要稳定。
+func AttachChannelGuardRules(channels []*model.Channel) {
+	rules := model_guard.ChannelRules()
+	if len(rules) == 0 {
+		return
+	}
+	for _, channel := range channels {
+		if channel == nil {
+			continue
+		}
+		for _, rule := range rules {
+			if !rule.CoversChannel(channel.Id) {
+				continue
+			}
+			channel.GuardRules = append(channel.GuardRules, model.ChannelGuardRule{
+				Id:    rule.Id,
+				Label: ruleLabel(rule),
+			})
+		}
+	}
+}
+
 func ruleLabel(rule model_guard.Rule) string {
 	if note := strings.TrimSpace(rule.Note); note != "" {
 		return note

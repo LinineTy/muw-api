@@ -529,6 +529,8 @@ type BoundAccountView struct {
 	// 编码套餐配置在账户上：渠道侧的余量卡据此判断该渠道是否在监控、自动控制开没开。
 	CodingPlanProvider    *string `json:"coding_plan_provider,omitempty"`
 	CodingPlanAutoControl bool    `json:"coding_plan_auto_control,omitempty"`
+	// 账户配了手动停用规则（disable_status_codes）：渠道列表在账户徽章上标一个规则图标。
+	DisableRuleEnabled bool `json:"disable_rule_enabled,omitempty"`
 	// 账户自身的多 key 情况：列表上显示"这个账户有几把 key、启用几把"。
 	// HasProxy 该账户配了代理（渠道列表/抽屉据此打标记，不用前端去解析 setting）。
 	HasProxy   bool `json:"has_proxy"`
@@ -554,6 +556,7 @@ func buildBoundAccountViews(bindings []*ChannelAccount, accounts map[int]*Accoun
 			view.BaseURL = acc.BaseURL
 			view.CodingPlanProvider = acc.CodingPlanProvider
 			view.CodingPlanAutoControl = acc.CodingPlanAutoControl != nil && *acc.CodingPlanAutoControl
+			view.DisableRuleEnabled = strings.TrimSpace(acc.DisableStatusCodes) != ""
 			view.HasProxy = AccountProxyURL(acc) != ""
 			view.IsMultiKey = acc.ChannelInfo.IsMultiKey
 			view.KeyEnabled, view.KeyTotal = acc.KeyStats()

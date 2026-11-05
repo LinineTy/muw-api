@@ -96,10 +96,20 @@ type Channel struct {
 	// BoundAccountViews 绑定关系视图（含渠道内停用的绑定），下发给出渠道抽屉用。
 	BoundAccountViews []BoundAccountView `json:"account_bindings,omitempty" gorm:"-"`
 
+	// GuardRules 启用中的「模型自动禁用规则」里点名了这条渠道的那些。响应侧按规则目标计算，
+	// 与对账任务同一份规则集；看的是静态目标，不是此刻是否在时段内 —— 列表标记要稳定。
+	GuardRules []ChannelGuardRule `json:"guard_rules,omitempty" gorm:"-"`
+
 	// Account 运行时挂载的账户对象（缓存路径同一账户的多个渠道共享同一指针，
 	// 多 key 轮询状态跨渠道一致；非持久列，由 loadAccount/loadChannelsAccounts
 	// 或 InitChannelCache 填充）。
 	Account *Account `json:"account,omitempty" gorm:"-"`
+}
+
+// ChannelGuardRule 一条点名了本渠道的模型自动禁用规则。
+type ChannelGuardRule struct {
+	Id    string `json:"id"`
+	Label string `json:"label"`
 }
 
 const ChannelStatusReasonAllKeysDisabled = "All keys are disabled"

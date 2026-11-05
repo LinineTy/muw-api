@@ -18,6 +18,7 @@
     "Notification channels": "通知チャネル",
     "Notification channels per type": "通知の種類ごとの送信チャネル",
     "Notification email layout": "通知メールのレイアウト",
+    "Auto-disable rule": "自動無効化ルール",
     "Model auto-disable rules": "モデル自動無効化ルール",
     "Usable groups": "利用可能なグループ",
     "Email provider": "メールプロバイダー",

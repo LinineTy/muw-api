@@ -290,6 +290,8 @@ func GetAllChannels(c *gin.Context) {
 			}
 		}
 	}
+	// 哪些启用的模型自动禁用规则点名了这些渠道（列表打标用）。
+	service.AttachChannelGuardRules(channelData)
 
 	for _, datum := range channelData {
 		clearChannelInfo(datum)
@@ -534,6 +536,7 @@ func GetChannel(c *gin.Context) {
 	}
 	if channel != nil {
 		clearChannelInfo(channel)
+		service.AttachChannelGuardRules([]*model.Channel{channel})
 	}
 	c.JSON(http.StatusOK, gin.H{
 		"success": true,
