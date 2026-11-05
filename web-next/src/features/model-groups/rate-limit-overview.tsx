@@ -55,6 +55,7 @@ import {
   isBlankLimit,
   limitText,
   liveLimits,
+  modelOptionsForChannel,
   rangeText,
   scopeShort,
   stateLabelKey,
@@ -843,6 +844,12 @@ function CombinationQuery({
   })
   const assigned = useMemo(() => assignedQuery.data?.data ?? [], [assignedQuery.data])
 
+  // 选了渠道就只列该渠道的模型（查询的是"这条渠道上会撞到谁"）；不选就是全站。
+  const modelOptions = useMemo(
+    () => modelOptionsForChannel(models, channels, channelId),
+    [models, channels, channelId]
+  )
+
   const hits = useMemo(
     () =>
       liveLimits(limits).filter((row) => {
@@ -928,7 +935,14 @@ function CombinationQuery({
               })),
             ]}
             value={String(channelId)}
-            onChange={(value) => setChannelId(Number(value) || 0)}
+            onChange={(value) => {
+              const nextId = Number(value) || 0
+              setChannelId(nextId)
+              // 换渠道后原来选的模型可能不在新渠道上，清掉以免查出一份假的组合。
+              if (model && !modelOptionsForChannel(models, channels, nextId).includes(model)) {
+                setModel('')
+              }
+            }}
             display={
               channelId > 0
                 ? `#${channelId} ${channels.find((channel) => channel.id === channelId)?.name ?? ''}`
@@ -939,7 +953,7 @@ function CombinationQuery({
 
         <Field label={t('Model')}>
           <Combobox
-            options={models.map((name) => ({ value: name, label: name }))}
+            options={modelOptions.map((name) => ({ value: name, label: name }))}
             value={model || null}
             onValueChange={(value) => setModel(value ?? '')}
             placeholder={t('Any')}

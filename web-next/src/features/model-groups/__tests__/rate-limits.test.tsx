@@ -251,3 +251,18 @@ it('限速查询的模型下拉没选模型组也有东西可选', async () => {
   expect(await screen.findByRole('option', { name: 'gpt-4o-mini' })).toBeVisible()
   expect(screen.getByRole('option', { name: 'gpt-4o' })).toBeVisible()
 })
+
+// 查询弹窗的模型候选跟着渠道走：选了渠道只列该渠道的模型，渠道清单为空时退回全站。
+it('modelOptionsForChannel 按渠道收窄模型候选', async () => {
+  const { modelOptionsForChannel } = await import('../rate-limit-meta')
+  const channels = [
+    { id: 3, name: 'openai-a', models: ['gpt-4o', 'gpt-4o-mini'] },
+    { id: 4, name: 'openai-b', models: [] },
+  ]
+  const all = ['claude-x', 'gpt-4o', 'gpt-4o-mini']
+
+  expect(modelOptionsForChannel(all, channels, 0)).toEqual(all)
+  expect(modelOptionsForChannel(all, channels, 3)).toEqual(['gpt-4o', 'gpt-4o-mini'])
+  expect(modelOptionsForChannel(all, channels, 4)).toEqual(all)
+  expect(modelOptionsForChannel(all, channels, 99)).toEqual(all)
+})

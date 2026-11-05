@@ -218,6 +218,19 @@ export function rangeText(rows: RateLimit[], t: Translate): string | null {
 export const liveLimits = (rows: RateLimit[]) =>
   rows.filter((row) => row.enabled && !isBlankLimit(row))
 
+/** 限速查询里的模型候选：选了渠道就只列该渠道的模型；渠道清单为空或缺省时
+ * 退回全站清单，免得下拉直接变成空的。 */
+export function modelOptionsForChannel(
+  models: string[],
+  channels: { id: number; models?: string[] }[],
+  channelId: number
+): string[] {
+  if (channelId <= 0) return models
+  const picked = channels.find((channel) => channel.id === channelId)
+  if (!picked || !picked.models || picked.models.length === 0) return models
+  return [...new Set(picked.models)].sort((a, b) => a.localeCompare(b))
+}
+
 /** 命中条件：除被查对象之外还需要满足的条件（用于"按对象查"）。 */
 export function conditionOf(
   row: RateLimit,
