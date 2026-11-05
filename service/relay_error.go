@@ -77,9 +77,10 @@ func ShouldRetryRelayError(c *gin.Context, openaiErr *types.NewAPIError, retryTi
 // ProcessChannelError 处理一次失败的尝试。recordErrorLog 为 false 时只写容器日志、
 // 不落使用日志 —— 中间尝试（后面还要重试）按请求聚合，等终局再记一行，否则一次失败
 // 请求会在使用日志里留下三条重复记录，把失败率读高近三倍。
-func ProcessChannelError(c *gin.Context, channelError types.ChannelError, err *types.NewAPIError, relayInfo *relaycommon.RelayInfo, recordErrorLog bool) {
+// 返回 true 表示这次尝试已经写进了使用日志：重试链的调用方据此判断链尾是否还要兜底补一行。
+func ProcessChannelError(c *gin.Context, channelError types.ChannelError, err *types.NewAPIError, relayInfo *relaycommon.RelayInfo, recordErrorLog bool) bool {
 	if err == nil {
-		return
+		return false
 	}
 	upstreamURLs := common.UpstreamAddresses(c)
 	logger.LogError(c, common.LogText("channel error (channel #%d, status code: %d): %s", channelError.ChannelId, err.StatusCode, common.LocalLogPreview(err.MaskSensitiveErrorWithStatusCode(upstreamURLs...))))
@@ -118,45 +119,59 @@ func ProcessChannelError(c *gin.Context, channelError types.ChannelError, err *t
 		})
 	}
 
-	if recordErrorLog && constant.ErrorLogEnabled && types.IsRecordErrorLog(err) {
-		userId := c.GetInt("id")
-		tokenName := c.GetString("token_name")
-		modelName := c.GetString("original_model")
-		tokenId := c.GetInt("token_id")
-		userGroup := c.GetString("group")
-		other := model.NewLogOther()
-		if c.Request != nil && c.Request.URL != nil {
-			other.SetPublic("request_path", c.Request.URL.Path)
-		}
-		other.SetPublic("error_type", err.GetErrorType())
-		other.SetPublic("error_code", err.GetErrorCode())
-		other.SetPublic("status_code", err.StatusCode)
-		// 终局行带上"这条请求试了几次"，中间尝试不再单独成行，重试过程仍可从这一行读出来。
-		if relayInfo != nil && relayInfo.RetryIndex > 0 {
-			other.SetPublic("attempts", relayInfo.RetryIndex+1)
-		}
-		// 上游把上下文超限写在 400 报文里：把它的上限带进日志，并在容器日志里提示一次，
-		// 方便回头给模型/渠道补 context_window（预检有配置才拦得住）。
-		if limit, overflow := DetectUpstreamContextOverflow(err); overflow {
-			other.SetPublic("context_overflow", true)
-			other.SetPublic("suggested_context_window", limit)
-			if modelName := c.GetString("original_model"); ShouldWarnContextOverflow(modelName) {
-				logger.LogWarn(c, fmt.Sprintf("上游判定上下文超限：模型 %s 上游上限约 %d，建议在模型或渠道上配置 context_window（本次请求未在预检阶段被拦下）", modelName, limit))
-			}
-		}
-		AppendRelayLogAdminInfo(c, relayInfo, other)
-		AppendResponseModelLogInfo(relayInfo, other)
-		AppendTaskPluginContextAuditInfo(c, other)
-		startTime := common.GetContextKeyTime(c, constant.ContextKeyRequestStartTime)
-		if startTime.IsZero() {
-			startTime = time.Now()
-		}
-		useTimeSeconds := int(time.Since(startTime).Seconds())
-		model.RecordErrorLog(c, userId, channelError.ChannelId, modelName, tokenName, err.MaskSensitiveErrorWithStatusCode(upstreamURLs...), tokenId, useTimeSeconds, common.GetContextKeyBool(c, constant.ContextKeyIsStream), userGroup, other)
-		// 【muw 】定量触发：错误日志落库后检查未分析积压（水位线之后）是否达到阈值，
-		// 够则入队标记词分析任务（带节流）。这是"量到了就分析"的惰性触发点——无定时调度、
-		// 无轮询。用 Background ctx，避免客户端断开导致计数中止漏触发。
-		// （上游把本函数从 controller/relay.go 搬进 service 时保持移植，勿删）
-		MaybeTriggerMarkerAnalysis(context.Background())
+	if !recordErrorLog {
+		return false
 	}
+	return RecordChannelErrorLog(c, channelError, err, relayInfo)
+}
+
+// RecordChannelErrorLog 把一次失败尝试写成一条使用日志（错误类型）。
+// 与 ProcessChannelError 分开，是为了让「这次尝试要不要落库」和「怎么落库」各自说清楚：
+// 重试链的中间尝试不落库，链尾若一次都没落过则兜底补一条，否则一次失败请求可能一行都不剩
+// （判定为 retry 但重试预算已用完、退避期间客户端断开，都会走到这种结局）。
+func RecordChannelErrorLog(c *gin.Context, channelError types.ChannelError, err *types.NewAPIError, relayInfo *relaycommon.RelayInfo) bool {
+	if err == nil || !constant.ErrorLogEnabled || !types.IsRecordErrorLog(err) {
+		return false
+	}
+	upstreamURLs := common.UpstreamAddresses(c)
+	userId := c.GetInt("id")
+	tokenName := c.GetString("token_name")
+	modelName := c.GetString("original_model")
+	tokenId := c.GetInt("token_id")
+	userGroup := c.GetString("group")
+	other := model.NewLogOther()
+	if c.Request != nil && c.Request.URL != nil {
+		other.SetPublic("request_path", c.Request.URL.Path)
+	}
+	other.SetPublic("error_type", err.GetErrorType())
+	other.SetPublic("error_code", err.GetErrorCode())
+	other.SetPublic("status_code", err.StatusCode)
+	// 终局行带上"这条请求试了几次"，中间尝试不再单独成行，重试过程仍可从这一行读出来。
+	if relayInfo != nil && relayInfo.RetryIndex > 0 {
+		other.SetPublic("attempts", relayInfo.RetryIndex+1)
+	}
+	// 上游把上下文超限写在 400 报文里：把它的上限带进日志，并在容器日志里提示一次，
+	// 方便回头给模型/渠道补 context_window（预检有配置才拦得住）。
+	if limit, overflow := DetectUpstreamContextOverflow(err); overflow {
+		other.SetPublic("context_overflow", true)
+		other.SetPublic("suggested_context_window", limit)
+		if modelName := c.GetString("original_model"); ShouldWarnContextOverflow(modelName) {
+			logger.LogWarn(c, fmt.Sprintf("上游判定上下文超限：模型 %s 上游上限约 %d，建议在模型或渠道上配置 context_window（本次请求未在预检阶段被拦下）", modelName, limit))
+		}
+	}
+	AppendRelayLogAdminInfo(c, relayInfo, other)
+	AppendResponseModelLogInfo(relayInfo, other)
+	AppendTaskPluginContextAuditInfo(c, other)
+	startTime := common.GetContextKeyTime(c, constant.ContextKeyRequestStartTime)
+	if startTime.IsZero() {
+		startTime = time.Now()
+	}
+	useTimeSeconds := int(time.Since(startTime).Seconds())
+	model.RecordErrorLog(c, userId, channelError.ChannelId, modelName, tokenName, err.MaskSensitiveErrorWithStatusCode(upstreamURLs...), tokenId, useTimeSeconds, common.GetContextKeyBool(c, constant.ContextKeyIsStream), userGroup, other)
+	// 【muw 】定量触发：错误日志落库后检查未分析积压（水位线之后）是否达到阈值，
+	// 够则入队标记词分析任务（带节流）。这是"量到了就分析"的惰性触发点——无定时调度、
+	// 无轮询。用 Background ctx，避免客户端断开导致计数中止漏触发。
+	// （上游把本函数从 controller/relay.go 搬进 service 时保持移植，勿删）
+	MaybeTriggerMarkerAnalysis(context.Background())
+	return true
 }

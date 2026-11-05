@@ -16,6 +16,8 @@ const (
 
 var (
 	channelCooldownLock sync.Mutex
+	// channelCooldownNow 取当前时间；单测替换它来验证冷却到期，生产恒为 time.Now。
+	channelCooldownNow  = time.Now
 	channelCooldownTill = map[int]int64{} // channelID -> 冷却截止(unix 秒)
 	channelRateStreak   = map[int]int{}   // channelID -> 连续 429 次数
 )
@@ -29,7 +31,7 @@ func NoteChannelRateLimited(channelID int) {
 	defer channelCooldownLock.Unlock()
 	channelRateStreak[channelID]++
 	if channelRateStreak[channelID] >= channelRateLimitCooldownStreak {
-		channelCooldownTill[channelID] = time.Now().Unix() + channelRateLimitCooldownSeconds
+		channelCooldownTill[channelID] = channelCooldownNow().Unix() + channelRateLimitCooldownSeconds
 		channelRateStreak[channelID] = 0
 	}
 }
@@ -53,7 +55,7 @@ func channelCoolingDown(channelID int) bool {
 	if !ok {
 		return false
 	}
-	if time.Now().Unix() >= till {
+	if channelCooldownNow().Unix() >= till {
 		delete(channelCooldownTill, channelID)
 		return false
 	}
@@ -104,8 +106,10 @@ func skipCoolingDownAbilities(abilities []Ability) []Ability {
 	return out
 }
 
-// ResetChannelCooldowns 渠道缓存重建后清空，避免留下的 id 指向已经不存在的渠道。
-func ResetChannelCooldowns() {
+// resetChannelCooldowns 清空冷却状态，只给单测用。
+// 不要接进 InitChannelCache：缓存每轮同步都会重建，接上去等于把手里的冷却一次次抹掉
+// （冷却本来就是短时的、只活在这个进程的内存里）。
+func resetChannelCooldowns() {
 	channelCooldownLock.Lock()
 	defer channelCooldownLock.Unlock()
 	channelCooldownTill = map[int]int64{}

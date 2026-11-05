@@ -97,3 +97,65 @@ func TestProcessChannelErrorUsesSnapshotWithoutLeakingChannelMetadata(t *testing
 		assert.NotContains(t, userOther, key)
 	}
 }
+
+// 中间尝试（后面还要重试）不落使用日志，终局才落一行 —— 这是「一次失败请求只留一行」的核心。
+// 落库与否由调用方传的 recordErrorLog 决定，返回值告诉调用方这次到底写没写，链尾据此兜底。
+func TestProcessChannelErrorSkipsUsageLogForIntermediateAttempt(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	previousDB, previousLogDB := model.DB, model.LOG_DB
+	previousRedisEnabled := common.RedisEnabled
+	previousMainDatabaseType := common.MainDatabaseType()
+	previousLogDatabaseType := common.LogDatabaseType()
+	previousErrorLogEnabled := constant.ErrorLogEnabled
+
+	database, err := gorm.Open(sqlite.Open(":memory:"), &gorm.Config{})
+	require.NoError(t, err)
+	sqlDB, err := database.DB()
+	require.NoError(t, err)
+	sqlDB.SetMaxOpenConns(1)
+	require.NoError(t, database.AutoMigrate(&model.User{}, &model.Log{}))
+	model.DB, model.LOG_DB = database, database
+	common.RedisEnabled = false
+	common.SetDatabaseTypes(common.DatabaseTypeSQLite, common.DatabaseTypeSQLite)
+	constant.ErrorLogEnabled = true
+	t.Cleanup(func() {
+		model.DB, model.LOG_DB = previousDB, previousLogDB
+		common.RedisEnabled = previousRedisEnabled
+		common.SetDatabaseTypes(previousMainDatabaseType, previousLogDatabaseType)
+		constant.ErrorLogEnabled = previousErrorLogEnabled
+		require.NoError(t, sqlDB.Close())
+	})
+
+	require.NoError(t, database.Create(&model.User{Id: 8, Username: "log-owner-2", Group: "default"}).Error)
+	ctx, _ := gin.CreateTestContext(httptest.NewRecorder())
+	ctx.Request = httptest.NewRequest(http.MethodPost, "/v1/chat/completions", nil)
+	ctx.Set("id", 8)
+	ctx.Set("username", "log-owner-2")
+	ctx.Set("token_name", "test-token")
+	ctx.Set("token_id", 12)
+	ctx.Set("original_model", "gpt-test")
+	ctx.Set("group", "default")
+	common.SetContextKey(ctx, constant.ContextKeyRequestStartTime, time.Now().Add(-time.Second))
+
+	channelSnapshot := types.ChannelError{
+		ChannelId:   303,
+		ChannelType: 1,
+		ChannelName: "intermediate-channel",
+		AutoBan:     false,
+	}
+	apiErr := types.NewOpenAIError(errors.New("upstream failed"), types.ErrorCodeBadResponseStatusCode, http.StatusBadGateway)
+
+	countErrorLogs := func() int64 {
+		var count int64
+		require.NoError(t, database.Model(&model.Log{}).Where("type = ?", model.LogTypeError).Count(&count).Error)
+		return count
+	}
+
+	assert.False(t, processChannelError(ctx, channelSnapshot, apiErr, nil, false),
+		"中间尝试不该报告已落库")
+	assert.Zero(t, countErrorLogs(), "中间尝试不该写使用日志")
+
+	assert.True(t, processChannelError(ctx, channelSnapshot, apiErr, nil, true),
+		"终局尝试要报告已落库")
+	assert.Equal(t, int64(1), countErrorLogs(), "终局尝试只写一行")
+}

@@ -325,6 +325,8 @@ func Relay(c *gin.Context, relayFormat types.RelayFormat) {
 	// 渠道级重试（渠道设置里配了才生效）可能要更多次尝试：上界按
 	// “全局预算与该渠道自己的预算取大”逐轮抬高。
 	retryCeiling := common.RetryTimes
+	// 整条重试链只落一行错误日志；链尾若一次都没落过就兜底补一行（见循环之后）。
+	errorLogged := false
 	for ; retryParam.GetRetry() <= retryCeiling; retryParam.IncreaseRetry() {
 		relayInfo.StreamStatus = nil
 		relayInfo.PerformanceBusinessRejection = false
@@ -345,6 +347,8 @@ func Relay(c *gin.Context, relayFormat types.RelayFormat) {
 			}
 			logger.LogError(c, channelErr.Error())
 			newAPIError = channelErr
+			// 这次没打到任何渠道：别让上一轮留下的渠道被当成本次失败的归属。
+			lastAttemptChannel = nil
 			break
 		}
 		service.AppendUsedChannel(c, channel.Id)
@@ -416,7 +420,7 @@ func Relay(c *gin.Context, relayFormat types.RelayFormat) {
 		service.RecordPolicyFailure(c, channel.Id, newAPIError, decision)
 		// 中间尝试不落使用日志：终局那次才记一行（带 attempts），否则同一次请求会在
 		// 使用日志里留下多行，把失败率读成尝试率。
-		processChannelError(c, *types.NewChannelError(channel.Id, channel.Type, channel.Name, channel.ChannelInfo.IsMultiKey, common.GetContextKeyString(c, constant.ContextKeyChannelKey), channel.GetAutoBan()), newAPIError, relayInfo, decision.Action != "retry")
+		errorLogged = processChannelError(c, *types.NewChannelError(channel.Id, channel.Type, channel.Name, channel.ChannelInfo.IsMultiKey, common.GetContextKeyString(c, constant.ContextKeyChannelKey), channel.GetAutoBan()), newAPIError, relayInfo, decision.Action != "retry")
 		if service.IsRateLimitRetryError(newAPIError) {
 			// 连续被限流的渠道打个短冷却，别让后面的请求继续往同一堵墙上撞。
 			model.NoteChannelRateLimited(channel.Id)
@@ -451,6 +455,17 @@ func Relay(c *gin.Context, relayFormat types.RelayFormat) {
 			recordUserTraffic(relayInfo, lastAttemptChannel, false, lastAttemptDurationMS,
 				errMsg, model.ClassifyRelayError(newAPIError))
 		}
+	}
+	// 链尾兜底：判定为 retry 但重试预算已经用完（channel: 类错误不看预算），或者客户端在
+	// 退避期间断开，都会让循环条件退出而最后一次尝试没落库 —— 那样这条失败请求在错误日志里
+	// 一行都不剩。系统闸门拒绝与上下文超限各有自己的出口，不在这里重复写。
+	if newAPIError != nil && !errorLogged && lastAttemptChannel != nil &&
+		!model.IsSystemRejectionError(newAPIError) &&
+		newAPIError.GetErrorCode() != types.ErrorCodeContextWindowExceeded {
+		service.RecordChannelErrorLog(c, *types.NewChannelError(lastAttemptChannel.Id, lastAttemptChannel.Type,
+			lastAttemptChannel.Name, lastAttemptChannel.ChannelInfo.IsMultiKey,
+			common.GetContextKeyString(c, constant.ContextKeyChannelKey), lastAttemptChannel.GetAutoBan()),
+			newAPIError, relayInfo)
 	}
 	// 上下文超限走的是配置性拒绝（不经过 processChannelError），使用日志里原本查不到。
 	// 每次尝试都倒在选路阶段时 lastAttemptChannel 为 nil，所以不并进上面那个分支。
@@ -704,8 +719,8 @@ func recordPreConsumeErrorLog(c *gin.Context, relayInfo *relaycommon.RelayInfo, 
 		relayInfo.TokenId, 0, relayInfo.IsStream, c.GetString("group"), other)
 }
 
-func processChannelError(c *gin.Context, channelError types.ChannelError, err *types.NewAPIError, relayInfo *relaycommon.RelayInfo, recordErrorLog bool) {
-	service.ProcessChannelError(c, channelError, err, relayInfo, recordErrorLog)
+func processChannelError(c *gin.Context, channelError types.ChannelError, err *types.NewAPIError, relayInfo *relaycommon.RelayInfo, recordErrorLog bool) bool {
+	return service.ProcessChannelError(c, channelError, err, relayInfo, recordErrorLog)
 }
 
 func RelayMidjourney(c *gin.Context) {
@@ -949,6 +964,7 @@ func executeTaskSubmissionWith(
 				break
 			}
 		}
+		relayInfo.RetryIndex = retryParam.GetRetry()
 		diagnostics.attempt(retryParam.GetRetry()+1, channel, relayInfo.LockedChannel != nil)
 
 		service.AppendUsedChannel(c, channel.Id)
@@ -972,6 +988,7 @@ func executeTaskSubmissionWith(
 			break
 		}
 		if taskErr == nil {
+			model.NoteChannelSuccess(channel.Id)
 			diagnostics.attemptSucceeded(retryParam.GetRetry()+1, result)
 			break
 		}
@@ -989,6 +1006,9 @@ func executeTaskSubmissionWith(
 				decision.Action != "retry")
 		}
 
+		if service.IsRateLimitRetryError(taskAPIError) {
+			model.NoteChannelRateLimited(channel.Id)
+		}
 		willRetry := decision.Action == "retry"
 		diagnostics.attemptFailed(retryParam.GetRetry()+1, channel, taskErr, willRetry)
 		if !willRetry {

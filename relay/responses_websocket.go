@@ -293,6 +293,9 @@ func (s *responsesWSSession) runCall(c *gin.Context, state *responsesWSCallState
 	} else {
 		retry := &service.RetryParam{Ctx: c, TokenGroup: common.GetContextKeyString(c, appconstant.ContextKeyUsingGroup), ModelName: modelName, RequestPath: c.Request.URL.Path, Retry: common.GetPointer(0), Ceiling: common.RetryTimes}
 		wsRetryCeiling := common.RetryTimes
+		// 整条重试链只落一行错误日志；链尾若一次都没落过就兜底补一行（见循环之后）。
+		var wsLastChannel *appmodel.Channel
+		wsErrorLogged := false
 		for ; retry.GetRetry() <= wsRetryCeiling; retry.IncreaseRetry() {
 			var channel *appmodel.Channel
 			channel, apiErr = selectResponsesWSChannel(c, modelName, retry)
@@ -300,6 +303,7 @@ func (s *responsesWSSession) runCall(c *gin.Context, state *responsesWSCallState
 				return apiErr
 			}
 			service.AppendUsedChannel(c, channel.Id)
+			wsLastChannel = channel
 			if ceiling := service.ChannelRetryCeiling(c, common.RetryTimes); ceiling > wsRetryCeiling {
 				wsRetryCeiling = ceiling
 				retry.Ceiling = wsRetryCeiling
@@ -334,7 +338,10 @@ func (s *responsesWSSession) runCall(c *gin.Context, state *responsesWSCallState
 				info.LastError = apiErr
 				decision := service.DecideRelayRetry(c, apiErr, common.RetryTimes-retry.GetRetry())
 				service.RecordPolicyFailure(c, channel.Id, apiErr, decision)
-				service.ProcessChannelError(c, *types.NewChannelError(channel.Id, channel.Type, channel.Name, channel.ChannelInfo.IsMultiKey, info.ApiKey, channel.GetAutoBan()), apiErr, info, decision.Action != "retry")
+				wsErrorLogged = service.ProcessChannelError(c, *types.NewChannelError(channel.Id, channel.Type, channel.Name, channel.ChannelInfo.IsMultiKey, info.ApiKey, channel.GetAutoBan()), apiErr, info, decision.Action != "retry")
+				if service.IsRateLimitRetryError(apiErr) {
+					appmodel.NoteChannelRateLimited(channel.Id)
+				}
 				if decision.Action == "retry" {
 					continue
 				}
@@ -366,10 +373,18 @@ func (s *responsesWSSession) runCall(c *gin.Context, state *responsesWSCallState
 			}
 			s.registerChannelClose(channel.Id)
 			s.startTargetReader(target)
+			appmodel.NoteChannelSuccess(channel.Id)
 			apiErr = nil
 			break
 		}
 		if apiErr != nil {
+			// 链尾兜底：判定为 retry 但重试预算已经用完（channel: 类错误不看预算），或者连不上
+			// 上游时的一次行都没落过 —— 不补一行的话这条失败在错误日志里彻底消失。
+			if !wsErrorLogged && wsLastChannel != nil && info != nil && !appmodel.IsSystemRejectionError(apiErr) {
+				service.RecordChannelErrorLog(c, *types.NewChannelError(wsLastChannel.Id, wsLastChannel.Type,
+					wsLastChannel.Name, wsLastChannel.ChannelInfo.IsMultiKey, info.ApiKey, wsLastChannel.GetAutoBan()),
+					apiErr, info)
+			}
 			return apiErr
 		}
 	}
