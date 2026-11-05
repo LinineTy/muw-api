@@ -149,6 +149,11 @@ func Relay(c *gin.Context, relayFormat types.RelayFormat) {
 			if relayFormat != types.RelayFormatOpenAIRealtime {
 				c.Header("Content-Type", "application/json; charset=utf-8")
 			}
+			// 上游限流也要告诉客户端"隔一会儿再来"：本站自身的限流在中间件里已带过
+			// Retry-After，这里只补上游 429 那种没有该头的情况，取值保守一些。
+			if newAPIError.StatusCode == http.StatusTooManyRequests && c.Writer.Header().Get("Retry-After") == "" {
+				c.Header("Retry-After", "5")
+			}
 			switch relayFormat {
 			case types.RelayFormatOpenAIRealtime:
 				helper.WssError(c, ws, newAPIError.ToOpenAIError(upstreamURLs...))
@@ -397,6 +402,7 @@ func Relay(c *gin.Context, relayFormat types.RelayFormat) {
 
 		if newAPIError == nil {
 			service.MarkRequestPolicySuccess(c, relayInfo.StreamStatus)
+			model.NoteChannelSuccess(channel.Id)
 			relayInfo.LastError = nil
 			// 成功的这次就是终局：耗时取最后一次尝试。
 			recordUserTraffic(relayInfo, channel, true, lastAttemptDurationMS, "", "")
@@ -408,7 +414,13 @@ func Relay(c *gin.Context, relayFormat types.RelayFormat) {
 
 		decision := service.DecideRelayRetry(c, newAPIError, common.RetryTimes-retryParam.GetRetry())
 		service.RecordPolicyFailure(c, channel.Id, newAPIError, decision)
-		processChannelError(c, *types.NewChannelError(channel.Id, channel.Type, channel.Name, channel.ChannelInfo.IsMultiKey, common.GetContextKeyString(c, constant.ContextKeyChannelKey), channel.GetAutoBan()), newAPIError, relayInfo)
+		// 中间尝试不落使用日志：终局那次才记一行（带 attempts），否则同一次请求会在
+		// 使用日志里留下多行，把失败率读成尝试率。
+		processChannelError(c, *types.NewChannelError(channel.Id, channel.Type, channel.Name, channel.ChannelInfo.IsMultiKey, common.GetContextKeyString(c, constant.ContextKeyChannelKey), channel.GetAutoBan()), newAPIError, relayInfo, decision.Action != "retry")
+		if service.IsRateLimitRetryError(newAPIError) {
+			// 连续被限流的渠道打个短冷却，别让后面的请求继续往同一堵墙上撞。
+			model.NoteChannelRateLimited(channel.Id)
+		}
 
 		if decision.Action != "retry" {
 			break
@@ -692,8 +704,8 @@ func recordPreConsumeErrorLog(c *gin.Context, relayInfo *relaycommon.RelayInfo, 
 		relayInfo.TokenId, 0, relayInfo.IsStream, c.GetString("group"), other)
 }
 
-func processChannelError(c *gin.Context, channelError types.ChannelError, err *types.NewAPIError, relayInfo *relaycommon.RelayInfo) {
-	service.ProcessChannelError(c, channelError, err, relayInfo)
+func processChannelError(c *gin.Context, channelError types.ChannelError, err *types.NewAPIError, relayInfo *relaycommon.RelayInfo, recordErrorLog bool) {
+	service.ProcessChannelError(c, channelError, err, relayInfo, recordErrorLog)
 }
 
 func RelayMidjourney(c *gin.Context) {
@@ -973,7 +985,8 @@ func executeTaskSubmissionWith(
 				*types.NewChannelError(channel.Id, channel.Type, channel.Name, channel.ChannelInfo.IsMultiKey,
 					common.GetContextKeyString(c, constant.ContextKeyChannelKey), channel.GetAutoBan()),
 				taskAPIError,
-				relayInfo)
+				relayInfo,
+				decision.Action != "retry")
 		}
 
 		willRetry := decision.Action == "retry"

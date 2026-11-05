@@ -242,6 +242,8 @@ func GetChannel(
 		}
 		abilities = filterAbilitiesByConstraints(abilities, model, filters)
 	}
+	// 与内存缓存路径一致：被上游限流打进短冷却的渠道先摘掉（全在冷却时保持原样）。
+	abilities = skipCoolingDownAbilities(abilities)
 	if len(abilities) > 0 {
 		priorities := make([]int64, 0)
 		seen := make(map[int64]bool)

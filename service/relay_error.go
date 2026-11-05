@@ -74,7 +74,10 @@ func ShouldRetryRelayError(c *gin.Context, openaiErr *types.NewAPIError, retryTi
 	return DecideRelayRetry(c, openaiErr, retryTimes).Action == "retry"
 }
 
-func ProcessChannelError(c *gin.Context, channelError types.ChannelError, err *types.NewAPIError, relayInfo *relaycommon.RelayInfo) {
+// ProcessChannelError 处理一次失败的尝试。recordErrorLog 为 false 时只写容器日志、
+// 不落使用日志 —— 中间尝试（后面还要重试）按请求聚合，等终局再记一行，否则一次失败
+// 请求会在使用日志里留下三条重复记录，把失败率读高近三倍。
+func ProcessChannelError(c *gin.Context, channelError types.ChannelError, err *types.NewAPIError, relayInfo *relaycommon.RelayInfo, recordErrorLog bool) {
 	if err == nil {
 		return
 	}
@@ -115,7 +118,7 @@ func ProcessChannelError(c *gin.Context, channelError types.ChannelError, err *t
 		})
 	}
 
-	if constant.ErrorLogEnabled && types.IsRecordErrorLog(err) {
+	if recordErrorLog && constant.ErrorLogEnabled && types.IsRecordErrorLog(err) {
 		userId := c.GetInt("id")
 		tokenName := c.GetString("token_name")
 		modelName := c.GetString("original_model")
@@ -128,6 +131,19 @@ func ProcessChannelError(c *gin.Context, channelError types.ChannelError, err *t
 		other.SetPublic("error_type", err.GetErrorType())
 		other.SetPublic("error_code", err.GetErrorCode())
 		other.SetPublic("status_code", err.StatusCode)
+		// 终局行带上"这条请求试了几次"，中间尝试不再单独成行，重试过程仍可从这一行读出来。
+		if relayInfo != nil && relayInfo.RetryIndex > 0 {
+			other.SetPublic("attempts", relayInfo.RetryIndex+1)
+		}
+		// 上游把上下文超限写在 400 报文里：把它的上限带进日志，并在容器日志里提示一次，
+		// 方便回头给模型/渠道补 context_window（预检有配置才拦得住）。
+		if limit, overflow := DetectUpstreamContextOverflow(err); overflow {
+			other.SetPublic("context_overflow", true)
+			other.SetPublic("suggested_context_window", limit)
+			if modelName := c.GetString("original_model"); ShouldWarnContextOverflow(modelName) {
+				logger.LogWarn(c, fmt.Sprintf("上游判定上下文超限：模型 %s 上游上限约 %d，建议在模型或渠道上配置 context_window（本次请求未在预检阶段被拦下）", modelName, limit))
+			}
+		}
 		AppendRelayLogAdminInfo(c, relayInfo, other)
 		AppendResponseModelLogInfo(relayInfo, other)
 		AppendTaskPluginContextAuditInfo(c, other)

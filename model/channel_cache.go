@@ -187,6 +187,10 @@ func GetRandomSatisfiedChannel(
 		return nil, nil
 	}
 
+	// 被上游限流打进短冷却的渠道先摘出去；全都在冷却时保持原样（宁可试一次，
+	// 也不要让用户直接拿到"无可用渠道"）。
+	channels = skipCoolingDownChannels(channels)
+
 	if len(channels) == 1 {
 		if channel, ok := channelsIDM[channels[0]]; ok {
 			return channel, nil
