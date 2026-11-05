@@ -413,6 +413,13 @@ func Relay(c *gin.Context, relayFormat types.RelayFormat) {
 		if decision.Action != "retry" {
 			break
 		}
+		// 限流类失败先退避（指数 + 抖动）再试：上游刚让我们慢下来，立刻重试只会
+		// 继续 429，单渠道模型更是三次连续撞同一堵墙。等不到就说明客户端已断开。
+		if service.IsRateLimitRetryError(newAPIError) &&
+			!service.SleepBeforeRateLimitRetry(c.Request.Context(), retryParam.GetRetry()+1) {
+			logger.LogInfo(c, "客户端在限流退避期间断开，停止重试")
+			break
+		}
 	}
 
 	// 健康记录只记最终态：重试链路上的中间失败不再各自入账，避免污染模型健康页。
