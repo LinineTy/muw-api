@@ -47,6 +47,8 @@ import {
 import { pluginUsageSchema } from '@/features/pricing/lib/plugin-pricing'
 import { taskUsageUnitLabel } from '@/features/pricing/lib/task-price-display'
 import type { BillingUsageSchema } from '@/features/pricing/types'
+import { SystemRejectBadge } from '@/features/usage-logs/components/system-reject-badge'
+import { getSystemRejectKind } from '@/features/usage-logs/lib/system-reject'
 import { getUserAvatarFallback, getUserAvatarStyle } from '@/lib/avatar'
 import { formatBillingCurrencyFromUSD } from '@/lib/currency'
 import { formatLogQuota, formatTimestampToDate } from '@/lib/format'
@@ -819,6 +821,9 @@ export function useCommonLogsColumns(
           const log = row.original
           const other = parseLogOther(log.other)
           const contentText = renderLogContent(other, t) ?? log.content
+          // 系统拦截（限速/自动禁用/无渠道/上下文超长/额度不足）在列表里单独标一下，
+          // 免得和上游返回的错误混成一片。
+          const systemRejectKind = getSystemRejectKind(other)
 
           const pricingData = usePricingData(
             log.type === 2 &&
@@ -882,6 +887,9 @@ export function useCommonLogsColumns(
                 onClick={() => setDialogOpen(true)}
                 title={t('Click to view full details')}
               >
+                {systemRejectKind && (
+                  <SystemRejectBadge kind={systemRejectKind} />
+                )}
                 {detailPreview}
               </button>
               <DetailsDialog

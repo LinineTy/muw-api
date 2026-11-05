@@ -115,6 +115,15 @@ export interface ToolSurchargeItem {
 }
 
 export interface LogOtherData {
+  // 本站闸门拒绝（限速 / 模型自动禁用 / 无可用渠道）与系统侧拒绝的标记，
+  // 日志列表据此显示「系统拦截」小标。写入侧见 service/marker_analysis_scope.go 等。
+  system_reject?: boolean
+  context_window_exceeded?: boolean
+  pre_consume_failed?: boolean
+  no_channel_selected?: boolean
+  blocked_channel_id?: number
+  error_code?: string
+  status_code?: number
   // Upstream attempts for this request (error logs only): counts the rounds that really
   // reached an upstream, so local channel swaps and context-window skips are excluded.
   attempts?: number
