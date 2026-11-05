@@ -223,26 +223,32 @@ func EnableAccountWithChannels(ctx context.Context, account *model.Account, memb
 
 // notifyAccountStatusChange 账户被自动停用/启用时通知管理员。
 // 只在状态真的发生改变时调用（调用点都在写入成功之后），不会随轮询重复推送。
+// accountStatusNotifyText 拼账户自动启停的站内信文案（纯函数，便于直接断言中文原因）。
+func accountStatusNotifyText(accountName string, accountID int, enabled bool, reason string, channels int) (subject, body string) {
+	reasonText := StatusReasonText(reason)
+	if enabled {
+		subject = fmt.Sprintf("账户已自动启用：#%d %s", accountID, accountName)
+		body = fmt.Sprintf("账户 %s（#%d）已恢复可用。\n恢复原因：%s\n同步恢复的渠道：%d 个（仅限由自动控制停用的渠道；手动禁用的渠道不受影响）。",
+			accountName, accountID, reasonText, channels)
+		return subject, body
+	}
+	subject = fmt.Sprintf("账户已自动停用：#%d %s", accountID, accountName)
+	body = fmt.Sprintf("账户 %s（#%d）已被自动控制停用。\n停用原因：%s\n同步停用的渠道：%d 个（仅限原本可用的渠道；手动禁用的渠道不受影响）。\n条件恢复后会自动启用。",
+		accountName, accountID, reasonText, channels)
+	return subject, body
+}
+
 func notifyAccountStatusChange(ctx context.Context, account *model.Account, enabled bool, reason string, channels int) {
-	var subject, body string
+	subject, body := accountStatusNotifyText(account.Name, account.Id, enabled, reason, channels)
 	statusText := "已停用"
 	if enabled {
 		statusText = "已启用"
-	}
-	if enabled {
-		subject = fmt.Sprintf("账户已自动启用：#%d %s", account.Id, account.Name)
-		body = fmt.Sprintf("账户 %s（#%d）已恢复可用。\n恢复原因：%s\n同步恢复的渠道：%d 个（仅限由自动控制停用的渠道；手动禁用的渠道不受影响）。",
-			account.Name, account.Id, reason, channels)
-	} else {
-		subject = fmt.Sprintf("账户已自动停用：#%d %s", account.Id, account.Name)
-		body = fmt.Sprintf("账户 %s（#%d）已被自动控制停用。\n停用原因：%s\n同步停用的渠道：%d 个（仅限原本可用的渠道；手动禁用的渠道不受影响）。\n条件恢复后会自动启用。",
-			account.Name, account.Id, reason, channels)
 	}
 	vars := map[string]string{
 		"account":  account.Name,
 		"id":       fmt.Sprintf("%d", account.Id),
 		"status":   statusText,
-		"reason":   reason,
+		"reason":   StatusReasonText(reason),
 		"channels": fmt.Sprintf("%d", channels),
 	}
 	if sent := NotifyAdminsVars(dto.NotifyTypeAccountStatus, vars, subject, body); sent == 0 {

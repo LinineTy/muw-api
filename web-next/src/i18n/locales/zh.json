@@ -9370,6 +9370,12 @@
     "no account picked": "未选择账户",
     "A channel in the window is disabled the same way as a manual stop, and restored when the window ends.": "窗口内该渠道会像手动停用一样被停掉，窗口结束后自动恢复。",
     "Requests for these models are rejected before any upstream call.": "这些模型的请求会在发出上游调用之前被拒绝。",
-    "Stop a model or a channel during set hours or when the coding plan runs low. Models are rejected before any upstream call; channels are disabled like a manual stop and restored afterwards.": "按时段或编码套餐余量停止某个模型或某个渠道：模型在发出上游调用前直接拒绝，渠道则像手动停用一样被停掉，窗口结束后自动恢复。"
+    "Stop a model or a channel during set hours or when the coding plan runs low. Models are rejected before any upstream call; channels are disabled like a manual stop and restored afterwards.": "按时段或编码套餐余量停止某个模型或某个渠道：模型在发出上游调用前直接拒绝，渠道则像手动停用一样被停掉，窗口结束后自动恢复。",
+    "All keys are disabled": "全部密钥均被禁用",
+    "coding plan quota exhausted": "编码套餐额度耗尽",
+    "coding plan quota recovered": "编码套餐额度已恢复",
+    "manual disable rule recovered": "手动停用规则已恢复",
+    "matched the manual disable rule": "命中手动停用规则",
+    "proxy unreachable": "代理不可达"
   }
 }

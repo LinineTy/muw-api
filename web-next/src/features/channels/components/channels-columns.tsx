@@ -1152,14 +1152,20 @@ export function useChannelsColumns(
                           <div className='space-y-0.5'>
                             {[...new Set(disableSources)].map((reason) => (
                               <div key={reason} className='wrap-anywhere'>
-                                · {reason}
+                                · {t(reason)}
                               </div>
                             ))}
                           </div>
                         ) : (
                           statusReason && (
                             <div className='wrap-anywhere'>
-                              {t('Reason:')} {statusReason}
+                              {/* status_reason 是多条原因用「；」拼起来的展示字段：
+                                  逐段按标记翻译，认不出的（上游报错原文）原样保留。 */}
+                              {t('Reason:')}{' '}
+                              {statusReason
+                                .split('；')
+                                .map((part) => t(part.trim()))
+                                .join('；')}
                             </div>
                           )
                         )}
