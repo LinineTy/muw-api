@@ -40,7 +40,11 @@ const (
 	ContextKeyChannelStatusCodeMapping ContextKey = "status_code_mapping"
 	ContextKeyChannelIsMultiKey        ContextKey = "channel_is_multi_key"
 	ContextKeyChannelMultiKeyIndex     ContextKey = "channel_multi_key_index"
-	ContextKeyChannelKey               ContextKey = "channel_key"
+	// ContextKeyChannelKeySlot 这次实际打到第几把（从 1 起），0 = 单把 / 未知。
+	// 与 ContextKeyChannelMultiKeyIndex 的区别：后者只认"渠道自身多 key"，账户多 key 时为 0；
+	// 审计要把两种来源都写明，所以单独记一个已经归一化过的下标。
+	ContextKeyChannelKeySlot ContextKey = "channel_key_slot"
+	ContextKeyChannelKey     ContextKey = "channel_key"
 	// ContextKeyBlockedChannelId 记下"被本站闸门拒掉"的那条渠道（限速、无可用账户）。
 	// 限速判定发生在写入 ContextKeyChannelId 之前，终局日志按这个键归因，否则会
 	// 记到上一次尝试的渠道头上。

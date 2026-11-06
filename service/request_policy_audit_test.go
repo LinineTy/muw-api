@@ -27,8 +27,7 @@ func policyTestContext() *gin.Context {
 func TestPolicyEventRecordsKeyIndexAndTailOnly(t *testing.T) {
 	c := policyTestContext()
 	common.SetContextKey(c, constant.ContextKeyChannelName, "openai-main")
-	common.SetContextKey(c, constant.ContextKeyChannelIsMultiKey, true)
-	common.SetContextKey(c, constant.ContextKeyChannelMultiKeyIndex, 1)
+	common.SetContextKey(c, constant.ContextKeyChannelKeySlot, 2)
 	common.SetContextKey(c, constant.ContextKeyChannelKey, "sk-abcdefghijklmnop1234")
 
 	event := PolicyEvent{}
@@ -43,8 +42,7 @@ func TestPolicyEventRecordsKeyIndexAndTailOnly(t *testing.T) {
 // 单 key 的尝试不写"第几把"，免得日志里冒出无意义的 Key #1。
 func TestPolicyEventSkipsKeyFieldsForSingleKey(t *testing.T) {
 	c := policyTestContext()
-	common.SetContextKey(c, constant.ContextKeyChannelIsMultiKey, false)
-	common.SetContextKey(c, constant.ContextKeyChannelMultiKeyIndex, 0)
+	common.SetContextKey(c, constant.ContextKeyChannelKeySlot, 0)
 	common.SetContextKey(c, constant.ContextKeyChannelKey, "single-key")
 
 	event := PolicyEvent{}

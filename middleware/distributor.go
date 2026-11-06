@@ -705,6 +705,13 @@ func SetupContextForSelectedChannel(c *gin.Context, channel *model.Channel, mode
 		common.SetContextKey(c, constant.ContextKeyChannelAccountName, "")
 		return newAPIError
 	}
+	// 审计用：这次实际打到第几把。凭证可能来自渠道自己的 key 列，也可能来自被绑定的
+	// 多 key 账户 —— 两者都要写明，否则挂多秘钥账户的请求在日志里只剩账户名。
+	keySlot := 0
+	if channel.ChannelInfo.IsMultiKey || (account != nil && account.ChannelInfo.IsMultiKey) {
+		keySlot = index + 1
+	}
+	common.SetContextKey(c, constant.ContextKeyChannelKeySlot, keySlot)
 	if channel.ChannelInfo.IsMultiKey {
 		common.SetContextKey(c, constant.ContextKeyChannelIsMultiKey, true)
 		common.SetContextKey(c, constant.ContextKeyChannelMultiKeyIndex, index)

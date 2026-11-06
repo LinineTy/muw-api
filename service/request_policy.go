@@ -109,13 +109,11 @@ func SetPolicyEventAccount(c *gin.Context, event *PolicyEvent) {
 	if event.ChannelName == "" {
 		event.ChannelName = common.GetContextKeyString(c, constant.ContextKeyChannelName)
 	}
-	keyIndex := common.GetContextKeyInt(c, constant.ContextKeyChannelMultiKeyIndex)
-	if !common.GetContextKeyBool(c, constant.ContextKeyChannelIsMultiKey) && keyIndex <= 0 {
-		return
+	// 选路已经把"第几把"归一化过（渠道自身多 key 与账户多 key 都算），这里只负责展示。
+	if slot := common.GetContextKeyInt(c, constant.ContextKeyChannelKeySlot); slot > 0 {
+		event.KeyIndex = slot
+		event.KeyHint = keyTailHint(common.GetContextKeyString(c, constant.ContextKeyChannelKey))
 	}
-	// 下标从 0 起，展示按人习惯从 1 起。
-	event.KeyIndex = keyIndex + 1
-	event.KeyHint = keyTailHint(common.GetContextKeyString(c, constant.ContextKeyChannelKey))
 }
 
 // keyTailHint 只留密钥尾号：审计要的是"打到了哪一把"，不是密钥本身。
