@@ -8723,7 +8723,7 @@
     "footer.columns.related.links.oneApi": "One API",
     "footer.columns.related.title": "相關項目",
     "footer.defaultCopyright": "版權所有。",
-    "footer.new\u0061pi.projectAttributionSuffix": "版權所有，由項目貢獻者設計與開發。",
+    "footer.newapi.projectAttributionSuffix": "版權所有，由項目貢獻者設計與開發。",
     "gpt-3.5-turbo": "gpt-3.5-turbo",
     "gpt-3.5-turbo-0125": "gpt-3.5-turbo-0125",
     "gpt-4": "gpt-4",
@@ -9397,6 +9397,13 @@
     "coding plan quota recovered": "編碼套餐額度已恢復",
     "manual disable rule recovered": "手動停用規則已恢復",
     "matched the manual disable rule": "命中手動停用規則",
-    "proxy unreachable": "代理無法連線"
+    "proxy unreachable": "代理無法連線",
+    "Error code": "錯誤碼",
+    "Error source": "錯誤來源",
+    "Remaining retries": "剩餘重試額度",
+    "Backoff wait": "退避等待",
+    "Channel is cooling down after rate limits": "渠道限流冷卻中",
+    "Account skipped by a quota rule": "帳戶被餘量規則跳過",
+    "No available channel": "無可用渠道"
   }
 }

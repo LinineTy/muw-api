@@ -49,4 +49,82 @@ describe('PolicyDecisionRecord', () => {
     expect(screen.queryByText(/#12/)).toBeNull()
     expect(screen.queryByText(/glm-main/)).toBeNull()
   })
+
+  // 多秘钥账户：第几把 + 尾号要一起出现，否则认不出"这次打的是哪一把"。
+  test('shows which key of a multi-key account was used', () => {
+    render(
+      <PolicyDecisionRecord
+        events={[
+          attemptEvent({
+            channel_id: 75,
+            channel_name: 'glm-main',
+            key_index: 2,
+            key_hint: '…a1b2',
+          }),
+        ]}
+      />
+    )
+    expect(screen.getByText(/Key #2 …a1b2/)).toBeInTheDocument()
+    expect(screen.getByText(/glm-main #75/)).toBeInTheDocument()
+  })
+
+  test('renders the error code, error source and remaining budget', () => {
+    render(
+      <PolicyDecisionRecord
+        events={[
+          attemptEvent({
+            attempt: 2,
+            channel_id: 75,
+            status: 429,
+            error_code: 'rate_limit_exceeded',
+            error_source: 'upstream',
+            budget_left: 1,
+            health: 'unchanged',
+            decision: {
+              action: 'failure',
+              reason: 'upstream_failure',
+              source: 'upstream',
+            },
+          }),
+        ]}
+      />
+    )
+    expect(screen.getByText('rate_limit_exceeded')).toBeInTheDocument()
+    expect(screen.getByText('Remaining retries:')).toBeInTheDocument()
+    expect(screen.getByText('1', { selector: 'dd' })).toBeInTheDocument()
+  })
+
+  // 选路跳过（冷却 / 余量规则 / 无可用渠道）以前在时间轴上完全空白。
+  test('renders routing skips with their reason', () => {
+    render(
+      <PolicyDecisionRecord
+        events={[
+          attemptEvent({
+            channel_id: 88,
+            channel_name: 'backup',
+            decision: {
+              action: 'skip',
+              reason: 'channel_cooling_down',
+              source: 'routing',
+            },
+          }),
+        ]}
+      />
+    )
+    expect(
+      screen.getByText(/Channel is cooling down after rate limits/)
+    ).toBeInTheDocument()
+    expect(screen.getByText(/backup #88/)).toBeInTheDocument()
+  })
+
+  test('shows how long the rate-limit backoff waited', () => {
+    render(
+      <PolicyDecisionRecord
+        events={[
+          attemptEvent({ attempt: 1, backoff_ms: 620, decision: { action: 'retry', reason: 'retry_status_matched', source: 'global' } }),
+        ]}
+      />
+    )
+    expect(screen.getByText('620 ms')).toBeInTheDocument()
+  })
 })

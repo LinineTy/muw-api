@@ -219,7 +219,21 @@ func CacheGetRandomSatisfiedChannel(param *RetryParam) (*model.Channel, string, 
 			return nil, param.TokenGroup, err
 		}
 	}
+	if channel == nil {
+		// 选路把优先级档 / 分组都走完了仍没有渠道：决策链路里留一笔，别让"重试了但没打上游"
+		// 在时间轴上只是个空档。
+		RecordRoutingSkip(param.Ctx, 0, "", "no_available_channel")
+		return channel, selectGroup, nil
+	}
+	recordCoolingDownSkips(param.Ctx, selectGroup, param.ModelName)
 	return channel, selectGroup, nil
+}
+
+// recordCoolingDownSkips 把这次选路里"因限流冷却被让开"的渠道记进决策链路。
+func recordCoolingDownSkips(c *gin.Context, group, modelName string) {
+	for _, skipped := range model.CoolingDownChannels(group, modelName) {
+		RecordRoutingSkip(c, skipped.Id, skipped.Name, "channel_cooling_down")
+	}
 }
 
 func pinnedTaskPluginIdentities(c *gin.Context, expected string) ([]int, []string) {

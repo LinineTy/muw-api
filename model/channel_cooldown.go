@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/QuantumNous/new-api/common"
+	"github.com/QuantumNous/new-api/setting/ratio_setting"
 )
 
 // 上游限流的短冷却：同一条渠道连续吃到 N 次 429，就在接下来 T 秒里不再优先选中它。
@@ -143,6 +144,39 @@ func skipCoolingDownAbilities(abilities []Ability) []Ability {
 		}
 	}
 	return out
+}
+
+// CoolingDownChannel 一条当前处于限流冷却期的渠道，只给审计展示用。
+type CoolingDownChannel struct {
+	Id   int
+	Name string
+}
+
+// CoolingDownChannels 返回该分组 / 模型下正处于冷却期的渠道（只读，不影响选路）。
+// 冷却跳过发生在选路内部，调用方原本只看到最终选中的那条 —— 审计链路据此才能说明
+// "这次为什么没选它"。
+func CoolingDownChannels(group, modelName string) []CoolingDownChannel {
+	if !common.MemoryCacheEnabled || !common.ChannelCooldownEnabled || group == "" || modelName == "" {
+		return nil
+	}
+	channelSyncLock.RLock()
+	defer channelSyncLock.RUnlock()
+	ids := group2model2channels[group][modelName]
+	if len(ids) == 0 {
+		ids = group2model2channels[group][ratio_setting.RoutingMatchModelName(modelName)]
+	}
+	var cooling []CoolingDownChannel
+	for _, id := range ids {
+		if !channelCoolingDown(id) {
+			continue
+		}
+		entry := CoolingDownChannel{Id: id}
+		if channel, ok := channelsIDM[id]; ok {
+			entry.Name = channel.Name
+		}
+		cooling = append(cooling, entry)
+	}
+	return cooling
 }
 
 // resetChannelCooldowns 清空冷却状态，只给单测用。

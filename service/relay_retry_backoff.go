@@ -89,22 +89,29 @@ func RelayRetryBackoff(attempt int) time.Duration {
 	return wait + jitter
 }
 
-// SleepBeforeRateLimitRetry 按 RelayRetryBackoff 等待，客户端断开或请求取消时提前返回 false。
-func SleepBeforeRateLimitRetry(ctx context.Context, attempt int) bool {
+// SleepBeforeRateLimitRetryWithWait 与 SleepBeforeRateLimitRetry 同义，另外把**实际**等待时长
+// 交给调用方 —— 决策链路据此写明"这次重试等了多久"。
+func SleepBeforeRateLimitRetryWithWait(ctx context.Context, attempt int) (time.Duration, bool) {
 	wait := RelayRetryBackoff(attempt)
 	if wait <= 0 {
-		return true
+		return 0, true
 	}
 	if ctx == nil {
 		time.Sleep(wait)
-		return true
+		return wait, true
 	}
 	timer := time.NewTimer(wait)
 	defer timer.Stop()
 	select {
 	case <-ctx.Done():
-		return false
+		return 0, false
 	case <-timer.C:
-		return true
+		return wait, true
 	}
+}
+
+// SleepBeforeRateLimitRetry 按 RelayRetryBackoff 等待，客户端断开或请求取消时提前返回 false。
+func SleepBeforeRateLimitRetry(ctx context.Context, attempt int) bool {
+	_, ok := SleepBeforeRateLimitRetryWithWait(ctx, attempt)
+	return ok
 }

@@ -419,7 +419,8 @@ func Relay(c *gin.Context, relayFormat types.RelayFormat) {
 		relayInfo.LastError = newAPIError
 
 		decision := service.DecideRelayRetry(c, newAPIError, common.RetryTimes-retryParam.GetRetry())
-		service.RecordPolicyFailure(c, channel.Id, newAPIError, decision)
+		budgetLeft := max(common.RetryTimes-retryParam.GetRetry(), 0)
+		service.RecordPolicyFailure(c, channel.Id, newAPIError, decision, budgetLeft)
 		// 中间尝试不落使用日志：终局那次才记一行（带 attempts），否则同一次请求会在
 		// 使用日志里留下多行，把失败率读成尝试率。
 		errorLogged = processChannelError(c, *types.NewChannelError(channel.Id, channel.Type, channel.Name, channel.ChannelInfo.IsMultiKey, common.GetContextKeyString(c, constant.ContextKeyChannelKey), channel.GetAutoBan()), newAPIError, relayInfo, decision.Action != "retry")
@@ -433,10 +434,13 @@ func Relay(c *gin.Context, relayFormat types.RelayFormat) {
 		}
 		// 限流类失败先退避（指数 + 抖动）再试：上游刚让我们慢下来，立刻重试只会
 		// 继续 429，单渠道模型更是三次连续撞同一堵墙。等不到就说明客户端已断开。
-		if service.IsRateLimitRetryError(newAPIError) &&
-			!service.SleepBeforeRateLimitRetry(c.Request.Context(), retryParam.GetRetry()+1) {
-			logger.LogInfo(c, "客户端在限流退避期间断开，停止重试")
-			break
+		if service.IsRateLimitRetryError(newAPIError) {
+			wait, waited := service.SleepBeforeRateLimitRetryWithWait(c.Request.Context(), retryParam.GetRetry()+1)
+			if !waited {
+				logger.LogInfo(c, "客户端在限流退避期间断开，停止重试")
+				break
+			}
+			service.RequestPolicy(c).NoteBackoff(wait)
 		}
 	}
 

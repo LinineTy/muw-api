@@ -36,6 +36,12 @@ export function policyLabel(t: TFunction, value: string): string {
       return t('Session rule matched')
     case 'channel_selected':
       return t('Channel selected')
+    case 'channel_cooling_down':
+      return t('Channel is cooling down after rate limits')
+    case 'account_guard_skip':
+      return t('Account skipped by a quota rule')
+    case 'no_available_channel':
+      return t('No available channel')
     case 'request_completed':
       return t('Request completed')
     case 'stream_not_successful':

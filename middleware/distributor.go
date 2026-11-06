@@ -692,7 +692,12 @@ func SetupContextForSelectedChannel(c *gin.Context, channel *model.Channel, mode
 
 	// 余量规则点名的账户在这条渠道上暂时不服务这几个模型：换下一个账户。
 	key, index, account, newAPIError := channel.GetNextEnabledKeyWithAccountExcept(func(account *model.Account) bool {
-		return service.ModelGuardSkipsAccount(channel.Id, account.Id, modelName)
+		skipped := service.ModelGuardSkipsAccount(channel.Id, account.Id, modelName)
+		if skipped {
+			// 余量规则让这个账户暂时不服务这个模型：决策链路里留一笔，否则"换了账户"没有来由。
+			service.RecordAccountRoutingSkip(c, channel.Id, channel.Name, account.Id, account.Name, "account_guard_skip")
+		}
+		return skipped
 	})
 	if newAPIError != nil {
 		// 本次尝试没拿到凭证：清掉上一次尝试残留的账户，日志才不会把这次失败记到别的账户上。
