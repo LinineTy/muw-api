@@ -1,6 +1,7 @@
 // @muw-owned
 import { useTranslation } from 'react-i18next'
 
+import { Badge } from '@/components/ui/badge'
 import {
   Tooltip,
   TooltipContent,
@@ -21,7 +22,10 @@ export function SystemRejectBadge({ kind }: { kind: SystemRejectKind }) {
       <Tooltip>
         <TooltipTrigger
           render={
-            <span className='inline-flex shrink-0 items-center rounded border border-amber-500/40 bg-amber-500/10 px-1 text-[10px] leading-4 text-amber-700 dark:text-amber-400' />
+            <Badge
+              variant='warning'
+              className='h-4 shrink-0 rounded px-1 text-[10px] leading-4'
+            />
           }
         >
           {t('System block')}

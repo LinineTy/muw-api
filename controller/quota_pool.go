@@ -135,7 +135,7 @@ func ClaimQuotaPool(c *gin.Context) {
 		common.ApiErrorMsg(c, quotaPoolErrMessage(err))
 		return
 	}
-	model.RecordLog(userId, model.LogTypeSystem, common.NewMessage(fmt.Sprintf("从额度池领取 %s", logger.LogQuota(record.Quota))))
+	model.RecordLog(userId, model.LogTypeSystem, common.NewMessage(fmt.Sprintf("从额度池领取 %s", logger.FormatUserQuota(record.Quota))))
 	common.ApiSuccess(c, gin.H{
 		"quota": record.Quota,
 	})

@@ -245,7 +245,7 @@ func Redeem(key string, userId int) (quota int, err error) {
 		}
 	}
 	syncCreditUserQuotaCache(userId, redemption.Quota, "redemption")
-	RecordTopupLogWithPayment(userId, fmt.Sprintf("通过兑换码充值 %s，兑换码ID %d", logger.LogQuota(redemption.Quota), redemption.Id), "redemption")
+	RecordTopupLogWithPayment(userId, fmt.Sprintf("通过兑换码充值 %s，兑换码ID %d", logger.FormatUserQuota(redemption.Quota), redemption.Id), "redemption")
 	return redemption.Quota, nil
 }
 

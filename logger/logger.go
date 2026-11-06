@@ -175,6 +175,32 @@ func FormatQuota(quota int) string {
 	}
 }
 
+// FormatUserQuota 按"用户读得懂"的口径渲染额度：两位小数、不带单位词。
+// FormatQuota 留六位是给对账看的，塞进站内消息会写成 "＄20.000000"，单位词 quota
+// 还会跟着服务器日志语言走 —— 用户看到的是中英混排的一行。
+func FormatUserQuota(quota int) string {
+	q := float64(quota)
+	switch operation_setting.GetQuotaDisplayType() {
+	case operation_setting.QuotaDisplayTypeCNY:
+		cny := q / common.QuotaPerUnit * operation_setting.USDExchangeRate
+		return fmt.Sprintf("¥%.2f", cny)
+	case operation_setting.QuotaDisplayTypeCustom:
+		rate := operation_setting.GetGeneralSetting().CustomCurrencyExchangeRate
+		symbol := operation_setting.GetGeneralSetting().CustomCurrencySymbol
+		if symbol == "" {
+			symbol = "¤"
+		}
+		if rate <= 0 {
+			rate = 1
+		}
+		return fmt.Sprintf("%s%.2f", symbol, q/common.QuotaPerUnit*rate)
+	case operation_setting.QuotaDisplayTypeTokens:
+		return fmt.Sprintf("%d", quota)
+	default:
+		return fmt.Sprintf("＄%.2f", q/common.QuotaPerUnit)
+	}
+}
+
 // LogJson 仅供测试使用 only for test
 func LogJson(ctx context.Context, msg string, obj any) {
 	if !common.DebugEnabled {

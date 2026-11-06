@@ -159,7 +159,7 @@ export function MobileShell() {
         </div>
         <span
           data-slot='app-status-title'
-          className='pointer-events-none absolute inset-x-16 truncate text-center text-sm font-medium'
+          className='pointer-events-none absolute inset-x-[7.75rem] truncate text-center text-sm font-medium'
         >
           {title}
         </span>
