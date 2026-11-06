@@ -93,7 +93,7 @@ export function MobileShell() {
   const instances = useAppInstancesStore((state) => state.instances)
   const activeId = useAppInstancesStore((state) => state.activeId)
   const activate = useAppInstancesStore((state) => state.activate)
-  const { requestClose, closeConfirm } = useCloseGuard()
+  const { requestClose, requestCloseAll, closeConfirm } = useCloseGuard()
   const openApp = useOpenApp()
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [recentsOpen, setRecentsOpen] = useState(false)
@@ -236,9 +236,9 @@ export function MobileShell() {
               }}
               data-shell-surface='sheet'
               className={cn(
-                // 与窗口/卡片同一档底色（--surface-panel）：短面板浮在正在用的页面上
+                // 与抽屉同一块面板（同底色、同高度），切换时不会忽大忽小
                 APP_DRAWER_PANEL_CLASS,
-                'flex h-auto max-h-[72%] flex-col'
+                'flex flex-col'
               )}
               onClick={(event) => event.stopPropagation()}
             >
@@ -302,6 +302,19 @@ export function MobileShell() {
                     )
                   })}
                 </div>
+              </div>
+              <div className='border-border/60 flex shrink-0 items-center border-t px-4 py-3'>
+                <button
+                  type='button'
+                  data-testid='close-all-recents'
+                  onClick={() => {
+                    requestCloseAll()
+                    setRecentsOpen(false)
+                  }}
+                  className='text-destructive hover:bg-accent w-full rounded-lg px-3 py-2 text-sm font-medium'
+                >
+                  {t('Close all windows')}
+                </button>
               </div>
             </motion.div>
           </motion.div>
