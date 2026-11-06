@@ -32,7 +32,7 @@ describe('PolicyDecisionRecord', () => {
         ]}
       />
     )
-    expect(screen.getByText(/glm-main \(#12\)/)).toBeInTheDocument()
+    expect(screen.getByText('glm-main (#12)')).toBeInTheDocument()
   })
 
   test('falls back to the bare account id when the name is missing', () => {
@@ -41,12 +41,12 @@ describe('PolicyDecisionRecord', () => {
         events={[attemptEvent({ channel_id: 75, account_id: 12 })]}
       />
     )
-    expect(screen.getByText(/#12/)).toBeInTheDocument()
+    expect(screen.getByText('#12')).toBeInTheDocument()
   })
 
-  test('leaves the account suffix off for channels serving their own keys', () => {
+  test('leaves the account row off for channels serving their own keys', () => {
     render(<PolicyDecisionRecord events={[attemptEvent({ channel_id: 75 })]} />)
-    expect(screen.queryByText(/#12/)).toBeNull()
+    expect(screen.queryByText('#12')).toBeNull()
     expect(screen.queryByText(/glm-main/)).toBeNull()
   })
 
@@ -64,8 +64,8 @@ describe('PolicyDecisionRecord', () => {
         ]}
       />
     )
-    expect(screen.getByText(/Key #2 …a1b2/)).toBeInTheDocument()
-    expect(screen.getByText(/glm-main #75/)).toBeInTheDocument()
+    expect(screen.getByText('#2 …a1b2')).toBeInTheDocument()
+    expect(screen.getByText('glm-main #75')).toBeInTheDocument()
   })
 
   test('renders the error code, error source and remaining budget', () => {
@@ -90,8 +90,8 @@ describe('PolicyDecisionRecord', () => {
       />
     )
     expect(screen.getByText('rate_limit_exceeded')).toBeInTheDocument()
-    expect(screen.getByText('Remaining retries:')).toBeInTheDocument()
-    expect(screen.getByText('1', { selector: 'dd' })).toBeInTheDocument()
+    expect(screen.getByText('Remaining retries：')).toBeInTheDocument()
+    expect(screen.getByText('HTTP 429')).toBeInTheDocument()
   })
 
   // 选路跳过（冷却 / 余量规则 / 无可用渠道）以前在时间轴上完全空白。
@@ -114,17 +114,46 @@ describe('PolicyDecisionRecord', () => {
     expect(
       screen.getByText(/Channel is cooling down after rate limits/)
     ).toBeInTheDocument()
-    expect(screen.getByText(/backup #88/)).toBeInTheDocument()
+    expect(screen.getByText('backup #88')).toBeInTheDocument()
   })
 
   test('shows how long the rate-limit backoff waited', () => {
     render(
       <PolicyDecisionRecord
         events={[
-          attemptEvent({ attempt: 1, backoff_ms: 620, decision: { action: 'retry', reason: 'retry_status_matched', source: 'global' } }),
+          attemptEvent({
+            attempt: 1,
+            backoff_ms: 620,
+            decision: {
+              action: 'retry',
+              reason: 'retry_status_matched',
+              source: 'global',
+            },
+          }),
         ]}
       />
     )
     expect(screen.getByText('620 ms')).toBeInTheDocument()
+  })
+
+  // 一行一条「项目：内容」，不再用 · 把渠道、状态码、额度拼成一行。
+  test('lists one field per line instead of joining them', () => {
+    const { container } = render(
+      <PolicyDecisionRecord
+        events={[
+          attemptEvent({
+            channel_id: 75,
+            channel_name: 'glm-main',
+            key_index: 2,
+            key_hint: '…a1b2',
+            status: 429,
+          }),
+        ]}
+      />
+    )
+    expect(container.textContent).not.toContain('·')
+    expect(screen.getByText('Channel：')).toBeInTheDocument()
+    expect(screen.getByText('Key：')).toBeInTheDocument()
+    expect(screen.getByText('Status：')).toBeInTheDocument()
   })
 })

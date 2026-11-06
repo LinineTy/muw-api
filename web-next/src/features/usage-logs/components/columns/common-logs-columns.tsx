@@ -365,19 +365,27 @@ export function useCommonLogsColumns(
           const log = row.original
           const timestamp = row.getValue('created_at') as number
           const config = getLogTypeConfig(log.type)
+          // 系统拦截（限速 / 自动禁用 / 无渠道 / 上下文超长 / 额度不足）跟着类型标一起贴在最左边：
+          // 它是"这条日志为什么没走通"的第一层信息，扫一眼就要看到，别压到最右边的详情里。
+          const systemRejectKind = getSystemRejectKind(parseLogOther(log.other))
 
           return (
             <div className='flex min-w-0 flex-col gap-0.5'>
               <span className='truncate font-mono text-xs tabular-nums'>
                 {formatTimestampToDate(timestamp)}
               </span>
-              <StatusBadge
-                label={t(config.label)}
-                variant={config.color as StatusBadgeProps['variant']}
-                size='sm'
-                copyable={false}
-                className='-ml-1.5 !text-xs [&_span]:!text-xs'
-              />
+              <div className='flex min-w-0 items-center gap-1'>
+                <StatusBadge
+                  label={t(config.label)}
+                  variant={config.color as StatusBadgeProps['variant']}
+                  size='sm'
+                  copyable={false}
+                  className='-ml-1.5 !text-xs [&_span]:!text-xs'
+                />
+                {systemRejectKind && (
+                  <SystemRejectBadge kind={systemRejectKind} />
+                )}
+              </div>
             </div>
           )
         },
@@ -821,9 +829,6 @@ export function useCommonLogsColumns(
           const log = row.original
           const other = parseLogOther(log.other)
           const contentText = renderLogContent(other, t) ?? log.content
-          // 系统拦截（限速/自动禁用/无渠道/上下文超长/额度不足）在列表里单独标一下，
-          // 免得和上游返回的错误混成一片。
-          const systemRejectKind = getSystemRejectKind(other)
 
           const pricingData = usePricingData(
             log.type === 2 &&
@@ -887,9 +892,6 @@ export function useCommonLogsColumns(
                 onClick={() => setDialogOpen(true)}
                 title={t('Click to view full details')}
               >
-                {systemRejectKind && (
-                  <SystemRejectBadge kind={systemRejectKind} />
-                )}
                 {detailPreview}
               </button>
               <DetailsDialog
