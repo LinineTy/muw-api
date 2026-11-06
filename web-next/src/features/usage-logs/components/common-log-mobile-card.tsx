@@ -25,6 +25,8 @@ import { CopyButton } from '@/components/copy-button'
 import { Dialog } from '@/components/dialog'
 import { GroupBadge } from '@/components/group-badge'
 import { StatusBadge, type StatusVariant } from '@/components/status-badge'
+import { SystemRejectBadge } from '@/features/usage-logs/components/system-reject-badge'
+import { getSystemRejectKind } from '@/features/usage-logs/lib/system-reject'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import { getUserAvatarFallback, getUserAvatarStyle } from '@/lib/avatar'
@@ -71,6 +73,7 @@ export function CommonLogMobileCard<TData>(props: {
   const timing = isTimingLogType(log.type)
   const model = formatModelName(log)
   const config = getLogTypeConfig(log.type)
+  const systemRejectKind = getSystemRejectKind(other)
   const group = log.group || other?.group || ''
   const groupRatio =
     other?.user_group_ratio != null && other.user_group_ratio !== -1
@@ -167,13 +170,17 @@ export function CommonLogMobileCard<TData>(props: {
       >
         {fields.time.visible && (
           <div className='flex min-w-0 flex-col items-start justify-between gap-1'>
-            <StatusBadge
-              label={t(config.label)}
-              variant={config.color as StatusVariant}
-              copyable={false}
-              showDot
-              className='h-5 px-0 text-xs'
-            />
+            {/* 手机上同样要能看出"这条是被本站拦掉的"：小标跟类型标并排 */}
+            <div className='flex min-w-0 flex-wrap items-center gap-1'>
+              <StatusBadge
+                label={t(config.label)}
+                variant={config.color as StatusVariant}
+                copyable={false}
+                showDot
+                className='h-5 px-0 text-xs'
+              />
+              {systemRejectKind && <SystemRejectBadge kind={systemRejectKind} />}
+            </div>
             <Button
               variant='ghost'
               aria-label={`${t('Time')}: ${fields.time.value}`}

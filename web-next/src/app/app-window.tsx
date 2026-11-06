@@ -284,7 +284,12 @@ export function AppWindow(props: { instance: AppInstance }) {
         </ContextMenuContent>
       </ContextMenu>
 
-      <div className='relative min-h-0 flex-1 overflow-hidden'>
+      {/* 内容画布：单开页面时这层由布局的 [data-slot='sidebar-inset'] 提供，
+          壳里没有那层 —— 不铺的话窗口只剩 15% 的玻璃底，看着像"窗口没有背景"。 */}
+      <div
+        data-shell-surface='canvas'
+        className='bg-[var(--surface-canvas)] relative min-h-0 flex-1 overflow-hidden'
+      >
         {/* 刷新恢复出来的实例先不挂载内容，唤起（激活）时才挂 */}
         {instance.mounted ? (
           <AppWindowActiveProvider active={isActive}>

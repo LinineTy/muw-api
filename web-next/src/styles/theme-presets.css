@@ -1140,6 +1140,12 @@ body[data-theme-preset='liquid-glass']::before {
   backdrop-filter: blur(var(--glass-blur-shell));
 }
 
+/* 应用窗口里的内容画布：单开页面时这层画布是 [data-slot='sidebar-inset']（本身带模糊），
+ * 壳里没有布局层，得给同档模糊 —— 否则窗口只剩一成左右的底色，看着像"窗口没有背景"。 */
+[data-theme-preset='liquid-glass'] [data-shell-surface='canvas'] {
+  backdrop-filter: blur(var(--glass-blur-shell));
+}
+
 /* 液态玻璃的"表面特征"分两档，别混用：
  * ① 大面（窗口/Dock/磁贴/组件/面板/抽屉）**不铺斜向打光** —— 那是一整片色块压在
  *    内容上，看着脏；只留一道很淡的顶缘亮线，提示"这块面有厚度"。

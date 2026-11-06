@@ -10,10 +10,13 @@ import { useDesktopIconsStore } from './desktop-icons'
 import { getApp } from './manifest'
 import type { AppEntry } from './types'
 
-/** 长按多久进整理模式：太短与滚动冲突，太长让人觉得没反应。 */
+/** 长按多久算"长按"：太短和滚动打架，太长让人觉得没反应。 */
 const ARRANGE_HOLD_MS = 500
-/** 手指挪动超过这个距离就当作滚动，取消长按计时。 */
+/** 手指挪动超过这个距离就当作滚动 / 拖拽，取消长按计时。 */
 const MOVE_TOLERANCE_PX = 10
+/** 长按出来的菜单尺寸，用来把它夹在屏幕里。 */
+const MENU_WIDTH = 144
+const MENU_HEIGHT = 44
 
 /**
  * 手机主页：桌面图标的一屏网格（4 列）。
@@ -22,10 +25,11 @@ const MOVE_TOLERANCE_PX = 10
  * 在两端是同一件事；顺序也存在那份偏好里（拖动换位直接改数组顺序）。
  * 小组件不在手机上提供 —— 只有图标。
  *
- * 交互：
+ * 交互（与桌面同一套心智）：
  * - 单击图标打开应用
- * - 长按图标进整理模式：图标可拖、左上角出现移除按钮，末尾多一个「+」去抽屉添加
- * - 整理模式下点空白处退出
+ * - **长按空白处或图标 → 出菜单**，菜单里「整理桌面 / 完成整理」就是编辑开关；
+ *   长按再选一次即退出。普通点击不会误进编辑模式。
+ * - 编辑中：图标可拖动换位、左上角「×」移除、末尾「+」打开抽屉的添加模式
  */
 export function MobileHome(props: {
   arranging: boolean
@@ -40,6 +44,7 @@ export function MobileHome(props: {
   const [drag, setDrag] = useState<{ id: string; dx: number; dy: number } | null>(
     null
   )
+  const [menu, setMenu] = useState<{ x: number; y: number } | null>(null)
   const holdTimer = useRef<number | null>(null)
 
   const apps = ids
@@ -53,11 +58,14 @@ export function MobileHome(props: {
     }
   }
 
-  const startHold = (app: AppEntry) => (event: React.PointerEvent) => {
-    if (props.arranging) return
+  /**
+   * 长按：只要手指基本没动就弹菜单；一动（滚动 / 拖图标）就取消，别再"点一下就编辑"。
+   * 编辑中同样可用 —— 菜单项这时是「完成整理」，长按再点一次即退出。
+   */
+  const beginHold = (event: React.PointerEvent) => {
     const startX = event.clientX
     const startY = event.clientY
-    const cancel = (moveEvent: PointerEvent) => {
+    const cancelOnMove = (moveEvent: PointerEvent) => {
       if (
         Math.abs(moveEvent.clientX - startX) > MOVE_TOLERANCE_PX ||
         Math.abs(moveEvent.clientY - startY) > MOVE_TOLERANCE_PX
@@ -65,17 +73,21 @@ export function MobileHome(props: {
         clearHold()
       }
     }
-    window.addEventListener('pointermove', cancel)
-    window.addEventListener('pointerup', cancel, { once: true })
+    const cancelOnRelease = () => clearHold()
+    window.addEventListener('pointermove', cancelOnMove)
+    window.addEventListener('pointerup', cancelOnRelease, { once: true })
+    window.addEventListener('pointercancel', cancelOnRelease, { once: true })
     clearHold()
     holdTimer.current = window.setTimeout(() => {
-      window.removeEventListener('pointermove', cancel)
-      props.onArrangeChange(true)
+      window.removeEventListener('pointermove', cancelOnMove)
+      setMenu({
+        x: Math.min(startX, window.innerWidth - MENU_WIDTH - 8),
+        y: Math.min(startY, window.innerHeight - MENU_HEIGHT - 8),
+      })
     }, ARRANGE_HOLD_MS)
-    void app
   }
 
-  /** 整理模式下的拖动换位：松手时落在哪个图标上，就插到那个位置。 */
+  /** 编辑中的拖动换位：松手时离谁最近，就插到那个位置。 */
   const startDrag = (app: AppEntry) => (event: React.PointerEvent) => {
     if (!props.arranging) return
     event.preventDefault()
@@ -105,17 +117,17 @@ export function MobileHome(props: {
         const id = node.dataset.homeIcon
         if (!id || id === app.id) continue
         const rect = node.getBoundingClientRect()
-        const cx = rect.left + rect.width / 2
-        const cy = rect.top + rect.height / 2
-        const distance = Math.hypot(upEvent.clientX - cx, upEvent.clientY - cy)
+        const distance = Math.hypot(
+          upEvent.clientX - (rect.left + rect.width / 2),
+          upEvent.clientY - (rect.top + rect.height / 2)
+        )
         if (distance < nearestDistance) {
           nearestDistance = distance
           nearestId = id
         }
       }
       // 超过一格半就算"没拖到别人身上"，保持原位。
-      const cellLimit = 110
-      if (nearestId && nearestDistance <= cellLimit) {
+      if (nearestId && nearestDistance <= 110) {
         const toIndex = ids.indexOf(nearestId)
         if (toIndex >= 0) move(app.id, toIndex)
       }
@@ -131,9 +143,7 @@ export function MobileHome(props: {
       data-testid='mobile-home'
       data-shell-desktop=''
       className='h-full overflow-y-auto px-4 py-5'
-      onClick={() => {
-        if (props.arranging) props.onArrangeChange(false)
-      }}
+      onPointerDown={beginHold}
     >
       {apps.length === 0 ? (
         <p className='text-muted-foreground py-10 text-center text-sm'>
@@ -152,7 +162,6 @@ export function MobileHome(props: {
                   'relative flex flex-col items-center',
                   props.arranging && 'touch-none'
                 )}
-                onPointerDown={startHold(app)}
                 style={
                   dragging
                     ? {
@@ -194,7 +203,8 @@ export function MobileHome(props: {
                     data-shell-surface='tile'
                     className={cn(
                       'border-border/40 flex size-14 items-center justify-center rounded-[calc(var(--radius)*1.4)] border bg-[var(--surface-panel)]',
-                      props.arranging && 'ring-primary/40 ring-1 ring-dashed'
+                      // 编辑态用虚线边框圈一下，和末尾的「+」一致（ring-dashed 不是合法类名，别用）
+                      props.arranging && 'border-primary/50 border-dashed'
                     )}
                   >
                     <app.icon className='size-6' aria-hidden='true' />
@@ -231,6 +241,37 @@ export function MobileHome(props: {
         <p className='text-muted-foreground mt-4 text-center text-xs'>
           {t('Drag icons to reorder; tap × to remove')}
         </p>
+      )}
+
+      {/* 长按菜单：和桌面右键里的那一项同一个开关 */}
+      {menu && (
+        <div
+          className='fixed inset-0 z-50'
+          data-testid='home-menu-overlay'
+          onClick={() => setMenu(null)}
+          onPointerDown={(event) => event.stopPropagation()}
+        >
+          <div
+            data-testid='home-menu'
+            role='menu'
+            className='bg-popover/95 text-popover-foreground border-border absolute min-w-36 rounded-lg border p-1 shadow-lg backdrop-blur-md'
+            style={{ left: menu.x, top: menu.y, width: MENU_WIDTH }}
+            onClick={(event) => event.stopPropagation()}
+          >
+            <button
+              type='button'
+              role='menuitem'
+              data-testid='toggle-arranging'
+              onClick={() => {
+                props.onArrangeChange(!props.arranging)
+                setMenu(null)
+              }}
+              className='hover:bg-accent w-full rounded px-2 py-1.5 text-left text-sm'
+            >
+              {props.arranging ? t('Finish arranging') : t('Arrange desktop')}
+            </button>
+          </div>
+        </div>
       )}
     </div>
   )

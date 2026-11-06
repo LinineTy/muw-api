@@ -118,71 +118,70 @@ export function MobileShell() {
       {/* 状态栏：手机取横条形态 —— 360px 宽屏下占 6% 屏高，比竖条占 14% 屏宽划算。
           全局入口不在这儿摆球：个人因素在头像菜单里，其余（语言/主题/快速导航/
           消息/第三方接入）收在偏好设置弹窗里 */}
+      {/* 条子三段：左边导航（主页 / 多任务 / 抽屉），中间标题绝对居中，
+          右边操作（完成 / 健康度 / 头像）。标题用绝对定位居中，两侧宽度不同也不会偏。 */}
       <header
         data-slot='app-status-bar'
-        className='border-border/60 flex h-11 shrink-0 items-center gap-1 border-b px-2'
+        className='border-border/60 relative flex h-11 shrink-0 items-center gap-1 border-b px-2'
       >
-        {!atHome && (
-          <button
-            type='button'
-            aria-label={t('Home')}
-            data-testid='back-home'
-            onClick={() => {
-              setHomeOpen(true)
-              setArranging(false)
-            }}
-            className='hover:bg-accent flex size-9 items-center justify-center rounded-lg'
-          >
-            <House className='size-5' />
-          </button>
-        )}
-        <button
-          type='button'
-          aria-label={t('Apps')}
-          data-testid='open-drawer'
-          onClick={() => setDrawerOpen(true)}
-          className='hover:bg-accent flex size-9 items-center justify-center rounded-lg'
-        >
-          <LayoutGrid className='size-5' />
-        </button>
-        <span className='min-w-0 flex-1 truncate px-1 text-sm font-medium'>
-          {title}
-        </span>
-        {arranging && (
-          <button
-            type='button'
-            data-testid='finish-arranging'
-            onClick={() => setArranging(false)}
-            className='text-primary px-2 text-sm font-medium'
-          >
-            {t('Done')}
-          </button>
-        )}
-        <ModelHealthPill />
-        {opened.length > 0 && (
-          <button
-            type='button'
-            aria-label={t('Recent tasks')}
-            data-testid='open-recents'
-            onClick={() => setRecentsOpen(true)}
-            className='hover:bg-accent flex size-9 items-center justify-center rounded-lg'
-          >
-            <Layers className='size-5' />
-          </button>
-        )}
-        <ProfileDropdown
-          contentAlign='end'
-          onNavigate={(path) => shellNavigate(path)}
-          onOpenPreferences={() => setPrefsOpen(true)}
-          trigger={
+        <div className='z-10 flex items-center gap-1'>
+          {!atHome && (
             <button
               type='button'
-              aria-label={t('Profile')}
-              data-testid='open-profile'
+              aria-label={t('Home')}
+              data-testid='back-home'
+              onClick={() => {
+                setHomeOpen(true)
+                setArranging(false)
+              }}
               className='hover:bg-accent flex size-9 items-center justify-center rounded-lg'
-            />
-          }
-        />
+            >
+              <House className='size-5' />
+            </button>
+          )}
+          {opened.length > 0 && (
+            <button
+              type='button'
+              aria-label={t('Recent tasks')}
+              data-testid='open-recents'
+              onClick={() => setRecentsOpen(true)}
+              className='hover:bg-accent flex size-9 items-center justify-center rounded-lg'
+            >
+              <Layers className='size-5' />
+            </button>
+          )}
+          <button
+            type='button'
+            aria-label={t('Apps')}
+            data-testid='open-drawer'
+            onClick={() => setDrawerOpen(true)}
+            className='hover:bg-accent flex size-9 items-center justify-center rounded-lg'
+          >
+            <LayoutGrid className='size-5' />
+          </button>
+        </div>
+        <span
+          data-slot='app-status-title'
+          className='pointer-events-none absolute inset-x-16 truncate text-center text-sm font-medium'
+        >
+          {title}
+        </span>
+        <div className='z-10 ml-auto flex items-center gap-1'>
+          <ModelHealthPill />
+          <ProfileDropdown
+            contentAlign='end'
+            onNavigate={(path) => shellNavigate(path)}
+            onOpenPreferences={() => setPrefsOpen(true)}
+            trigger={
+              <button
+                type='button'
+                aria-label={t('Profile')}
+                data-testid='open-profile'
+                className='hover:bg-accent flex size-9 items-center justify-center rounded-lg'
+              />
+            }
+          />
+        </div>
       </header>
 
       <main className='relative min-h-0 flex-1 overflow-hidden'>
@@ -205,7 +204,8 @@ export function MobileShell() {
             key={instance.id}
             hidden={atHome || instance.id !== activeId}
             data-testid={`app-window-${instance.appId}`}
-            className='absolute inset-0'
+            data-shell-surface='canvas'
+            className='bg-[var(--surface-canvas)] absolute inset-0'
           >
             <AppHost instance={instance} />
           </div>
