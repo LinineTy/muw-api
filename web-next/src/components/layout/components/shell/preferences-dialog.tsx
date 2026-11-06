@@ -1,26 +1,15 @@
 // @muw-owned
-import { Bell, Globe, MessageSquare } from 'lucide-react'
-import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { ConfigDrawer } from '@/components/config-drawer'
 import { Dialog } from '@/components/dialog'
 import { LanguageSwitcher } from '@/components/language-switcher'
 import { Slider } from '@/components/ui/slider'
 import { Switch } from '@/components/ui/switch'
-import { useChatPresets } from '@/features/chat/hooks/use-chat-presets'
-import {
-  NotificationsDialog,
-  useUserNotifications,
-} from '@/features/notifications/components/notifications-dialog'
 import { useIsMobile } from '@/hooks/use-mobile'
-import { useTopNavLinks } from '@/hooks/use-top-nav-links'
 import { cn } from '@/lib/utils'
 
-import { FAB_BALL_SM, FAB_ICON_SM } from './fab-style'
+import { FAB_BALL_SM } from './fab-style'
 import { useNoticeStore } from './notice-store'
-import { QuickLinksDialog } from './quick-links-dialog'
-import { ThirdPartyDialog } from './third-party-dialog'
 import {
   WHALE_MAX_SCALE,
   WHALE_MIN_SCALE,
@@ -69,9 +58,6 @@ function SettingRow({
   )
 }
 
-/** 偏好设置里再开的弹窗（先把本弹窗收掉，避免两层遮罩叠着） */
-type SubPanel = 'quick-links' | 'notifications' | 'third-party' | null
-
 /** 全局入口的一行：左边标签、右边一颗球（与细条上的球同配方） */
 function EntryRow({
   label,
@@ -89,21 +75,13 @@ function EntryRow({
 }
 
 /**
- * 手机上的全局入口：桌面细条上那几颗球在手机顶条放不下，统一收在这里。
- * 语言、主题就地给控件；快速导航 / 消息 / 第三方接入各自是弹窗，交给调用方去开。
+ * 手机上的设置区：只剩语言。
+ *
+ * 主题 / 快速导航 / 消息 / 第三方接入都已经摆到主页的 dock 上，一步可达；
+ * 语言属于"设置里的设置"，放在这里而不是 dock（2026-11-06 定）。
  */
-function GlobalEntriesSection({
-  onOpenSub,
-}: {
-  onOpenSub: (next: Exclude<SubPanel, null>) => void
-}) {
+function MobileEntriesSection() {
   const { t } = useTranslation()
-  const links = useTopNavLinks()
-  const { chatPresets } = useChatPresets()
-  const { data } = useUserNotifications()
-  const unread = data?.unread ?? 0
-  const hasThirdParty = chatPresets.some((preset) => preset.type !== 'fluent')
-
   return (
     <section className='space-y-2.5'>
       <h3 className='text-sm font-medium'>{t('General')}</h3>
@@ -121,66 +99,6 @@ function GlobalEntriesSection({
             }
           />
         </EntryRow>
-
-        <EntryRow label={t('Theme Settings')}>
-          <ConfigDrawer
-            trigger={
-              <button
-                type='button'
-                aria-label={t('Open theme settings')}
-                data-testid='prefs-theme'
-                className={FAB_BALL_SM}
-              />
-            }
-          />
-        </EntryRow>
-
-        {links.length > 0 ? (
-          <EntryRow label={t('Quick links')}>
-            <button
-              type='button'
-              aria-label={t('Quick links')}
-              data-testid='prefs-quick-links'
-              onClick={() => onOpenSub('quick-links')}
-              className={FAB_BALL_SM}
-            >
-              <Globe className={FAB_ICON_SM} aria-hidden='true' />
-            </button>
-          </EntryRow>
-        ) : null}
-
-        {(
-          <EntryRow label={t('Notifications')}>
-            <button
-              type='button'
-              aria-label={t('Notifications')}
-              data-testid='prefs-notifications'
-              onClick={() => onOpenSub('notifications')}
-              className={cn(FAB_BALL_SM, 'relative')}
-            >
-              <Bell className={FAB_ICON_SM} aria-hidden='true' />
-              {unread > 0 ? (
-                <span className='bg-destructive absolute top-0.5 right-0.5 flex h-3.5 min-w-3.5 items-center justify-center rounded-full px-0.5 text-[9px] leading-none font-medium text-white tabular-nums'>
-                  {unread > 99 ? '99+' : unread}
-                </span>
-              ) : null}
-            </button>
-          </EntryRow>
-        )}
-
-        {hasThirdParty ? (
-          <EntryRow label={t('Third-party Integration')}>
-            <button
-              type='button'
-              aria-label={t('Third-party Integration')}
-              data-testid='prefs-third-party'
-              onClick={() => onOpenSub('third-party')}
-              className={FAB_BALL_SM}
-            >
-              <MessageSquare className={FAB_ICON_SM} aria-hidden='true' />
-            </button>
-          </EntryRow>
-        ) : null}
       </div>
     </section>
   )
@@ -221,22 +139,16 @@ export function PreferencesDialog({
   const setVolume = useWhaleStore((state) => state.setVolume)
 
   const isMobile = useIsMobile()
-  const [sub, setSub] = useState<SubPanel>(null)
-  const openSub = (next: Exclude<SubPanel, null>) => {
-    onOpenChange(false)
-    setSub(next)
-  }
 
   return (
-    <>
-      <Dialog
-        open={open}
+    <Dialog
+      open={open}
         onOpenChange={onOpenChange}
         title={t('Preferences')}
         contentClassName='sm:max-w-lg'
       >
         <div className='flex flex-col gap-6'>
-          {isMobile ? <GlobalEntriesSection onOpenSub={openSub} /> : null}
+          {isMobile ? <MobileEntriesSection /> : null}
 
           {/* 桌面组件与鲸鱼是桌面壳的装饰：手机壳没有桌面，整块收起 */}
           <div className={cn('flex flex-col gap-6', isMobile && 'hidden')}>
@@ -359,17 +271,6 @@ export function PreferencesDialog({
             </section>
           </div>
         </div>
-      </Dialog>
-
-      {sub === 'quick-links' ? (
-        <QuickLinksDialog open onOpenChange={() => setSub(null)} />
-      ) : null}
-      {sub === 'notifications' ? (
-        <NotificationsDialog open onOpenChange={() => setSub(null)} />
-      ) : null}
-      {sub === 'third-party' ? (
-        <ThirdPartyDialog open onOpenChange={() => setSub(null)} />
-      ) : null}
-    </>
+    </Dialog>
   )
 }

@@ -7,8 +7,6 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { useShellNavigate } from '@/components/layout/components/shell/open'
-import { PreferencesDialog } from '@/components/layout/components/shell/preferences-dialog'
-import { ProfileDropdown } from '@/components/profile-dropdown'
 import { getModelHealth } from '@/features/model-health/api'
 import { summarizeModelHealth } from '@/features/model-health/lib/summary'
 import { cn } from '@/lib/utils'
@@ -21,6 +19,7 @@ import {
   AppDrawer,
 } from './app-drawer'
 import { AppHost } from './app-host'
+import { MobileDock } from './mobile-dock'
 import { MobileHome } from './mobile-home'
 import { useCloseGuard } from './use-close-guard'
 import { useAppInstancesStore } from './instance-store'
@@ -89,7 +88,6 @@ function ModelHealthPill() {
 
 export function MobileShell() {
   const { t } = useTranslation()
-  const shellNavigate = useShellNavigate()
   const instances = useAppInstancesStore((state) => state.instances)
   const activeId = useAppInstancesStore((state) => state.activeId)
   const activate = useAppInstancesStore((state) => state.activate)
@@ -97,7 +95,6 @@ export function MobileShell() {
   const openApp = useOpenApp()
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [recentsOpen, setRecentsOpen] = useState(false)
-  const [prefsOpen, setPrefsOpen] = useState(false)
   // 主页：一屏图标网格。没有打开的应用时它天然是背景，所以只在"主动回主页"时置位。
   const [homeOpen, setHomeOpen] = useState(false)
   const [arranging, setArranging] = useState(false)
@@ -168,19 +165,6 @@ export function MobileShell() {
         </span>
         <div className='z-10 ml-auto flex items-center gap-1'>
           <ModelHealthPill />
-          <ProfileDropdown
-            contentAlign='end'
-            onNavigate={(path) => shellNavigate(path)}
-            onOpenPreferences={() => setPrefsOpen(true)}
-            trigger={
-              <button
-                type='button'
-                aria-label={t('Profile')}
-                data-testid='open-profile'
-                className='hover:bg-accent flex size-9 items-center justify-center rounded-lg'
-              />
-            }
-          />
         </div>
       </header>
 
@@ -211,6 +195,9 @@ export function MobileShell() {
           </div>
         ))}
       </main>
+
+      {/* Dock 挂在 main 之外：它要占屏幕底部一条，不能跟着主页内容一起滚 */}
+      {atHome && <MobileDock />}
 
       {/* 最近任务：与应用抽屉同一套动效与面板（自下而上升起），内容换成卡片网格 */}
       <AnimatePresence>
@@ -360,7 +347,6 @@ export function MobileShell() {
         )}
       </AnimatePresence>
 
-      <PreferencesDialog open={prefsOpen} onOpenChange={setPrefsOpen} />
       {closeConfirm}
     </div>
   )
