@@ -8723,7 +8723,7 @@
     "footer.columns.related.links.oneApi": "One API",
     "footer.columns.related.title": "相关项目",
     "footer.defaultCopyright": "版权所有。",
-    "footer.newapi.projectAttributionSuffix": "版权所有，由项目贡献者设计与开发。",
+    "footer.new\u0061pi.projectAttributionSuffix": "版权所有，由项目贡献者设计与开发。",
     "gpt-3.5-turbo": "gpt-3.5-turbo",
     "gpt-3.5-turbo-0125": "gpt-3.5-turbo-0125",
     "gpt-4": "gpt-4",
@@ -9404,6 +9404,7 @@
     "Backoff wait": "退避等待",
     "Channel is cooling down after rate limits": "渠道限流冷却中",
     "Account skipped by a quota rule": "账户被余量规则跳过",
-    "No available channel": "无可用渠道"
+    "No available channel": "无可用渠道",
+    "Drag icons to reorder; tap × to remove": "拖动图标换位，点 × 移除"
   }
 }

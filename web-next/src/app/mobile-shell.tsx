@@ -1,6 +1,6 @@
 // @muw-owned
 
-import { HeartPulse, Layers, LayoutGrid, X } from 'lucide-react'
+import { HeartPulse, House, Layers, LayoutGrid, X } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
 import { AnimatePresence, motion } from 'motion/react'
 import { useState } from 'react'
@@ -21,6 +21,7 @@ import {
   AppDrawer,
 } from './app-drawer'
 import { AppHost } from './app-host'
+import { MobileHome } from './mobile-home'
 import { useCloseGuard } from './use-close-guard'
 import { useAppInstancesStore } from './instance-store'
 import { getApp } from './manifest'
@@ -97,12 +98,20 @@ export function MobileShell() {
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [recentsOpen, setRecentsOpen] = useState(false)
   const [prefsOpen, setPrefsOpen] = useState(false)
+  // 主页：一屏图标网格。没有打开的应用时它天然是背景，所以只在"主动回主页"时置位。
+  const [homeOpen, setHomeOpen] = useState(false)
+  const [arranging, setArranging] = useState(false)
 
   useShellRouting()
   useShellBridge()
 
   const active = instances.find((item) => item.id === activeId)
   const opened = instances.filter((item) => item.mounted)
+  const atHome = homeOpen || opened.length === 0
+  // 标题栏：主页 / 当前应用 / 抽屉兜底。写成顺序 if，别用嵌套三元。
+  let title = t('Apps')
+  if (active) title = t(active.title)
+  if (atHome) title = t('Home')
 
   return (
     <div className='relative flex h-svh w-full flex-col'>
@@ -113,6 +122,20 @@ export function MobileShell() {
         data-slot='app-status-bar'
         className='border-border/60 flex h-11 shrink-0 items-center gap-1 border-b px-2'
       >
+        {!atHome && (
+          <button
+            type='button'
+            aria-label={t('Home')}
+            data-testid='back-home'
+            onClick={() => {
+              setHomeOpen(true)
+              setArranging(false)
+            }}
+            className='hover:bg-accent flex size-9 items-center justify-center rounded-lg'
+          >
+            <House className='size-5' />
+          </button>
+        )}
         <button
           type='button'
           aria-label={t('Apps')}
@@ -123,8 +146,18 @@ export function MobileShell() {
           <LayoutGrid className='size-5' />
         </button>
         <span className='min-w-0 flex-1 truncate px-1 text-sm font-medium'>
-          {active ? t(active.title) : t('Apps')}
+          {title}
         </span>
+        {arranging && (
+          <button
+            type='button'
+            data-testid='finish-arranging'
+            onClick={() => setArranging(false)}
+            className='text-primary px-2 text-sm font-medium'
+          >
+            {t('Done')}
+          </button>
+        )}
         <ModelHealthPill />
         {opened.length > 0 && (
           <button
@@ -153,20 +186,24 @@ export function MobileShell() {
       </header>
 
       <main className='relative min-h-0 flex-1 overflow-hidden'>
-        {opened.length === 0 && (
-          <div className='flex h-full items-center justify-center px-6'>
-            <p
-              data-slot='shell-empty-hint'
-              className='text-muted-foreground text-center text-sm'
-            >
-              {t('Open an app to get started')}
-            </p>
+        {atHome && (
+          <div className='absolute inset-0'>
+            <MobileHome
+              arranging={arranging}
+              onArrangeChange={setArranging}
+              onOpenApp={(app) => {
+                openApp(app)
+                setHomeOpen(false)
+                setArranging(false)
+              }}
+              onOpenDrawer={() => setDrawerOpen(true)}
+            />
           </div>
         )}
         {opened.map((instance) => (
           <div
             key={instance.id}
-            hidden={instance.id !== activeId}
+            hidden={atHome || instance.id !== activeId}
             data-testid={`app-window-${instance.appId}`}
             className='absolute inset-0'
           >
@@ -297,9 +334,12 @@ export function MobileShell() {
               onClick={(event) => event.stopPropagation()}
             >
               <AppDrawer
+                selectionMode={arranging}
                 onOpenApp={(app) => {
                   openApp(app)
                   setDrawerOpen(false)
+                  setHomeOpen(false)
+                  setArranging(false)
                 }}
               />
             </motion.div>

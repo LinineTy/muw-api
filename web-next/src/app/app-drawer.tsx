@@ -1,7 +1,7 @@
 // @muw-owned
 /* eslint-disable react-refresh/only-export-components -- 组件与它的常量/类型同文件是项目既有惯例 */
 
-import { Search } from 'lucide-react'
+import { Check, Plus, Search } from 'lucide-react'
 import type { Transition } from 'motion/react'
 import { useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -58,7 +58,14 @@ export const APP_DRAWER_PANEL_CLASS =
  *   切换时搜索与 A-Z 照旧共用、不消失
  * - 搜索只搜应用名，也只搜当前所在的视图
  */
-export function AppDrawer(props: { onOpenApp: (app: AppEntry) => void }) {
+export function AppDrawer(props: {
+  onOpenApp: (app: AppEntry) => void
+  /**
+   * 选择桌面图标模式（手机整理主页时用）：点图标 = 加入 / 移出桌面，
+   * 而不是打开应用。手机上没有右键菜单，靠这个模式补齐「添加 / 移除」。
+   */
+  selectionMode?: boolean
+}) {
   const { t, i18n } = useTranslation()
   const [scope, setScope] = useState<AppScope>('user')
   const [query, setQuery] = useState('')
@@ -159,12 +166,35 @@ export function AppDrawer(props: { onOpenApp: (app: AppEntry) => void }) {
                       <button
                         type='button'
                         data-letter={anchor}
-                        onClick={() => props.onOpenApp(app)}
+                        onClick={() => {
+                          if (!props.selectionMode) {
+                            props.onOpenApp(app)
+                            return
+                          }
+                          if (pinned) removeIcon(app.id)
+                          else addIcon(app.id)
+                        }}
+                        aria-pressed={props.selectionMode ? pinned : undefined}
                         className='hover:bg-accent flex flex-col items-center gap-2 rounded-xl p-2 transition-colors'
                         data-testid={`app-tile-${app.id}`}
                       >
-                        <span className='bg-muted flex size-11 items-center justify-center rounded-2xl'>
+                        <span className='bg-muted relative flex size-11 items-center justify-center rounded-2xl'>
                           <app.icon className='size-5' />
+                          {props.selectionMode && (
+                            <span
+                              aria-hidden='true'
+                              className={cn(
+                                'border-border bg-background absolute -top-1 -right-1 flex size-4 items-center justify-center rounded-full border',
+                                pinned ? 'text-primary' : 'text-muted-foreground'
+                              )}
+                            >
+                              {pinned ? (
+                                <Check className='size-3' />
+                              ) : (
+                                <Plus className='size-3' />
+                              )}
+                            </span>
+                          )}
                         </span>
                         <span className='line-clamp-2 text-center text-xs leading-tight'>
                           {t(app.title)}
