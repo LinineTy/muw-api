@@ -70,6 +70,7 @@ var (
 	ErrMakeupNoStreak             = errors.New("quota makeup has no streak to repair")
 	ErrMakeupOutOfWindow          = errors.New("quota makeup target is out of the window")
 	ErrMakeupNoCard               = errors.New("quota makeup card unavailable")
+	ErrMakeupTargetChanged        = errors.New("quota makeup target changed")
 )
 
 // QuotaClaimRecord 领取/打卡记录：周期内累计计算 + 历史
@@ -621,6 +622,17 @@ func ClaimMakeup(userId int) (*QuotaClaimRecord, error) {
 		if err := lockForUpdate(tx).Where("user_id = ? AND used_at = 0", userId).
 			Order("id asc").First(&card).Error; err != nil {
 			return ErrMakeupNoCard
+		}
+		// 同一天只能补一次：两个并发请求会各锁到一张卡，后到的那个在这里被挡住，
+		// 免得拿第二张卡把同一天补两遍（检查走事务句柄，与插入同一个连接）。
+		var duplicated int64
+		if err := tx.Model(&QuotaClaimRecord{}).
+			Where("user_id = ? AND kind = ? AND for_date = ?", userId, QuotaRecordKindMakeup, target).
+			Count(&duplicated).Error; err != nil {
+			return err
+		}
+		if duplicated > 0 {
+			return ErrMakeupTargetChanged
 		}
 		res := tx.Model(&QuotaMakeupCard{}).
 			Where("id = ? AND used_at = 0", card.Id).

@@ -367,7 +367,9 @@ export function QuotaPoolClaimCard({
     actionLabel = t('Check in')
     onAction = handleCheckIn
   } else {
+    // 窗口外 / 功能关闭 / 到上限且今天已打卡：给个说得通的状态，别再写“签到领取”。
     actionDisabled = true
+    actionLabel = checkedInToday ? t('Checked in today') : t('Not available')
   }
 
   const headerSubtitle = claimedToday
@@ -536,7 +538,10 @@ export function QuotaPoolClaimCard({
                     const dayRecord = recordsMap[dateStr]
                     const dayNum = dayObj.date.getDate()
                     const claimed = (dayRecord?.count || 0) > 0
-                    const checkedIn = (dayRecord?.checkin_count || 0) > 0
+                    // 补签的那一天也算签到日（它让连签接上了），单独标一下来源。
+                    const madeUp = (dayRecord?.makeup_count || 0) > 0
+                    const checkedIn =
+                      (dayRecord?.checkin_count || 0) > 0 || madeUp
 
                     const dayButton = (
                       <Button
@@ -606,6 +611,11 @@ export function QuotaPoolClaimCard({
                               {checkedIn && (
                                 <div className='text-muted-foreground mt-0.5'>
                                   {t('Checked in')}
+                                </div>
+                              )}
+                              {madeUp && (
+                                <div className='text-muted-foreground mt-0.5'>
+                                  {t('Make up')}
                                 </div>
                               )}
                             </div>

@@ -223,6 +223,8 @@ export interface QuotaClaimDayRecord {
   count: number
   quota: number
   checkin_count: number
+  /** 当天被补签补上的条数（补签记在 for_date 那天，不算领取）。 */
+  makeup_count?: number
 }
 
 /**

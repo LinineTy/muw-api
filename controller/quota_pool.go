@@ -88,18 +88,30 @@ func GetQuotaPoolRecords(c *gin.Context) {
 		Count        int
 		Quota        int
 		CheckinCount int
+		MakeupCount  int
 	}
 	byDate := make(map[string]*dayAgg)
 	for _, r := range records {
 		date := time.Unix(r.ClaimedAt, 0).Format("2006-01-02")
+		// 补签记在它补的那一天，而不是操作日：否则补签当天会被前端当成"今天已领取"，
+		// 当天还没领的额度直接领不到（按钮置灰）。补的是上个月时仍归到操作日。
+		if r.Kind == model.QuotaRecordKindMakeup && r.ForDate != "" {
+			if forDay, parseErr := time.ParseInLocation("2006-01-02", r.ForDate, time.Local); parseErr == nil &&
+				forDay.Unix() >= startTs && forDay.Unix() < endTs {
+				date = r.ForDate
+			}
+		}
 		agg := byDate[date]
 		if agg == nil {
 			agg = &dayAgg{}
 			byDate[date] = agg
 		}
-		if r.Kind == model.QuotaRecordKindCheckin {
+		switch r.Kind {
+		case model.QuotaRecordKindCheckin:
 			agg.CheckinCount++
-		} else {
+		case model.QuotaRecordKindMakeup:
+			agg.MakeupCount++
+		default:
 			agg.Count++
 			agg.Quota += r.Quota
 		}
@@ -112,6 +124,7 @@ func GetQuotaPoolRecords(c *gin.Context) {
 			"count":         agg.Count,
 			"quota":         agg.Quota,
 			"checkin_count": agg.CheckinCount,
+			"makeup_count":  agg.MakeupCount,
 		})
 	}
 	sort.Slice(result, func(i, j int) bool {
@@ -197,6 +210,8 @@ func quotaPoolErrMessage(err error) string {
 		return "超出补签窗口"
 	case errors.Is(err, model.ErrMakeupNoCard):
 		return "没有可用的补签卡"
+	case errors.Is(err, model.ErrMakeupTargetChanged):
+		return "补签目标已变化，请刷新后重试"
 	default:
 		return "操作失败"
 	}
