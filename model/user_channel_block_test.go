@@ -146,3 +146,27 @@ func TestListChannelBlockUsersJoinsUsername(t *testing.T) {
 	assert.Equal(t, "alice", rows[0].Username)
 	assert.Empty(t, rows[1].Username, "用户不存在时留空（前端显示为已删除用户）")
 }
+
+// 决策留痕：只报"本来能选、但被这名用户禁用"的渠道，模型无关的渠道不进日志。
+func TestBlockedChannelsForSelectionScopesToCandidates(t *testing.T) {
+	openUserChannelBlockTestDB(t)
+
+	blocked := &Channel{Id: 8001, Type: constant.ChannelTypeOpenAI, Status: common.ChannelStatusEnabled}
+	other := &Channel{Id: 8002, Type: constant.ChannelTypeOpenAI, Status: common.ChannelStatusEnabled}
+	channelsIDM = map[int]*Channel{8001: blocked, 8002: other}
+	group2model2channels = map[string]map[string][]int{
+		"default": {"gpt-4o": {8001}},
+	}
+	t.Cleanup(func() {
+		channelsIDM = map[int]*Channel{}
+		group2model2channels = map[string]map[string][]int{}
+	})
+
+	got := BlockedChannelsForSelection("default", "gpt-4o", []int{8001, 8002})
+	require.Len(t, got, 1, "只报本次候选里被禁掉的那条")
+	assert.Equal(t, 8001, got[0].Id)
+
+	assert.Empty(t, BlockedChannelsForSelection("default", "gpt-3.5", []int{8001, 8002}))
+	assert.Empty(t, BlockedChannelsForSelection("vip", "gpt-4o", []int{8001}))
+	assert.Empty(t, BlockedChannelsForSelection("default", "gpt-4o", nil))
+}

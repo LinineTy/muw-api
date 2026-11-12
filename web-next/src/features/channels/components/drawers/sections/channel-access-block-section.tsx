@@ -8,6 +8,7 @@ import { toast } from 'sonner'
 import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
 import { listChannelBlockedUsers } from '@/features/channels/api'
+import { formatDateStr } from '@/lib/format'
 import {
   addUserChannelBlock,
   deleteUserChannelBlock,
@@ -112,6 +113,11 @@ export function ChannelAccessBlockSection({ channelId }: { channelId: number }) 
               className='gap-1 font-normal'
             >
               #{row.user_id} {row.username || t('Deleted user')}
+              {row.created_at ? (
+                <span className='text-muted-foreground text-[10px]'>
+                  {formatDateStr(new Date(row.created_at * 1000))}
+                </span>
+              ) : null}
               <button
                 type='button'
                 aria-label={t('Remove')}

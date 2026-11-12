@@ -279,6 +279,17 @@ export async function addUserChannelBlock(
   return res.data
 }
 
+/** 批量：一次给这名用户拿掉多条渠道（已存在的规则跳过，不算失败）。 */
+export async function addUserChannelBlocks(
+  userId: number,
+  channelIds: number[]
+): Promise<ApiResponse> {
+  const res = await api.post(`/api/user/${userId}/channel_blocks`, {
+    channel_ids: channelIds,
+  })
+  return res.data
+}
+
 export async function deleteUserChannelBlock(
   userId: number,
   channelId: number

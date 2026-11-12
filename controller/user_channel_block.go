@@ -3,6 +3,7 @@ package controller
 
 import (
 	"errors"
+	"fmt"
 	"strconv"
 
 	"github.com/QuantumNous/new-api/common"
@@ -39,8 +40,10 @@ func GetUserChannelBlocks(c *gin.Context) {
 }
 
 type addUserChannelBlockRequest struct {
-	ChannelId int    `json:"channel_id"`
-	Remark    string `json:"remark"`
+	ChannelId int `json:"channel_id"`
+	// ChannelIds 批量写法：与 channel_id 二选一，重复的规则按"已存在"跳过。
+	ChannelIds []int  `json:"channel_ids"`
+	Remark     string `json:"remark"`
 }
 
 // AddUserChannelBlock 给该用户拿掉一条渠道。永久规则，不带过期时间。
@@ -51,7 +54,15 @@ func AddUserChannelBlock(c *gin.Context) {
 		return
 	}
 	var req addUserChannelBlockRequest
-	if err := c.ShouldBindJSON(&req); err != nil || req.ChannelId <= 0 {
+	if err := c.ShouldBindJSON(&req); err != nil {
+		common.ApiErrorMsg(c, "参数错误")
+		return
+	}
+	channelIds := req.ChannelIds
+	if len(channelIds) == 0 && req.ChannelId > 0 {
+		channelIds = []int{req.ChannelId}
+	}
+	if len(channelIds) == 0 {
 		common.ApiErrorMsg(c, "参数错误")
 		return
 	}
@@ -59,21 +70,36 @@ func AddUserChannelBlock(c *gin.Context) {
 		common.ApiErrorMsg(c, "用户不存在")
 		return
 	}
-	if _, err := model.CacheGetChannel(req.ChannelId); err != nil {
-		common.ApiErrorMsg(c, "渠道不存在")
-		return
-	}
-	block := &model.UserChannelBlock{
-		UserId:    userId,
-		ChannelId: req.ChannelId,
-		Remark:    req.Remark,
-	}
-	if err := model.AddUserChannelBlock(block); err != nil {
-		if errors.Is(err, model.ErrUserChannelBlockExists) {
-			common.ApiErrorMsg(c, "该用户已经禁用过这条渠道")
+	added := 0
+	for _, channelId := range channelIds {
+		if channelId <= 0 {
+			continue
+		}
+		if _, err := model.CacheGetChannel(channelId); err != nil {
+			common.ApiErrorMsg(c, fmt.Sprintf("渠道 #%d 不存在", channelId))
 			return
 		}
-		common.ApiError(c, err)
+		block := &model.UserChannelBlock{
+			UserId:    userId,
+			ChannelId: channelId,
+			Remark:    req.Remark,
+		}
+		if err := model.AddUserChannelBlock(block); err != nil {
+			if errors.Is(err, model.ErrUserChannelBlockExists) {
+				// 批量里已经存在的规则不算失败：结果按"现在确实禁用着"为准。
+				if len(channelIds) == 1 {
+					common.ApiErrorMsg(c, "该用户已经禁用过这条渠道")
+					return
+				}
+				continue
+			}
+			common.ApiError(c, err)
+			return
+		}
+		added++
+	}
+	if len(channelIds) > 1 {
+		common.ApiSuccess(c, gin.H{"added": added})
 		return
 	}
 	common.ApiSuccess(c, nil)

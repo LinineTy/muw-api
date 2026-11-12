@@ -38,6 +38,8 @@ export function policyLabel(t: TFunction, value: string): string {
       return t('Channel selected')
     case 'channel_cooling_down':
       return t('Channel is cooling down after rate limits')
+    case 'user_channel_block':
+      return t('Channel is blocked for this user')
     case 'account_guard_skip':
       return t('Account skipped by a quota rule')
     case 'no_available_channel':

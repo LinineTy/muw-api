@@ -5,12 +5,14 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
+import { MultiSelect } from '@/components/multi-select'
 import { Badge } from '@/components/ui/badge'
-import { Combobox } from '@/components/ui/combobox'
+import { Button } from '@/components/ui/button'
 import { listChannelOptions } from '@/features/model-groups/api'
+import { formatDateStr } from '@/lib/format'
 
 import {
-  addUserChannelBlock,
+  addUserChannelBlocks,
   deleteUserChannelBlock,
   listUserChannelBlocks,
 } from '../api'
@@ -22,7 +24,7 @@ import {
 export function UserChannelBlockSection({ userId }: { userId: number }) {
   const { t } = useTranslation()
   const queryClient = useQueryClient()
-  const [picker, setPicker] = useState<string | null>(null)
+  const [picker, setPicker] = useState<string[]>([])
 
   const blocksQuery = useQuery({
     queryKey: ['user-channel-blocks', userId],
@@ -50,9 +52,10 @@ export function UserChannelBlockSection({ userId }: { userId: number }) {
     })
 
   const addMutation = useMutation({
-    mutationFn: (channelId: number) => addUserChannelBlock(userId, channelId),
+    mutationFn: (channelIds: number[]) => addUserChannelBlocks(userId, channelIds),
     onSuccess: () => {
       toast.success(t('Channel blocked'))
+      setPicker([])
       invalidate()
     },
     onError: () => toast.error(t('Operation failed')),
@@ -76,17 +79,27 @@ export function UserChannelBlockSection({ userId }: { userId: number }) {
         )}
       </p>
 
-      <Combobox
-        options={options}
-        value={picker}
-        onValueChange={(value) => {
-          setPicker(null)
-          const channelId = Number(value ?? 0)
-          if (channelId > 0) addMutation.mutate(channelId)
-        }}
-        placeholder={t('Block a channel')}
-        searchPlaceholder={t('Block a channel')}
-      />
+      <div className='flex items-center gap-2'>
+        <MultiSelect
+          options={options}
+          selected={picker}
+          onChange={setPicker}
+          placeholder={t('Block channels')}
+          className='flex-1'
+        />
+        <Button
+          size='sm'
+          variant='secondary'
+          disabled={picker.length === 0 || addMutation.isPending}
+          onClick={() =>
+            addMutation.mutate(
+              picker.map((value) => Number(value)).filter((id) => id > 0)
+            )
+          }
+        >
+          {t('Block selected')}
+        </Button>
+      </div>
 
       {blocks.length === 0 ? (
         <p className='text-muted-foreground text-xs'>
@@ -101,6 +114,11 @@ export function UserChannelBlockSection({ userId }: { userId: number }) {
               className='gap-1 font-normal'
             >
               #{block.channel_id} {block.channel_name}
+              {block.created_at ? (
+                <span className='text-muted-foreground text-[10px]'>
+                  {formatDateStr(new Date(block.created_at * 1000))}
+                </span>
+              ) : null}
               <button
                 type='button'
                 aria-label={t('Remove')}

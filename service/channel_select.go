@@ -227,6 +227,9 @@ func CacheGetRandomSatisfiedChannel(param *RetryParam) (*model.Channel, string, 
 			return nil, param.TokenGroup, err
 		}
 	}
+	// 被这名用户禁用、因而根本不在候选里的渠道：成不成都要留痕——尤其是"只剩它可用"
+	// 时，日志里得能看出是禁用而不是渠道没配。
+	recordUserChannelBlockSkips(param.Ctx, selectGroup, param.ModelName)
 	if channel == nil {
 		// 选路把优先级档 / 分组都走完了仍没有渠道：决策链路里留一笔，别让"重试了但没打上游"
 		// 在时间轴上只是个空档。
@@ -235,6 +238,21 @@ func CacheGetRandomSatisfiedChannel(param *RetryParam) (*model.Channel, string, 
 	}
 	recordCoolingDownSkips(param.Ctx, selectGroup, param.ModelName)
 	return channel, selectGroup, nil
+}
+
+// recordUserChannelBlockSkips 把"被该用户永久禁用、因此没进候选"的渠道记进决策链路。
+// 与冷却不同，这些渠道在候选集里根本不存在：不补一笔，日志里就只剩"渠道很少"的错觉。
+func recordUserChannelBlockSkips(c *gin.Context, group, modelName string) {
+	if c == nil {
+		return
+	}
+	blocked := model.BlockedChannelIDsForUser(c.GetInt("id"))
+	if len(blocked) == 0 {
+		return
+	}
+	for _, channel := range model.BlockedChannelsForSelection(group, modelName, blocked) {
+		RecordRoutingSkip(c, channel.Id, channel.Name, "user_channel_block")
+	}
 }
 
 // recordCoolingDownSkips 把这次选路里"因限流冷却被让开"的渠道记进决策链路。

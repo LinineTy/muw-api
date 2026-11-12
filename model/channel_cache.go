@@ -165,6 +165,51 @@ func SyncChannelCache(frequency int) {
 	}
 }
 
+// SetChannelSelectionIndexForTest 单测专用：直接替换选路索引，供不依赖模型组分配表的用例使用。
+func SetChannelSelectionIndexForTest(channels map[int]*Channel, group2model map[string]map[string][]int) {
+	channelSyncLock.Lock()
+	defer channelSyncLock.Unlock()
+	if channels == nil {
+		channels = map[int]*Channel{}
+	}
+	if group2model == nil {
+		group2model = map[string]map[string][]int{}
+	}
+	channelsIDM = channels
+	group2model2channels = group2model
+}
+
+// BlockedChannelsForSelection 该用户在本次选路的候选里被拿掉了哪些渠道。
+// 只为决策留痕用：命中时补一条 skip 事件，读日志才不会以为"渠道根本不存在"。
+func BlockedChannelsForSelection(group, modelName string, blockedIds []int) []*Channel {
+	if len(blockedIds) == 0 {
+		return nil
+	}
+	channelSyncLock.RLock()
+	defer channelSyncLock.RUnlock()
+	candidates := group2model2channels[group][modelName]
+	if len(candidates) == 0 {
+		candidates = group2model2channels[group][ratio_setting.RoutingMatchModelName(modelName)]
+	}
+	if len(candidates) == 0 {
+		return nil
+	}
+	candidateSet := make(map[int]struct{}, len(candidates))
+	for _, channelId := range candidates {
+		candidateSet[channelId] = struct{}{}
+	}
+	out := make([]*Channel, 0, len(blockedIds))
+	for _, channelId := range blockedIds {
+		if _, ok := candidateSet[channelId]; !ok {
+			continue
+		}
+		if channel, ok := channelsIDM[channelId]; ok && channel != nil {
+			out = append(out, channel)
+		}
+	}
+	return out
+}
+
 func GetRandomSatisfiedChannel(
 	group string,
 	model string,
