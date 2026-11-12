@@ -691,24 +691,46 @@ func SetupContextForSelectedChannel(c *gin.Context, channel *model.Channel, mode
 	common.SetContextKey(c, constant.ContextKeyChannelStatusCodeMapping, channel.GetStatusCodeMapping())
 
 	// 余量规则点名的账户在这条渠道上暂时不服务这几个模型：换下一个账户。
-	// 账户级限速也在这里判：账户是凭证与额度所在，同一账户被多条渠道绑定时，
-	// 各渠道自己的上限相加并不等于上游按账户计算的真实上限（例如单账户并发 10）。
-	// 命中就换下一个账户；同渠道多账户时不必换渠道，全部账户都满才回 429。
+	// 账户级限速也在这里判，但排在“这个账户确实给得出 key”之后：账户桶的 QPS/RPM 一判
+	// 就当场扣、并发位一占要到本次尝试结束才还，先判再取 key 会让“key 全停用”的账户白吃
+	// 额度，共享该账户的其它渠道反倒更早撞上限。命中就换下一个账户；同渠道多账户时不必
+	// 换渠道，全部账户都满才回 429。
 	var accountRateLimited *types.NewAPIError
-	key, index, account, newAPIError := channel.GetNextEnabledKeyWithAccountExcept(func(account *model.Account) bool {
-		skipped := service.ModelGuardSkipsAccount(channel.Id, account.Id, modelName)
-		if skipped {
-			// 余量规则让这个账户暂时不服务这个模型：决策链路里留一笔，否则"换了账户"没有来由。
-			service.RecordAccountRoutingSkip(c, channel.Id, channel.Name, account.Id, account.Name, "account_guard_skip")
-			return true
+	var (
+		key         string
+		index       int
+		account     *model.Account
+		newAPIError *types.NewAPIError
+	)
+	rejectedAccounts := map[int]bool{}
+	for {
+		pickedKey, pickedIndex, pickedAccount, keyErr := channel.GetNextEnabledKeyWithAccountExcept(func(candidate *model.Account) bool {
+			if rejectedAccounts[candidate.Id] {
+				return true
+			}
+			skipped := service.ModelGuardSkipsAccount(channel.Id, candidate.Id, modelName)
+			if skipped {
+				// 余量规则让这个账户暂时不服务这个模型：决策链路里留一笔，否则“换了账户”没有来由。
+				service.RecordAccountRoutingSkip(c, channel.Id, channel.Name, candidate.Id, candidate.Name, "account_guard_skip")
+			}
+			return skipped
+		})
+		if keyErr != nil {
+			newAPIError = keyErr
+			break
 		}
-		if limitErr := CheckAccountRateLimit(c, account.Id, modelName); limitErr != nil {
-			accountRateLimited = limitErr
-			service.RecordAccountRoutingSkip(c, channel.Id, channel.Name, account.Id, account.Name, "rate_limit_skip")
-			return true
+		// 渠道自身 key 列（没挂账户）时 pickedAccount 为 nil，没有账户桶可判。
+		if pickedAccount != nil {
+			if limitErr := CheckAccountRateLimit(c, pickedAccount.Id, modelName); limitErr != nil {
+				accountRateLimited = limitErr
+				rejectedAccounts[pickedAccount.Id] = true
+				service.RecordAccountRoutingSkip(c, channel.Id, channel.Name, pickedAccount.Id, pickedAccount.Name, "rate_limit_skip")
+				continue
+			}
 		}
-		return false
-	})
+		key, index, account = pickedKey, pickedIndex, pickedAccount
+		break
+	}
 	if newAPIError != nil {
 		// 本次尝试没拿到凭证：清掉上一次尝试残留的账户，日志才不会把这次失败记到别的账户上。
 		common.SetContextKey(c, constant.ContextKeyChannelAccountId, 0)
