@@ -155,6 +155,7 @@ func SetApiRouter(router *gin.Engine) {
 
 				// Quota pool routes (user)
 				selfRoute.GET("/quota-pool", controller.GetQuotaPoolStatus)
+				selfRoute.POST("/quota-pool/makeup", middleware.UserCriticalRateLimit("quota-pool-makeup"), controller.ClaimQuotaMakeup)
 				selfRoute.GET("/quota-pool/records", controller.GetQuotaPoolRecords)
 				selfRoute.POST("/quota-pool/claim", middleware.QuotaPoolActionRateLimit(), controller.ClaimQuotaPool)
 				selfRoute.POST("/quota-pool/checkin", middleware.QuotaPoolActionRateLimit(), controller.QuotaCheckIn)

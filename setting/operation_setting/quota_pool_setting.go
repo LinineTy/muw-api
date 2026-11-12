@@ -20,6 +20,13 @@ package operation_setting
 
 import "github.com/QuantumNous/new-api/setting/config"
 
+// ActivityTier 连续签到档位：连签天数达到 MinDays 时，本次发放按 Rate 计。
+// 档位按 MinDays 降序取第一个命中；倍率可大于 1（长期签到的激励）。
+type ActivityTier struct {
+	MinDays int     `json:"min_days"`
+	Rate    float64 `json:"rate"`
+}
+
 // QuotaPoolSetting 额度池功能全局配置（单池：全站一个发放活动）
 type QuotaPoolSetting struct {
 	Enabled bool `json:"enabled"` // 额度池功能总开关
@@ -48,6 +55,19 @@ type QuotaPoolSetting struct {
 	// 余额门槛：mode = off | below | above；limit 为 quota 阈值
 	BalanceMode  string `json:"balance_mode"`
 	BalanceLimit int    `json:"balance_limit"`
+
+	// 连续签到倍率：实发 = 四舍五入(理论额度 × 本次倍率)。
+	// 档位都未命中时用 DefaultRate（默认 1，保持不配置时的原有行为）。
+	ActivityTiers []ActivityTier `json:"activity_tiers"`
+	DefaultRate   float64        `json:"default_rate"`
+
+	// 补签：连签每满 MakeupMilestoneDays 天发 1 张补签卡（永久有效），
+	// 同时最多持有 MakeupMaxCards 张；只能补最近 MakeupWindowDays 天内的断点，
+	// 且必须从最近的那个断点开始顺序补。
+	MakeupEnabled       bool `json:"makeup_enabled"`
+	MakeupMilestoneDays int  `json:"makeup_milestone_days"`
+	MakeupMaxCards      int  `json:"makeup_max_cards"`
+	MakeupWindowDays    int  `json:"makeup_window_days"`
 }
 
 // 默认配置：默认关闭，全站按天、单用户按周，随机档每周 1000~10000
@@ -58,6 +78,11 @@ var quotaPoolSetting = QuotaPoolSetting{
 	AmountType: "random",
 	MinAmount:  1000,
 	MaxAmount:  10000,
+
+	DefaultRate:         1,
+	MakeupMilestoneDays: 30,
+	MakeupMaxCards:      3,
+	MakeupWindowDays:    30,
 }
 
 func init() {

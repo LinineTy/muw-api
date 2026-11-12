@@ -253,9 +253,17 @@ export async function getQuotaPoolRecords(
  * Claim quota from the quota pool
  */
 export async function claimQuotaPool(): Promise<
-  ApiResponse<{ quota: number }>
+  ApiResponse<{ quota: number; base_quota?: number; rate?: number }>
 > {
   const res = await api.post('/api/user/quota-pool/claim')
+  return res.data
+}
+
+/** 用一张补签卡补"连签起点前一天"。 */
+export async function claimMakeup(): Promise<
+  ApiResponse<{ for_date: string }>
+> {
+  const res = await api.post('/api/user/quota-pool/makeup')
   return res.data
 }
 

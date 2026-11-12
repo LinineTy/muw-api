@@ -137,7 +137,9 @@ func ClaimQuotaPool(c *gin.Context) {
 	}
 	model.RecordLog(userId, model.LogTypeSystem, common.NewMessage(fmt.Sprintf("从额度池领取 %s", logger.FormatUserQuota(record.Quota))))
 	common.ApiSuccess(c, gin.H{
-		"quota": record.Quota,
+		"quota":      record.Quota,
+		"base_quota": record.BaseQuota,
+		"rate":       record.Rate,
 	})
 }
 
@@ -159,6 +161,18 @@ func QuotaCheckIn(c *gin.Context) {
 	})
 }
 
+// ClaimQuotaMakeup 用一张补签卡把"连签起点前一天"补成有效签到日。
+func ClaimQuotaMakeup(c *gin.Context) {
+	userId := c.GetInt("id")
+	record, err := model.ClaimMakeup(userId)
+	if err != nil {
+		common.ApiErrorMsg(c, quotaPoolErrMessage(err))
+		return
+	}
+	model.RecordLog(userId, model.LogTypeSystem, common.NewMessage(fmt.Sprintf("补签成功：%s", record.ForDate)))
+	common.ApiSuccess(c, gin.H{"for_date": record.ForDate})
+}
+
 func quotaPoolErrMessage(err error) string {
 	switch {
 	case errors.Is(err, model.ErrQuotaPoolDisabled):
@@ -175,6 +189,14 @@ func quotaPoolErrMessage(err error) string {
 		return "已达本周期领取次数上限"
 	case errors.Is(err, model.ErrQuotaCheckinAlreadyToday):
 		return "今天已打卡"
+	case errors.Is(err, model.ErrMakeupDisabled):
+		return "补签功能未启用"
+	case errors.Is(err, model.ErrMakeupNoStreak):
+		return "当前没有可补的断签"
+	case errors.Is(err, model.ErrMakeupOutOfWindow):
+		return "超出补签窗口"
+	case errors.Is(err, model.ErrMakeupNoCard):
+		return "没有可用的补签卡"
 	default:
 		return "操作失败"
 	}

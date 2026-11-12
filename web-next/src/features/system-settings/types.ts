@@ -368,6 +368,12 @@ export type BillingSettings = {
   'quota_pool_setting.time_rule': string
   'quota_pool_setting.balance_mode': string
   'quota_pool_setting.balance_limit': number
+  'quota_pool_setting.default_rate': number
+  'quota_pool_setting.activity_tiers': string
+  'quota_pool_setting.makeup_enabled': boolean
+  'quota_pool_setting.makeup_milestone_days': number
+  'quota_pool_setting.makeup_max_cards': number
+  'quota_pool_setting.makeup_window_days': number
 }
 
 export type EmailProviderUsage = {

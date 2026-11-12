@@ -454,6 +454,7 @@ var accessTokenRouteRules = map[string]accessTokenRouteRule{
 	"POST /api/user/notifications/delete":                       accessTokenScopeRule("profile:write"),
 	"POST /api/user/notifications/read_all":                     accessTokenScopeRule("profile:write"),
 	"POST /api/user/notifications/read":                         accessTokenScopeRule("profile:write"),
+	"POST /api/user/quota-pool/makeup":                          accessTokenScopeRule("wallet:write"),
 	"POST /api/user/quota-pool/checkin":                         accessTokenScopeRule("wallet:write"),
 	"POST /api/user/quota-pool/claim":                           accessTokenScopeRule("wallet:write"),
 	"POST /api/visual-fallback/reset-prompt":                    accessTokenScopeRule("option:write"),

@@ -447,6 +447,12 @@ func migrateDB() error {
 	if err := ensureRedemptionClaimColumns(DB); err != nil {
 		return err
 	}
+	// quota_claim_records.base_quota / rate / for_date 列与 quota_makeup_cards 表
+	// （连续签到倍率与补签，）：新列/新表，存量库走"跳过 AutoMigrate"路径，
+	// 必须在这里幂等补齐。
+	if err := ensureQuotaPoolActivityColumns(DB); err != nil {
+		return err
+	}
 	// channel_test_records.ttft_ms / output_tokens 列（健康页性能指标）：已有表上的
 	// 新列，已最新版本库走"跳过 AutoMigrate"路径，必须在这里幂等补齐。
 	if err := ensureChannelTestRecordPerfColumns(DB); err != nil {
@@ -739,6 +745,7 @@ func autoMigrateAll() error {
 		&TwoFA{},
 		&TwoFABackupCode{},
 		&QuotaClaimRecord{},
+		&QuotaMakeupCard{},
 		&QuotaClaimLock{},
 		&UserCountLock{},
 		&SubscriptionOrder{},
@@ -1510,6 +1517,24 @@ func ensureAccountDisableRuleThresholdColumn(db *gorm.DB) error {
 		return nil
 	}
 	return db.Migrator().AddColumn(&Account{}, "DisableRuleThreshold")
+}
+
+// ensureQuotaPoolActivityColumns 幂等补连续签到倍率/补签用到的列与表。
+func ensureQuotaPoolActivityColumns(db *gorm.DB) error {
+	if db.Migrator().HasTable(&QuotaClaimRecord{}) {
+		for _, name := range []string{"BaseQuota", "Rate", "ForDate"} {
+			if db.Migrator().HasColumn(&QuotaClaimRecord{}, name) {
+				continue
+			}
+			if err := db.Migrator().AddColumn(&QuotaClaimRecord{}, name); err != nil {
+				return err
+			}
+		}
+	}
+	if !db.Migrator().HasTable(&QuotaMakeupCard{}) {
+		return db.Migrator().CreateTable(&QuotaMakeupCard{})
+	}
+	return nil
 }
 
 // ensureRedemptionClaimColumns 幂等补兑换码领取页用到的三列。

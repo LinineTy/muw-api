@@ -81,6 +81,12 @@ const defaultBillingSettings: BillingSettings = {
   'quota_pool_setting.time_rule': '',
   'quota_pool_setting.balance_mode': 'off',
   'quota_pool_setting.balance_limit': 0,
+  'quota_pool_setting.default_rate': 1,
+  'quota_pool_setting.activity_tiers': '[]',
+  'quota_pool_setting.makeup_enabled': false,
+  'quota_pool_setting.makeup_milestone_days': 30,
+  'quota_pool_setting.makeup_max_cards': 3,
+  'quota_pool_setting.makeup_window_days': 30,
 }
 
 export function BillingSettings() {

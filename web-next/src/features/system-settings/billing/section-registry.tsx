@@ -161,6 +161,13 @@ const BILLING_SECTIONS = [
           timeRule: settings['quota_pool_setting.time_rule'],
           balanceMode: settings['quota_pool_setting.balance_mode'],
           balanceLimit: settings['quota_pool_setting.balance_limit'],
+          defaultRate: settings['quota_pool_setting.default_rate'],
+          activityTiers: settings['quota_pool_setting.activity_tiers'],
+          makeupEnabled: settings['quota_pool_setting.makeup_enabled'],
+          makeupMilestoneDays:
+            settings['quota_pool_setting.makeup_milestone_days'],
+          makeupMaxCards: settings['quota_pool_setting.makeup_max_cards'],
+          makeupWindowDays: settings['quota_pool_setting.makeup_window_days'],
         }}
       />
     ),

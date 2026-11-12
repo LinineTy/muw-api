@@ -77,6 +77,18 @@ const schema = z.object({
   weekdays: z.array(z.number()),
   periods: z.array(z.object({ start: z.string(), end: z.string() })),
   dates: z.string(),
+  // 连签倍率与补签：rate 用百分比展示，保存时换算成 0.x。
+  defaultRate: z.coerce.number().min(0),
+  activityTiers: z.array(
+    z.object({
+      minDays: z.coerce.number().int().min(0),
+      rate: z.coerce.number().min(0),
+    })
+  ),
+  makeupEnabled: z.boolean(),
+  makeupMilestoneDays: z.coerce.number().int().min(1),
+  makeupMaxCards: z.coerce.number().int().min(0),
+  makeupWindowDays: z.coerce.number().int().min(1),
 })
 
 type Values = z.infer<typeof schema>
@@ -95,6 +107,12 @@ type QuotaPoolSettingsDefaultValues = {
   timeRule: string
   balanceMode: string
   balanceLimit: number
+  defaultRate?: number
+  activityTiers?: string
+  makeupEnabled?: boolean
+  makeupMilestoneDays?: number
+  makeupMaxCards?: number
+  makeupWindowDays?: number
 }
 
 type TimeWindowForm = {
@@ -143,6 +161,29 @@ const buildTimeRule = (v: {
   return JSON.stringify([{ dates, weekdays, periods }])
 }
 
+type ActivityTierForm = { minDays: number; rate: number }
+
+// 档位在 option 里是 JSON 文本（后端按结构体字段序列化），这里做一次容错解析。
+const parseActivityTiers = (raw: unknown): ActivityTierForm[] => {
+  let list: unknown = raw
+  if (typeof raw === 'string') {
+    if (!raw.trim()) return []
+    try {
+      list = JSON.parse(raw)
+    } catch {
+      return []
+    }
+  }
+  if (!Array.isArray(list)) return []
+  return list
+    .filter((item): item is Record<string, unknown> => !!item && typeof item === 'object')
+    .map((item) => ({
+      minDays: Number(item.min_days) || 0,
+      rate: Math.round((Number(item.rate) || 0) * 100 * 100) / 100,
+    }))
+    .sort((a, b) => a.minDays - b.minDays)
+}
+
 const buildFormDefaults = (d: QuotaPoolSettingsDefaultValues): Values => {
   const tw = parseTimeRule(d.timeRule)
   return {
@@ -162,6 +203,12 @@ const buildFormDefaults = (d: QuotaPoolSettingsDefaultValues): Values => {
     weekdays: tw.weekdays,
     periods: tw.periods.length ? tw.periods : [{ start: '', end: '' }],
     dates: tw.dates,
+    defaultRate: Math.round((d.defaultRate ?? 1) * 100 * 100) / 100,
+    activityTiers: parseActivityTiers(d.activityTiers),
+    makeupEnabled: d.makeupEnabled ?? false,
+    makeupMilestoneDays: d.makeupMilestoneDays ?? 30,
+    makeupMaxCards: d.makeupMaxCards ?? 3,
+    makeupWindowDays: d.makeupWindowDays ?? 30,
   }
 }
 
@@ -195,6 +242,11 @@ export function QuotaPoolSettingsSection({
     control: form.control,
     name: 'periods',
   })
+  const tiersArray = useFieldArray({
+    control: form.control,
+    name: 'activityTiers',
+  })
+  const makeupEnabled = form.watch('makeupEnabled')
 
   const { isDirty, isSubmitting } = form.formState
   const enabled = form.watch('enabled')
@@ -286,6 +338,56 @@ export function QuotaPoolSettingsSection({
       updates.push({
         key: 'quota_pool_setting.balance_limit',
         value: String(parseQuotaFromDollars(values.balanceLimit)),
+      })
+    }
+
+    const tiersJson = JSON.stringify(
+      values.activityTiers
+        .filter((tier) => Number.isFinite(tier.minDays) && Number.isFinite(tier.rate))
+        .slice()
+        .sort((a, b) => a.minDays - b.minDays)
+        .map((tier) => ({ min_days: tier.minDays, rate: tier.rate / 100 }))
+    )
+    const defaultTiersJson = JSON.stringify(
+      formDefaults.activityTiers
+        .slice()
+        .sort((a, b) => a.minDays - b.minDays)
+        .map((tier) => ({ min_days: tier.minDays, rate: tier.rate / 100 }))
+    )
+    if (tiersJson !== defaultTiersJson) {
+      updates.push({
+        key: 'quota_pool_setting.activity_tiers',
+        value: tiersJson,
+      })
+    }
+    if (values.defaultRate !== formDefaults.defaultRate) {
+      updates.push({
+        key: 'quota_pool_setting.default_rate',
+        value: String(values.defaultRate / 100),
+      })
+    }
+    if (values.makeupEnabled !== formDefaults.makeupEnabled) {
+      updates.push({
+        key: 'quota_pool_setting.makeup_enabled',
+        value: values.makeupEnabled ? 'true' : 'false',
+      })
+    }
+    if (values.makeupMilestoneDays !== formDefaults.makeupMilestoneDays) {
+      updates.push({
+        key: 'quota_pool_setting.makeup_milestone_days',
+        value: String(values.makeupMilestoneDays),
+      })
+    }
+    if (values.makeupMaxCards !== formDefaults.makeupMaxCards) {
+      updates.push({
+        key: 'quota_pool_setting.makeup_max_cards',
+        value: String(values.makeupMaxCards),
+      })
+    }
+    if (values.makeupWindowDays !== formDefaults.makeupWindowDays) {
+      updates.push({
+        key: 'quota_pool_setting.makeup_window_days',
+        value: String(values.makeupWindowDays),
       })
     }
 
@@ -756,6 +858,178 @@ export function QuotaPoolSettingsSection({
                           </FormControl>
                           <FormDescription>
                             {t('One date per line, empty = any date')}
+                          </FormDescription>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+                )}
+              </SettingsControlGroup>
+
+              <SettingsControlGroup>
+                <GroupLabel>{t('Streak bonus')}</GroupLabel>
+                <div className='grid gap-6 @md/content:grid-cols-2'>
+                  <FormField
+                    control={form.control}
+                    name='defaultRate'
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>{t('Default multiplier (%)')}</FormLabel>
+                        <FormControl>
+                          <Input type='number' min={0} step={5} {...field} />
+                        </FormControl>
+                        <FormDescription>
+                          {t(
+                            'Applied when no streak tier matches. 100 = no bonus.'
+                          )}
+                        </FormDescription>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+
+                <FormItem>
+                  <FormLabel>{t('Streak tiers')}</FormLabel>
+                  <div className='space-y-2'>
+                    {tiersArray.fields.map((field, index) => (
+                      <div key={field.id} className='flex items-end gap-2'>
+                        <FormField
+                          control={form.control}
+                          name={`activityTiers.${index}.minDays`}
+                          render={({ field: minField }) => (
+                            <FormItem className='flex-1'>
+                              <FormLabel className='text-xs'>
+                                {t('Streak days')}
+                              </FormLabel>
+                              <FormControl>
+                                <Input type='number' min={0} {...minField} />
+                              </FormControl>
+                            </FormItem>
+                          )}
+                        />
+                        <FormField
+                          control={form.control}
+                          name={`activityTiers.${index}.rate`}
+                          render={({ field: rateField }) => (
+                            <FormItem className='flex-1'>
+                              <FormLabel className='text-xs'>
+                                {t('Multiplier (%)')}
+                              </FormLabel>
+                              <FormControl>
+                                <Input
+                                  type='number'
+                                  min={0}
+                                  step={5}
+                                  {...rateField}
+                                />
+                              </FormControl>
+                            </FormItem>
+                          )}
+                        />
+                        <Button
+                          type='button'
+                          variant='ghost'
+                          size='icon'
+                          onClick={() => tiersArray.remove(index)}
+                          aria-label={t('Remove')}
+                        >
+                          ×
+                        </Button>
+                      </div>
+                    ))}
+                  </div>
+                  <div className='mt-2'>
+                    <Button
+                      type='button'
+                      variant='outline'
+                      size='sm'
+                      onClick={() =>
+                        tiersArray.append({ minDays: 7, rate: 100 })
+                      }
+                    >
+                      {t('Add tier')}
+                    </Button>
+                  </div>
+                  <FormDescription>
+                    {t(
+                      'The highest reached tier applies. Multipliers above 100 reward long streaks.'
+                    )}
+                  </FormDescription>
+                </FormItem>
+              </SettingsControlGroup>
+
+              <SettingsControlGroup>
+                <GroupLabel>{t('Make-up check-in')}</GroupLabel>
+                <FormField
+                  control={form.control}
+                  name='makeupEnabled'
+                  render={({ field }) => (
+                    <SettingsSwitchItem>
+                      <SettingsSwitchContent>
+                        <FormLabel>{t('Enable make-up check-in')}</FormLabel>
+                        <FormDescription>
+                          {t(
+                            'A broken streak can be repaired from the nearest gap, one day per card.'
+                          )}
+                        </FormDescription>
+                      </SettingsSwitchContent>
+                      <FormControl>
+                        <Switch
+                          checked={field.value}
+                          onCheckedChange={field.onChange}
+                        />
+                      </FormControl>
+                    </SettingsSwitchItem>
+                  )}
+                />
+
+                {makeupEnabled && (
+                  <div className='grid gap-6 @md/content:grid-cols-3'>
+                    <FormField
+                      control={form.control}
+                      name='makeupMilestoneDays'
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>{t('Milestone days')}</FormLabel>
+                          <FormControl>
+                            <Input type='number' min={1} {...field} />
+                          </FormControl>
+                          <FormDescription>
+                            {t('One make-up card per this many streak days.')}
+                          </FormDescription>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name='makeupMaxCards'
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>{t('Max cards held')}</FormLabel>
+                          <FormControl>
+                            <Input type='number' min={0} {...field} />
+                          </FormControl>
+                          <FormDescription>
+                            {t('0 means unlimited.')}
+                          </FormDescription>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name='makeupWindowDays'
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>{t('Make-up window (days)')}</FormLabel>
+                          <FormControl>
+                            <Input type='number' min={1} {...field} />
+                          </FormControl>
+                          <FormDescription>
+                            {t('Only gaps within this many days can be repaired.')}
                           </FormDescription>
                           <FormMessage />
                         </FormItem>

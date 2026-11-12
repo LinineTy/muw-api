@@ -184,6 +184,15 @@ export interface QuotaPoolClaimStatus {
   checked_in_today: boolean
   total_claims: number
   total_quota: number
+  // 连续签到与倍率：current_rate 是下一次领取实际生效的倍率。
+  streak_days: number
+  current_rate: number
+  next_tier_days: number
+  next_tier_rate: number
+  // 补签：makeup_target_date 是唯一可补的那一天。
+  makeup_cards: number
+  makeup_available: boolean
+  makeup_target_date: string
 }
 
 /**

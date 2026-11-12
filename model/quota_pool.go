@@ -21,6 +21,7 @@ package model
 import (
 	"errors"
 	"fmt"
+	"math"
 	"math/rand"
 	"strings"
 	"time"
@@ -54,6 +55,7 @@ const (
 const (
 	QuotaRecordKindClaim   = "claim"   // 领取：发放额度
 	QuotaRecordKindCheckin = "checkin" // 打卡：只记录，不发额度
+	QuotaRecordKindMakeup  = "makeup"  // 补签：把某一天补成有效签到日
 )
 
 var (
@@ -64,6 +66,10 @@ var (
 	ErrQuotaPoolBalanceNotAllowed = errors.New("quota pool balance not allowed")
 	ErrQuotaPoolCountLimitReached = errors.New("quota pool count limit reached")
 	ErrQuotaCheckinAlreadyToday   = errors.New("quota checkin already today")
+	ErrMakeupDisabled             = errors.New("quota makeup disabled")
+	ErrMakeupNoStreak             = errors.New("quota makeup has no streak to repair")
+	ErrMakeupOutOfWindow          = errors.New("quota makeup target is out of the window")
+	ErrMakeupNoCard               = errors.New("quota makeup card unavailable")
 )
 
 // QuotaClaimRecord 领取/打卡记录：周期内累计计算 + 历史
@@ -74,9 +80,29 @@ type QuotaClaimRecord struct {
 	PoolPeriodKey string `json:"pool_period_key" gorm:"type:varchar(16);index"` // 全站周期键，如 "2026-08-01" / "2026-W31" / "2026-08"
 	UserPeriodKey string `json:"user_period_key" gorm:"type:varchar(16);index"` // 单用户周期键
 	Quota         int    `json:"quota"`                                         // 发放额度（打卡为 0）
-	Kind          string `json:"kind" gorm:"type:varchar(8);index"`             // claim | checkin
+	Kind          string `json:"kind" gorm:"type:varchar(8);index"`             // claim | checkin | makeup
 	ClaimedAt     int64  `json:"claimed_at" gorm:"bigint"`
+	// BaseQuota 本次的理论额度（未乘连签倍率）；Rate 是实际生效的倍率。
+	// 显示"抽到 5 元，按 25% 实发 1.25 元"靠这两个值。
+	BaseQuota int     `json:"base_quota" gorm:"default:0"`
+	Rate      float64 `json:"rate" gorm:"type:real;default:1"`
+	// ForDate 补签记录补的是哪一天（YYYY-MM-DD）；其它记录为空。
+	ForDate string `json:"for_date" gorm:"type:varchar(10);default:''"`
 }
+
+// QuotaMakeupCard 补签卡：永久有效，一次补一天。连签每满一个里程碑发一张，
+// 同一连签周期内同一个里程碑不会重复发（按 granted_streak 记）。
+type QuotaMakeupCard struct {
+	Id            int    `json:"id"`
+	UserId        int    `json:"user_id" gorm:"not null;index"`
+	Source        string `json:"source" gorm:"type:varchar(16);index"` // streak_reward
+	GrantedAt     int64  `json:"granted_at" gorm:"bigint"`
+	GrantedStreak int    `json:"granted_streak" gorm:"default:0"`
+	UsedAt        int64  `json:"used_at" gorm:"bigint;index;default:0"`
+	UsedFor       string `json:"used_for" gorm:"type:varchar(10);default:''"`
+}
+
+func (QuotaMakeupCard) TableName() string { return "quota_makeup_cards" }
 
 func (QuotaClaimRecord) TableName() string {
 	return "quota_claim_records"
@@ -261,6 +287,19 @@ type QuotaClaimStatus struct {
 	CheckedInToday    bool   `json:"checked_in_today"`
 	TotalClaims       int64  `json:"total_claims"` // 生命周期累计领取次数
 	TotalQuota        int64  `json:"total_quota"`  // 生命周期累计领取额度
+
+	// 连续签到与倍率：StreakDays 是截至今天（今天未签则截至昨天）的连签天数，
+	// CurrentRate 是下一次领取实际生效的倍率。
+	StreakDays   int     `json:"streak_days"`
+	CurrentRate  float64 `json:"current_rate"`
+	NextTierDays int     `json:"next_tier_days"`
+	NextTierRate float64 `json:"next_tier_rate"`
+
+	// 补签：MakeupTargetDate 是唯一可补的那一天（连签起点前一天），
+	// MakeupAvailable 为真表示有卡且在窗口内。
+	MakeupCards      int    `json:"makeup_cards"`
+	MakeupAvailable  bool   `json:"makeup_available"`
+	MakeupTargetDate string `json:"makeup_target_date"`
 }
 
 // GetQuotaClaimStatus 计算当前周期领取状态（只读，不发放）
@@ -330,6 +369,23 @@ func GetQuotaClaimStatus(userId int) (*QuotaClaimStatus, error) {
 		Where("user_id = ? AND kind = ?", userId, QuotaRecordKindClaim).
 		Select("COALESCE(SUM(quota), 0)").Scan(&status.TotalQuota)
 
+	// 连签与倍率：今天已签就从今天算，否则从昨天算（当天还没签不算断签）。
+	streakEnd := now
+	if !checkedIn {
+		streakEnd = now.AddDate(0, 0, -1)
+	}
+	status.StreakDays = consecutiveStreakDaysEndingAt(userId, streakEnd)
+	status.CurrentRate = activityRate(setting, status.StreakDays+1)
+	status.NextTierDays, status.NextTierRate = nextActivityTier(setting, status.StreakDays+1)
+
+	status.MakeupCards = countUnusedMakeupCards(userId)
+	if setting.MakeupEnabled {
+		if target, ok := makeupTargetDate(userId, now, setting.MakeupWindowDays); ok {
+			status.MakeupTargetDate = target
+			status.MakeupAvailable = status.MakeupCards > 0
+		}
+	}
+
 	return status, nil
 }
 
@@ -339,6 +395,248 @@ func GetUserQuotaClaimRecords(userId int, startTs, endTs int64) ([]QuotaClaimRec
 	err := DB.Where("user_id = ? AND claimed_at >= ? AND claimed_at < ?", userId, startTs, endTs).
 		Order("claimed_at asc").Find(&records).Error
 	return records, err
+}
+
+// ---- 连续签到 / 倍率 / 补签 ----
+
+// quotaDayKey 把一个时刻归一成本地日期的字符串键（YYYY-MM-DD）。
+func quotaDayKey(t time.Time) string {
+	local := t.In(time.Local)
+	return local.Format("2006-01-02")
+}
+
+// quotaDayStart 返回该时刻所在日的本地零点。
+func quotaDayStart(t time.Time) time.Time {
+	local := t.In(time.Local)
+	return time.Date(local.Year(), local.Month(), local.Day(), 0, 0, 0, 0, time.Local)
+}
+
+// activeDaySet 取用户最近一段时间里的"有效签到日"：领取 / 打卡按发生日算，
+// 补签按它补的那一天算（for_date）。
+func activeDaySet(userId int, since time.Time) (map[string]bool, error) {
+	var rows []QuotaClaimRecord
+	err := DB.Select("kind", "claimed_at", "for_date").
+		Where("user_id = ? AND (claimed_at >= ? OR kind = ?)", userId, since.Unix(), QuotaRecordKindMakeup).
+		Find(&rows).Error
+	if err != nil {
+		return nil, err
+	}
+	set := make(map[string]bool, len(rows))
+	for _, row := range rows {
+		if row.Kind == QuotaRecordKindMakeup {
+			if row.ForDate != "" {
+				set[row.ForDate] = true
+			}
+			continue
+		}
+		set[quotaDayKey(time.Unix(row.ClaimedAt, 0))] = true
+	}
+	return set, nil
+}
+
+// consecutiveStreakDaysEndingAt 从 end 那天往前数连续有记录的天数；end 当天没有记录
+// 就返回 0（调用方自己决定是否回退一天）。
+func consecutiveStreakDaysEndingAt(userId int, end time.Time) int {
+	start := quotaDayStart(end)
+	set, err := activeDaySet(userId, start.AddDate(0, 0, -400))
+	if err != nil {
+		return 0
+	}
+	days := 0
+	for cursor := start; set[quotaDayKey(cursor)]; cursor = cursor.AddDate(0, 0, -1) {
+		days++
+	}
+	return days
+}
+
+// streakStartDay 当前连签区间的第一天；没有连签时 ok=false。
+func streakStartDay(userId int, now time.Time) (time.Time, int, bool) {
+	end := quotaDayStart(now)
+	set, err := activeDaySet(userId, end.AddDate(0, 0, -400))
+	if err != nil {
+		return time.Time{}, 0, false
+	}
+	if !set[quotaDayKey(end)] {
+		end = end.AddDate(0, 0, -1)
+	}
+	if !set[quotaDayKey(end)] {
+		return time.Time{}, 0, false
+	}
+	cursor := end
+	days := 0
+	for set[quotaDayKey(cursor)] {
+		days++
+		cursor = cursor.AddDate(0, 0, -1)
+	}
+	return cursor.AddDate(0, 0, 1), days, true
+}
+
+// activityRate 连签档位：按 min_days 降序取第一个命中，都不中时用默认倍率。
+// 未配置（档位为空且默认倍率为 0）时按 1 处理，保持不配置时的原有发放行为。
+func activityRate(s *operation_setting.QuotaPoolSetting, streakDays int) float64 {
+	if s == nil {
+		return 1
+	}
+	best := s.DefaultRate
+	if best == 0 {
+		best = 1
+	}
+	bestMin := -1
+	for _, tier := range s.ActivityTiers {
+		if tier.MinDays < 0 || tier.Rate < 0 {
+			continue
+		}
+		if streakDays < tier.MinDays {
+			continue
+		}
+		if tier.MinDays > bestMin {
+			bestMin = tier.MinDays
+			best = tier.Rate
+		}
+	}
+	if best < 0 {
+		return 0
+	}
+	return best
+}
+
+// nextActivityTier 下一次能升到的档位（用于展示"再签 N 天升到 X%"）。
+func nextActivityTier(s *operation_setting.QuotaPoolSetting, streakDays int) (int, float64) {
+	if s == nil {
+		return 0, 0
+	}
+	bestDays := 0
+	bestRate := 0.0
+	for _, tier := range s.ActivityTiers {
+		if tier.MinDays <= streakDays || tier.Rate < 0 {
+			continue
+		}
+		if bestDays == 0 || tier.MinDays < bestDays {
+			bestDays = tier.MinDays
+			bestRate = tier.Rate
+		}
+	}
+	return bestDays, bestRate
+}
+
+// makeupTargetDate 唯一可补的那一天：连签起点前一天。超出窗口或没有连签时 ok=false。
+// 只允许从最近的断点开始顺序补：补完这一天，下一个断点才会成为新的目标。
+func makeupTargetDate(userId int, now time.Time, windowDays int) (string, bool) {
+	start, _, ok := streakStartDay(userId, now)
+	if !ok {
+		return "", false
+	}
+	target := start.AddDate(0, 0, -1)
+	if windowDays > 0 && target.Before(quotaDayStart(now).AddDate(0, 0, -(windowDays-1))) {
+		return "", false
+	}
+	return quotaDayKey(target), true
+}
+
+func countUnusedMakeupCards(userId int) int {
+	var count int64
+	DB.Model(&QuotaMakeupCard{}).Where("user_id = ? AND used_at = 0", userId).Count(&count)
+	return int(count)
+}
+
+// GrantMakeupCardsIfDue 连签达到里程碑时发补签卡：每满 milestone 天一张，最多
+// 持有 maxCards 张。同一连签周期内按"已发数量"去重，用掉卡不会导致重复发放。
+// 失败只记日志，不影响领取本身。
+func GrantMakeupCardsIfDue(userId int, streakDays int) {
+	setting := operation_setting.GetQuotaPoolSetting()
+	if !setting.MakeupEnabled || setting.MakeupMilestoneDays <= 0 || streakDays <= 0 {
+		return
+	}
+	if err := grantMakeupCards(userId, streakDays, setting); err != nil {
+		common.SysLog(fmt.Sprintf("grant quota makeup cards failed: user=%d streak=%d err=%v", userId, streakDays, err))
+	}
+}
+
+func grantMakeupCards(userId int, streakDays int, setting *operation_setting.QuotaPoolSetting) error {
+	start, _, ok := streakStartDay(userId, time.Now())
+	if !ok {
+		return nil
+	}
+	due := streakDays / setting.MakeupMilestoneDays
+	if due <= 0 {
+		return nil
+	}
+	var granted int64
+	if err := DB.Model(&QuotaMakeupCard{}).
+		Where("user_id = ? AND source = ? AND granted_at >= ?", userId, "streak_reward", start.Unix()).
+		Count(&granted).Error; err != nil {
+		return err
+	}
+	held := countUnusedMakeupCards(userId)
+	maxCards := setting.MakeupMaxCards
+	for int(granted) < due {
+		if maxCards > 0 && held >= maxCards {
+			break
+		}
+		card := &QuotaMakeupCard{
+			UserId:        userId,
+			Source:        "streak_reward",
+			GrantedAt:     common.GetTimestamp(),
+			GrantedStreak: int(granted+1) * setting.MakeupMilestoneDays,
+		}
+		if err := DB.Create(card).Error; err != nil {
+			return err
+		}
+		granted++
+		held++
+	}
+	return nil
+}
+
+// ClaimMakeup 用一张补签卡把"连签起点前一天"补成有效签到日。
+// 只能从最近的断点开始顺序补（补完一天，前一个断点才会成为新的目标）。
+func ClaimMakeup(userId int) (*QuotaClaimRecord, error) {
+	setting := operation_setting.GetQuotaPoolSetting()
+	if !setting.MakeupEnabled {
+		return nil, ErrMakeupDisabled
+	}
+	now := time.Now()
+	target, ok := makeupTargetDate(userId, now, setting.MakeupWindowDays)
+	if !ok {
+		if _, _, hasStreak := streakStartDay(userId, now); !hasStreak {
+			return nil, ErrMakeupNoStreak
+		}
+		return nil, ErrMakeupOutOfWindow
+	}
+	record := &QuotaClaimRecord{
+		UserId:    userId,
+		Kind:      QuotaRecordKindMakeup,
+		Quota:     0,
+		BaseQuota: 0,
+		Rate:      1,
+		ForDate:   target,
+		ClaimedAt: common.GetTimestamp(),
+	}
+	periodNow := time.Unix(record.ClaimedAt, 0)
+	record.PoolPeriodKey = quotaPoolPeriodKey(setting.PoolPeriod, periodNow)
+	record.UserPeriodKey = quotaPoolPeriodKey(setting.UserPeriod, periodNow)
+
+	err := DB.Transaction(func(tx *gorm.DB) error {
+		var card QuotaMakeupCard
+		if err := lockForUpdate(tx).Where("user_id = ? AND used_at = 0", userId).
+			Order("id asc").First(&card).Error; err != nil {
+			return ErrMakeupNoCard
+		}
+		res := tx.Model(&QuotaMakeupCard{}).
+			Where("id = ? AND used_at = 0", card.Id).
+			Updates(map[string]interface{}{"used_at": record.ClaimedAt, "used_for": target})
+		if res.Error != nil {
+			return res.Error
+		}
+		if res.RowsAffected == 0 {
+			return ErrMakeupNoCard
+		}
+		return tx.Create(record).Error
+	})
+	if err != nil {
+		return nil, err
+	}
+	return record, nil
 }
 
 // ClaimQuota 用户从额度池领取（规则校验 + 发放），照 UserCheckin 的跨库事务写法
@@ -371,21 +669,40 @@ func ClaimQuota(userId int) (*QuotaClaimRecord, error) {
 		}
 	}
 
-	quotaAwarded := computeQuotaAmount(setting)
+	baseQuota := computeQuotaAmount(setting)
+	// 连签倍率：今天这一次签完之后的天数 = 截至昨天的连签 + 1。
+	streakDays := consecutiveStreakDaysEndingAt(userId, now.AddDate(0, 0, -1)) + 1
+	rate := activityRate(setting, streakDays)
+	quotaAwarded := int(math.Round(float64(baseQuota) * rate))
+	if quotaAwarded < 0 {
+		quotaAwarded = 0
+	}
 
 	record := &QuotaClaimRecord{
 		UserId:        userId,
 		PoolPeriodKey: poolKey,
 		UserPeriodKey: userKey,
 		Quota:         quotaAwarded,
+		BaseQuota:     baseQuota,
+		Rate:          rate,
 		Kind:          QuotaRecordKindClaim,
 		ClaimedAt:     now.Unix(),
 	}
 
+	var (
+		saved *QuotaClaimRecord
+		err   error
+	)
 	if common.UsingMainDatabase(common.DatabaseTypeSQLite) {
-		return claimQuotaWithoutTransaction(record, setting, quotaAwarded, poolKey, userKey)
+		saved, err = claimQuotaWithoutTransaction(record, setting, quotaAwarded, poolKey, userKey)
+	} else {
+		saved, err = claimQuotaWithTransaction(record, setting, quotaAwarded, poolKey, userKey)
 	}
-	return claimQuotaWithTransaction(record, setting, quotaAwarded, poolKey, userKey)
+	if err != nil {
+		return nil, err
+	}
+	GrantMakeupCardsIfDue(userId, streakDays)
+	return saved, nil
 }
 
 // CheckInQuota 用户打卡（不发额度，只记录），每天一次
@@ -419,6 +736,7 @@ func CheckInQuota(userId int) (*QuotaClaimRecord, error) {
 	if err := DB.Create(record).Error; err != nil {
 		return nil, err
 	}
+	GrantMakeupCardsIfDue(userId, consecutiveStreakDaysEndingAt(userId, now))
 	return record, nil
 }
 

@@ -263,6 +263,9 @@ var migrations = []Migration{
 	// redemptions.assigned_user_id / listed / remark 列（兑换码领取页）：已有表上的
 	// 新列，存量库走"跳过 AutoMigrate"路径，由 ensureRedemptionClaimColumns 幂等补齐。
 	{Name: "261112-redemption-claim-columns", Up: func(db *gorm.DB) error { return nil }},
+	// quota_claim_records 的倍率列与 quota_makeup_cards 表（连续签到倍率与补签）：
+	// 新列/新表，存量库走"跳过 AutoMigrate"路径，由 ensureQuotaPoolActivityColumns 幂等补齐。
+	{Name: "261112-quota-pool-activity", Up: func(db *gorm.DB) error { return nil }},
 }
 
 // ensureSchemaMigrationsTable 用纯 SQL 建 schema_migrations（主键 name，自带日期前缀），

@@ -27,6 +27,7 @@ import dayjs from '@/lib/dayjs'
 import { cn } from '@/lib/utils'
 
 import {
+  claimMakeup,
   claimQuotaPool,
   getQuotaPoolRecords,
   getQuotaPoolStatus,
@@ -183,15 +184,37 @@ export function QuotaPoolClaimCard({
     try {
       const res = await claimQuotaPool()
       if (res.success && res.data) {
-        toast.success(
-          t('Claimed {{quota}} from the quota pool', {
-            quota: fmtQuota(res.data.quota),
-          })
-        )
+        const base = res.data.base_quota ?? 0
+        const rate = res.data.rate ?? 1
+        if (rate !== 1 && base > 0) {
+          toast.success(
+            t('Claimed {{quota}} (base {{base}} × {{rate}})', {
+              quota: fmtQuota(res.data.quota),
+              base: fmtQuota(base),
+              rate: `${Math.round(rate * 100)}%`,
+            })
+          )
+        } else {
+          toast.success(
+            t('Claimed {{quota}} from the quota pool', {
+              quota: fmtQuota(res.data.quota),
+            })
+          )
+        }
         onBalanceChange?.()
         refetchStatus()
         refetchRecords()
       } else {
+        // 额度到限/不在时间窗：仍把今天记为签到，连签不中断。
+        if (!checkedInToday) {
+          const fallback = await quotaCheckIn()
+          if (fallback.success) {
+            toast.success(t('Checked in today'))
+            refetchStatus()
+            refetchRecords()
+            return
+          }
+        }
         toast.error(res.message || t('Failed to claim quota'))
       }
     } catch {
@@ -200,7 +223,28 @@ export function QuotaPoolClaimCard({
       actionInFlightRef.current = false
       setActionLoading(false)
     }
-  }, [onBalanceChange, refetchRecords, refetchStatus, t])
+  }, [checkedInToday, onBalanceChange, refetchRecords, refetchStatus, t])
+
+  const handleMakeup = useCallback(async () => {
+    if (actionInFlightRef.current) return
+    actionInFlightRef.current = true
+    setActionLoading(true)
+    try {
+      const res = await claimMakeup()
+      if (res.success && res.data) {
+        toast.success(t('Made up the check-in for {{date}}', { date: res.data.for_date }))
+        refetchStatus()
+        refetchRecords()
+      } else {
+        toast.error(res.message || t('Failed to make up the check-in'))
+      }
+    } catch {
+      toast.error(t('Failed to make up the check-in'))
+    } finally {
+      actionInFlightRef.current = false
+      setActionLoading(false)
+    }
+  }, [refetchRecords, refetchStatus, t])
 
   const handleCheckIn = useCallback(async () => {
     if (actionInFlightRef.current) return
@@ -306,21 +350,24 @@ export function QuotaPoolClaimCard({
     )
   }
 
-  let actionLabel = t('Claim')
+  // 签到与领取是同一个动作：能领就「签到领取」；只能签（额度到限）时退回「签到」。
+  let actionLabel = t('Check in and claim')
   let actionDisabled = false
   let onAction = handleClaim
   if (actionLoading) {
     actionLabel = t('Claiming...')
     actionDisabled = true
+  } else if (claimedToday) {
+    actionDisabled = true
+    actionLabel = t('Claimed today')
   } else if (canClaim) {
-    actionLabel = t('Claim')
+    actionLabel = t('Check in and claim')
     onAction = handleClaim
   } else if (canCheckIn) {
     actionLabel = t('Check in')
     onAction = handleCheckIn
   } else {
     actionDisabled = true
-    actionLabel = checkedInToday ? t('Checked in today') : t('Claim')
   }
 
   const headerSubtitle = claimedToday
@@ -372,19 +419,35 @@ export function QuotaPoolClaimCard({
                 </p>
               </div>
             </button>
-            <Button
-              onClick={onAction}
-              disabled={actionDisabled}
-              size='sm'
-              className='w-full shrink-0 @md/content:w-auto'
-            >
-              {actionLabel}
-            </Button>
+            <div className='flex w-full shrink-0 gap-2 @md/content:w-auto'>
+              {status?.makeup_available && (
+                <Button
+                  variant='outline'
+                  onClick={handleMakeup}
+                  disabled={actionLoading}
+                  size='sm'
+                  className='shrink-0'
+                  title={t('Make up the check-in for {{date}}', {
+                    date: status.makeup_target_date,
+                  })}
+                >
+                  {t('Make up')}
+                </Button>
+              )}
+              <Button
+                onClick={onAction}
+                disabled={actionDisabled}
+                size='sm'
+                className='flex-1 @md/content:flex-none'
+              >
+                {actionLabel}
+              </Button>
+            </div>
           </div>
         </div>
 
         {/* Stats */}
-        <div className='grid grid-cols-3 gap-px border-b'>
+        <div className='grid grid-cols-4 gap-px border-b'>
           <div className='bg-card p-3 text-center @md/content:p-5'>
             <div className='text-xl font-semibold tracking-tight tabular-nums @md/content:text-2xl'>
               {status?.user_count || 0}
@@ -407,6 +470,17 @@ export function QuotaPoolClaimCard({
             </div>
             <div className='text-muted-foreground mt-0.5 text-[10px] font-medium @md/content:mt-1 @md/content:text-xs'>
               {t('Global issued this period')}
+            </div>
+          </div>
+          <div className='bg-card p-3 text-center @md/content:p-5'>
+            <div className='text-xl font-semibold tracking-tight tabular-nums @md/content:text-2xl'>
+              {status?.streak_days || 0}
+            </div>
+            <div className='text-muted-foreground mt-0.5 text-[10px] font-medium @md/content:mt-1 @md/content:text-xs'>
+              {t('Streak days')}
+              {status && status.current_rate !== 1 && (
+                <span className='ml-1'>· {Math.round(status.current_rate * 100)}%</span>
+              )}
             </div>
           </div>
         </div>
