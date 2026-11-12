@@ -249,3 +249,42 @@ export async function adminUnbindCustomOAuth(
   )
   return res.data
 }
+
+// ============================================================================
+// User Channel Blocks (admin)
+// ============================================================================
+
+export type UserChannelBlock = {
+  channel_id: number
+  channel_name: string
+  remark?: string
+  created_at?: number
+}
+
+/** 用户 × 渠道 的永久禁用清单：命中的渠道对这名字用户不参与选路。 */
+export async function listUserChannelBlocks(
+  userId: number
+): Promise<UserChannelBlock[]> {
+  const res = await api.get(`/api/user/${userId}/channel_blocks`)
+  return (res.data?.data?.items ?? []) as UserChannelBlock[]
+}
+
+export async function addUserChannelBlock(
+  userId: number,
+  channelId: number
+): Promise<ApiResponse> {
+  const res = await api.post(`/api/user/${userId}/channel_blocks`, {
+    channel_id: channelId,
+  })
+  return res.data
+}
+
+export async function deleteUserChannelBlock(
+  userId: number,
+  channelId: number
+): Promise<ApiResponse> {
+  const res = await api.delete(
+    `/api/user/${userId}/channel_blocks/${channelId}`
+  )
+  return res.data
+}

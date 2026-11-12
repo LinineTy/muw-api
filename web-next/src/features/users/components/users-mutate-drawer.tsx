@@ -88,6 +88,7 @@ import {
   transformUserToFormDefaults,
 } from '../lib'
 import type { User } from '../types'
+import { UserChannelBlockSection } from './user-channel-block-section'
 import { UserGroupPinSection } from './user-group-pin-section'
 import { UserQuotaDialog } from './user-quota-dialog'
 import { useUsers } from './users-provider'
@@ -614,6 +615,13 @@ export function UsersMutateDrawer({
                     userId={currentRow.id}
                     onChanged={refreshUserData}
                   />
+                </SideDrawerSection>
+              )}
+
+              {/* 渠道禁用（更新）：这里的规则是永久的，命中的渠道对这名字用户不参与选路 */}
+              {isUpdate && currentRow && (
+                <SideDrawerSection>
+                  <UserChannelBlockSection userId={currentRow.id} />
                 </SideDrawerSection>
               )}
 

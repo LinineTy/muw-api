@@ -40,6 +40,8 @@ const (
 	FilterTaskPluginEndpoint ChannelFilterKind = "task_plugin_endpoint"
 	FilterTaskPluginIdentity ChannelFilterKind = "task_plugin_identity"
 	FilterResponsesWebSocket ChannelFilterKind = "responses_websocket"
+	// FilterUserChannelBlock 用户 × 渠道的永久禁用：命中的渠道对这名用户不可见。
+	FilterUserChannelBlock ChannelFilterKind = "user_channel_block"
 )
 
 type ChannelFilter struct {
@@ -51,6 +53,8 @@ type ChannelFilter struct {
 	// TaskPluginRelayOnly excludes endpoint candidates after an ordinary relay
 	// channel wins selection, so retries keep using the same protocol handler.
 	TaskPluginRelayOnly bool
+	// BlockedChannelIds 走 FilterUserChannelBlock 时生效：这些渠道直接不参与选路。
+	BlockedChannelIds []int
 }
 
 type ChannelConstraints struct {

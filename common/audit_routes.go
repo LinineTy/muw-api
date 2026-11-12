@@ -12,6 +12,8 @@ var AuditRouteActions = map[string]string{
 	"POST /api/user/topup/complete":                    "user.topup_complete",
 	"DELETE /api/user/:id/reset_passkey":               "user.reset_passkey",
 	"DELETE /api/user/:id/oauth/bindings/:provider_id": "user.oauth_unbind",
+	"POST /api/user/:id/channel_blocks":                "user.channel_block",
+	"DELETE /api/user/:id/channel_blocks/:channel_id":  "user.channel_unblock",
 
 	// 系统设置（root）
 	"POST /api/option/rest_model_ratio":         "option.reset_ratio",

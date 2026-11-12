@@ -453,6 +453,14 @@ func migrateDB() error {
 	if err := ensureQuotaPoolActivityColumns(DB); err != nil {
 		return err
 	}
+	// user_channel_blocks 表（用户 × 渠道 永久禁用，）：新表，存量库走"跳过
+	// AutoMigrate"路径，必须在这里幂等建表并装载内存索引。
+	if err := EnsureUserChannelBlockTable(DB); err != nil {
+		return err
+	}
+	if err := RefreshUserChannelBlockCache(); err != nil {
+		return err
+	}
 	// channel_test_records.ttft_ms / output_tokens 列（健康页性能指标）：已有表上的
 	// 新列，已最新版本库走"跳过 AutoMigrate"路径，必须在这里幂等补齐。
 	if err := ensureChannelTestRecordPerfColumns(DB); err != nil {
@@ -746,6 +754,7 @@ func autoMigrateAll() error {
 		&TwoFABackupCode{},
 		&QuotaClaimRecord{},
 		&QuotaMakeupCard{},
+		&UserChannelBlock{},
 		&QuotaClaimLock{},
 		&UserCountLock{},
 		&SubscriptionOrder{},

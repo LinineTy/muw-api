@@ -24,6 +24,14 @@ func GetChannelConstraints(c *gin.Context) *dto.ChannelConstraints {
 		return existing
 	}
 	constraints := &dto.ChannelConstraints{}
+	// 用户 × 渠道 的永久禁用：被拿掉的渠道作为过滤条件塞进来，选路时直接看不见。
+	// 每次请求只读一次内存索引，不打库。
+	if blocked := model.BlockedChannelIDsForUser(c.GetInt("id")); len(blocked) > 0 {
+		constraints.AddFilter(dto.ChannelFilter{
+			Kind:              dto.FilterUserChannelBlock,
+			BlockedChannelIds: blocked,
+		})
+	}
 	common.SetContextKey(c, constant.ContextKeyChannelConstraints, constraints)
 	return constraints
 }

@@ -1028,6 +1028,10 @@ func BatchDeleteChannels(ids []int) (int64, error) {
 		if err := DeleteChannelAccountBindingsForChannels(tx, chunk); err != nil {
 			common.SysLog(fmt.Sprintf("delete channel account bindings failed: %v", err))
 		}
+		if err := deleteUserChannelBlocksForChannels(tx, chunk); err != nil {
+			tx.Rollback()
+			return 0, err
+		}
 		for _, id := range chunk {
 			if err := DeleteAssignmentsForChannel(tx, id); err != nil {
 				tx.Rollback()
@@ -1037,6 +1041,9 @@ func BatchDeleteChannels(ids []int) (int64, error) {
 	}
 	if err := tx.Commit().Error; err != nil {
 		return 0, err
+	}
+	if err := RefreshUserChannelBlockCache(); err != nil {
+		common.SysLog(fmt.Sprintf("refresh user channel block cache failed: %v", err))
 	}
 	return deletedCount, nil
 }

@@ -266,6 +266,9 @@ var migrations = []Migration{
 	// quota_claim_records 的倍率列与 quota_makeup_cards 表（连续签到倍率与补签）：
 	// 新列/新表，存量库走"跳过 AutoMigrate"路径，由 ensureQuotaPoolActivityColumns 幂等补齐。
 	{Name: "261112-quota-pool-activity", Up: func(db *gorm.DB) error { return nil }},
+	// user_channel_blocks 表（用户 × 渠道 永久禁用）：新表，存量库走"跳过 AutoMigrate"
+	// 路径，由 EnsureUserChannelBlockTable 幂等建表。
+	{Name: "261113-user-channel-blocks", Up: func(db *gorm.DB) error { return nil }},
 }
 
 // ensureSchemaMigrationsTable 用纯 SQL 建 schema_migrations（主键 name，自带日期前缀），

@@ -575,6 +575,10 @@ const AUDIT_TEMPLATE_TABLE: Record<
   'user.topup_complete': 'Completed top-up order for the user',
   'user.reset_passkey': 'Reset the user passkey',
   'user.oauth_unbind': 'Removed an OAuth binding for the user',
+  'user.channel_block':
+    'Removed channel {{channel_id}} from routing for user #{{id}}',
+  'user.channel_unblock':
+    'Restored channel {{channel_id}} to routing for user #{{id}}',
   // System settings
   'option.update': 'Updated system setting {{key}}',
   'option.passkey_domains':

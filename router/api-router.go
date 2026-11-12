@@ -182,6 +182,10 @@ func SetApiRouter(router *gin.Engine) {
 				adminRoute.PUT("/", controller.UpdateUser)
 				adminRoute.DELETE("/:id", controller.DeleteUser)
 				adminRoute.DELETE("/:id/reset_passkey", controller.AdminResetPasskey)
+				// 用户 × 渠道 的永久禁用（）：被拿掉的渠道对该用户直接从选路候选里消失。
+				adminRoute.GET("/:id/channel_blocks", controller.GetUserChannelBlocks)
+				adminRoute.POST("/:id/channel_blocks", controller.AddUserChannelBlock)
+				adminRoute.DELETE("/:id/channel_blocks/:channel_id", controller.DeleteUserChannelBlock)
 
 				// Admin 2FA routes
 				adminRoute.GET("/2fa/stats", controller.Admin2FAStats)
