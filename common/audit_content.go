@@ -28,9 +28,10 @@ var auditContentTemplates = map[string]string{
 	"user.topup_complete":   "Completed top-up order for the user",
 	"user.oauth_unbind":     "Removed an OAuth binding for the user",
 	// 用户 × 渠道 的永久禁用：路由参数是 :id（用户）与 :channel_id（渠道）。
-	"user.channel_block":   "Removed channel ${channel_id} from routing for user #${id}",
-	"user.channel_unblock": "Restored channel ${channel_id} to routing for user #${id}",
-	"option.update":        "Updated system setting ${key}",
+	"user.channel_block":       "Removed channel ${channel_id} from routing for user #${id}",
+	"user.channel_block_batch": "Removed ${added} of ${count} channels from routing for user #${id}: ${channel_ids}",
+	"user.channel_unblock":     "Restored channel ${channel_id} to routing for user #${id}",
+	"option.update":            "Updated system setting ${key}",
 	// 通知页的「发送测试通知」：不写配置，只验证通道是否通畅。
 	"option.notifications_test": "Sent a test notification",
 

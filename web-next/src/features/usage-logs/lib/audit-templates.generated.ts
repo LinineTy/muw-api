@@ -163,6 +163,7 @@ export type BackendAuditAction =
   | 'user.binding_start'
   | 'user.binding_unbind'
   | 'user.channel_block'
+  | 'user.channel_block_batch'
   | 'user.channel_unblock'
   | 'user.create'
   | 'user.delete'
@@ -344,6 +345,7 @@ export const BACKEND_AUDIT_ACTIONS: BackendAuditAction[] = [
   'user.binding_start',
   'user.binding_unbind',
   'user.channel_block',
+  'user.channel_block_batch',
   'user.channel_unblock',
   'user.create',
   'user.delete',

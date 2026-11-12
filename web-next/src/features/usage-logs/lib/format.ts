@@ -577,6 +577,8 @@ const AUDIT_TEMPLATE_TABLE: Record<
   'user.oauth_unbind': 'Removed an OAuth binding for the user',
   'user.channel_block':
     'Removed channel {{channel_id}} from routing for user #{{id}}',
+  'user.channel_block_batch':
+    'Removed {{added}} of {{count}} channels from routing for user #{{id}}: {{channel_ids}}',
   'user.channel_unblock':
     'Restored channel {{channel_id}} to routing for user #{{id}}',
   // System settings

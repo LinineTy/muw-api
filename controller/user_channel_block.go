@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"strconv"
+	"strings"
 
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/model"
@@ -98,9 +99,27 @@ func AddUserChannelBlock(c *gin.Context) {
 		}
 		added++
 	}
+	// 渠道 id 在请求体里，兜底审计只能取到路由参数（:id）⇒ 这里手动埋点，
+	// 否则审计内容会渲染成 "Removed channel  from routing for user #25"。
 	if len(channelIds) > 1 {
+		ids := make([]string, 0, len(channelIds))
+		for _, channelId := range channelIds {
+			ids = append(ids, strconv.Itoa(channelId))
+		}
+		recordManageAudit(c, "user.channel_block_batch", map[string]any{
+			"id":          userId,
+			"channel_ids": strings.Join(ids, ", "),
+			"count":       len(ids),
+			"added":       added,
+		})
 		common.ApiSuccess(c, gin.H{"added": added})
 		return
+	}
+	if len(channelIds) == 1 {
+		recordManageAudit(c, "user.channel_block", map[string]any{
+			"id":         userId,
+			"channel_id": channelIds[0],
+		})
 	}
 	common.ApiSuccess(c, nil)
 }
@@ -121,6 +140,10 @@ func DeleteUserChannelBlock(c *gin.Context) {
 		common.ApiError(c, err)
 		return
 	}
+	recordManageAudit(c, "user.channel_unblock", map[string]any{
+		"id":         userId,
+		"channel_id": channelId,
+	})
 	common.ApiSuccess(c, nil)
 }
 

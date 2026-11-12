@@ -63,7 +63,13 @@ func TestRecordUserChannelBlockSkipsLeavesPolicyEvent(t *testing.T) {
 		map[int]*model.Channel{7101: blockedChannel, 7102: otherChannel},
 		map[string]map[string][]int{"default": {"gpt-4o": {7101, 7102}}},
 	)
-	t.Cleanup(func() { model.SetChannelSelectionIndexForTest(nil, nil) })
+	t.Cleanup(func() {
+		model.SetChannelSelectionIndexForTest(nil, nil)
+		if originalMemoryCacheEnabled && originalDB != nil &&
+			originalDB.Migrator().HasTable(&model.Channel{}) {
+			model.InitChannelCache()
+		}
+	})
 
 	const userId = 42
 	require.NoError(t, model.AddUserChannelBlock(&model.UserChannelBlock{UserId: userId, ChannelId: 7101}))
