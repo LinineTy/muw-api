@@ -459,10 +459,7 @@ export function QuotaPoolClaimCard({
             {
               value: String(status?.streak_days || 0),
               label: t('Streak days'),
-              note:
-                status && status.current_rate !== 1
-                  ? `${Math.round(status.current_rate * 100)}%`
-                  : '',
+              note: '',
             },
             {
               value: fmtQuota(status?.user_granted || 0),
@@ -489,6 +486,31 @@ export function QuotaPoolClaimCard({
             </div>
           ))}
         </div>
+
+        {status && (
+          <div className='text-muted-foreground flex flex-wrap items-center gap-x-4 gap-y-1 border-b px-3 py-2 text-xs @md/content:px-5'>
+            <span>
+              {t('Current multiplier')}:{' '}
+              <span className='text-foreground font-medium'>
+                {Math.round((status.current_rate || 1) * 100)}%
+              </span>
+            </span>
+            {status.next_tier_days > 0 && (
+              <span>
+                {t('{{n}} more check-ins to reach {{rate}}%', {
+                  n: status.next_tier_days,
+                  rate: Math.round((status.next_tier_rate || 1) * 100),
+                })}
+              </span>
+            )}
+            <span>
+              {t('Makeup cards')}:{' '}
+              <span className='text-foreground font-medium'>
+                {status.makeup_cards || 0}
+              </span>
+            </span>
+          </div>
+        )}
 
         {!collapsed && (
           <>

@@ -97,3 +97,18 @@ func DeleteUserChannelBlock(c *gin.Context) {
 	}
 	common.ApiSuccess(c, nil)
 }
+
+// GetChannelBlockedUsers 渠道视角：谁被拿掉了这条渠道（管理端）。
+func GetChannelBlockedUsers(c *gin.Context) {
+	channelId, err := strconv.Atoi(c.Param("id"))
+	if err != nil || channelId <= 0 {
+		common.ApiErrorMsg(c, "参数错误")
+		return
+	}
+	rows, err := model.ListChannelBlockUsers(channelId)
+	if err != nil {
+		common.ApiError(c, err)
+		return
+	}
+	common.ApiSuccess(c, gin.H{"items": rows})
+}

@@ -160,6 +160,22 @@ export async function getChannel(id: number): Promise<GetChannelResponse> {
   return res.data
 }
 
+export type ChannelBlockedUser = {
+  user_id: number
+  username: string
+  display_name: string
+  remark: string
+  created_at: number
+}
+
+/** 被拿掉这条渠道的用户（用户 × 渠道永久禁用的渠道视角）。 */
+export async function listChannelBlockedUsers(
+  channelId: number
+): Promise<ChannelBlockedUser[]> {
+  const res = await api.get(`/api/channel/${channelId}/channel_blocks`)
+  return (res.data?.data?.items ?? []) as ChannelBlockedUser[]
+}
+
 /**
  * Get channel operations summary for administrators
  */

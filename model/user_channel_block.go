@@ -119,3 +119,24 @@ func deleteUserChannelBlocksForChannels(tx *gorm.DB, channelIds []int) error {
 	}
 	return tx.Where("channel_id in (?)", channelIds).Delete(&UserChannelBlock{}).Error
 }
+
+// ChannelBlockUser 渠道视角的禁用名单：谁不能用这条渠道。
+type ChannelBlockUser struct {
+	UserId      int    `json:"user_id"`
+	Username    string `json:"username"`
+	DisplayName string `json:"display_name"`
+	Remark      string `json:"remark"`
+	CreatedAt   int64  `json:"created_at"`
+}
+
+// ListChannelBlockUsers 按渠道反查被拿掉它的用户（用户名取自 users，删号后留空）。
+func ListChannelBlockUsers(channelId int) ([]ChannelBlockUser, error) {
+	rows := make([]ChannelBlockUser, 0)
+	err := DB.Table("user_channel_blocks AS b").
+		Select("b.user_id, u.username, u.display_name, b.remark, b.created_at").
+		Joins("LEFT JOIN users u ON u.id = b.user_id").
+		Where("b.channel_id = ?", channelId).
+		Order("b.user_id asc").
+		Scan(&rows).Error
+	return rows, err
+}

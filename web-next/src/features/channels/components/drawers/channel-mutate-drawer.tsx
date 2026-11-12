@@ -248,6 +248,7 @@ import { ModelRedirectPanel } from '../model-redirect-panel'
 import { NumericSpinnerInput } from '../numeric-spinner-input'
 import { ResponsesWebSocketSetting } from '../responses-websocket-setting'
 import { UpstreamModelSelection } from '../upstream-model-selection'
+import { ChannelAccessBlockSection } from './sections/channel-access-block-section'
 import { ChannelBoundAccounts } from './channel-bound-accounts'
 import {
   ChannelConfiguration,
@@ -5259,6 +5260,9 @@ export function ChannelMutateDrawer({
               </fieldset>
             </div>
             {fieldPassthroughFields}
+            {channelId ? (
+              <ChannelAccessBlockSection channelId={channelId} />
+            ) : null}
           </>
         }
         other={
