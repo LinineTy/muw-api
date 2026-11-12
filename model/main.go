@@ -442,6 +442,11 @@ func migrateDB() error {
 	if err := ensureUserCreditScoreExemptColumn(DB); err != nil {
 		return err
 	}
+	// redemptions.assigned_user_id / listed / remark 列（兑换码领取页，）：
+	// 已有表上的新列，已最新版本库走"跳过 AutoMigrate"路径，必须在这里幂等补齐。
+	if err := ensureRedemptionClaimColumns(DB); err != nil {
+		return err
+	}
 	// channel_test_records.ttft_ms / output_tokens 列（健康页性能指标）：已有表上的
 	// 新列，已最新版本库走"跳过 AutoMigrate"路径，必须在这里幂等补齐。
 	if err := ensureChannelTestRecordPerfColumns(DB); err != nil {
@@ -1505,6 +1510,22 @@ func ensureAccountDisableRuleThresholdColumn(db *gorm.DB) error {
 		return nil
 	}
 	return db.Migrator().AddColumn(&Account{}, "DisableRuleThreshold")
+}
+
+// ensureRedemptionClaimColumns 幂等补兑换码领取页用到的三列。
+func ensureRedemptionClaimColumns(db *gorm.DB) error {
+	if !db.Migrator().HasTable(&Redemption{}) {
+		return nil
+	}
+	for _, name := range []string{"AssignedUserId", "Listed", "Remark"} {
+		if db.Migrator().HasColumn(&Redemption{}, name) {
+			continue
+		}
+		if err := db.Migrator().AddColumn(&Redemption{}, name); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // ensureUserCreditScoreExemptColumn 幂等补 users.credit_score_exempt 列。

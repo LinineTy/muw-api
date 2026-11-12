@@ -60,6 +60,9 @@ export function getRedemptionFormSchema(t: TFunction) {
       .max(REDEMPTION_VALIDATION.MAX_USES_MAX, msg.MAX_USES_INVALID)
       .optional(),
     is_trap: z.boolean().optional(),
+    assigned_user_id: z.number().int().min(0).optional(),
+    listed: z.boolean().optional(),
+    remark: z.string().max(200).optional(),
   })
 }
 
@@ -71,6 +74,9 @@ export type RedemptionFormValues = {
   type?: number
   max_uses?: number
   is_trap?: boolean
+  assigned_user_id?: number
+  listed?: boolean
+  remark?: string
 }
 
 // ============================================================================
@@ -85,6 +91,9 @@ export const REDEMPTION_FORM_DEFAULT_VALUES: RedemptionFormValues = {
   type: REDEMPTION_TYPE.TOPUP,
   max_uses: 1,
   is_trap: false,
+  assigned_user_id: 0,
+  listed: false,
+  remark: '',
 }
 
 // ============================================================================
@@ -113,6 +122,12 @@ export function transformFormDataToPayload(
     max_uses: data.max_uses ?? 1,
     // 诱捕标记只对注册邀请码有意义。
     is_trap: type === REDEMPTION_TYPE.INVITE ? (data.is_trap ?? false) : false,
+    // 邀请码不携带额度，也不出现在领取页。
+    assigned_user_id:
+      type === REDEMPTION_TYPE.INVITE ? 0 : (data.assigned_user_id ?? 0),
+    listed:
+      type === REDEMPTION_TYPE.INVITE ? false : (data.listed ?? false),
+    remark: type === REDEMPTION_TYPE.INVITE ? '' : (data.remark ?? ''),
   }
 }
 
@@ -133,5 +148,8 @@ export function transformRedemptionToFormDefaults(
     type: redemption.type,
     max_uses: redemption.max_uses,
     is_trap: redemption.is_trap,
+    assigned_user_id: redemption.assigned_user_id ?? 0,
+    listed: redemption.listed ?? false,
+    remark: redemption.remark ?? '',
   }
 }

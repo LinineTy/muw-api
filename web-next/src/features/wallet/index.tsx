@@ -28,6 +28,7 @@ import { getSelf } from '@/lib/api'
 import { MySubscriptionsProvider } from '@/features/my-subscriptions/components/my-subscriptions-provider'
 
 import { AffiliateRewardsCard } from './components/affiliate-rewards-card'
+import { ClaimConfirmDialog } from './components/dialogs/claim-confirm-dialog'
 import { PaymentConfirmDialog } from './components/dialogs/payment-confirm-dialog'
 import { RedemptionDialog } from './components/dialogs/redemption-dialog'
 import { TransferDialog } from './components/dialogs/transfer-dialog'
@@ -51,6 +52,7 @@ import type {
   UserWalletData,
   PaymentMethod,
   PresetAmount,
+  ClaimableRedemption,
 } from './types'
 
 interface WalletProps {
@@ -70,6 +72,7 @@ export function Wallet(props: WalletProps) {
   const [confirmDialogOpen, setConfirmDialogOpen] = useState(false)
   const [transferDialogOpen, setTransferDialogOpen] = useState(false)
   const [redemptionDialogOpen, setRedemptionDialogOpen] = useState(false)
+  const [claimTarget, setClaimTarget] = useState<ClaimableRedemption | null>(null)
 
   const { status } = useStatus()
   const { currency } = useSystemConfig()
@@ -100,7 +103,8 @@ export function Wallet(props: WalletProps) {
     transferQuota,
     transferring,
   } = useAffiliate()
-  const { redeeming, redeemCode } = useRedemption()
+  const { redeeming, redeemCode, claimable, claimableLoading, refetchClaimable } =
+    useRedemption()
 
   // Fetch and refresh user data
   const fetchUser = useCallback(async () => {
@@ -318,6 +322,23 @@ export function Wallet(props: WalletProps) {
         onRedeem={handleRedeem}
         redeeming={redeeming}
         topupLink={topupInfo?.topup_link}
+        claimable={claimable}
+        claimableLoading={claimableLoading}
+        onClaim={setClaimTarget}
+      />
+
+      <ClaimConfirmDialog
+        item={claimTarget}
+        open={claimTarget !== null}
+        onOpenChange={(open) => {
+          if (!open) {
+            setClaimTarget(null)
+          }
+        }}
+        onClaimed={() => {
+          void fetchUser()
+          refetchClaimable()
+        }}
       />
     </>
   )

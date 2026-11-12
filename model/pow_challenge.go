@@ -26,6 +26,8 @@ const (
 	PoWPurposeActivation = "activation"
 	// PoWPurposePreAuth 登录、注册与第三方登录的前置校验。
 	PoWPurposePreAuth = "preauth"
+	// PoWPurposeRedeem 领取页领取兑换码前的一次性校验。
+	PoWPurposeRedeem = "redeem"
 )
 
 // ActivationPoWChallengeTTL 单个挑战的有效期。

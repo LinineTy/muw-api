@@ -17,6 +17,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import i18next from 'i18next'
+import { useQuery } from '@tanstack/react-query'
 import { useState, useCallback } from 'react'
 import { toast } from 'sonner'
 
@@ -24,7 +25,7 @@ import { getSelf } from '@/lib/api'
 import { formatQuota } from '@/lib/format'
 import { handleServerError } from '@/lib/handle-server-error'
 
-import { redeemTopupCode } from '../api'
+import { getClaimableRedemptions, redeemTopupCode } from '../api'
 
 // ============================================================================
 // Redemption Hook
@@ -32,6 +33,18 @@ import { redeemTopupCode } from '../api'
 
 export function useRedemption() {
   const [redeeming, setRedeeming] = useState(false)
+
+  // 领取页列表：打开弹窗时拉一次，领完由调用方 invalidate。
+  const claimableQuery = useQuery({
+    queryKey: ['wallet', 'claimable-redemptions'],
+    queryFn: getClaimableRedemptions,
+    staleTime: 30 * 1000,
+  })
+  const claimable = claimableQuery.data?.data?.items ?? []
+  const claimableLoading = claimableQuery.isLoading
+  const refetchClaimable = useCallback(() => {
+    void claimableQuery.refetch()
+  }, [claimableQuery])
 
   const redeemCode = useCallback(async (code: string): Promise<boolean> => {
     if (!code || code.trim() === '') {
@@ -67,5 +80,8 @@ export function useRedemption() {
   return {
     redeeming,
     redeemCode,
+    claimable,
+    claimableLoading,
+    refetchClaimable,
   }
 }

@@ -125,6 +125,11 @@ func SetApiRouter(router *gin.Engine) {
 				selfRoute.GET("/topup/info", controller.GetTopUpInfo)
 				selfRoute.GET("/topup/self", controller.GetUserTopUps)
 				selfRoute.POST("/topup", middleware.CriticalRateLimit(), controller.TopUp)
+				// 兑换码领取页：专属码 + 已上架陈列的公开码。领取按用户限流，不能用按 IP
+				// 共享的 CriticalRateLimit（会与登录/续期互相踢下线）。
+				selfRoute.GET("/redemptions/claimable", controller.GetClaimableRedemptions)
+				selfRoute.POST("/redemptions/challenge", middleware.UserCriticalRateLimit("redemption-challenge"), controller.IssueRedemptionChallenge)
+				selfRoute.POST("/redemptions/:id/claim", middleware.UserCriticalRateLimit("redemption-claim"), controller.ClaimRedemption)
 				selfRoute.GET("/credit", controller.GetUserCreditStatus)
 				selfRoute.POST("/credit/pledge", middleware.CriticalRateLimit(), controller.CreditScorePledge)
 				selfRoute.POST("/pay", middleware.CriticalRateLimit(), controller.RequestEpay)

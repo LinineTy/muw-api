@@ -41,6 +41,28 @@ export type PaymentResponse = ApiResponse<Record<string, unknown>> & {
 export type AffiliateCodeResponse = ApiResponse<string>
 export type AffiliateTransferResponse = ApiResponse
 
+/** 领取页可领取的兑换码（不含 key，领取按 id 走）。 */
+export interface ClaimableRedemption {
+  id: number
+  name: string
+  remark: string
+  quota: number
+  remaining: number
+  expired_time: number
+  exclusive: boolean
+}
+
+export type ClaimableRedemptionsResponse = ApiResponse<{ items: ClaimableRedemption[] }>
+
+/** 领取前的一次性人机校验挑战。 */
+export interface RedemptionChallenge {
+  enabled: boolean
+  challenge_id?: string
+  challenge?: string
+  bits?: number
+  expires_in?: number
+}
+
 /**
  * Payment method configuration
  */

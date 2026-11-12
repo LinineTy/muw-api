@@ -519,6 +519,79 @@ export function RedemptionsMutateDrawer({
                         )}
                       />
 
+                      {currentType !== REDEMPTION_TYPE.INVITE && (
+                        <>
+                          <FormField
+                            control={form.control}
+                            name='remark'
+                            render={({ field }) => (
+                              <FormItem>
+                                <FormLabel>{t('Remark')}</FormLabel>
+                                <FormControl>
+                                  <Input
+                                    {...field}
+                                    placeholder={t('Shown on the claim page (optional)')}
+                                  />
+                                </FormControl>
+                                <FormMessage />
+                              </FormItem>
+                            )}
+                          />
+
+                          <FormField
+                            control={form.control}
+                            name='assigned_user_id'
+                            render={({ field }) => (
+                              <FormItem>
+                                <FormLabel>{t('Assigned user')}</FormLabel>
+                                <FormControl>
+                                  <Input
+                                    {...field}
+                                    type='number'
+                                    min='0'
+                                    placeholder='0'
+                                    onChange={(e) =>
+                                      field.onChange(
+                                        Number.parseInt(e.target.value, 10) || 0
+                                      )
+                                    }
+                                  />
+                                </FormControl>
+                                <FormDescription>
+                                  {t('Leave empty for a public code. Only that user can claim it.')}
+                                </FormDescription>
+                                <FormMessage />
+                              </FormItem>
+                            )}
+                          />
+
+                          <FormField
+                            control={form.control}
+                            name='listed'
+                            render={({ field }) => (
+                              <FormItem className='flex items-center justify-between gap-2'>
+                                <div className='space-y-0.5'>
+                                  <FormLabel>{t('List on the claim page')}</FormLabel>
+                                  <FormDescription>
+                                    {t(
+                                      'Listed codes are visible to every user and can be claimed with one click; the number of copies is Max Uses.'
+                                    )}
+                                  </FormDescription>
+                                </div>
+                                <FormControl>
+                                  <Switch
+                                    checked={field.value === true}
+                                    onCheckedChange={(checked) =>
+                                      field.onChange(checked === true)
+                                    }
+                                  />
+                                </FormControl>
+                              </FormItem>
+                            )}
+                          />
+                        </>
+                      )}
+
                       <FormField
                         control={form.control}
                         name='count'

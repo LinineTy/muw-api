@@ -32,6 +32,8 @@ import type {
   AffiliateTransferResponse,
   BillingHistoryResponse,
   CompleteOrderRequest,
+  ClaimableRedemptionsResponse,
+  RedemptionChallenge,
 } from './types'
 
 // ============================================================================
@@ -60,6 +62,27 @@ export async function redeemTopupCode(
   request: RedemptionRequest
 ): Promise<RedemptionResponse> {
   const res = await api.post('/api/user/topup', request)
+  return res.data
+}
+
+/** 领取页：点名给我的专属码 + 已上架陈列的公开码。 */
+export async function getClaimableRedemptions(): Promise<ClaimableRedemptionsResponse> {
+  const res = await api.get('/api/user/redemptions/claimable')
+  return res.data
+}
+
+/** 领取前领一份一次性人机校验挑战（校验关闭时 enabled=false）。 */
+export async function getRedemptionChallenge(): Promise<ApiResponse<RedemptionChallenge>> {
+  const res = await api.post('/api/user/redemptions/challenge')
+  return res.data
+}
+
+/** 按 id 领取一个兑换码；核销与手工输码同一条路径，不会重复发放。 */
+export async function claimRedemption(
+  id: number,
+  body: { challenge_id?: string; nonce?: string }
+): Promise<ApiResponse<number>> {
+  const res = await api.post(`/api/user/redemptions/${id}/claim`, body)
   return res.data
 }
 

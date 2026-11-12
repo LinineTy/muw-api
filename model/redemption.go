@@ -19,7 +19,7 @@ type Redemption struct {
 	Status       int            `json:"status" gorm:"default:1"`
 	Name         string         `json:"name" gorm:"index"`
 	Quota        int            `json:"quota" gorm:"default:100"`
-	Type         int            `json:"type" gorm:"default:1"`   // 用途：1=兑换额度，2=注册邀请（创建后不可改）
+	Type         int            `json:"type" gorm:"default:1"`     // 用途：1=兑换额度，2=注册邀请（创建后不可改）
 	MaxUses      int            `json:"max_uses" gorm:"default:1"` // 可用次数，1 即一次性（创建后不可改）
 	UsedCount    int            `json:"used_count" gorm:"default:0"`
 	CreatedTime  int64          `json:"created_time" gorm:"bigint"`
@@ -33,6 +33,15 @@ type Redemption struct {
 	// 效果——不激活账号，改为停用账号并写入封禁原因（见 controller.ActivateInviteCode）。
 	// 未显式打标的码一律 false。
 	IsTrap bool `json:"is_trap" gorm:"column:is_trap;default:false"`
+
+	// AssignedUserId 专属领取人：>0 时只有该用户能在领取页看到并领取，且
+	// MaxUses 固定为 1（一份就是一份）。0 表示不限定人。
+	AssignedUserId int `json:"assigned_user_id" gorm:"column:assigned_user_id;index;default:0"`
+	// Listed 是否上架到用户端领取页（只有额度码可上架）。不上架的码仍是
+	// 私下发放的凭证，只能手工输入 key 兑换。
+	Listed bool `json:"listed" gorm:"column:listed;default:false"`
+	// Remark 领取页展示的备注（Name 只有 20 字，备注给长说明）。
+	Remark string `json:"remark" gorm:"type:varchar(200);default:''"`
 }
 
 // RedemptionUse 记录每个码被哪些用户使用过。(redemption_id, user_id) 唯一，保证
@@ -441,7 +450,8 @@ func (redemption *Redemption) Update() error {
 		return err
 	}
 	var err error
-	err = DB.Model(redemption).Select("name", "status", "quota", "redeemed_time", "expired_time", "is_trap").Updates(redemption).Error
+	err = DB.Model(redemption).Select("name", "status", "quota", "redeemed_time", "expired_time", "is_trap",
+		"assigned_user_id", "listed", "remark").Updates(redemption).Error
 	return err
 }
 
@@ -467,6 +477,87 @@ func DeleteInvalidRedemptions() (int64, error) {
 	now := common.GetTimestamp()
 	result := DB.Where("status IN ? OR (status = ? AND expired_time != 0 AND expired_time < ?)", []int{common.RedemptionCodeStatusUsed, common.RedemptionCodeStatusDisabled}, common.RedemptionCodeStatusEnabled, now).Delete(&Redemption{})
 	return result.RowsAffected, result.Error
+}
+
+// ClaimableRedemption 用户端「可领取」视图：不返回 key，领取按 id 走。
+type ClaimableRedemption struct {
+	Id          int    `json:"id"`
+	Name        string `json:"name"`
+	Remark      string `json:"remark"`
+	Quota       int    `json:"quota"`
+	Remaining   int    `json:"remaining"`
+	ExpiredTime int64  `json:"expired_time"`
+	Exclusive   bool   `json:"exclusive"`
+}
+
+// ClaimableRedemptions 列出用户能领的码：点名给他的专属码 + 已上架陈列的公开码。
+// 已领过、已用满、已停用、已过期的一律不返回。
+func ClaimableRedemptions(userId int) ([]ClaimableRedemption, error) {
+	if userId <= 0 {
+		return nil, nil
+	}
+	now := common.GetTimestamp()
+	var rows []Redemption
+	err := DB.Where("type = ? AND status = ?", common.RedemptionCodeTypeTopup, common.RedemptionCodeStatusEnabled).
+		Where("used_count < max_uses").
+		Where("expired_time = 0 OR expired_time > ?", now).
+		Where("assigned_user_id = ? OR (listed = ? AND assigned_user_id = 0)", userId, true).
+		Order("assigned_user_id desc, id asc").Find(&rows).Error
+	if err != nil || len(rows) == 0 {
+		return nil, err
+	}
+	ids := make([]int, 0, len(rows))
+	for _, row := range rows {
+		ids = append(ids, row.Id)
+	}
+	var usedIds []int
+	if err := DB.Model(&RedemptionUse{}).Where("user_id = ? AND redemption_id IN ?", userId, ids).
+		Pluck("redemption_id", &usedIds).Error; err != nil {
+		return nil, err
+	}
+	used := make(map[int]bool, len(usedIds))
+	for _, id := range usedIds {
+		used[id] = true
+	}
+	out := make([]ClaimableRedemption, 0, len(rows))
+	for _, row := range rows {
+		if used[row.Id] {
+			continue
+		}
+		out = append(out, ClaimableRedemption{
+			Id:          row.Id,
+			Name:        row.Name,
+			Remark:      row.Remark,
+			Quota:       row.Quota,
+			Remaining:   row.MaxUses - row.UsedCount,
+			ExpiredTime: row.ExpiredTime,
+			Exclusive:   row.AssignedUserId > 0,
+		})
+	}
+	return out, nil
+}
+
+// RedeemById 按 id 领取：先确认这个码确实是"这个人能领的"（专属码属于他，
+// 或公开码已上架陈列），再交给 Redeem 走同一套核销（行锁 + 槽位 CAS +
+// 每用户唯一），保证领取页与手工输码不会重复发放。
+func RedeemById(id, userId int) (int, error) {
+	if id <= 0 || userId <= 0 {
+		return 0, ErrRedemptionInvalid
+	}
+	var code Redemption
+	if err := DB.Select("id", "key", "assigned_user_id", "listed", "type").First(&code, id).Error; err != nil {
+		return 0, ErrRedemptionInvalid
+	}
+	if code.Type != common.RedemptionCodeTypeTopup {
+		return 0, ErrRedemptionTypeMismatch
+	}
+	if code.AssignedUserId != 0 && code.AssignedUserId != userId {
+		return 0, ErrRedemptionInvalid
+	}
+	if code.AssignedUserId == 0 && !code.Listed {
+		return 0, ErrRedemptionInvalid
+	}
+	return Redeem(code.Key, userId)
 }
 
 // BatchDeleteRedemptions soft-deletes the selected codes in one statement.

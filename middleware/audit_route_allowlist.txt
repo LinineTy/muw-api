@@ -116,6 +116,8 @@ POST /api/user/passkey/verify/finish
 POST /api/user/pay
 POST /api/user/quota-pool/checkin
 POST /api/user/quota-pool/claim
+POST /api/user/redemptions/:id/claim
+POST /api/user/redemptions/challenge
 POST /api/user/register
 POST /api/user/reset
 POST /api/user/sessions/revoke-others

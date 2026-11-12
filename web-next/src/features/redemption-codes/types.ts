@@ -37,6 +37,10 @@ export const redemptionSchema = z.object({
   redeemed_time: z.number(),
   expired_time: z.number(), // 0 for never expires
   used_user_id: z.number(),
+  // 领取页：专属领取人（0 = 不限定）、是否上架陈列、展示备注。
+  assigned_user_id: z.number().optional(),
+  listed: z.boolean().optional(),
+  remark: z.string().optional(),
 })
 
 export type Redemption = z.infer<typeof redemptionSchema>
@@ -84,6 +88,9 @@ export interface RedemptionFormData {
   type?: number // Only for create: 1 = topup, 2 = invite
   is_trap?: boolean // Only for invite codes; toggled from the admin drawer
   max_uses?: number // Only for create: 1 = single-use
+  assigned_user_id?: number // Only used when updating/creating: 0 = public code
+  listed?: boolean // Appears on the user claim page
+  remark?: string // Shown on the claim page
 }
 
 // ============================================================================
