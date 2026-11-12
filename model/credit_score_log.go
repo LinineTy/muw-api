@@ -240,6 +240,16 @@ func ApplyUserPledge(userId int, points int, maxScore int, cooldown int64, sourc
 	return newBalance, nextPledgeAt, nil
 }
 
+// GetUserCreditScoreExempt 读取用户是否在信誉分白名单里（只取单列，扣分前的轻量判定）。
+func GetUserCreditScoreExempt(userId int) (bool, error) {
+	if userId <= 0 {
+		return false, nil
+	}
+	var exempt bool
+	err := DB.Model(&User{}).Select("credit_score_exempt").Where("id = ?", userId).Scan(&exempt).Error
+	return exempt, err
+}
+
 // ApplyCreditScoreDeduction 在用户行锁内原子完成"24h 同源倍率 + 24h 每日上限 + 扣分 +
 // 审计"。倍率与上限统计放在拿到锁之后、事务内进行：并发扣分会在行锁上排队，后到的
 // 请求能读到先前扣分（锁内首读建立于锁后快照），每日上限因此有效，不会被并发突发绕过。
@@ -250,8 +260,13 @@ func ApplyCreditScoreDeduction(userId int, source string, basePoints int, maxSco
 	}
 	err = DB.Transaction(func(tx *gorm.DB) error {
 		var user User
-		if err := lockForUpdate(tx).Select("credit_score").Where("id = ?", userId).First(&user).Error; err != nil {
+		if err := lockForUpdate(tx).Select("credit_score", "credit_score_exempt").Where("id = ?", userId).First(&user).Error; err != nil {
 			return err
+		}
+		// 白名单用户不自动扣分：扣分入口已先判过一次，这里在行锁内再判一次，
+		// 防止判定与扣分之间用户被加入白名单（并发写配置）。
+		if user.CreditScoreExempt {
+			return nil
 		}
 		points := basePoints
 		// 倍率阶梯非空视为启用：occurrence = 已有同类违规数 + 1（本次还没落库）。

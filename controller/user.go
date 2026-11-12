@@ -950,9 +950,11 @@ func UpdateUser(c *gin.Context) {
 	var presentFields map[string]interface{}
 	spaceCapacityPresent := false
 	playgroundImageDisabledPresent := false
+	creditScoreExemptPresent := false
 	if err := common.Unmarshal(bodyBytes, &presentFields); err == nil {
 		_, spaceCapacityPresent = presentFields["space_capacity"]
 		_, playgroundImageDisabledPresent = presentFields["playground_image_disabled"]
+		_, creditScoreExemptPresent = presentFields["credit_score_exempt"]
 	}
 	updatedUser.Username = strings.TrimSpace(updatedUser.Username)
 	if updatedUser.Username == "" {
@@ -973,6 +975,9 @@ func UpdateUser(c *gin.Context) {
 	}
 	if !playgroundImageDisabledPresent {
 		updatedUser.PlaygroundImageDisabled = originUser.PlaygroundImageDisabled
+	}
+	if !creditScoreExemptPresent {
+		updatedUser.CreditScoreExempt = originUser.CreditScoreExempt
 	}
 	if updatedUser.Role != common.RoleGuestUser && updatedUser.Role != originUser.Role {
 		common.ApiErrorI18n(c, i18n.MsgInvalidParams)

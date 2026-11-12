@@ -237,6 +237,15 @@ func applyCreditDeduction(ctx *gin.Context, relayInfo *relaycommon.RelayInfo, so
 	if relayInfo.IsChannelTest {
 		return
 	}
+	// 白名单用户：检测与对话留存照旧，只是不自动扣分。留一行日志，
+	// 否则运营看不到"这个人在违规"。
+	if exempt, err := model.GetUserCreditScoreExempt(relayInfo.UserId); err != nil {
+		logger.LogError(ctx, fmt.Sprintf("credit score exemption lookup failed: %s", err.Error()))
+	} else if exempt {
+		logger.LogInfo(ctx, fmt.Sprintf("credit score deduction skipped: user=%d source=%s is exempt, request_id=%s",
+			relayInfo.UserId, source, relayInfo.RequestId))
+		return
+	}
 	setting := operation_setting.GetCreditScoreSetting()
 
 	log := &model.CreditScoreLog{

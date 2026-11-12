@@ -493,6 +493,35 @@ export function UsersMutateDrawer({
 
                   <FormField
                     control={form.control}
+                    name='credit_score_exempt'
+                    render={({ field }) => (
+                      <FormItem className='flex flex-col gap-1.5'>
+                        <div className='flex items-center justify-between gap-2'>
+                          <div>
+                            <FormLabel>{t('Credit score whitelist')}</FormLabel>
+                            <FormDescription>
+                              {t(
+                                'Violations are still detected and retained, but the account is not deducted automatically. Freezing and manual adjustments are unaffected.'
+                              )}
+                            </FormDescription>
+                          </div>
+                          <FormControl>
+                            <Checkbox
+                              checked={field.value === true}
+                              onCheckedChange={(checked) =>
+                                field.onChange(checked === true)
+                              }
+                              aria-label={t('Credit score whitelist')}
+                            />
+                          </FormControl>
+                        </div>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={form.control}
                     name='space_capacity_mb'
                     render={({ field }) => (
                       <FormItem>

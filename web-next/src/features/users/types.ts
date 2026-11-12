@@ -55,6 +55,7 @@ export const userSchema = z.object({
   linux_do_trust_level: z.number().optional(),
   group_auto: z.boolean().optional(),
   playground_image_disabled: z.boolean().optional(),
+  credit_score_exempt: z.boolean().optional(),
   space_capacity: z.number().optional(),
   space_used_bytes: z.number().optional(),
   status: userStatusSchema,
@@ -135,6 +136,7 @@ export interface UserFormData {
   group_auto?: boolean // Only used when updating user
   remark?: string // Only used when updating user
   playground_image_disabled?: boolean // Only used when updating user
+  credit_score_exempt?: boolean // 信誉分白名单：不自动扣分，仅更新时
   space_capacity?: number // 云空间容量（字节）；0/缺省 = 用全局初始，仅更新时
   admin_permissions?: AdminPermissionMatrix
 }

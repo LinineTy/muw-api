@@ -2167,6 +2167,8 @@
     "Credit log": "信用分明細",
     "Credit remaining": "剩餘額度",
     "Credit score distribution": "信用分分布",
+    "Credit score whitelist": "信譽分白名單",
+    "Violations are still detected and retained, but the account is not deducted automatically. Freezing and manual adjustments are unaffected.": "違規仍會檢測與留存，但不會自動扣分；凍結閾值與管理端手動調整不受影響。",
     "Credit score reset started": "信譽分重置已開始",
     "Credit score, conversation retention and marker analysis.": "信用分、對話留存與標記詞分析。",
     "Creem API key (leave blank unless updating)": "Creem API 金鑰（除非更新，否則留空）",

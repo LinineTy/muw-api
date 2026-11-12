@@ -437,6 +437,11 @@ func migrateDB() error {
 	if err := ensureAccountDisableRuleThresholdColumn(DB); err != nil {
 		return err
 	}
+	// users.credit_score_exempt 列（信誉分白名单，）：已有表上的新列，已最新版本库
+	// 走"跳过 AutoMigrate"路径，必须在这里幂等补齐。
+	if err := ensureUserCreditScoreExemptColumn(DB); err != nil {
+		return err
+	}
 	// channel_test_records.ttft_ms / output_tokens 列（健康页性能指标）：已有表上的
 	// 新列，已最新版本库走"跳过 AutoMigrate"路径，必须在这里幂等补齐。
 	if err := ensureChannelTestRecordPerfColumns(DB); err != nil {
@@ -1500,6 +1505,17 @@ func ensureAccountDisableRuleThresholdColumn(db *gorm.DB) error {
 		return nil
 	}
 	return db.Migrator().AddColumn(&Account{}, "DisableRuleThreshold")
+}
+
+// ensureUserCreditScoreExemptColumn 幂等补 users.credit_score_exempt 列。
+func ensureUserCreditScoreExemptColumn(db *gorm.DB) error {
+	if !db.Migrator().HasTable(&User{}) {
+		return nil
+	}
+	if db.Migrator().HasColumn(&User{}, "credit_score_exempt") {
+		return nil
+	}
+	return db.Migrator().AddColumn(&User{}, "CreditScoreExempt")
 }
 
 // ensureChannelModelSettingsTable 幂等建 channel_model_settings 表（渠道内模型级禁用 +

@@ -232,6 +232,9 @@ var migrations = []Migration{
 	// rate_limits.account_id 列（账户级限速）：已有表上的新列，存量库走"跳过 AutoMigrate"路径，
 	// 由 ensureRateLimitColumns 幂等补齐。
 	{Name: "261112-rate-limit-account-scope", Up: func(db *gorm.DB) error { return nil }},
+	// users.credit_score_exempt 列（信誉分白名单）：已有表上的新列，存量库走
+	// "跳过 AutoMigrate"路径，由 ensureUserCreditScoreExemptColumn 幂等补齐。
+	{Name: "261112-user-credit-score-exempt", Up: func(db *gorm.DB) error { return nil }},
 	// accounts.disable_rule_threshold 列（手动停用规则的连续命中次数阈值）：已有表上的新列，
 	// 存量库走"跳过 AutoMigrate"路径，由 ensureAccountDisableRuleThresholdColumn 幂等补齐。
 	{Name: "261018-account-disable-rule-threshold", Up: func(db *gorm.DB) error { return nil }},

@@ -2167,6 +2167,8 @@
     "Credit log": "Credit log",
     "Credit remaining": "残りクレジット",
     "Credit score distribution": "Credit score distribution",
+    "Credit score whitelist": "Credit score whitelist",
+    "Violations are still detected and retained, but the account is not deducted automatically. Freezing and manual adjustments are unaffected.": "Violations are still detected and retained, but the account is not deducted automatically. Freezing and manual adjustments are unaffected.",
     "Credit score reset started": "Credit score reset started",
     "Credit score, conversation retention and marker analysis.": "Credit score, conversation retention and marker analysis.",
     "Creem API key (leave blank unless updating)": "Creem API キー (更新しない限り空白のまま)",

@@ -132,6 +132,9 @@ type User struct {
 	// 新用户开局满分；数值由风控系统扣分/恢复动态调整。
 	// 索引供低分用户列表/概览计数/被动恢复查询使用。
 	CreditScore int `json:"credit_score" gorm:"type:int;column:credit_score;default:650;index:idx_credit_score"`
+	// CreditScoreExempt 信誉分白名单：违规/敏感词命中时照常检测与留存，但不自动扣分。
+	// 冻结阈值、低分列表与管理端手动调整都不受影响——豁免只针对自动扣分。
+	CreditScoreExempt bool `json:"credit_score_exempt" gorm:"column:credit_score_exempt;default:false"`
 	// Activated 账号激活状态：1=已激活（正式账号），0=待激活（激活制下新建的临时
 	// 账号，仅能访问激活页）。default:1 让存量行回填、管理员建号默认正式；激活制
 	// 开启时由 Register/OAuth/微信建号后显式置 0。
@@ -1096,6 +1099,7 @@ func (user *User) EditWithTx(tx *gorm.DB, updatePassword bool) error {
 		"remark":                    newUser.Remark,
 		"playground_image_disabled": newUser.PlaygroundImageDisabled,
 		"space_capacity":            newUser.SpaceCapacity,
+		"credit_score_exempt":       newUser.CreditScoreExempt,
 	}
 	if updatePassword {
 		updates["password"] = newUser.Password
