@@ -34,6 +34,8 @@ import { api } from '@/lib/api'
 
 interface CreditStatus {
   credit_score: number
+  /** 信誉分白名单：不参与自动扣分 */
+  exempt?: boolean
   enabled: boolean
   frozen: boolean
   freeze_threshold: number
@@ -250,7 +252,15 @@ export function CreditScoreCard() {
           <Skeleton className='h-9 w-24' />
         ) : (
           <div className='flex items-end gap-2'>
-            <span className='text-3xl font-semibold'>{data.credit_score}</span>
+            <span
+              className={
+                data.exempt
+                  ? 'text-3xl font-semibold text-emerald-600 dark:text-emerald-400'
+                  : 'text-3xl font-semibold'
+              }
+            >
+              {data.credit_score}
+            </span>
             <span className='text-muted-foreground text-xs'>
               / {data.full_score}
             </span>

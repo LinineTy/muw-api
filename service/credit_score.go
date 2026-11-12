@@ -140,8 +140,11 @@ func GetUserCreditStatus(ctx *gin.Context, userId int) (map[string]any, error) {
 		nextPledgeAt = last.CreatedAt + cooldown
 	}
 	pledgeCount, _ = model.CountCreditScoreLogs(userId, CreditSourcePledge, 0)
+	// 豁免（信誉分白名单）：自动扣分跳过，用户侧据此把分数标绿。
+	exempt, _ := model.GetUserCreditScoreExempt(userId)
 	return map[string]any{
 		"credit_score":            score,
+		"exempt":                  exempt,
 		"enabled":                 setting.Enabled,
 		"frozen":                  setting.IsFrozen(score),
 		"freeze_threshold":        setting.FreezeThreshold,

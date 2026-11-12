@@ -2164,6 +2164,7 @@
     "Credentials verification failed — double-check Merchant ID and API private key.": "憑證驗證失敗，請檢查 Merchant ID 和 API 私鑰。",
     "Credit Logs": "扣分明細",
     "Credit Score": "信用分",
+    "Credit exempt": "信用分豁免",
     "Credit log": "信用分明細",
     "Credit remaining": "剩餘額度",
     "Credit score distribution": "信用分分布",

@@ -20,6 +20,7 @@ import type { ColumnDef } from '@tanstack/react-table'
 import { useTranslation } from 'react-i18next'
 
 import { ActivityTimeCell } from '@/components/activity-time-cell'
+import { Badge } from '@/components/ui/badge'
 import { BadgeCell } from '@/components/data-table'
 import { GroupBadge } from '@/components/group-badge'
 import { LongText } from '@/components/long-text'
@@ -120,6 +121,14 @@ export function useUsersColumns({
               <LongText className='max-w-[140px] text-sm font-normal'>
                 {username}
               </LongText>
+              {row.original.credit_score_exempt && (
+                <Badge
+                  variant='outline'
+                  className='shrink-0 text-[10px] font-normal'
+                >
+                  {t('Credit exempt')}
+                </Badge>
+              )}
               {remark && (
                 <Tooltip>
                   <TooltipTrigger

@@ -448,43 +448,46 @@ export function QuotaPoolClaimCard({
           </div>
         </div>
 
-        {/* Stats */}
-        <div className='grid grid-cols-4 gap-px border-b'>
-          <div className='bg-card p-3 text-center @md/content:p-5'>
-            <div className='text-xl font-semibold tracking-tight tabular-nums @md/content:text-2xl'>
-              {status?.user_count || 0}
+        {/* Stats：计数一行、金额一行（并排四列时金额标签会折行，挤在一起） */}
+        <div className='grid grid-cols-2 gap-px border-b'>
+          {[
+            {
+              value: String(status?.user_count || 0),
+              label: t('Claims this period'),
+              note: '',
+            },
+            {
+              value: String(status?.streak_days || 0),
+              label: t('Streak days'),
+              note:
+                status && status.current_rate !== 1
+                  ? `${Math.round(status.current_rate * 100)}%`
+                  : '',
+            },
+            {
+              value: fmtQuota(status?.user_granted || 0),
+              label: t('Earned this period'),
+              note: '',
+            },
+            {
+              value: fmtQuota(status?.global_granted || 0),
+              label: t('Global issued this period'),
+              note: '',
+            },
+          ].map((stat) => (
+            <div
+              key={stat.label}
+              className='bg-card p-3 text-center @md/content:p-5'
+            >
+              <div className='text-xl font-semibold tracking-tight tabular-nums @md/content:text-2xl'>
+                {stat.value}
+              </div>
+              <div className='text-muted-foreground mt-0.5 text-[10px] font-medium @md/content:mt-1 @md/content:text-xs'>
+                {stat.label}
+                {stat.note && <span className='ml-1'>· {stat.note}</span>}
+              </div>
             </div>
-            <div className='text-muted-foreground mt-0.5 text-[10px] font-medium @md/content:mt-1 @md/content:text-xs'>
-              {t('Claims this period')}
-            </div>
-          </div>
-          <div className='bg-card p-3 text-center @md/content:p-5'>
-            <div className='text-xl font-semibold tracking-tight tabular-nums @md/content:text-2xl'>
-              {fmtQuota(status?.user_granted || 0)}
-            </div>
-            <div className='text-muted-foreground mt-0.5 text-[10px] font-medium @md/content:mt-1 @md/content:text-xs'>
-              {t('Earned this period')}
-            </div>
-          </div>
-          <div className='bg-card p-3 text-center @md/content:p-5'>
-            <div className='text-xl font-semibold tracking-tight tabular-nums @md/content:text-2xl'>
-              {fmtQuota(status?.global_granted || 0)}
-            </div>
-            <div className='text-muted-foreground mt-0.5 text-[10px] font-medium @md/content:mt-1 @md/content:text-xs'>
-              {t('Global issued this period')}
-            </div>
-          </div>
-          <div className='bg-card p-3 text-center @md/content:p-5'>
-            <div className='text-xl font-semibold tracking-tight tabular-nums @md/content:text-2xl'>
-              {status?.streak_days || 0}
-            </div>
-            <div className='text-muted-foreground mt-0.5 text-[10px] font-medium @md/content:mt-1 @md/content:text-xs'>
-              {t('Streak days')}
-              {status && status.current_rate !== 1 && (
-                <span className='ml-1'>· {Math.round(status.current_rate * 100)}%</span>
-              )}
-            </div>
-          </div>
+          ))}
         </div>
 
         {!collapsed && (

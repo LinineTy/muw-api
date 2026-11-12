@@ -2164,6 +2164,7 @@
     "Credentials verification failed — double-check Merchant ID and API private key.": "Credentials verification failed — double-check Merchant ID and API private key.",
     "Credit Logs": "Credit Logs",
     "Credit Score": "Credit Score",
+    "Credit exempt": "Credit exempt",
     "Credit log": "Credit log",
     "Credit remaining": "Credit remaining",
     "Credit score distribution": "Credit score distribution",

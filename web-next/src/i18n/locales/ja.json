@@ -2164,6 +2164,7 @@
     "Credentials verification failed — double-check Merchant ID and API private key.": "認証情報の検証に失敗しました。Merchant ID と API 秘密鍵を再確認してください。",
     "Credit Logs": "Credit Logs",
     "Credit Score": "Credit Score",
+    "Credit exempt": "Credit exempt",
     "Credit log": "Credit log",
     "Credit remaining": "残りクレジット",
     "Credit score distribution": "Credit score distribution",
