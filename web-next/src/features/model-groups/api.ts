@@ -127,26 +127,43 @@ export async function deleteRateLimit(id: number): Promise<ApiResult<null>> {
   return (await api.delete(`/api/model_group/admin/rate_limit/${id}`)).data
 }
 
+/**
+ * 列表接口单页上限 100（超过会被后端降级），要取全清单必须翻页。
+ * 最多翻 10 页（1000 条），够覆盖渠道/账户量级。
+ */
+async function fetchPagedItems<T>(url: string): Promise<T[]> {
+  const rows: T[] = []
+  for (let page = 1; page <= 10; page += 1) {
+    const res = await api.get(url, { params: { p: page, page_size: 100 } })
+    const items = (res.data?.data?.items ?? []) as T[]
+    rows.push(...items)
+    const total = Number(res.data?.data?.total ?? rows.length)
+    if (rows.length >= total || items.length === 0) break
+  }
+  return rows
+}
+
 export type AccountOption = { id: number; name: string }
 
-/** 账户选项（账户量级小，一次拉全，供「账户」维度选账户用）。 */
+/** 账户选项：供「账户」维度选账户用。列表每项是 { account, channel_count, ... }，需解包。 */
 export async function listAccountOptions(): Promise<AccountOption[]> {
-  const res = await api.get('/api/account/', { params: { p: 1, page_size: 1000 } })
-  const items = (res.data?.data?.items ?? []) as { id: number; name: string }[]
-  return items.map((a) => ({ id: a.id, name: a.name }))
+  const rows = await fetchPagedItems<{ account?: { id: number; name: string } }>(
+    '/api/account/'
+  )
+  return rows
+    .map((row) => row.account)
+    .filter((account): account is NonNullable<typeof account> => !!account)
+    .map((account) => ({ id: account.id, name: account.name }))
 }
 
 export type ChannelOption = { id: number; name: string; models: string[] }
 
-/** 渠道选项（渠道量级小，一次拉全，供"渠道 × 模型"这条限速选渠道用）。 */
+/** 渠道选项（供"渠道 × 模型"这条限速选渠道用）。 */
 export async function listChannelOptions(): Promise<ChannelOption[]> {
-  const res = await api.get('/api/channel/', { params: { p: 1, page_size: 1000 } })
-  const items = (res.data?.data?.items ?? []) as {
-    id: number
-    name: string
-    models?: string
-  }[]
-  return items.map((c) => ({
+  const rows = await fetchPagedItems<{ id: number; name: string; models?: string }>(
+    '/api/channel/'
+  )
+  return rows.map((c) => ({
     id: c.id,
     name: c.name,
     models: (c.models ?? '')
