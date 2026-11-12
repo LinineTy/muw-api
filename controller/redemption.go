@@ -103,7 +103,12 @@ func AddRedemption(c *gin.Context) {
 		return
 	}
 	if redemption.AssignedUserId > 0 {
-		// 专属码一人一份：要发多份就建多条。
+		// 专属码一人一份：要发多份就建多条。传进来的次数 >1 说明调用方口径不对，直接拒绝，
+		// 不在服务端悄悄改小（管理端表单会把 Max Uses 锁在 1）。
+		if redemption.MaxUses > 1 {
+			common.ApiError(c, errors.New("an assigned code must be single-use"))
+			return
+		}
 		redemption.MaxUses = 1
 	}
 	if redemption.Type == common.RedemptionCodeTypeInvite {

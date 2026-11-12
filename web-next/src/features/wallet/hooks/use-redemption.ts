@@ -31,20 +31,22 @@ import { getClaimableRedemptions, redeemTopupCode } from '../api'
 // Redemption Hook
 // ============================================================================
 
-export function useRedemption() {
+export function useRedemption(enabled = true) {
   const [redeeming, setRedeeming] = useState(false)
 
-  // 领取页列表：打开弹窗时拉一次，领完由调用方 invalidate。
+  // 领取页列表：弹窗打开时才拉（enabled），领完/手工兑换成功后由调用方 invalidate。
   const claimableQuery = useQuery({
     queryKey: ['wallet', 'claimable-redemptions'],
     queryFn: getClaimableRedemptions,
+    enabled,
     staleTime: 30 * 1000,
   })
   const claimable = claimableQuery.data?.data?.items ?? []
   const claimableLoading = claimableQuery.isLoading
+  const { refetch: refetchClaimableQuery } = claimableQuery
   const refetchClaimable = useCallback(() => {
-    void claimableQuery.refetch()
-  }, [claimableQuery])
+    void refetchClaimableQuery()
+  }, [refetchClaimableQuery])
 
   const redeemCode = useCallback(async (code: string): Promise<boolean> => {
     if (!code || code.trim() === '') {
@@ -64,6 +66,8 @@ export function useRedemption() {
           })
         )
         await getSelf()
+        // 手工输入的码可能正是列表里的那条，成功后就地刷新可领取列表。
+        refetchClaimableQuery()
         return true
       }
 
@@ -75,7 +79,7 @@ export function useRedemption() {
     } finally {
       setRedeeming(false)
     }
-  }, [])
+  }, [refetchClaimableQuery])
 
   return {
     redeeming,

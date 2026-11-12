@@ -62,6 +62,28 @@ func TestUpdateRedemptionKeepsInviteCodeQuotaZero(t *testing.T) {
 	assert.Equal(t, 0, updated.Quota)
 }
 
+// 专属码一人一份：建码时明确传 max_uses>1 直接拒绝（不再由服务端悄悄改小），=1 时正常建出来。
+func TestAddRedemptionAssignedCodeMustBeSingleUse(t *testing.T) {
+	db := setupManageUserTestDB(t)
+	require.NoError(t, db.AutoMigrate(&model.Redemption{}, &model.RedemptionUse{}))
+
+	recorder := performRedemptionRequest(t, http.MethodPost, "/api/redemption/",
+		`{"name":"assigned-multi","quota":100,"count":1,"type":1,"max_uses":3,"assigned_user_id":42}`)
+	assert.Contains(t, recorder.Body.String(), `"success":false`, recorder.Body.String())
+	var count int64
+	require.NoError(t, db.Model(&model.Redemption{}).Where("name = ?", "assigned-multi").Count(&count).Error)
+	assert.Zero(t, count, "口径不对的请求不该落库")
+
+	recorder = performRedemptionRequest(t, http.MethodPost, "/api/redemption/",
+		`{"name":"assigned-single","quota":100,"count":1,"type":1,"max_uses":1,"assigned_user_id":42}`)
+	assert.Contains(t, recorder.Body.String(), `"success":true`, recorder.Body.String())
+
+	var code model.Redemption
+	require.NoError(t, db.Where("name = ?", "assigned-single").First(&code).Error)
+	assert.Equal(t, 42, code.AssignedUserId)
+	assert.Equal(t, 1, code.MaxUses)
+}
+
 // 诱捕标记可在后台创建/编辑（muw.5 起不再需要手工 SQL）。
 func TestRedemptionTrapFlagManagedFromAdmin(t *testing.T) {
 	db := setupManageUserTestDB(t)

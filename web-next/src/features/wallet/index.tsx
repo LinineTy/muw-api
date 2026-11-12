@@ -104,7 +104,7 @@ export function Wallet(props: WalletProps) {
     transferring,
   } = useAffiliate()
   const { redeeming, redeemCode, claimable, claimableLoading, refetchClaimable } =
-    useRedemption()
+    useRedemption(redemptionDialogOpen)
 
   // Fetch and refresh user data
   const fetchUser = useCallback(async () => {

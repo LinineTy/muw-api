@@ -258,6 +258,8 @@ export function RedemptionsMutateDrawer({
   }
 
   const currentType = form.watch('type') ?? REDEMPTION_TYPE.TOPUP
+  // 专属码一人一份：指定领取人后 Max Uses 固定为 1（后端同样拒绝 >1）。
+  const assignedUserId = form.watch('assigned_user_id') ?? 0
   const { meta: currencyMeta } = getCurrencyDisplay()
   const currencyLabel = getCurrencyLabel()
   const tokensOnly = currencyMeta.kind === 'tokens'
@@ -502,6 +504,7 @@ export function RedemptionsMutateDrawer({
                                 min='1'
                                 max='1000'
                                 placeholder='1'
+                                disabled={assignedUserId > 0}
                                 onChange={(e) =>
                                   field.onChange(
                                     Number.parseInt(e.target.value, 10) || 1
@@ -550,11 +553,16 @@ export function RedemptionsMutateDrawer({
                                     type='number'
                                     min='0'
                                     placeholder='0'
-                                    onChange={(e) =>
-                                      field.onChange(
+                                    onChange={(e) => {
+                                      const next =
                                         Number.parseInt(e.target.value, 10) || 0
-                                      )
-                                    }
+                                      field.onChange(next)
+                                      if (next > 0) {
+                                        form.setValue('max_uses', 1, {
+                                          shouldDirty: true,
+                                        })
+                                      }
+                                    }}
                                   />
                                 </FormControl>
                                 <FormDescription>
