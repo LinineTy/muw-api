@@ -405,6 +405,32 @@ func TestAcquireInflightHonoursCap(t *testing.T) {
 	releaseInflight(key)
 }
 
+// 漏收尾留下的残位必须到期作废：只看"整个键最后一次被碰的时间"时，满命中也会刷新它，
+// 于是只要有人持续来撞，位子就永远续命，渠道一直报"已达并发上限"（生产 GLM-5.3 #39 就是这么卡死的）。
+func TestInflightSlotsExpire(t *testing.T) {
+	key := "MGRLI:test:expire"
+	require.True(t, acquireInflight(key, 1))
+	require.False(t, acquireInflight(key, 1), "占满时拒绝")
+
+	// 把这个位子拨到过期之前
+	inflightLock.Lock()
+	inflightEntries[key].slots[0] = time.Now().Add(-inflightIdleTTL - time.Minute)
+	inflightLock.Unlock()
+
+	require.True(t, acquireInflight(key, 1), "残位到期后可以重新占位")
+	// 不断有人来撞也不会让残位续命
+	inflightLock.Lock()
+	inflightEntries[key].slots[0] = time.Now().Add(-inflightIdleTTL - time.Minute)
+	inflightEntries[key].slots = append(inflightEntries[key].slots, time.Now())
+	inflightLock.Unlock()
+	require.False(t, acquireInflight(key, 1), "新占的位子仍然算数")
+
+	releaseInflight(key)
+	releaseInflight(key)
+	require.True(t, acquireInflight(key, 1), "全部释放后又能占")
+	releaseInflight(key)
+}
+
 // Redis 路径：并发档的占位/释放走 Lua（与内存路径行为一致）。
 func TestConcurrencyCapOnRedisPath(t *testing.T) {
 	db := setupRateLimitTest(t)

@@ -319,13 +319,15 @@ func reserveInflight(rule model.RateLimitRule, countSuccess bool) (*ruleReservat
 	return &ruleReservation{memoryInflightKey: memKey}, inflightAllowed
 }
 
-// 无 Redis 时的在飞计数：进程内按 key 计数，收尾释放；超过 inflightIdleTTL 没被碰过的键
-// 在下次占位时懒清理（没有收尾中间件的路由靠它兜底，避免位子被永久占住）。
+// 无 Redis 时的在飞计数：进程内按 key 记录每个占位的时间戳，收尾释放。
+// **每个位最多活 inflightIdleTTL**：漏了收尾（异常路径 / 没挂收尾中间件的路由）或前端断开
+// 留下的残位到期自动作废，不会永久占住一条渠道 —— 之前只看"整个键最后一次被碰的时间"，
+// 满命中也会刷新它，于是只要有人持续来撞，残位就永远续命，渠道一直报"已达并发上限"。
 const inflightIdleTTL = 15 * time.Minute
 
 type inflightEntry struct {
-	count   int
-	touched time.Time
+	// slots 是当前占着位的请求的占位时间（升序）。cap 由调用时传入，不存这里。
+	slots []time.Time
 }
 
 var (
@@ -333,13 +335,25 @@ var (
 	inflightEntries = map[string]*inflightEntry{}
 )
 
+// prune 丢掉超过 inflightIdleTTL 的占位（位子到期作废）。
+func (e *inflightEntry) prune(now time.Time) {
+	live := e.slots[:0]
+	for _, at := range e.slots {
+		if now.Sub(at) <= inflightIdleTTL {
+			live = append(live, at)
+		}
+	}
+	e.slots = live
+}
+
 // acquireInflight 占一格；cap <= 0 表示这档没配并发上限（只借道去占成功位），不设限。
 func acquireInflight(key string, cap int) bool {
 	inflightLock.Lock()
 	defer inflightLock.Unlock()
 	now := time.Now()
 	for k, entry := range inflightEntries {
-		if now.Sub(entry.touched) > inflightIdleTTL {
+		entry.prune(now)
+		if len(entry.slots) == 0 {
 			delete(inflightEntries, k)
 		}
 	}
@@ -348,27 +362,24 @@ func acquireInflight(key string, cap int) bool {
 		entry = &inflightEntry{}
 		inflightEntries[key] = entry
 	}
-	if cap > 0 && entry.count >= cap {
-		entry.touched = now
+	if cap > 0 && len(entry.slots) >= cap {
 		return false
 	}
-	entry.count++
-	entry.touched = now
+	entry.slots = append(entry.slots, now)
 	return true
 }
 
+// releaseInflight 释放一格。按时间顺序取最早的那个：正常收尾就是自己的位；漏收尾的位
+// 也会被后来的释放挤出队列，不会堆积成永久占用。
 func releaseInflight(key string) {
 	inflightLock.Lock()
 	defer inflightLock.Unlock()
 	entry := inflightEntries[key]
-	if entry == nil {
+	if entry == nil || len(entry.slots) == 0 {
 		return
 	}
-	if entry.count > 0 {
-		entry.count--
-	}
-	entry.touched = time.Now()
-	if entry.count == 0 {
+	entry.slots = entry.slots[1:]
+	if len(entry.slots) == 0 {
 		delete(inflightEntries, key)
 	}
 }
