@@ -97,7 +97,7 @@ function deferred<T>() {
   return { promise, reject, resolve }
 }
 
-function drawerTree(currentRow: Redemption, open = true) {
+function drawerTree(currentRow: Redemption | undefined, open = true) {
   return (
     <I18nextProvider i18n={i18n}>
       <RedemptionsProvider>
@@ -113,7 +113,7 @@ function drawerTree(currentRow: Redemption, open = true) {
 }
 
 async function renderDrawer(
-  currentRow: Redemption,
+  currentRow: Redemption | undefined,
   currency: CurrencyFixture = {
     quotaDisplayType: 'USD',
     usdExchangeRate: 1,
@@ -134,7 +134,7 @@ async function renderDrawer(
 }
 
 async function rerenderDrawer(
-  currentRow: Redemption,
+  currentRow: Redemption | undefined,
   open = true
 ): Promise<void> {
   if (!renderedDrawer) {
@@ -148,6 +148,9 @@ function getSaveButton(): HTMLButtonElement {
 }
 
 function getControlByLabel(labelText: 'Name'): HTMLInputElement
+function getControlByLabel(
+  labelText: 'Max Uses' | 'Assigned user'
+): HTMLInputElement
 function getControlByLabel(labelText: 'Quota (CNY)'): HTMLInputElement
 function getControlByLabel(labelText: 'Quota (USD)'): HTMLInputElement
 function getControlByLabel(labelText: string): HTMLElement {
@@ -194,6 +197,21 @@ afterEach(() => {
 })
 
 describe('redemption drawer', () => {
+  // 专属码一人一份：指定领取人之后 Max Uses 固定为 1 并禁用（后端也会拒绝 >1）。
+  // 这两个字段只在新建抽屉里出现，所以用新建态渲染。
+  test('locks Max Uses at a single use once a recipient is chosen', async () => {
+    await renderDrawer(undefined)
+
+    const maxUses = getControlByLabel('Max Uses')
+    changeInput(maxUses, '5')
+    expect(maxUses).toHaveValue(5)
+
+    changeInput(getControlByLabel('Assigned user'), '42')
+
+    await waitFor(() => expect(maxUses).toHaveValue(1))
+    expect(maxUses).toBeDisabled()
+  })
+
   test('shows the reported CNY quota without floating-point noise', async () => {
     const original = redemption(1, 13888889)
     apiClient.get = async () => ({ data: { success: true, data: original } })
