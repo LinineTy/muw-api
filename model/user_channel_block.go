@@ -96,6 +96,10 @@ func AddUserChannelBlock(block *UserChannelBlock) error {
 		return ErrUserChannelBlockExists
 	}
 	if err := DB.Create(block).Error; err != nil {
+		// Count 与 Create 之间可能被并发插入抢先：唯一索引报错同样按"已存在"处理。
+		if errors.Is(err, gorm.ErrDuplicatedKey) {
+			return ErrUserChannelBlockExists
+		}
 		return err
 	}
 	return RefreshUserChannelBlockCache()
@@ -118,6 +122,14 @@ func deleteUserChannelBlocksForChannels(tx *gorm.DB, channelIds []int) error {
 		return nil
 	}
 	return tx.Where("channel_id in (?)", channelIds).Delete(&UserChannelBlock{}).Error
+}
+
+// deleteUserChannelBlocksForUser 删用户时清掉他的规则（调用方负责刷新缓存）。
+func deleteUserChannelBlocksForUser(tx *gorm.DB, userId int) error {
+	if userId <= 0 || !tx.Migrator().HasTable(&UserChannelBlock{}) {
+		return nil
+	}
+	return tx.Where("user_id = ?", userId).Delete(&UserChannelBlock{}).Error
 }
 
 // ChannelBlockUser 渠道视角的禁用名单：谁不能用这条渠道。

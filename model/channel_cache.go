@@ -157,6 +157,11 @@ func SyncChannelCache(frequency int) {
 		time.Sleep(time.Duration(frequency) * time.Second)
 		common.SysLog(common.LogText("syncing channels from database"))
 		InitChannelCache()
+		// 用户 × 渠道禁用是进程内索引：多实例部署靠这一轮同步，
+		// 否则在 A 实例加的规则永远不会在 B 实例生效。
+		if err := RefreshUserChannelBlockCache(); err != nil {
+			common.SysLog(common.LogText("failed to sync user channel blocks") + ": " + err.Error())
+		}
 	}
 }
 

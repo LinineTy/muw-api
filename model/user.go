@@ -1205,6 +1205,9 @@ func (user *User) delete(identity *AuthSessionIdentity) (int64, error) {
 		if err != nil {
 			return err
 		}
+		if err := deleteUserChannelBlocksForUser(tx, user.Id); err != nil {
+			return err
+		}
 		return tx.Delete(user).Error
 	}); err != nil {
 		return 0, err
@@ -1214,6 +1217,9 @@ func (user *User) delete(identity *AuthSessionIdentity) (int64, error) {
 	}
 	if _, err := RevokeAllUserSessions(user.Id, "user_deleted"); err != nil {
 		return revokedAccessTokens, err
+	}
+	if err := RefreshUserChannelBlockCache(); err != nil {
+		common.SysLog("failed to refresh user channel block cache: " + err.Error())
 	}
 	return revokedAccessTokens, invalidateUserCache(user.Id)
 }
@@ -1257,11 +1263,17 @@ func (user *User) HardDelete() (int64, error) {
 	if err := invalidateUserCache(user.Id); err != nil {
 		common.SysError(common.LogText("failed to invalidate user cache after hard deleting user %d: %v", user.Id, err))
 	}
+	if err := RefreshUserChannelBlockCache(); err != nil {
+		common.SysError(common.LogText("failed to refresh user channel block cache after hard deleting user %d: %v", user.Id, err))
+	}
 	return revokedAccessTokens, nil
 }
 
 func deleteUserAuthenticationData(tx *gorm.DB, userId int) error {
 	if err := releaseAllExternalIdentitiesWithTx(tx, userId); err != nil {
+		return err
+	}
+	if err := deleteUserChannelBlocksForUser(tx, userId); err != nil {
 		return err
 	}
 	for _, authenticationData := range []any{

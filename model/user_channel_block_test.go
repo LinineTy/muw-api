@@ -2,6 +2,7 @@
 package model
 
 import (
+	"fmt"
 	"testing"
 
 	"github.com/QuantumNous/new-api/common"
@@ -83,4 +84,65 @@ func TestDeleteChannelRemovesUserChannelBlocks(t *testing.T) {
 	rows, err := ListUserChannelBlocks(1)
 	require.NoError(t, err)
 	assert.Empty(t, rows)
+}
+
+// 删用户（软删 / 硬删）都要把规则一起清掉：否则留下孤儿行，而且 id 被复用以后
+// 新用户会继承上一位的禁用名单。
+func TestDeleteUserRemovesUserChannelBlocks(t *testing.T) {
+	openUserChannelBlockTestDB(t)
+	// 删用户会连带清一批子表，这里把涉及到的表都建出来（只关心规则表是否被清）。
+	require.NoError(t, DB.AutoMigrate(
+		&User{},
+		&UserSession{},
+		&UserAccessToken{},
+		&ExternalIdentityClaim{},
+		&TwoFA{},
+		&TwoFABackupCode{},
+		&AuthFlow{},
+		&PasskeyCredential{},
+		&Token{},
+		&UserOAuthBinding{},
+	))
+
+	for _, hard := range []bool{false, true} {
+		user := &User{
+			Username: fmt.Sprintf("blocked-user-%v", hard),
+			Password: "x",
+			AffCode:  fmt.Sprintf("af%v", hard),
+		}
+		require.NoError(t, DB.Create(user).Error)
+		require.NoError(t, AddUserChannelBlock(&UserChannelBlock{UserId: user.Id, ChannelId: 4001}))
+		require.Equal(t, []int{4001}, BlockedChannelIDsForUser(user.Id))
+
+		var err error
+		if hard {
+			_, err = HardDeleteUserById(user.Id)
+		} else {
+			_, err = DeleteUserById(user.Id)
+		}
+		require.NoError(t, err)
+
+		rows, listErr := ListUserChannelBlocks(user.Id)
+		require.NoError(t, listErr)
+		assert.Empty(t, rows, "用户删掉以后规则不该留在库里（hard=%v）", hard)
+		assert.Nil(t, BlockedChannelIDsForUser(user.Id), "缓存也要跟着清（hard=%v）", hard)
+	}
+}
+
+// 渠道视角的名单要能反查到用户名，删号/删渠道后不报错。
+func TestListChannelBlockUsersJoinsUsername(t *testing.T) {
+	openUserChannelBlockTestDB(t)
+	require.NoError(t, DB.AutoMigrate(&User{}))
+
+	user := &User{Username: "alice", DisplayName: "Alice"}
+	require.NoError(t, DB.Create(user).Error)
+	require.NoError(t, AddUserChannelBlock(&UserChannelBlock{UserId: user.Id, ChannelId: 5001}))
+	require.NoError(t, AddUserChannelBlock(&UserChannelBlock{UserId: 9999, ChannelId: 5001}))
+
+	rows, err := ListChannelBlockUsers(5001)
+	require.NoError(t, err)
+	require.Len(t, rows, 2)
+	assert.Equal(t, user.Id, rows[0].UserId)
+	assert.Equal(t, "alice", rows[0].Username)
+	assert.Empty(t, rows[1].Username, "用户不存在时留空（前端显示为已删除用户）")
 }
