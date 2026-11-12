@@ -71,6 +71,8 @@ const (
 	RateLimitScopeChannel           = "channel"             // 渠道全站桶：该渠道所有模型合计
 	RateLimitScopeChannelModel      = "channel_model"       // 渠道 × 模型
 	RateLimitScopeChannelModelGroup = "channel_model_group" // 渠道 × 模型组
+	RateLimitScopeAccount           = "account"             // 账户全站桶：该账户的所有渠道合计
+	RateLimitScopeAccountModel      = "account_model"       // 账户 × 模型
 
 	// 用户侧：每个用户各自一个桶（改口径要动这里的两份 Rules 函数）。
 	RateLimitScopeUser             = "user"               // 用户自身的额度；user_id=0 表示对所有用户
@@ -93,6 +95,7 @@ type RateLimit struct {
 	ModelGroupId  int    `json:"model_group_id" gorm:"index"`
 	GroupName     string `json:"group_name" gorm:"type:varchar(64);index"`
 	ChannelId     int    `json:"channel_id" gorm:"index"`
+	AccountId     int    `json:"account_id" gorm:"index"`
 	ModelName     string `json:"model_name" gorm:"type:varchar(255)"`
 	UserId        int    `json:"user_id" gorm:"index"`
 	Rpm           int    `json:"rpm"`
@@ -104,9 +107,10 @@ type RateLimit struct {
 	Enabled       bool   `json:"enabled"`
 	UpdatedAt     int64  `json:"updated_at" gorm:"autoUpdateTime"`
 
-	// 仅列表展示用（不落库）：这条限的是哪个渠道 / 哪个用户。
+	// 仅列表展示用（不落库）：这条限的是哪个渠道 / 用户 / 账户。
 	ChannelName string `json:"channel_name" gorm:"-"`
 	UserName    string `json:"user_name" gorm:"-"`
+	AccountName string `json:"account_name" gorm:"-"`
 }
 
 func (RateLimit) TableName() string { return "rate_limits" }
@@ -146,7 +150,7 @@ func ensureModelGroupTables(db *gorm.DB) error {
 
 // ensureRateLimitColumns 补限速表新增的列（存量库会跳过 AutoMigrate）。
 func ensureRateLimitColumns(db *gorm.DB) error {
-	for _, name := range []string{"group_name", "window_seconds", "window_total", "window_success", "concurrency"} {
+	for _, name := range []string{"group_name", "window_seconds", "window_total", "window_success", "concurrency", "account_id"} {
 		if db.Migrator().HasColumn(&RateLimit{}, name) {
 			continue
 		}

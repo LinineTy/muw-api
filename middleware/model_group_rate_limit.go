@@ -130,6 +130,26 @@ func CheckGatewayRateLimit(c *gin.Context, channelId int, modelName string) *typ
 	return nil
 }
 
+// CheckAccountRateLimit 账户级限速：在选定账户之后、发上游之前判（账户桶是该账户
+// 所有渠道合计，与渠道桶分开算）。命中返回 429、不写响应 —— 由调用方换账户或换渠道。
+func CheckAccountRateLimit(c *gin.Context, accountId int, modelName string) *types.NewAPIError {
+	if accountId <= 0 {
+		return nil
+	}
+	for _, rule := range model.AccountRateLimitRules(accountId, modelName) {
+		if !rule.HasAny() {
+			continue
+		}
+		reservation, limitErr := applyRateRule(c, rule, true)
+		if limitErr != nil {
+			return limitErr
+		}
+		// 占位挂到请求上下文，收尾由 ModelGroupRateLimit 的 defer 统一释放。
+		appendGatewayRateLimitReservation(c, reservation)
+	}
+	return nil
+}
+
 // gatewayRateLimitReservationsKey 存本次请求在 gateway 桶里占下的成功计数位。
 const gatewayRateLimitReservationsKey = "mg_gateway_rate_limit_reservations"
 

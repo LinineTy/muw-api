@@ -691,18 +691,33 @@ func SetupContextForSelectedChannel(c *gin.Context, channel *model.Channel, mode
 	common.SetContextKey(c, constant.ContextKeyChannelStatusCodeMapping, channel.GetStatusCodeMapping())
 
 	// 余量规则点名的账户在这条渠道上暂时不服务这几个模型：换下一个账户。
+	// 账户级限速也在这里判：账户是凭证与额度所在，同一账户被多条渠道绑定时，
+	// 各渠道自己的上限相加并不等于上游按账户计算的真实上限（例如单账户并发 10）。
+	// 命中就换下一个账户；同渠道多账户时不必换渠道，全部账户都满才回 429。
+	var accountRateLimited *types.NewAPIError
 	key, index, account, newAPIError := channel.GetNextEnabledKeyWithAccountExcept(func(account *model.Account) bool {
 		skipped := service.ModelGuardSkipsAccount(channel.Id, account.Id, modelName)
 		if skipped {
 			// 余量规则让这个账户暂时不服务这个模型：决策链路里留一笔，否则"换了账户"没有来由。
 			service.RecordAccountRoutingSkip(c, channel.Id, channel.Name, account.Id, account.Name, "account_guard_skip")
+			return true
 		}
-		return skipped
+		if limitErr := CheckAccountRateLimit(c, account.Id, modelName); limitErr != nil {
+			accountRateLimited = limitErr
+			service.RecordAccountRoutingSkip(c, channel.Id, channel.Name, account.Id, account.Name, "rate_limit_skip")
+			return true
+		}
+		return false
 	})
 	if newAPIError != nil {
 		// 本次尝试没拿到凭证：清掉上一次尝试残留的账户，日志才不会把这次失败记到别的账户上。
 		common.SetContextKey(c, constant.ContextKeyChannelAccountId, 0)
 		common.SetContextKey(c, constant.ContextKeyChannelAccountName, "")
+		if accountRateLimited != nil {
+			// 账户本身可用、只是都被限速：回 429（可换下一条渠道重试），不要报成
+			// "渠道没有可用账户"——那会被当成渠道故障。
+			return accountRateLimited
+		}
 		return newAPIError
 	}
 	// 审计用：这次实际打到第几把。凭证可能来自渠道自己的 key 列，也可能来自被绑定的

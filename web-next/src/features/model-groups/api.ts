@@ -99,9 +99,11 @@ export type RateLimit = {
   scope: string
   channel_name?: string
   user_name?: string
+  account_name?: string
   model_group_id: number
   group_name: string
   channel_id: number
+  account_id: number
   model_name: string
   user_id: number
   rpm: number
@@ -123,6 +125,15 @@ export async function saveRateLimit(body: Partial<RateLimit>): Promise<ApiResult
 
 export async function deleteRateLimit(id: number): Promise<ApiResult<null>> {
   return (await api.delete(`/api/model_group/admin/rate_limit/${id}`)).data
+}
+
+export type AccountOption = { id: number; name: string }
+
+/** 账户选项（账户量级小，一次拉全，供「账户」维度选账户用）。 */
+export async function listAccountOptions(): Promise<AccountOption[]> {
+  const res = await api.get('/api/account/', { params: { p: 1, page_size: 1000 } })
+  const items = (res.data?.data?.items ?? []) as { id: number; name: string }[]
+  return items.map((a) => ({ id: a.id, name: a.name }))
 }
 
 export type ChannelOption = { id: number; name: string; models: string[] }

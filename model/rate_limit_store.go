@@ -180,12 +180,14 @@ func GatewayRateLimitRules(userId, channelId int, modelName, groupName string) [
 	return out
 }
 
-// rateLimitScopeIsChannelScoped 桶只按渠道区分的档：渠道 / 渠道 × 模型 /
-// 渠道 × 模型组 / 用户 × 渠道 / 用户 × 渠道 × 模型。
+// rateLimitScopeIsChannelScoped 桶只影响一条渠道（或一个账户）的档：渠道 / 渠道 × 模型 /
+// 渠道 × 模型组 / 用户 × 渠道 / 用户 × 渠道 × 模型 / 账户 / 账户 × 模型。
+// 这些档超限只说明"这一条路满了"，换一条渠道或换一个账户就是另一个桶，值得重试。
 func rateLimitScopeIsChannelScoped(scope string) bool {
 	switch scope {
 	case RateLimitScopeChannel, RateLimitScopeChannelModel, RateLimitScopeChannelModelGroup,
-		RateLimitScopeUserChannel, RateLimitScopeUserChannelModel:
+		RateLimitScopeUserChannel, RateLimitScopeUserChannelModel,
+		RateLimitScopeAccount, RateLimitScopeAccountModel:
 		return true
 	}
 	return false
@@ -228,12 +230,16 @@ func fillRateLimitNames(rows []RateLimit) {
 	}
 	channelIds := map[int]bool{}
 	userIds := map[int]bool{}
+	accountIds := map[int]bool{}
 	for _, r := range rows {
 		if r.ChannelId > 0 {
 			channelIds[r.ChannelId] = true
 		}
 		if r.UserId > 0 {
 			userIds[r.UserId] = true
+		}
+		if r.AccountId > 0 {
+			accountIds[r.AccountId] = true
 		}
 	}
 	if len(channelIds) > 0 && DB.Migrator().HasTable(&Channel{}) {
@@ -245,6 +251,18 @@ func fillRateLimitNames(rows []RateLimit) {
 			}
 			for i := range rows {
 				rows[i].ChannelName = byId[rows[i].ChannelId]
+			}
+		}
+	}
+	if len(accountIds) > 0 && DB.Migrator().HasTable(&Account{}) {
+		var accounts []Account
+		if err := DB.Where("id in ?", rateLimitIdsOf(accountIds)).Find(&accounts).Error; err == nil {
+			byId := make(map[int]string, len(accounts))
+			for _, a := range accounts {
+				byId[a.Id] = a.Name
+			}
+			for i := range rows {
+				rows[i].AccountName = byId[rows[i].AccountId]
 			}
 		}
 	}
@@ -276,6 +294,7 @@ type rateLimitScopeSpec struct {
 	user         bool
 	optionalUser bool
 	channel      bool
+	account      bool
 	model        bool
 	modelGroup   bool
 	groupName    bool
@@ -286,6 +305,8 @@ var rateLimitScopeSpecs = map[string]rateLimitScopeSpec{
 	RateLimitScopeChannel:           {channel: true},
 	RateLimitScopeChannelModel:      {channel: true, model: true},
 	RateLimitScopeChannelModelGroup: {channel: true, modelGroup: true},
+	RateLimitScopeAccount:           {account: true},
+	RateLimitScopeAccountModel:      {account: true, model: true},
 	RateLimitScopeUser:              {user: true, optionalUser: true},
 	RateLimitScopeUserGroup:         {groupName: true},
 	RateLimitScopeModelGroup:        {modelGroup: true},
@@ -311,6 +332,13 @@ func normalizeRateLimitScope(in *RateLimit, spec rateLimitScopeSpec) error {
 		}
 	} else {
 		in.ChannelId = 0
+	}
+	if spec.account {
+		if in.AccountId <= 0 {
+			missing = append(missing, "账户")
+		}
+	} else {
+		in.AccountId = 0
 	}
 	if spec.model {
 		if in.ModelName == "" {
@@ -349,7 +377,7 @@ func SaveRateLimit(in RateLimit) (RateLimit, error) {
 	if err := normalizeRateLimitScope(&in, spec); err != nil {
 		return in, err
 	}
-	if in.UserId < 0 || in.ChannelId < 0 || in.ModelGroupId < 0 ||
+	if in.UserId < 0 || in.ChannelId < 0 || in.AccountId < 0 || in.ModelGroupId < 0 ||
 		in.Rpm < 0 || in.Qps < 0 || in.WindowSeconds < 0 || in.WindowTotal < 0 || in.WindowSuccess < 0 ||
 		in.Concurrency < 0 {
 		return in, fmt.Errorf("限速取值不能为负数")
@@ -370,6 +398,7 @@ func SaveRateLimit(in RateLimit) (RateLimit, error) {
 		}
 		cur.Scope, cur.ModelGroupId, cur.GroupName = in.Scope, in.ModelGroupId, in.GroupName
 		cur.ChannelId, cur.ModelName, cur.UserId = in.ChannelId, in.ModelName, in.UserId
+		cur.AccountId = in.AccountId
 		cur.Rpm, cur.Qps = in.Rpm, in.Qps
 		cur.WindowSeconds, cur.WindowTotal, cur.WindowSuccess = in.WindowSeconds, in.WindowTotal, in.WindowSuccess
 		cur.Concurrency = in.Concurrency
@@ -385,6 +414,35 @@ func SaveRateLimit(in RateLimit) (RateLimit, error) {
 	return in, nil
 }
 
+// AccountRateLimitRules 账户级限速：该账户的所有渠道合计一个桶（account），
+// 或该账户在某模型上一个桶（account_model）。账户是凭证与额度所在，同一账户被多条
+// 渠道绑定时，各渠道自己的上限相加并不等于上游按账户计算的真实上限。
+func AccountRateLimitRules(accountId int, modelName string) []RateLimitRule {
+	if accountId <= 0 {
+		return nil
+	}
+	rateLimitCacheLock.RLock()
+	defer rateLimitCacheLock.RUnlock()
+	out := make([]RateLimitRule, 0, 2)
+	for _, r := range rateLimitRows {
+		switch r.Scope {
+		case RateLimitScopeAccount:
+			if r.AccountId != accountId {
+				continue
+			}
+			out = append(out, ruleOf(r, "MGRLAC", strconv.Itoa(accountId),
+				fmt.Sprintf("账户 #%d", accountId)))
+		case RateLimitScopeAccountModel:
+			if modelName == "" || r.AccountId != accountId || r.ModelName != modelName {
+				continue
+			}
+			out = append(out, ruleOf(r, "MGRLACM", strconv.Itoa(accountId)+"\x00"+modelName,
+				fmt.Sprintf("账户 #%d 的 %s", accountId, modelName)))
+		}
+	}
+	return out
+}
+
 // rateLimitDedupeKey 一条限速"限的是谁"的键（只取该维度有意义的字段）。
 func rateLimitDedupeKey(r RateLimit) (string, error) {
 	switch r.Scope {
@@ -396,6 +454,10 @@ func rateLimitDedupeKey(r RateLimit) (string, error) {
 		return fmt.Sprintf("channel_model|%d|%s", r.ChannelId, r.ModelName), nil
 	case RateLimitScopeChannelModelGroup:
 		return fmt.Sprintf("channel_model_group|%d|%d", r.ChannelId, r.ModelGroupId), nil
+	case RateLimitScopeAccount:
+		return fmt.Sprintf("account|%d", r.AccountId), nil
+	case RateLimitScopeAccountModel:
+		return fmt.Sprintf("account_model|%d|%s", r.AccountId, r.ModelName), nil
 	case RateLimitScopeUser:
 		return fmt.Sprintf("user|%d", r.UserId), nil
 	case RateLimitScopeUserGroup:

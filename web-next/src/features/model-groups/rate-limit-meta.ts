@@ -44,6 +44,20 @@ export const SCOPES: ScopeMeta[] = [
     group: 'shared',
   },
   {
+    value: 'account',
+    label: 'Account (shared bucket)',
+    short: 'Account',
+    hint: 'Every channel bound to that account shares one bucket, matching upstream per-account limits',
+    group: 'shared',
+  },
+  {
+    value: 'account_model',
+    label: 'Account × model (shared bucket)',
+    short: 'Account × model',
+    hint: 'That account serving that model shares one bucket',
+    group: 'shared',
+  },
+  {
     value: 'model_group',
     label: 'Model group',
     short: 'Model group',
@@ -137,6 +151,9 @@ const userOf = (row: RateLimit, t: Translate) =>
 const channelOf = (row: RateLimit) =>
   `#${row.channel_id}${row.channel_name ? ` ${row.channel_name}` : ''}`
 
+const accountOf = (row: RateLimit) =>
+  `#${row.account_id}${row.account_name ? ` ${row.account_name}` : ''}`
+
 /** 限制对象：谁 → 渠道 → 模型组 → 模型，用 × 连（后端保存时会把无关字段清零）。 */
 export function targetOf(
   row: RateLimit,
@@ -145,6 +162,7 @@ export function targetOf(
 ): string {
   const user = userOf(row, t)
   const channel = channelOf(row)
+  const account = accountOf(row)
   const group = `${t('Model group')} ${groupName(row.model_group_id)}`
   switch (row.scope) {
     case 'model':
@@ -155,6 +173,10 @@ export function targetOf(
       return [channel, row.model_name].join(' × ')
     case 'channel_model_group':
       return [channel, group].join(' × ')
+    case 'account':
+      return account
+    case 'account_model':
+      return [account, row.model_name].join(' × ')
     case 'model_group':
       return group
     case 'user_group':

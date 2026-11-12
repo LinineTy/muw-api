@@ -38,6 +38,8 @@ type Draft = {
   model_group_id: number
   group_name: string
   channel_id: number
+  account_id: number
+  account_label: string
   model_name: string
   user_id: number
   user_label: string
@@ -55,6 +57,8 @@ const EMPTY: Draft = {
   model_group_id: 0,
   group_name: '',
   channel_id: 0,
+  account_id: 0,
+  account_label: '',
   model_name: '',
   user_id: 0,
   user_label: '',
@@ -71,6 +75,7 @@ const needsModel = (scope: string) =>
   scope === 'model' ||
   scope === 'channel_model' ||
   scope === 'user_model' ||
+  scope === 'account_model' ||
   scope === 'user_channel_model'
 const needsChannel = (scope: string) =>
   scope === 'channel' ||
@@ -78,6 +83,8 @@ const needsChannel = (scope: string) =>
   scope === 'channel_model_group' ||
   scope === 'user_channel' ||
   scope === 'user_channel_model'
+const needsAccount = (scope: string) =>
+  scope === 'account' || scope === 'account_model'
 const needsGroup = (scope: string) =>
   scope === 'model_group' ||
   scope === 'user_model_group' ||
@@ -119,6 +126,13 @@ export function RateLimits({
     staleTime: 5 * 60 * 1000,
   })
   const channels = useMemo(() => channelsQuery.data ?? [], [channelsQuery.data])
+
+  const accountsQuery = useQuery({
+    queryKey: ['model-groups', 'account-options'],
+    queryFn: () => api.listAccountOptions(),
+    staleTime: 5 * 60 * 1000,
+  })
+  const accounts = useMemo(() => accountsQuery.data ?? [], [accountsQuery.data])
 
   const usersQuery = useQuery({
     queryKey: ['model-groups', 'user-options', userKeyword],
@@ -229,7 +243,14 @@ export function RateLimits({
             group_name: userGroups[0] ?? '',
           })
         }
-        onEdit={(row) => setDraft({ ...EMPTY, ...row, user_label: row.user_name ?? '' })}
+        onEdit={(row) =>
+          setDraft({
+            ...EMPTY,
+            ...row,
+            user_label: row.user_name ?? '',
+            account_label: row.account_name ?? '',
+          })
+        }
         onDelete={(id) => deleteMutation.mutate(id)}
         deleting={deleteMutation.isPending}
       />
@@ -317,6 +338,32 @@ export function RateLimits({
                         })
                       }
                       placeholder={t('Channels')}
+                      searchPlaceholder={t('Search')}
+                    />
+                  </div>
+                )}
+
+                {needsAccount(draft.scope) && (
+                  <div className='space-y-1.5'>
+                    <Label>{t('Account')}</Label>
+                    <Combobox
+                      options={accounts.map((account) => ({
+                        value: String(account.id),
+                        label: `#${account.id} ${account.name}`,
+                      }))}
+                      value={
+                        draft.account_id > 0 ? String(draft.account_id) : null
+                      }
+                      onValueChange={(value) => {
+                        const id = Number(value ?? 0) || 0
+                        const picked = accounts.find((a) => a.id === id)
+                        setDraft({
+                          ...draft,
+                          account_id: id,
+                          account_label: picked?.name ?? '',
+                        })
+                      }}
+                      placeholder={t('Account')}
                       searchPlaceholder={t('Search')}
                     />
                   </div>

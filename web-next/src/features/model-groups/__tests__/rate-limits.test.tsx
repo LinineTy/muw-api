@@ -30,6 +30,7 @@ const limit: RateLimit = {
   group_name: '',
   channel_id: 3,
   channel_name: 'openai-a',
+  account_id: 0,
   model_name: 'gpt-4o',
   user_id: 0,
   user_name: '',
