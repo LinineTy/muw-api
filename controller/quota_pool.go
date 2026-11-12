@@ -84,17 +84,28 @@ func GetQuotaPoolRecords(c *gin.Context) {
 		return
 	}
 
-	type dayAgg struct {
-		Count        int
-		Quota        int
-		CheckinCount int
-		MakeupCount  int
-	}
-	byDate := make(map[string]*dayAgg)
+	result := aggregateQuotaDays(records, startTs, endTs)
+	common.ApiSuccess(c, gin.H{
+		"month":   month,
+		"records": result,
+	})
+}
+
+// quotaDayAgg 一天的聚合：领取（count / quota）、打卡、补签各自计数。
+type quotaDayAgg struct {
+	Count        int
+	Quota        int
+	CheckinCount int
+	MakeupCount  int
+}
+
+// aggregateQuotaDays 按天聚合领取/打卡/补签。补签记在它补的那一天（for_date）且不算领取：
+// 否则补签当天会被前端当成"今天已领取"，当天还没领的额度领不到（按钮置灰）。
+// 补的是本窗口之外（如上个月）时归到操作日，日历里仍能看到那天有记录。
+func aggregateQuotaDays(records []model.QuotaClaimRecord, startTs, endTs int64) []gin.H {
+	byDate := make(map[string]*quotaDayAgg)
 	for _, r := range records {
 		date := time.Unix(r.ClaimedAt, 0).Format("2006-01-02")
-		// 补签记在它补的那一天，而不是操作日：否则补签当天会被前端当成"今天已领取"，
-		// 当天还没领的额度直接领不到（按钮置灰）。补的是上个月时仍归到操作日。
 		if r.Kind == model.QuotaRecordKindMakeup && r.ForDate != "" {
 			if forDay, parseErr := time.ParseInLocation("2006-01-02", r.ForDate, time.Local); parseErr == nil &&
 				forDay.Unix() >= startTs && forDay.Unix() < endTs {
@@ -103,7 +114,7 @@ func GetQuotaPoolRecords(c *gin.Context) {
 		}
 		agg := byDate[date]
 		if agg == nil {
-			agg = &dayAgg{}
+			agg = &quotaDayAgg{}
 			byDate[date] = agg
 		}
 		switch r.Kind {
@@ -130,10 +141,7 @@ func GetQuotaPoolRecords(c *gin.Context) {
 	sort.Slice(result, func(i, j int) bool {
 		return result[i]["date"].(string) < result[j]["date"].(string)
 	})
-	common.ApiSuccess(c, gin.H{
-		"month":   month,
-		"records": result,
-	})
+	return result
 }
 
 // ClaimQuotaPool 用户从额度池领取
