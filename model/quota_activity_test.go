@@ -125,6 +125,35 @@ func TestMakeupTargetAndClaim(t *testing.T) {
 	assert.ErrorIs(t, err, ErrMakeupNoCard)
 }
 
+// 补签天的查重口径：只认 kind=makeup 且 for_date 相同的那一天；同一天的正常领取不算补过。
+func TestMakeupDayAlreadyRepaired(t *testing.T) {
+	db := openQuotaPoolTestDB(t)
+	day := quotaDayKey(quotaDayStart(time.Now()).AddDate(0, 0, -2))
+
+	require.NoError(t, db.Create(&QuotaClaimRecord{
+		UserId:    3,
+		Kind:      QuotaRecordKindClaim,
+		ClaimedAt: time.Now().Unix(),
+	}).Error)
+	repaired, err := makeupDayAlreadyRepaired(db, 3, day)
+	require.NoError(t, err)
+	assert.False(t, repaired, "当天的正常领取不算补过这一天")
+
+	require.NoError(t, db.Create(&QuotaClaimRecord{
+		UserId:    3,
+		Kind:      QuotaRecordKindMakeup,
+		ForDate:   day,
+		ClaimedAt: time.Now().Unix(),
+	}).Error)
+	repaired, err = makeupDayAlreadyRepaired(db, 3, day)
+	require.NoError(t, err)
+	assert.True(t, repaired)
+
+	repaired, err = makeupDayAlreadyRepaired(db, 4, day)
+	require.NoError(t, err)
+	assert.False(t, repaired, "别人补的同一天不影响本用户")
+}
+
 // 补签窗口外的断点不给补。
 func TestMakeupWindow(t *testing.T) {
 	db := openQuotaPoolTestDB(t)

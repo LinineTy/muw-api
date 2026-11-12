@@ -589,6 +589,21 @@ func grantMakeupCards(userId int, streakDays int, setting *operation_setting.Quo
 	return nil
 }
 
+// makeupDayAlreadyRepaired 该用户这一天是否已经有补签记录。查重必须按 kind + for_date
+// 同时收窄：领取记录不带 for_date，不按 kind 过滤就会把同一天的正常领取当成"补过了"。
+func makeupDayAlreadyRepaired(tx *gorm.DB, userId int, target string) (bool, error) {
+	if target == "" {
+		return false, nil
+	}
+	var duplicated int64
+	if err := tx.Model(&QuotaClaimRecord{}).
+		Where("user_id = ? AND kind = ? AND for_date = ?", userId, QuotaRecordKindMakeup, target).
+		Count(&duplicated).Error; err != nil {
+		return false, err
+	}
+	return duplicated > 0, nil
+}
+
 // ClaimMakeup 用一张补签卡把"连签起点前一天"补成有效签到日。
 // 只能从最近的断点开始顺序补（补完一天，前一个断点才会成为新的目标）。
 func ClaimMakeup(userId int) (*QuotaClaimRecord, error) {
@@ -625,13 +640,11 @@ func ClaimMakeup(userId int) (*QuotaClaimRecord, error) {
 		}
 		// 同一天只能补一次：两个并发请求会各锁到一张卡，后到的那个在这里被挡住，
 		// 免得拿第二张卡把同一天补两遍（检查走事务句柄，与插入同一个连接）。
-		var duplicated int64
-		if err := tx.Model(&QuotaClaimRecord{}).
-			Where("user_id = ? AND kind = ? AND for_date = ?", userId, QuotaRecordKindMakeup, target).
-			Count(&duplicated).Error; err != nil {
+		repaired, err := makeupDayAlreadyRepaired(tx, userId, target)
+		if err != nil {
 			return err
 		}
-		if duplicated > 0 {
+		if repaired {
 			return ErrMakeupTargetChanged
 		}
 		res := tx.Model(&QuotaMakeupCard{}).

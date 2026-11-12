@@ -43,6 +43,23 @@ func TestAggregateQuotaDaysKeepsMakeupOutOfClaimCount(t *testing.T) {
 	require.Equal(t, 1, repaired["makeup_count"])
 }
 
+// 以后新增的记录类型不许靠 default 分支悄悄变成"已领取"。
+func TestAggregateQuotaDaysIgnoresUnknownKind(t *testing.T) {
+	now := time.Now()
+	day := time.Date(now.Year(), now.Month(), 15, 12, 0, 0, 0, time.Local)
+	start := time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, time.Local).Unix()
+	end := time.Date(now.Year(), now.Month()+1, 1, 0, 0, 0, 0, time.Local).Unix()
+
+	rows := []model.QuotaClaimRecord{
+		{Kind: "future_kind", Quota: 999, ClaimedAt: day.Unix()},
+	}
+
+	got := aggregateQuotaDays(rows, start, end)
+	require.Len(t, got, 1, "日历仍要知道这一天有记录")
+	require.Equal(t, 0, got[0]["count"], "未知类型不算一次领取")
+	require.Equal(t, 0, got[0]["quota"], "未知类型不该把金额算进当天领取")
+}
+
 // 补的是本窗口之外（上个月）时归到操作日：日历里仍能看到那天有记录，但同样不算领取。
 func TestAggregateQuotaDaysKeepsOutOfMonthMakeupOnOperationDay(t *testing.T) {
 	now := time.Now()

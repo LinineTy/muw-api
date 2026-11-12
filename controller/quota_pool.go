@@ -118,13 +118,16 @@ func aggregateQuotaDays(records []model.QuotaClaimRecord, startTs, endTs int64) 
 			byDate[date] = agg
 		}
 		switch r.Kind {
+		case model.QuotaRecordKindClaim:
+			agg.Count++
+			agg.Quota += r.Quota
 		case model.QuotaRecordKindCheckin:
 			agg.CheckinCount++
 		case model.QuotaRecordKindMakeup:
 			agg.MakeupCount++
 		default:
-			agg.Count++
-			agg.Quota += r.Quota
+			// 以后新增的记录类型不许靠 default 变成"已领取"（补签就是这么踩的）：
+			// 这一天仍会作为"有记录"返回，但金额与次数都不加。
 		}
 	}
 
