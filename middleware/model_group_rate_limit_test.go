@@ -431,6 +431,32 @@ func TestInflightSlotsExpire(t *testing.T) {
 	releaseInflight(key)
 }
 
+// 占位必须按"每次尝试"收尾：重试前不归还的话，一个重试两次的请求会被自己上一次的占位
+// 挡住（并发上限 1 时最明显：第二次尝试直接 429），账户级这种小上限的桶尤其吃亏。
+func TestReleaseGatewayRateLimitPerAttempt(t *testing.T) {
+	db := setupRateLimitTest(t)
+	seedLimits(t, db, []model.RateLimit{
+		{Scope: model.RateLimitScopeChannel, ChannelId: 4242, Concurrency: 1, Enabled: true},
+	})
+
+	c, _ := gin.CreateTestContext(httptest.NewRecorder())
+	c.Request = httptest.NewRequest(http.MethodPost, "/v1/chat/completions", nil)
+
+	require.Nil(t, CheckGatewayRateLimit(c, 4242, "m1"), "第一次尝试占到位")
+	require.NotNil(t, CheckGatewayRateLimit(c, 4242, "m1"), "没归还时，第二次尝试被上一次的占位挡住")
+
+	// 第一次尝试失败：归还，重试可以重新占
+	ReleaseGatewayRateLimitReservations(c, false)
+	require.Nil(t, CheckGatewayRateLimit(c, 4242, "m1"), "归还后重试能重新占位")
+	require.NotNil(t, CheckGatewayRateLimit(c, 4242, "m1"), "同一次尝试里再判仍然超限")
+
+	// 收尾幂等：重复调用不 panic，也不再多动计数
+	ReleaseGatewayRateLimitReservations(c, true)
+	ReleaseGatewayRateLimitReservations(c, true)
+	require.Nil(t, CheckGatewayRateLimit(c, 4242, "m1"))
+	ReleaseGatewayRateLimitReservations(c, false)
+}
+
 // Redis 路径：并发档的占位/释放走 Lua（与内存路径行为一致）。
 func TestConcurrencyCapOnRedisPath(t *testing.T) {
 	db := setupRateLimitTest(t)

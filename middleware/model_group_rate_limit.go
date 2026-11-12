@@ -171,6 +171,26 @@ func takeGatewayRateLimitReservations(c *gin.Context) []*ruleReservation {
 	return pending
 }
 
+// ReleaseGatewayRateLimitReservations 立刻收尾本次尝试占下的在飞位/成功位，
+// 并清空上下文里的待收尾列表。重试换渠道或换账户前调用一次：上一轮失败的尝试
+// 当场把位子还回去，不会占到整个请求结束 —— 否则一个重试三次的请求会在同一个桶里
+// 同时占三格，小并发上限（如账户级 10）会被自己撑满。
+// 没挂 ModelGroupRateLimit 的路由没有 defer 兜底，这类调用点就是唯一收尾点；
+// 已收尾过的列表在中间件的 defer 里看到的是空列表，不会重复 Complete。
+func ReleaseGatewayRateLimitReservations(c *gin.Context, success bool) {
+	if c == nil {
+		return
+	}
+	pending := takeGatewayRateLimitReservations(c)
+	if len(pending) == 0 {
+		return
+	}
+	c.Set(gatewayRateLimitReservationsKey, []*ruleReservation(nil))
+	for _, reservation := range pending {
+		reservation.Complete(success)
+	}
+}
+
 // rateLimitError 造一条 429。retryOnOtherChannel 只对"桶按渠道分开算"的档为真：
 // 换一条渠道就是另一个桶，调用方可以继续选路；其余档对所有渠道一致，重试没有意义。
 func rateLimitError(message string, retryOnOtherChannel bool) *types.NewAPIError {
@@ -323,7 +343,10 @@ func reserveInflight(rule model.RateLimitRule, countSuccess bool) (*ruleReservat
 // **每个位最多活 inflightIdleTTL**：漏了收尾（异常路径 / 没挂收尾中间件的路由）或前端断开
 // 留下的残位到期自动作废，不会永久占住一条渠道 —— 之前只看"整个键最后一次被碰的时间"，
 // 满命中也会刷新它，于是只要有人持续来撞，残位就永远续命，渠道一直报"已达并发上限"。
-const inflightIdleTTL = 15 * time.Minute
+// 取值在"残位多久能自愈"与"真实长请求不被误判过期"之间折中：relay 主路径现在按每次
+// 尝试收尾，残位基本只剩不挂收尾中间件的路由，1 小时足够兜底，也不会把跑了半小时的
+// 长流式请求算成已结束。
+const inflightIdleTTL = time.Hour
 
 type inflightEntry struct {
 	// slots 是当前占着位的请求的占位时间（升序）。cap 由调用时传入，不存这里。

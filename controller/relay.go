@@ -415,6 +415,8 @@ func Relay(c *gin.Context, relayFormat types.RelayFormat) {
 		if newAPIError == nil {
 			service.MarkRequestPolicySuccess(c, relayInfo.StreamStatus)
 			model.NoteChannelSuccess(channel.Id)
+			// 这次尝试占下的在飞位按成功收尾：成功位入账、并发位归还。
+			middleware.ReleaseGatewayRateLimitReservations(c, true)
 			relayInfo.LastError = nil
 			// 成功的这次就是终局：耗时取最后一次尝试。
 			recordUserTraffic(relayInfo, channel, true, lastAttemptDurationMS, "", "")
@@ -425,6 +427,9 @@ func Relay(c *gin.Context, relayFormat types.RelayFormat) {
 		lastUpstreamChannel = channel
 		lastUpstreamError = newAPIError
 		lastUpstreamDurationMS = lastAttemptDurationMS
+		// 这次尝试到此结束：把它的在飞位当场还回去。重试会重新选渠道/账户并重新占位，
+		// 不归还的话，一个重试三次的请求会在同一个桶里同时占三格。
+		middleware.ReleaseGatewayRateLimitReservations(c, false)
 
 		newAPIError = service.NormalizeViolationFeeError(newAPIError)
 		relayInfo.LastError = newAPIError
@@ -1039,12 +1044,15 @@ func executeTaskSubmissionWith(
 		}
 		if taskErr == nil {
 			model.NoteChannelSuccess(channel.Id)
+			middleware.ReleaseGatewayRateLimitReservations(c, true)
 			diagnostics.attemptSucceeded(retryParam.GetRetry()+1, result)
 			break
 		}
 
 		taskAPIError := taskSubmissionAPIError(taskErr)
 		relayInfo.LastError = taskAPIError
+		// 这次尝试的占位当场归还，重试时重新占（与主链路同口径）。
+		middleware.ReleaseGatewayRateLimitReservations(c, false)
 		decision := decideTaskRetry(c, taskErr, common.RetryTimes-retryParam.GetRetry())
 		service.RecordPolicyFailure(c, channel.Id, taskAPIError, decision)
 		if !taskErr.LocalError {
