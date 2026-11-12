@@ -319,6 +319,12 @@ func Relay(c *gin.Context, relayFormat types.RelayFormat) {
 	// 健康记录只记最终态：这里记下最后一次尝试，重试中途的失败不再各自入账。
 	var lastAttemptChannel *model.Channel
 	lastAttemptDurationMS := 0
+	// 最后一次真正打到上游的尝试。与 lastAttemptChannel 的区别：选路失败会清空
+	// lastAttemptChannel（那条失败不该归给别的渠道），但上游那次失败的事实不能丢——
+	// 终局被判成本站闸门拒绝时，健康度仍要记这次真实的上游失败。
+	var lastUpstreamChannel *model.Channel
+	var lastUpstreamError *types.NewAPIError
+	lastUpstreamDurationMS := 0
 	// 渠道级上下文校验是 continue 走的，不会给 lastAttemptChannel 赋值；
 	// 终局日志单独记住最后一个被拒渠道（模型级校验发生在选渠道前，留 0）。
 	contextRejectChannelID := 0
@@ -415,6 +421,11 @@ func Relay(c *gin.Context, relayFormat types.RelayFormat) {
 			return
 		}
 
+		// 这次尝试真的打到了上游并失败：留一份不会被后续选路失败清掉的记录。
+		lastUpstreamChannel = channel
+		lastUpstreamError = newAPIError
+		lastUpstreamDurationMS = lastAttemptDurationMS
+
 		newAPIError = service.NormalizeViolationFeeError(newAPIError)
 		relayInfo.LastError = newAPIError
 
@@ -453,6 +464,11 @@ func Relay(c *gin.Context, relayFormat types.RelayFormat) {
 		if model.IsSystemRejectionError(newAPIError) {
 			service.RecordSystemRejectLog(c, relayInfo, newAPIError, relayInfo.OriginModelName,
 				common.GetContextKeyInt(c, constant.ContextKeyBlockedChannelId))
+			// 闸门拒绝只是终局的最后一环：如果此前真的打到过上游且失败（502 → 重试 →
+			// 期间渠道被自动禁用/进冷却 → 重试选不到渠道），那次上游失败仍要进健康度，
+			// 否则渠道可用率会把这条失败漏掉。
+			recordLastUpstreamFailure(relayInfo, lastUpstreamChannel, lastUpstreamError,
+				lastUpstreamDurationMS, relayInfo.UpstreamAttempts)
 		} else if lastAttemptChannel != nil {
 			errMsg := newAPIError.Error()
 			if retryParam.GetRetry() > 0 {
@@ -484,6 +500,26 @@ func Relay(c *gin.Context, relayFormat types.RelayFormat) {
 		retryLogStr := fmt.Sprintf("重试：%s", strings.Trim(strings.Join(strings.Fields(fmt.Sprint(useChannel)), "->"), "[]"))
 		logger.LogInfo(c, retryLogStr)
 	}
+}
+
+// recordLastUpstreamFailure 终局是本站闸门拒绝时，把本次请求此前真实打到上游的那一次
+// 失败补记进健康度。请求根本没打到过上游（选路阶段就被拒）时什么也不做。
+func recordLastUpstreamFailure(relayInfo *relaycommon.RelayInfo, channel *model.Channel,
+	upstreamErr *types.NewAPIError, durationMS, attempts int) {
+	if !shouldBackfillUpstreamFailure(channel, upstreamErr, attempts) {
+		return
+	}
+	errMsg := upstreamErr.Error()
+	if attempts > 1 {
+		errMsg = fmt.Sprintf("%s（第 %d 次尝试失败，随后请求被本站拦截）", errMsg, attempts)
+	}
+	recordUserTraffic(relayInfo, channel, false, durationMS, errMsg, model.ClassifyRelayError(upstreamErr))
+}
+
+// shouldBackfillUpstreamFailure 判断要不要补记上游失败：必须真的落到过一条渠道、
+// 拿到过一条上游错误，且本次请求的上游尝试次数为正。
+func shouldBackfillUpstreamFailure(channel *model.Channel, upstreamErr *types.NewAPIError, attempts int) bool {
+	return channel != nil && upstreamErr != nil && attempts > 0
 }
 
 func writeRelayStreamError(c *gin.Context, format types.RelayFormat, apiError *types.NewAPIError) {
