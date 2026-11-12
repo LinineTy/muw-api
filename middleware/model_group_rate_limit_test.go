@@ -457,6 +457,43 @@ func TestReleaseGatewayRateLimitPerAttempt(t *testing.T) {
 	ReleaseGatewayRateLimitReservations(c, false)
 }
 
+// 在飞键的存活时间要按档分开：只有并发上限时活满 inflightIdleTTL（跑一小时的长流式
+// 请求不能被当成已结束）；配了成功上限时仍按窗口失效 —— 漏收尾的位若活得比窗口久，
+// 会一直算进 done+inflight，把整个成功档卡住。
+func TestInflightKeyTTLFollowsTheBucketKind(t *testing.T) {
+	db := setupRateLimitTest(t)
+	_, client := useRateLimitMiniRedis(t)
+	seedLimits(t, db, []model.RateLimit{
+		{Scope: model.RateLimitScopeUser, UserId: 7, Concurrency: 2, Enabled: true},
+		{
+			Scope: model.RateLimitScopeUser, UserId: 8,
+			WindowSeconds: 60, WindowSuccess: 10, Concurrency: 2, Enabled: true,
+		},
+	})
+
+	concurrencyOnly := model.UserRateLimitRules(7, "default")
+	require.Len(t, concurrencyOnly, 1)
+	first, outcome := reserveInflight(concurrencyOnly[0], false)
+	require.Equal(t, inflightAllowed, outcome)
+	defer first.Complete(false)
+
+	ttl, err := client.TTL(context.Background(),
+		fmt.Sprintf("%s:mg:%s:i", redisRateLimitNamespace, concurrencyOnly[0].Key)).Result()
+	require.NoError(t, err)
+	require.Greater(t, ttl, 50*time.Minute, "只有并发上限时在飞位要活满 inflightIdleTTL")
+
+	withSuccessLimit := model.UserRateLimitRules(8, "default")
+	require.Len(t, withSuccessLimit, 1)
+	second, outcome := reserveInflight(withSuccessLimit[0], true)
+	require.Equal(t, inflightAllowed, outcome)
+	defer second.Complete(false)
+
+	ttl, err = client.TTL(context.Background(),
+		fmt.Sprintf("%s:mg:%s:i", redisRateLimitNamespace, withSuccessLimit[0].Key)).Result()
+	require.NoError(t, err)
+	require.LessOrEqual(t, ttl, 2*time.Minute, "有成功上限时在飞位跟着窗口失效")
+}
+
 // Redis 路径：并发档的占位/释放走 Lua（与内存路径行为一致）。
 func TestConcurrencyCapOnRedisPath(t *testing.T) {
 	db := setupRateLimitTest(t)

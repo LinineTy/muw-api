@@ -703,14 +703,17 @@ func SetupContextForSelectedChannel(c *gin.Context, channel *model.Channel, mode
 		newAPIError *types.NewAPIError
 	)
 	rejectedAccounts := map[int]bool{}
+	// 换账户会重走一遍列表：余量规则的 skip 事件每个账户只记一条，决策链路不重复。
+	guardSkipRecorded := map[int]bool{}
 	for {
 		pickedKey, pickedIndex, pickedAccount, keyErr := channel.GetNextEnabledKeyWithAccountExcept(func(candidate *model.Account) bool {
 			if rejectedAccounts[candidate.Id] {
 				return true
 			}
 			skipped := service.ModelGuardSkipsAccount(channel.Id, candidate.Id, modelName)
-			if skipped {
+			if skipped && !guardSkipRecorded[candidate.Id] {
 				// 余量规则让这个账户暂时不服务这个模型：决策链路里留一笔，否则“换了账户”没有来由。
+				guardSkipRecorded[candidate.Id] = true
 				service.RecordAccountRoutingSkip(c, channel.Id, channel.Name, candidate.Id, candidate.Name, "account_guard_skip")
 			}
 			return skipped

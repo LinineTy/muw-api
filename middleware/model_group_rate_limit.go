@@ -32,11 +32,13 @@ import (
 var memoryLimiterOnce sync.Once
 
 // "在飞占位 / 成功计数"的两个 Lua：判定时占一格，收尾时释放并按结果决定是否计入成功数。
-// ARGV: 1=成功上限（0=不设）、2=并发上限（0=不设）、3=ttl；返回 0=成功上限满、2=并发满、1=占到位。
+// ARGV: 1=成功上限（0=不设）、2=并发上限（0=不设）、3=成功键 ttl、4=在飞键 ttl；
+// 返回 0=成功上限满、2=并发满、1=占到位。
 const redisSuccessReserveScript = `
 local limit = tonumber(ARGV[1])
 local cap = tonumber(ARGV[2])
-local ttl = tonumber(ARGV[3])
+local success_ttl = tonumber(ARGV[3])
+local inflight_ttl = tonumber(ARGV[4])
 local inflight = tonumber(redis.call('GET', KEYS[2]) or '0')
 if cap > 0 and inflight >= cap then
   return 2
@@ -48,7 +50,7 @@ if limit > 0 then
   end
 end
 redis.call('INCR', KEYS[2])
-redis.call('EXPIRE', KEYS[2], ttl)
+redis.call('EXPIRE', KEYS[2], inflight_ttl)
 return 1
 `
 
@@ -115,16 +117,25 @@ func ModelGroupRateLimit() gin.HandlerFunc {
 // 写响应的地方只该有一处，否则调用方以为拿到了渠道、会继续把请求打到上游。
 // nil = 放行。成功计数同样生效：占位挂到请求上下文，由 ModelGroupRateLimit 收尾时按
 // 实际结果释放（没挂那个中间件的路由 —— playground / 图片 / 任务 / 视频等 —— 靠占位
-// 自身的 TTL 兜底，最坏卡一个窗口）。
+// 自身的 TTL 兜底：成功档按窗口失效，并发档最长 inflightIdleTTL）。
 func CheckGatewayRateLimit(c *gin.Context, channelId int, modelName string) *types.NewAPIError {
+	var taken []*ruleReservation
 	for _, rule := range model.GatewayRateLimitRules(c.GetInt("id"), channelId, modelName, currentUsingGroup(c)) {
 		if !rule.HasAny() {
 			continue
 		}
 		reservation, limitErr := applyRateRule(c, rule, true)
 		if limitErr != nil {
+			// 这一档被拒 ⇒ 这一轮不会真的打到上游：本轮前面几档已经占下的位子当场按失败
+			// 收尾。留在上下文里等下一次收尾的话，换一条渠道成功后它们会被记成成功数。
+			completeReservations(taken, false)
 			return limitErr
 		}
+		if reservation != nil {
+			taken = append(taken, reservation)
+		}
+	}
+	for _, reservation := range taken {
 		appendGatewayRateLimitReservation(c, reservation)
 	}
 	return nil
@@ -136,15 +147,24 @@ func CheckAccountRateLimit(c *gin.Context, accountId int, modelName string) *typ
 	if accountId <= 0 {
 		return nil
 	}
+	var taken []*ruleReservation
 	for _, rule := range model.AccountRateLimitRules(accountId, modelName) {
 		if !rule.HasAny() {
 			continue
 		}
 		reservation, limitErr := applyRateRule(c, rule, true)
 		if limitErr != nil {
+			// 这个账户这一轮被拒、要换下一个账户：已经占下的位子先还回去，
+			// 否则下一个账户打成功时会把它们记成成功数。
+			completeReservations(taken, false)
 			return limitErr
 		}
-		// 占位挂到请求上下文，收尾由 ModelGroupRateLimit 的 defer 统一释放。
+		if reservation != nil {
+			taken = append(taken, reservation)
+		}
+	}
+	// 占位挂到请求上下文，收尾由 ModelGroupRateLimit 的 defer 统一释放。
+	for _, reservation := range taken {
 		appendGatewayRateLimitReservation(c, reservation)
 	}
 	return nil
@@ -152,6 +172,13 @@ func CheckAccountRateLimit(c *gin.Context, accountId int, modelName string) *typ
 
 // gatewayRateLimitReservationsKey 存本次请求在 gateway 桶里占下的成功计数位。
 const gatewayRateLimitReservationsKey = "mg_gateway_rate_limit_reservations"
+
+// completeReservations 按给定结果收尾一批占位（判定中途被拒时用）。
+func completeReservations(reservations []*ruleReservation, success bool) {
+	for _, reservation := range reservations {
+		reservation.Complete(success)
+	}
+}
 
 func appendGatewayRateLimitReservation(c *gin.Context, reservation *ruleReservation) {
 	if c == nil || reservation == nil {
@@ -294,9 +321,17 @@ func reserveInflight(rule model.RateLimitRule, countSuccess bool) (*ruleReservat
 	if window <= 0 {
 		window = 60
 	}
-	ttl := window * 2
-	if ttl < 60 {
-		ttl = 60
+	// 成功档的键按窗口失效；在飞位的存活时间单独算，见下面的 inflightTTL。
+	successTTL := window * 2
+	if successTTL < 60 {
+		successTTL = 60
+	}
+	// 在飞位的 TTL：配了成功上限时与成功档同一个窗口 —— 漏收尾的位若活得比窗口久，
+	// 会一直算进 done+inflight，把整个成功档卡住；只有并发上限时拉到 inflightIdleTTL，
+	// 跑了一小时的长流式请求不会被当成已结束（与无 Redis 的进程内计数同口径）。
+	inflightTTL := successTTL
+	if !countSuccess && inflightTTL < int64(inflightIdleTTL/time.Second) {
+		inflightTTL = int64(inflightIdleTTL / time.Second)
 	}
 	successLimit := 0
 	if countSuccess {
@@ -307,7 +342,7 @@ func reserveInflight(rule model.RateLimitRule, countSuccess bool) (*ruleReservat
 		successKey := fmt.Sprintf("%s:mg:%s:s:%d", redisRateLimitNamespace, rule.Key, bucket)
 		inflightKey := fmt.Sprintf("%s:mg:%s:i", redisRateLimitNamespace, rule.Key)
 		code, err := common.RDB.Eval(context.Background(), redisSuccessReserveScript,
-			[]string{successKey, inflightKey}, successLimit, rule.Concurrency, ttl).Int64()
+			[]string{successKey, inflightKey}, successLimit, rule.Concurrency, successTTL, inflightTTL).Int64()
 		if err == nil {
 			switch code {
 			case 0:
@@ -318,7 +353,7 @@ func reserveInflight(rule model.RateLimitRule, countSuccess bool) (*ruleReservat
 			return &ruleReservation{
 				successKey:   successKey,
 				inflightKey:  inflightKey,
-				ttl:          ttl,
+				ttl:          successTTL,
 				countSuccess: countSuccess,
 			}, inflightAllowed
 		}
