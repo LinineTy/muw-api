@@ -71,33 +71,40 @@ func AddUserChannelBlock(c *gin.Context) {
 		common.ApiErrorMsg(c, "用户不存在")
 		return
 	}
-	added := 0
 	for _, channelId := range channelIds {
 		if channelId <= 0 {
-			continue
+			common.ApiErrorMsg(c, "参数错误")
+			return
 		}
 		if _, err := model.CacheGetChannel(channelId); err != nil {
 			common.ApiErrorMsg(c, fmt.Sprintf("渠道 #%d 不存在", channelId))
 			return
 		}
+	}
+	added := 0
+	if len(channelIds) == 1 {
 		block := &model.UserChannelBlock{
 			UserId:    userId,
-			ChannelId: channelId,
+			ChannelId: channelIds[0],
 			Remark:    req.Remark,
 		}
 		if err := model.AddUserChannelBlock(block); err != nil {
 			if errors.Is(err, model.ErrUserChannelBlockExists) {
-				// 批量里已经存在的规则不算失败：结果按"现在确实禁用着"为准。
-				if len(channelIds) == 1 {
-					common.ApiErrorMsg(c, "该用户已经禁用过这条渠道")
-					return
-				}
-				continue
+				common.ApiErrorMsg(c, "该用户已经禁用过这条渠道")
+				return
 			}
 			common.ApiError(c, err)
 			return
 		}
-		added++
+		added = 1
+	} else {
+		// 批量：单事务，要么全写进去，要么一条都不写。
+		count, err := model.BatchAddUserChannelBlocks(userId, channelIds, req.Remark)
+		if err != nil {
+			common.ApiError(c, err)
+			return
+		}
+		added = count
 	}
 	// 渠道 id 在请求体里，兜底审计只能取到路由参数（:id）⇒ 这里手动埋点，
 	// 否则审计内容会渲染成 "Removed channel  from routing for user #25"。
@@ -154,10 +161,18 @@ func GetChannelBlockedUsers(c *gin.Context) {
 		common.ApiErrorMsg(c, "参数错误")
 		return
 	}
-	rows, err := model.ListChannelBlockUsers(channelId)
+	page, _ := strconv.Atoi(c.DefaultQuery("p", "1"))
+	if page <= 0 {
+		page = 1
+	}
+	pageSize, _ := strconv.Atoi(c.DefaultQuery("page_size", "100"))
+	if pageSize <= 0 || pageSize > 100 {
+		pageSize = 100
+	}
+	rows, total, err := model.ListChannelBlockUsers(channelId, (page-1)*pageSize, pageSize)
 	if err != nil {
 		common.ApiError(c, err)
 		return
 	}
-	common.ApiSuccess(c, gin.H{"items": rows})
+	common.ApiSuccess(c, gin.H{"items": rows, "total": total, "page": page, "page_size": pageSize})
 }

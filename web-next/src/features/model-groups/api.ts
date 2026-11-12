@@ -131,9 +131,9 @@ export async function deleteRateLimit(id: number): Promise<ApiResult<null>> {
  * 列表接口单页上限 100（超过会被后端降级），要取全清单必须翻页。
  * 最多翻 10 页（1000 条），够覆盖渠道/账户量级。
  */
-async function fetchPagedItems<T>(url: string): Promise<T[]> {
+async function fetchPagedItems<T>(url: string, maxPages = 10): Promise<T[]> {
   const rows: T[] = []
-  for (let page = 1; page <= 10; page += 1) {
+  for (let page = 1; page <= maxPages; page += 1) {
     const res = await api.get(url, { params: { p: page, page_size: 100 } })
     const items = (res.data?.data?.items ?? []) as T[]
     rows.push(...items)
@@ -159,9 +159,10 @@ export async function listAccountOptions(): Promise<AccountOption[]> {
 export type ChannelOption = { id: number; name: string; models: string[] }
 
 /** 渠道选项（供"渠道 × 模型"这条限速选渠道用）。 */
-export async function listChannelOptions(): Promise<ChannelOption[]> {
+export async function listChannelOptions(maxPages = 10): Promise<ChannelOption[]> {
   const rows = await fetchPagedItems<{ id: number; name: string; models?: string }>(
-    '/api/channel/'
+    '/api/channel/',
+    maxPages
   )
   return rows.map((c) => ({
     id: c.id,

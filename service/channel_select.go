@@ -250,7 +250,12 @@ func recordUserChannelBlockSkips(c *gin.Context, group, modelName string) {
 	if len(blocked) == 0 {
 		return
 	}
-	for _, channel := range model.BlockedChannelsForSelection(group, modelName, blocked) {
+	// 单次请求最多记这么多条：规则多时再多事件只会把日志撑大，定位价值不再增加。
+	const maxBlockedSkipEvents = 8
+	for index, channel := range model.BlockedChannelsForSelection(group, modelName, blocked) {
+		if index >= maxBlockedSkipEvents {
+			break
+		}
 		RecordRoutingSkip(c, channel.Id, channel.Name, "user_channel_block")
 	}
 }

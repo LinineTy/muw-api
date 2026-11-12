@@ -33,7 +33,8 @@ export function UserChannelBlockSection({ userId }: { userId: number }) {
   })
   const channelsQuery = useQuery({
     queryKey: ['channel-options', 'user-channel-blocks'],
-    queryFn: () => listChannelOptions(),
+    // 渠道数超过 1000 时默认翻页上限会把后面的渠道藏掉，禁用名单必须能选到全部。
+    queryFn: () => listChannelOptions(100),
     staleTime: 5 * 60 * 1000,
   })
 

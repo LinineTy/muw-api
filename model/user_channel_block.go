@@ -59,6 +59,33 @@ func RefreshUserChannelBlockCache() error {
 	return nil
 }
 
+// refreshUserChannelBlockSlice 只重载这名用户的那一片索引。单条增删走这里，
+// 避免每次写操作都做一次全表重建；渠道删除、启动、多实例同步仍走全量刷新。
+func refreshUserChannelBlockSlice(userId int) error {
+	if userId <= 0 {
+		return nil
+	}
+	if DB == nil || !DB.Migrator().HasTable(&UserChannelBlock{}) {
+		return nil
+	}
+	var rows []UserChannelBlock
+	if err := DB.Where("user_id = ?", userId).Find(&rows).Error; err != nil {
+		return err
+	}
+	ids := make([]int, 0, len(rows))
+	for _, row := range rows {
+		ids = append(ids, row.ChannelId)
+	}
+	userChannelBlockLock.Lock()
+	if len(ids) == 0 {
+		delete(userChannelBlockCache, userId)
+	} else {
+		userChannelBlockCache[userId] = ids
+	}
+	userChannelBlockLock.Unlock()
+	return nil
+}
+
 // BlockedChannelIDsForUser 返回该用户被拿掉的渠道 id（副本，调用方可以随意持有）。
 func BlockedChannelIDsForUser(userId int) []int {
 	if userId <= 0 {
@@ -102,7 +129,50 @@ func AddUserChannelBlock(block *UserChannelBlock) error {
 		}
 		return err
 	}
-	return RefreshUserChannelBlockCache()
+	return refreshUserChannelBlockSlice(block.UserId)
+}
+
+// BatchAddUserChannelBlocks 一次给同一用户拿掉多条渠道：单个事务、缓存只刷一次。
+// 已存在的规则跳过（不算失败），返回真正新增的条数。
+func BatchAddUserChannelBlocks(userId int, channelIds []int, remark string) (int, error) {
+	if userId <= 0 || len(channelIds) == 0 {
+		return 0, errors.New("invalid user channel block batch")
+	}
+	added := 0
+	err := DB.Transaction(func(tx *gorm.DB) error {
+		var existing []int
+		if err := tx.Model(&UserChannelBlock{}).
+			Where("user_id = ? AND channel_id in (?)", userId, channelIds).
+			Pluck("channel_id", &existing).Error; err != nil {
+			return err
+		}
+		skip := make(map[int]struct{}, len(existing))
+		for _, id := range existing {
+			skip[id] = struct{}{}
+		}
+		for _, channelId := range channelIds {
+			if channelId <= 0 {
+				continue
+			}
+			if _, ok := skip[channelId]; ok {
+				continue
+			}
+			block := &UserChannelBlock{UserId: userId, ChannelId: channelId, Remark: remark}
+			if err := tx.Create(block).Error; err != nil {
+				if errors.Is(err, gorm.ErrDuplicatedKey) {
+					continue
+				}
+				return err
+			}
+			skip[channelId] = struct{}{}
+			added++
+		}
+		return nil
+	})
+	if err != nil {
+		return 0, err
+	}
+	return added, refreshUserChannelBlockSlice(userId)
 }
 
 func DeleteUserChannelBlock(userId int, channelId int) error {
@@ -110,7 +180,7 @@ func DeleteUserChannelBlock(userId int, channelId int) error {
 		Delete(&UserChannelBlock{}).Error; err != nil {
 		return err
 	}
-	return RefreshUserChannelBlockCache()
+	return refreshUserChannelBlockSlice(userId)
 }
 
 // deleteUserChannelBlocksForChannels 渠道被删时清掉指向它的规则（调用方负责刷新缓存）。
@@ -142,13 +212,22 @@ type ChannelBlockUser struct {
 }
 
 // ListChannelBlockUsers 按渠道反查被拿掉它的用户（用户名取自 users，删号后留空）。
-func ListChannelBlockUsers(channelId int) ([]ChannelBlockUser, error) {
+func ListChannelBlockUsers(channelId int, offset int, limit int) ([]ChannelBlockUser, int64, error) {
 	rows := make([]ChannelBlockUser, 0)
-	err := DB.Table("user_channel_blocks AS b").
+	query := DB.Table("user_channel_blocks AS b").
+		Where("b.channel_id = ?", channelId)
+	var total int64
+	if err := query.Count(&total).Error; err != nil {
+		return nil, 0, err
+	}
+	stmt := DB.Table("user_channel_blocks AS b").
 		Select("b.user_id, u.username, u.display_name, b.remark, b.created_at").
 		Joins("LEFT JOIN users u ON u.id = b.user_id").
 		Where("b.channel_id = ?", channelId).
-		Order("b.user_id asc").
-		Scan(&rows).Error
-	return rows, err
+		Order("b.user_id asc")
+	if limit > 0 {
+		stmt = stmt.Offset(offset).Limit(limit)
+	}
+	err := stmt.Scan(&rows).Error
+	return rows, total, err
 }

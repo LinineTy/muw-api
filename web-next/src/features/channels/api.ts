@@ -168,12 +168,18 @@ export type ChannelBlockedUser = {
   created_at: number
 }
 
-/** 被拿掉这条渠道的用户（用户 × 渠道永久禁用的渠道视角）。 */
+/** 被拿掉这条渠道的用户（用户 × 渠道永久禁用的渠道视角），单页 100 条。 */
 export async function listChannelBlockedUsers(
-  channelId: number
-): Promise<ChannelBlockedUser[]> {
-  const res = await api.get(`/api/channel/${channelId}/channel_blocks`)
-  return (res.data?.data?.items ?? []) as ChannelBlockedUser[]
+  channelId: number,
+  page = 1
+): Promise<{ items: ChannelBlockedUser[]; total: number }> {
+  const res = await api.get(`/api/channel/${channelId}/channel_blocks`, {
+    params: { p: page, page_size: 100 },
+  })
+  return {
+    items: (res.data?.data?.items ?? []) as ChannelBlockedUser[],
+    total: Number(res.data?.data?.total ?? 0),
+  }
 }
 
 /**

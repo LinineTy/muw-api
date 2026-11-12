@@ -49,7 +49,7 @@ const { ChannelAccessBlockSection } = await import(
 describe('渠道侧禁用名单', () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    listChannelBlockedUsers.mockResolvedValue([])
+    listChannelBlockedUsers.mockResolvedValue({ items: [], total: 0 })
     searchUsers.mockResolvedValue({ data: { items: [] } })
     addUserChannelBlock.mockResolvedValue(undefined)
     deleteUserChannelBlock.mockResolvedValue(undefined)
@@ -65,15 +65,18 @@ describe('渠道侧禁用名单', () => {
   })
 
   it('已有规则显示成可移除的徽标，点 × 调删除', async () => {
-    listChannelBlockedUsers.mockResolvedValue([
-      {
-        user_id: 25,
-        username: 'maintainer',
-        display_name: '',
-        remark: '',
-        created_at: 1,
-      },
-    ])
+    listChannelBlockedUsers.mockResolvedValue({
+      items: [
+        {
+          user_id: 25,
+          username: 'maintainer',
+          display_name: '',
+          remark: '',
+          created_at: 1,
+        },
+      ],
+      total: 1,
+    })
     renderSection(12)
 
     const badge = await screen.findByText(/#25 maintainer/)
@@ -86,15 +89,18 @@ describe('渠道侧禁用名单', () => {
   })
 
   it('搜索到的用户名点一下即加入禁用', async () => {
-    listChannelBlockedUsers.mockResolvedValue([
-      {
-        user_id: 25,
-        username: 'maintainer',
-        display_name: '',
-        remark: '',
-        created_at: 1,
-      },
-    ])
+    listChannelBlockedUsers.mockResolvedValue({
+      items: [
+        {
+          user_id: 25,
+          username: 'maintainer',
+          display_name: '',
+          remark: '',
+          created_at: 1,
+        },
+      ],
+      total: 1,
+    })
     searchUsers.mockResolvedValue({
       data: {
         items: [

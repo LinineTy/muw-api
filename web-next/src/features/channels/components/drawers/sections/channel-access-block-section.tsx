@@ -29,7 +29,8 @@ export function ChannelAccessBlockSection({ channelId }: { channelId: number }) 
     queryFn: () => listChannelBlockedUsers(channelId),
     enabled: channelId > 0,
   })
-  const blocked = blockedQuery.data ?? []
+  const blocked = blockedQuery.data?.items ?? []
+  const total = blockedQuery.data?.total ?? blocked.length
   const blockedIds = new Set(blocked.map((row) => row.user_id))
 
   const searchQuery = useQuery({
@@ -99,6 +100,15 @@ export function ChannelAccessBlockSection({ channelId }: { channelId: number }) 
           ))}
         </ul>
       )}
+
+      {total > blocked.length ? (
+        <p className='text-muted-foreground text-xs'>
+          {t('Showing the first {{shown}} of {{total}} blocked users', {
+            shown: blocked.length,
+            total,
+          })}
+        </p>
+      ) : null}
 
       {blocked.length === 0 ? (
         <p className='text-muted-foreground text-xs'>

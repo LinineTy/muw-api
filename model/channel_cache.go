@@ -179,11 +179,47 @@ func SetChannelSelectionIndexForTest(channels map[int]*Channel, group2model map[
 	group2model2channels = group2model
 }
 
+// blockedChannelsForSelectionFromDB 不开内存缓存时（缓存索引为空）的兜底：
+// 直接查 abilities 得到本组本模型的候选渠道，再与禁用集合求交集。
+func blockedChannelsForSelectionFromDB(group, modelName string, blockedIds []int) []*Channel {
+	candidates := make([]int, 0)
+	if DB != nil {
+		_ = DB.Model(&Ability{}).
+			Where("`group` = ? AND model = ? AND enabled = ?", group, modelName, true).
+			Pluck("channel_id", &candidates).Error
+		if len(candidates) == 0 {
+			_ = DB.Model(&Ability{}).
+				Where("`group` = ? AND model = ? AND enabled = ?", group, ratio_setting.RoutingMatchModelName(modelName), true).
+				Pluck("channel_id", &candidates).Error
+		}
+	}
+	if len(candidates) == 0 {
+		return nil
+	}
+	candidateSet := make(map[int]struct{}, len(candidates))
+	for _, id := range candidates {
+		candidateSet[id] = struct{}{}
+	}
+	out := make([]*Channel, 0, len(blockedIds))
+	for _, channelId := range blockedIds {
+		if _, ok := candidateSet[channelId]; !ok {
+			continue
+		}
+		if channel, err := GetChannelById(channelId, true); err == nil && channel != nil {
+			out = append(out, channel)
+		}
+	}
+	return out
+}
+
 // BlockedChannelsForSelection 该用户在本次选路的候选里被拿掉了哪些渠道。
 // 只为决策留痕用：命中时补一条 skip 事件，读日志才不会以为"渠道根本不存在"。
 func BlockedChannelsForSelection(group, modelName string, blockedIds []int) []*Channel {
 	if len(blockedIds) == 0 {
 		return nil
+	}
+	if !common.MemoryCacheEnabled {
+		return blockedChannelsForSelectionFromDB(group, modelName, blockedIds)
 	}
 	channelSyncLock.RLock()
 	defer channelSyncLock.RUnlock()
