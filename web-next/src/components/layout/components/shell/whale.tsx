@@ -277,10 +277,21 @@ export function Whale() {
       if (!whaleIsExposed(point)) return false
 
       const canvas = hitCanvasRef.current
-      // ② 画布没就绪时按"命中"处理（原版同款兜底）：宁可多吃一次点击，也别让挂件没反应
-      if (!canvas || !hitReadyRef.current) return true
+      const rect = imageRef.current?.getBoundingClientRect()
+      // ② 命中图还没画好（慢网下 whale.png 要下好几秒）：只认挂件自己的包围盒，
+      //    盒外一律放行。原版这里直接 return true（"宁可多吃一次点击"），
+      //    后果是加载期间全页任意点击都被当成点鲸鱼：既触发按压动画，
+      //    又吞掉这次点击。盒尺寸拿不到时（jsdom / 尚未布局）保留原兜底。
+      if (!canvas || !hitReadyRef.current) {
+        if (!rect || rect.width <= 0 || rect.height <= 0) return true
+        return (
+          point.clientX >= rect.left &&
+          point.clientX <= rect.right &&
+          point.clientY >= rect.top &&
+          point.clientY <= rect.bottom
+        )
+      }
       try {
-        const rect = imageRef.current?.getBoundingClientRect()
         if (!rect || rect.width <= 0 || rect.height <= 0) return false
         const lx = ((point.clientX - rect.left) / rect.width) * HIT_SIZE
         const ly = ((point.clientY - rect.top) / rect.height) * HIT_SIZE

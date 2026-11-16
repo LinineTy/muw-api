@@ -271,4 +271,41 @@ describe('Whale', () => {
     expect(cls).not.toContain('z-40')
     expect(cls).not.toContain('z-[60]')
   })
+
+  test('命中图未就绪时，挂件盒外的点击既不按压也不吞（慢网整页点不动回归）', () => {
+    const { container } = render(<Whale />)
+    const img = container.querySelector(
+      '[data-shell-whale] img'
+    ) as HTMLImageElement
+    // jsdom 没有布局：造一个 300×300、贴右下角的盒，
+    // 模拟浏览器里"图还没加载完"的挂件
+    img.getBoundingClientRect = () =>
+      ({
+        x: 700,
+        y: 400,
+        left: 700,
+        top: 400,
+        right: 1000,
+        bottom: 700,
+        width: 300,
+        height: 300,
+        toJSON: () => ({}),
+      }) as DOMRect
+
+    // ① 盒外点击：不该出声（以前被当成点鲸鱼，整页点不动）
+    played = []
+    act(() => {
+      pointer('pointerDown', 100, 100)
+      pointer('pointerUp', 100, 100)
+    })
+    expect(played).toEqual([])
+
+    // ② 盒内点击：加载期间照样能按
+    played = []
+    act(() => {
+      pointer('pointerDown', 800, 500)
+      pointer('pointerUp', 800, 500)
+    })
+    expect(played.length).toBeGreaterThan(0)
+  })
 })
