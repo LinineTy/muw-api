@@ -33,6 +33,8 @@ import {
   useSystemConfigStore,
 } from '@/stores/system-config-store'
 
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+
 import { RedemptionsExportDialog } from '../redemptions-export-dialog'
 import { RedemptionsMutateDrawer } from '../redemptions-mutate-drawer'
 import { RedemptionsProvider } from '../redemptions-provider'
@@ -71,12 +73,18 @@ function readDownload(download: Download): Promise<string> {
   })
 }
 
+const testQueryClient = new QueryClient({
+  defaultOptions: { queries: { retry: false } },
+})
+
 function CreateDrawer() {
   const [open, setOpen] = useState(true)
   return (
-    <RedemptionsProvider>
-      <RedemptionsMutateDrawer open={open} onOpenChange={setOpen} />
-    </RedemptionsProvider>
+    <QueryClientProvider client={testQueryClient}>
+      <RedemptionsProvider>
+        <RedemptionsMutateDrawer open={open} onOpenChange={setOpen} />
+      </RedemptionsProvider>
+    </QueryClientProvider>
   )
 }
 

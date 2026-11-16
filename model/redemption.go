@@ -573,3 +573,14 @@ func BatchDeleteRedemptions(ids []int) (int64, error) {
 	result := DB.Where("id IN ?", ids).Delete(&Redemption{})
 	return result.RowsAffected, result.Error
 }
+
+// GetRedemptionsByKeys 取刚创建的那批行。管理端拿它就地插入列表，
+// 不必再等一次全量刷新（慢网下一次刷新就是数秒）。
+func GetRedemptionsByKeys(keys []string) ([]*Redemption, error) {
+	if len(keys) == 0 {
+		return nil, nil
+	}
+	var rows []*Redemption
+	err := DB.Where("key IN ?", keys).Order("id desc").Find(&rows).Error
+	return rows, err
+}

@@ -167,10 +167,17 @@ func AddRedemption(c *gin.Context) {
 		"type":     redemption.Type,
 		"max_uses": redemption.MaxUses,
 	})
+	// 回带落库行：管理端据此就地插入列表，不必等一次全量刷新才看到新码。
+	created, err := model.GetRedemptionsByKeys(keys)
+	if err != nil {
+		common.SysError("failed to load created redemptions: " + err.Error())
+		created = nil
+	}
 	c.JSON(http.StatusOK, gin.H{
 		"success": true,
 		"message": "",
 		"data":    keys,
+		"items":   created,
 	})
 	return
 }

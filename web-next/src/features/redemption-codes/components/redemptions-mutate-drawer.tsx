@@ -17,6 +17,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { zodResolver } from '@hookform/resolvers/zod'
+import { useQueryClient } from '@tanstack/react-query'
 import { type FormEvent, useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
@@ -81,6 +82,7 @@ import {
 } from '../constants'
 import {
   getRedemptionFormSchema,
+  mergeCreatedRedemptions,
   type RedemptionFormValues,
   REDEMPTION_FORM_DEFAULT_VALUES,
   transformFormDataToPayload,
@@ -108,6 +110,7 @@ export function RedemptionsMutateDrawer({
   const isUpdate = !!currentRow
   const redemptionId = currentRow?.id
   const { triggerRefresh } = useRedemptions()
+  const queryClient = useQueryClient()
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [createdCodes, setCreatedCodes] = useState<RedemptionExportData | null>(
     null
@@ -226,6 +229,23 @@ export function RedemptionsMutateDrawer({
                 abbreviate: false,
               }),
             })
+          }
+          if (result.items?.length) {
+            // 回带的落库行就地插进第 1 页：慢网下全量刷新要数秒，
+            // 不这样做新码会"过几秒才跳出来"。刷新到达后按 id 去重。
+            queryClient.setQueriesData<{
+              items: Redemption[]
+              total: number
+            }>(
+              {
+                predicate: (query) =>
+                  query.queryKey[0] === 'redemptions' &&
+                  query.queryKey[1] === 1 &&
+                  !query.queryKey[3] &&
+                  !query.queryKey[4],
+              },
+              (old) => mergeCreatedRedemptions(old, result.items ?? [])
+            )
           }
           onOpenChange(false)
           triggerRefresh()

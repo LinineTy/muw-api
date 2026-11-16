@@ -43,3 +43,25 @@ export function isRedemptionExpired(
 ): boolean {
   return status === 1 && isTimestampExpired(expired_time)
 }
+
+/**
+ * 把刚创建的行并进当前列表页。
+ *
+ * 列表刷新期间会先把上一份结果原样画出来（`placeholderData`），慢网下新行要
+ * 等整次刷新回来才出现；把回带的创建结果就地插入，新码当场可见，之后全量
+ * 刷新到达时按 id 去重。
+ */
+export function mergeCreatedRedemptions<T extends { id: number }>(
+  previous: { items: T[]; total: number } | undefined,
+  created: T[]
+): { items: T[]; total: number } | undefined {
+  if (!previous || created.length === 0) return previous
+  const seen = new Set(previous.items.map((row) => row.id))
+  const fresh = created.filter((row) => !seen.has(row.id))
+  if (fresh.length === 0) return previous
+  const pageSize = Math.max(previous.items.length, fresh.length)
+  const items = [...fresh, ...previous.items]
+    .sort((a, b) => b.id - a.id)
+    .slice(0, pageSize)
+  return { items, total: previous.total + fresh.length }
+}

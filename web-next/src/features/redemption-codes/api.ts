@@ -63,9 +63,15 @@ export async function getRedemption(
 }
 
 // Create redemption code(s)
+// 响应里除了新建的 key 列表，还回带落库行（items）：管理端据此就地插入列表，
+// 不必等一次全量刷新才看到刚建的码。
+export type CreateRedemptionResponse = ApiResponse<string[]> & {
+  items?: Redemption[]
+}
+
 export async function createRedemption(
   data: RedemptionFormData
-): Promise<ApiResponse<string[]>> {
+): Promise<CreateRedemptionResponse> {
   const res = await api.post('/api/redemption/', data)
   return res.data
 }
