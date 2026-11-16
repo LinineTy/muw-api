@@ -14,19 +14,6 @@ const (
 	muwAccountStatusAutoDisabled = 3
 )
 
-// GetAccountsWithProxy 取「配了代理、且归本任务管」的账户：
-// 启用中的（要检查）+ 被本任务停用的（要复查恢复）。
-func GetAccountsWithProxy() ([]*Account, error) {
-	var accounts []*Account
-	err := DB.Where("setting LIKE ? AND (status = ? OR (status = ? AND other_info LIKE ?))",
-		`%"proxy"%`,
-		muwAccountStatusEnabled,
-		muwAccountStatusAutoDisabled,
-		"%"+ChannelStatusReasonProxyUnreachable+"%").
-		Order("id asc").Limit(200).Find(&accounts).Error
-	return accounts, err
-}
-
 // AccountProxyURL 返回账户当前实际在用的代理地址：proxy_id 优先（GetSetting 会解析成
 // 地址），回退老 setting.proxy 字符串；都没有则空串。
 func AccountProxyURL(account *Account) string {

@@ -59,6 +59,9 @@ func (proxyHealthHandler) Run(ctx context.Context, task *model.SystemTask, runne
 	}
 }
 
+// proxyHealthProbe 探测一条出口。抽成变量：测试要能按出口计数，而不是真发网络请求。
+var proxyHealthProbe = probeProxyForHealth
+
 // runProxyHealthCheck 扫描代理实体，逐个探测并落状态，再按结果协调名下账户。
 func runProxyHealthCheck(ctx context.Context) (map[string]int, error) {
 	proxies, err := model.GetAllProxies()
@@ -89,7 +92,7 @@ func runProxyHealthCheck(ctx context.Context) (map[string]int, error) {
 			stats["tcp_only"]++
 			continue
 		}
-		ok, detail, target, elapsedMs, fallbackTarget, results := probeProxyForHealth(ctx, proxy)
+		ok, detail, target, elapsedMs, fallbackTarget, results := proxyHealthProbe(ctx, proxy)
 		stats["checked"]++
 		if err := model.SetProxyProbeResults(proxy, encodeProbeResults(results)); err != nil {
 			common.SysLog(fmt.Sprintf("[ProxyHealth] proxy #%d store probe results failed: %v", proxy.Id, err))
