@@ -32,6 +32,9 @@ import { useSubscriptions } from './subscriptions-provider'
 
 const SUBSCRIPTIONS_VIEW_MODE_STORAGE_KEY = 'subscriptions:view-mode'
 
+/** 套餐 / 固定分组商品这类配置数据的缓存时长 */
+const CONFIG_STALE_TIME = 5 * 60 * 1000
+
 export function SubscriptionsTable() {
   const { t } = useTranslation()
   const columns = useSubscriptionsColumns()
@@ -47,12 +50,16 @@ export function SubscriptionsTable() {
       return result.data || []
     },
     placeholderData: (prev) => prev,
+    // 套餐与固定分组商品都是低频变更的配置：默认 10s
+    // 的 staleTime 下，切回这个应用就重拉一遍，而每次重拉在慢网下都是数秒。
+    staleTime: CONFIG_STALE_TIME,
   })
 
   const { data: pinProductRows, isLoading: productsLoading } = useQuery({
     queryKey: ['admin-group-pin-products', refreshTrigger],
     queryFn: async () => (await adminListGroupPinProducts()).data || [],
     placeholderData: (prev) => prev,
+    staleTime: CONFIG_STALE_TIME,
   })
 
   const plans = useMemo(
