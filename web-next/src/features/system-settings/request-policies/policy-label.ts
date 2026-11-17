@@ -98,6 +98,7 @@ export function relayErrorLabel(t: TFunction, code: string): string {
   if (!code) return code
   const key = `relay_error_${code.toLowerCase().replace(/[:.-]/g, '_')}`
   const translated = t(key)
-  if (!translated || translated === key) return code
+  // 带 Go 模板占位符的条目（{{.Model}} 这种）前端拿不到变量，回退原始码，别把花括号摆给管理员。
+  if (!translated || translated === key || translated.includes('{{')) return code
   return `${translated} (${code})`
 }
