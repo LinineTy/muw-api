@@ -32,6 +32,8 @@ func TestSplitApiDomainHost(t *testing.T) {
 		{"API.Example.COM", "", true},
 		{"abcdefgh.api.example.com", "abcdefgh", true},
 		{"abcdefgh.api.example.com:443", "abcdefgh", true},
+		{"abcdefgh.api.example.com.", "abcdefgh", true},
+		{"api.example.com.", "", true},
 		{"abcdefgh.eu.api.example.com", "abcdefgh", true},
 		{"eu.api.example.com", "", true},
 		{"a.b.api.example.com", "", false},

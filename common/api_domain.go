@@ -72,6 +72,9 @@ func SplitApiDomainHost(host string) (label string, matched bool) {
 	if h, _, ok := strings.Cut(host, ":"); ok {
 		host = h
 	}
+	// 结尾的点是合法的 FQDN 写法（api.example.com.）：不归一化的话母域匹配不上，
+	// ApiDomainEnforce 就等于被一个点绕过。
+	host = strings.TrimSuffix(host, ".")
 	// 先做裸域精确匹配：母域列表存在嵌套（如 api.example.com 与 eu.api.example.com）时，
 	// 裸域必须优先于子域标签，否则 eu.api.example.com 会被当成 api.example.com 上的 label=eu。
 	for _, domain := range ApiDomains {
