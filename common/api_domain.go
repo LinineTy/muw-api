@@ -34,7 +34,8 @@ func NormalizeApiDomain(raw string) string {
 	if idx := strings.Index(domain, "/"); idx >= 0 {
 		domain = domain[:idx]
 	}
-	return domain
+	// 结尾的点是合法的 FQDN 写法：配置里带上它，请求 Host 归一化后就永远匹配不上。
+	return strings.TrimSuffix(domain, ".")
 }
 
 // NormalizeApiDomains 清洗母域列表：保序、去重、丢弃空项。顺序即优先级，第一项为主域。

@@ -9,7 +9,8 @@ import (
 )
 
 func TestNormalizeApiDomains(t *testing.T) {
-	got := NormalizeApiDomains([]string{" HTTPS://Api.Example.com/ ", "api.example.com", "", "eu.api.example.com", "https://eu.api.example.com"})
+	// 结尾的点是合法 FQDN 写法，配置里带上它也要归一化掉，否则永远匹配不上请求 Host。
+	got := NormalizeApiDomains([]string{" HTTPS://Api.Example.com/ ", "api.example.com", "", "eu.api.example.com", "https://eu.api.example.com.", "api.example.com."})
 	assert.Equal(t, []string{"api.example.com", "eu.api.example.com"}, got)
 	assert.Equal(t, []string{}, NormalizeApiDomains(nil))
 }

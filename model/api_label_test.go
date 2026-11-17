@@ -7,6 +7,7 @@ import (
 	"github.com/QuantumNous/new-api/common"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"gorm.io/gorm"
 )
 
 // 专属标签查找：命中返回用户 id，未命中返回 ErrRecordNotFound（调用方据此回 404）。
@@ -27,12 +28,16 @@ func TestGetUserIdByApiLabel(t *testing.T) {
 	require.Error(t, err)
 }
 
-// 存量账号补标签：只填空值，已有标签不动。
+// 存量账号补标签：只补「从没分配过」（NULL）的账号，已有标签不动。
+// 空串是管理员显式移除前缀留下的，回填不能把它又生成一个随机值。
 func TestEnsureUserApiLabels(t *testing.T) {
 	truncateTables(t)
 
 	require.NoError(t, DB.Create(&User{Id: 902, Username: "api-label-empty", AffCode: "aff902"}).Error)
 	require.NoError(t, DB.Create(&User{Id: 903, Username: "api-label-set", AffCode: "aff903", ApiLabel: "keepkeep"}).Error)
+	require.NoError(t, DB.Create(&User{Id: 904, Username: "api-label-cleared", AffCode: "aff904"}).Error)
+	// 新加的列在存量库上是 NULL：模拟真正的「还没分配」。
+	require.NoError(t, DB.Model(&User{}).Where("id = ?", 902).Update("api_label", gorm.Expr("NULL")).Error)
 	require.NoError(t, ensureUserApiLabels(DB))
 
 	var filled User
@@ -42,6 +47,11 @@ func TestEnsureUserApiLabels(t *testing.T) {
 	var kept User
 	require.NoError(t, DB.First(&kept, 903).Error)
 	assert.Equal(t, "keepkeep", kept.ApiLabel)
+
+	// 管理员清空（空串）的账号保持为空：清空是显式动作，重启不该把它改回来。
+	var cleared User
+	require.NoError(t, DB.First(&cleared, 904).Error)
+	assert.Equal(t, "", cleared.ApiLabel)
 
 	// 幂等：再跑一次不改变已填标签
 	require.NoError(t, ensureUserApiLabels(DB))

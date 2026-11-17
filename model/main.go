@@ -1704,15 +1704,16 @@ func ensureUserApiLabelColumn(db *gorm.DB) error {
 	return nil
 }
 
-// ensureUserApiLabels 给 api_label 为空的存量账号补专属 API 子域标签。
-// 幂等（只处理空值），每条独立事务；唯一索引冲突时换一个标签重试。
+// ensureUserApiLabels 给还没分配过前缀的存量账号补专属 API 子域标签。
+// 只认 NULL：空串是管理员显式「移除前缀」留下的，不能在下一次启动时又被生成一个。
+// 幂等（只处理 NULL），每条独立更新，写入失败时换一个标签重试。
 func ensureUserApiLabels(db *gorm.DB) error {
 	if !db.Migrator().HasColumn(&User{}, "api_label") {
 		return nil
 	}
 	var ids []int
 	if err := db.Model(&User{}).
-		Where("api_label IS NULL OR api_label = ''").
+		Where("api_label IS NULL").
 		Pluck("id", &ids).Error; err != nil {
 		return err
 	}
