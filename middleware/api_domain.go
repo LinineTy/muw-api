@@ -62,3 +62,23 @@ func ApiDomainBindingGuard(c *gin.Context, userId int) bool {
 	c.Set("api_domain_label", strings.ToLower(label))
 	return true
 }
+
+// ApiDomainPanelGuard 专属子域只承载模型调用：浏览器直接打开（Accept 含 text/html）一律 404，
+// 避免同一套面板在多个域名上各开一份入口。API 客户端请求（JSON）不受影响。
+func ApiDomainPanelGuard() gin.HandlerFunc {
+	return func(c *gin.Context) {
+		label, matched := common.SplitApiDomainHost(c.Request.Host)
+		if !matched || label == "" {
+			c.Next()
+			return
+		}
+		if c.Request.Method == http.MethodGet && strings.Contains(c.GetHeader("Accept"), "text/html") {
+			c.AbortWithStatusJSON(http.StatusNotFound, gin.H{
+				"success": false,
+				"message": "not found",
+			})
+			return
+		}
+		c.Next()
+	}
+}

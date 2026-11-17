@@ -685,6 +685,24 @@ func IsApiLabelTaken(label string, excludeUserId int) (bool, error) {
 	return count > 0, err
 }
 
+// UpdateUserApiLabelTx 在事务内按期望值条件更新专属域前缀。
+// 带上 expected 是为了并发安全：两个管理员同时改同一个账号时，后提交的一方不会静默覆盖。
+func UpdateUserApiLabelTx(tx *gorm.DB, userId int, label string, expected string) error {
+	query := tx.Model(&User{}).Where("id = ? AND api_label = ?", userId, expected)
+	if label != "" {
+		// 抢占检查放进同一条 UPDATE：应用层的预检查挡不住两个管理员同时提交。
+		query = query.Where("NOT EXISTS (SELECT 1 FROM users u2 WHERE u2.api_label = ? AND u2.id <> ?)", label, userId)
+	}
+	result := query.Update("api_label", label)
+	if result.Error != nil {
+		return result.Error
+	}
+	if result.RowsAffected == 0 {
+		return errors.New("API 前缀已被占用或账号信息已变化，请刷新后重试")
+	}
+	return nil
+}
+
 // CountApiLabelAssignments 统计已分配专属域前缀的账号数与账号总数。
 func CountApiLabelAssignments() (assigned int64, total int64, err error) {
 	if err = DB.Model(&User{}).Count(&total).Error; err != nil {

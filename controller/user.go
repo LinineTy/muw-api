@@ -985,9 +985,13 @@ func UpdateUser(c *gin.Context) {
 		updatedUser.CreditScoreExempt = originUser.CreditScoreExempt
 	}
 	// 专属域前缀只认显式提交：缺失时保持原值，避免旧前端保存用户时把已分配前缀清空。
+	// 请求里的前缀必须在覆盖回原值之前取走，否则这里永远是「没有变化」。
+	requestedApiLabel := strings.ToLower(strings.TrimSpace(updatedUser.ApiLabel))
 	updatedUser.ApiLabel = originUser.ApiLabel
+	apiLabelToApply := ""
+	apiLabelChanged := false
 	if apiLabelPresent {
-		label := strings.ToLower(strings.TrimSpace(updatedUser.ApiLabel))
+		label := requestedApiLabel
 		if label != originUser.ApiLabel && label != "" {
 			if !validApiLabelPrefix(label) {
 				common.ApiErrorI18n(c, i18n.MsgUserInputInvalid, map[string]any{"Error": "API 前缀只能包含小写字母、数字和连字符，长度 3-32，且不能以连字符开头或结尾"})
@@ -1002,6 +1006,10 @@ func UpdateUser(c *gin.Context) {
 				common.ApiErrorI18n(c, i18n.MsgUserInputInvalid, map[string]any{"Error": "该 API 前缀已被其他账号占用"})
 				return
 			}
+		}
+		if label != originUser.ApiLabel {
+			apiLabelToApply = label
+			apiLabelChanged = true
 		}
 		updatedUser.ApiLabel = label
 	}
@@ -1036,6 +1044,13 @@ func UpdateUser(c *gin.Context) {
 	if err := model.DB.Transaction(func(tx *gorm.DB) error {
 		if err := updatedUser.EditWithTx(tx, updatePassword); err != nil {
 			return err
+		}
+		// 专属域前缀单独条件更新：EditWithTx 的字段白名单不含 api_label，
+		// 也不能加进去——UpdateSelf 等通用路径会用零值把它清空。
+		if apiLabelChanged {
+			if err := model.UpdateUserApiLabelTx(tx, updatedUser.Id, apiLabelToApply, originUser.ApiLabel); err != nil {
+				return err
+			}
 		}
 		// 管理员改组即建固定分组钉（介入即固定）：组发生变化且目标组合法时，
 		// 在同一事务内以 admin 来源建钉（单钉替换）。钉组与当前组一致 → 只记钉不动组。
