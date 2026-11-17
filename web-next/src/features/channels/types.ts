@@ -378,6 +378,7 @@ export type ChannelSortBy =
   | 'balance'
   | 'response_time'
   | 'test_time'
+  | 'account'
 
 export type ChannelSortOrder = 'asc' | 'desc'
 
@@ -387,6 +388,8 @@ export interface GetChannelsParams {
   status?: string // 'enabled', 'disabled', or empty for all
   type?: number
   group?: string
+  /** 账户 id；未绑定传 'none' */
+  account?: string
   id_sort?: boolean
   tag_mode?: boolean
   sort_by?: ChannelSortBy
@@ -399,6 +402,8 @@ export interface SearchChannelsParams {
   model?: string
   status?: string
   type?: number
+  /** 账户 id；未绑定传 'none' */
+  account?: string
   id_sort?: boolean
   tag_mode?: boolean
   sort_by?: ChannelSortBy

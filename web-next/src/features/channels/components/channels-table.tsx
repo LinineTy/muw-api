@@ -45,6 +45,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '@/components/ui/tooltip'
+import { getAccounts } from '@/features/accounts/api'
 import { useModelGroupOptions } from '@/features/model-groups/hooks/use-group-options'
 import { useMediaQuery } from '@/hooks'
 import { useTableUrlState } from '@/hooks/use-table-url-state'
@@ -95,6 +96,7 @@ const CHANNEL_SORTABLE_COLUMNS = new Set<ChannelSortBy>([
   'balance',
   'response_time',
   'test_time',
+  'account',
 ])
 
 function isDisabledChannelRow(channel: Channel) {
@@ -150,6 +152,7 @@ export function ChannelsTable() {
       },
       { columnId: 'type', searchKey: 'type', type: 'array' },
       { columnId: 'group', searchKey: 'group', type: 'array' },
+      { columnId: 'account', searchKey: 'account', type: 'array' },
       { columnId: 'model', searchKey: 'model', type: 'string' },
     ],
   })
@@ -179,6 +182,13 @@ export function ChannelsTable() {
   )
   const groupFilter =
     (columnFilters.find((f) => f.id === 'group')?.value as string[]) || []
+  const accountFilter =
+    (columnFilters.find((f) => f.id === 'account')?.value as string[]) || []
+  // 账户筛选走服务端：'all' 与空值都不传，'none' 表示未绑定账户。
+  const accountParam =
+    accountFilter.length > 0 && !accountFilter.includes('all')
+      ? accountFilter[0]
+      : undefined
   const {
     value: modelFilter,
     inputValue: modelFilterInput,
@@ -242,6 +252,7 @@ export function ChannelsTable() {
         typeFilter.length > 0 && !typeFilter.includes('all')
           ? Number(typeFilter[0])
           : undefined,
+      account: accountParam,
       tag_mode: enableTagMode,
       id_sort: idSort,
       ...sortParams,
@@ -266,6 +277,7 @@ export function ChannelsTable() {
               typeFilter.length > 0 && !typeFilter.includes('all')
                 ? Number(typeFilter[0])
                 : undefined,
+            account: accountParam,
             tag_mode: enableTagMode,
             id_sort: idSort,
             ...sortParams,
@@ -288,6 +300,7 @@ export function ChannelsTable() {
               typeFilter.length > 0 && !typeFilter.includes('all')
                 ? Number(typeFilter[0])
                 : undefined,
+            account: accountParam,
             tag_mode: enableTagMode,
             id_sort: idSort,
             ...sortParams,
@@ -485,6 +498,25 @@ export function ChannelsTable() {
     ]
   }, [t, typeCounts, typeFilter])
 
+  // 账户筛选项与服务端筛选同源：先列账户，最后一项是未绑定。
+  const { data: accountList } = useQuery({
+    queryKey: ['accounts', 'channel-filter-options'],
+    queryFn: () => getAccounts({ p: 1, page_size: 200 }),
+    staleTime: 5 * 60 * 1000,
+  })
+
+  const accountFilterOptions = useMemo(() => {
+    const accounts = accountList?.items ?? []
+    return [
+      { label: t('All Accounts'), value: 'all' },
+      ...accounts.map((item) => ({
+        label: item.account.name,
+        value: String(item.account.id),
+      })),
+      { label: t('No Account'), value: 'none' },
+    ]
+  }, [accountList, t])
+
   const groupFilterOptions = [
     { label: t('All Groups'), value: 'all' },
     ...groupOptions.map((option) => ({
@@ -574,6 +606,12 @@ export function ChannelsTable() {
                 columnId: 'group',
                 title: t('Group'),
                 options: groupFilterOptions,
+                singleSelect: true,
+              },
+              {
+                columnId: 'account',
+                title: t('Account'),
+                options: accountFilterOptions,
                 singleSelect: true,
               },
             ],

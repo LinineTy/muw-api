@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"math/rand"
+	"strconv"
 	"strings"
 	"sync"
 
@@ -149,7 +150,18 @@ var channelSortColumns = map[string]string{
 	"balance":       "balance",
 	"response_time": "response_time",
 	"test_time":     "test_time",
+	// account 不是 channels 表上的列：按渠道主账户名排序，表达式见 channelPrimaryAccountNameSQL。
+	"account": "",
 }
+
+// 渠道主账户名：与列表「账户」列同源 —— 轮询顺序第一个启用绑定的账户名；
+// 没有启用绑定时回落到 channels.account_id 指向的账户。子查询固定引用主表 channels。
+const channelPrimaryAccountNameSQL = "COALESCE(" +
+	"(SELECT a.name FROM channel_accounts AS ca JOIN accounts AS a ON a.id = ca.account_id" +
+	" WHERE ca.channel_id = channels.id AND ca.enabled = ?" +
+	" ORDER BY ca.account_order ASC, ca.id ASC LIMIT 1)," +
+	"(SELECT a.name FROM accounts AS a WHERE a.id = channels.account_id)," +
+	"'')"
 
 func NewChannelSortOptions(sortBy string, sortOrder string, idSort bool) ChannelSortOptions {
 	normalizedSortBy := strings.ToLower(strings.TrimSpace(sortBy))
@@ -169,6 +181,17 @@ func NewChannelSortOptions(sortBy string, sortOrder string, idSort bool) Channel
 }
 
 func (options ChannelSortOptions) Apply(query *gorm.DB) *gorm.DB {
+	if options.SortBy == "account" {
+		direction := " DESC"
+		if options.SortOrder == "asc" {
+			direction = " ASC"
+		}
+		// 未绑定账户的渠道排成空串：asc 时最前、desc 时最后，各数据库表现一致。
+		return query.Order(clause.OrderBy{Expression: clause.Expr{
+			SQL:  channelPrimaryAccountNameSQL + direction + ", id DESC",
+			Vars: []any{true},
+		}})
+	}
 	if columnName, ok := channelSortColumns[options.SortBy]; ok {
 		column := clause.Column{Name: columnName}
 		if columnName == "priority" {
@@ -231,6 +254,50 @@ func ApplyChannelGroupFilter(query *gorm.DB, group string) *gorm.DB {
 		return query
 	}
 	return query.Where(channelGroupFilterCondition(), channelGroupFilterPattern(group))
+}
+
+// ChannelAccountFilter 渠道列表的账户维度筛选。AccountId > 0 时命中「该账户参与的渠道」：
+// 该账户是渠道的任一启用绑定，或渠道没有启用绑定、回落 channels.account_id 且正是该账户。
+// Unbound 为 true 时只保留既没有启用绑定、也没有回落账户的渠道。
+type ChannelAccountFilter struct {
+	AccountId int
+	Unbound   bool
+}
+
+// ParseChannelAccountFilter 解析 ?account= 参数：空值 / all 表示不限，none 只看未绑定，数字按账户 id。
+func ParseChannelAccountFilter(raw string) ChannelAccountFilter {
+	raw = strings.TrimSpace(raw)
+	if raw == "" || strings.EqualFold(raw, "all") {
+		return ChannelAccountFilter{}
+	}
+	if strings.EqualFold(raw, "none") {
+		return ChannelAccountFilter{Unbound: true}
+	}
+	if id, err := strconv.Atoi(raw); err == nil && id > 0 {
+		return ChannelAccountFilter{AccountId: id}
+	}
+	return ChannelAccountFilter{}
+}
+
+// 绑定判定走子查询而不是 JOIN：列表的分页与计数口径不能被关联行放大。
+const channelBoundAccountExistsSQL = "EXISTS (SELECT 1 FROM channel_accounts AS ca WHERE ca.channel_id = channels.id AND ca.enabled = ?)"
+
+func ApplyChannelAccountFilter(query *gorm.DB, filter ChannelAccountFilter) *gorm.DB {
+	if filter.Unbound {
+		return query.Where(
+			"NOT "+channelBoundAccountExistsSQL+" AND COALESCE(channels.account_id, 0) = 0",
+			true,
+		)
+	}
+	if filter.AccountId <= 0 {
+		return query
+	}
+	return query.Where(
+		"(EXISTS (SELECT 1 FROM channel_accounts AS ca WHERE ca.channel_id = channels.id"+
+			" AND ca.account_id = ? AND ca.enabled = ?))"+
+			" OR (NOT "+channelBoundAccountExistsSQL+" AND channels.account_id = ?)",
+		filter.AccountId, true, true, filter.AccountId,
+	)
 }
 
 // Value implements driver.Valuer interface
@@ -868,7 +935,7 @@ func GetChannelsByTag(tag string, idSort bool, selectAll bool, sortOptions ...Ch
 	return channels, nil
 }
 
-func SearchChannels(keyword string, group string, model string, idSort bool, sortOptions ...ChannelSortOptions) ([]*Channel, error) {
+func SearchChannels(keyword string, group string, model string, idSort bool, accountFilter ChannelAccountFilter, sortOptions ...ChannelSortOptions) ([]*Channel, error) {
 	var channels []*Channel
 	modelsCol := "`models`"
 
@@ -892,6 +959,7 @@ func SearchChannels(keyword string, group string, model string, idSort bool, sor
 	whereClause := "(id = ? OR name LIKE ? OR " + commonKeyCol + " = ? OR " + baseURLCol + " LIKE ?) AND " + modelsCol + " LIKE ?"
 	args := []any{common.String2Int(keyword), "%" + keyword + "%", keyword, "%" + keyword + "%", "%" + model + "%"}
 	baseQuery = ApplyChannelGroupFilter(baseQuery.Where(whereClause, args...), group)
+	baseQuery = ApplyChannelAccountFilter(baseQuery, accountFilter)
 
 	// 执行查询
 	err := order.Apply(baseQuery).Find(&channels).Error
@@ -1588,7 +1656,7 @@ func GetPaginatedChannelTags(query *gorm.DB, offset int, limit int) ([]*string, 
 	return tags, err
 }
 
-func SearchTags(keyword string, group string, model string, idSort bool) ([]*string, error) {
+func SearchTags(keyword string, group string, model string, idSort bool, accountFilter ChannelAccountFilter) ([]*string, error) {
 	var tags []*string
 	modelsCol := "`models`"
 

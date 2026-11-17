@@ -98,6 +98,7 @@ export function ChannelSortControl(props: {
     { value: 'balance', label: t('Balance') },
     { value: 'response_time', label: t('Response') },
     { value: 'test_time', label: t('Last Tested') },
+    { value: 'account', label: t('Account') },
   ]
   return (
     <ButtonGroup aria-label={t('Sort channels by')} className='shrink-0'>
