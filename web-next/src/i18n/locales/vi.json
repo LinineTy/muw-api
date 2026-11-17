@@ -1,5 +1,9 @@
 {
   "translation": {
+    "Total Sales Limit": "Giới hạn số bán",
+    "Maximum subscriptions sold for this plan across all users": "Tổng số gói có thể bán cho gói cước này trên toàn hệ thống",
+    "Active Subscription Limit": "Giới hạn số đang hiệu lực",
+    "Maximum subscriptions active at the same time for this plan": "Số gói tối đa đang hiệu lực cùng lúc cho gói cước này",
     "360": "360",
     "1000": "1000",
     "10000": "10000",

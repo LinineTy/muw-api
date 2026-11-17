@@ -423,6 +423,14 @@ func AdminCreateSubscriptionPlan(c *gin.Context) {
 		common.ApiErrorMsg(c, "购买上限不能为负数")
 		return
 	}
+	if req.Plan.MaxPurchaseTotal < 0 {
+		common.ApiErrorMsg(c, "总售出上限不能为负数")
+		return
+	}
+	if req.Plan.MaxActiveTotal < 0 {
+		common.ApiErrorMsg(c, "同时生效上限不能为负数")
+		return
+	}
 	req.Plan.UpgradeGroup = strings.TrimSpace(req.Plan.UpgradeGroup)
 	if req.Plan.UpgradeGroup != "" {
 		if _, ok := ratio_setting.GetGroupRatioCopy()[req.Plan.UpgradeGroup]; !ok {
@@ -510,6 +518,14 @@ func AdminUpdateSubscriptionPlan(c *gin.Context) {
 		common.ApiErrorMsg(c, "购买上限不能为负数")
 		return
 	}
+	if req.Plan.MaxPurchaseTotal < 0 {
+		common.ApiErrorMsg(c, "总售出上限不能为负数")
+		return
+	}
+	if req.Plan.MaxActiveTotal < 0 {
+		common.ApiErrorMsg(c, "同时生效上限不能为负数")
+		return
+	}
 	req.Plan.UpgradeGroup = strings.TrimSpace(req.Plan.UpgradeGroup)
 	if req.Plan.UpgradeGroup != "" {
 		if _, ok := ratio_setting.GetGroupRatioCopy()[req.Plan.UpgradeGroup]; !ok {
@@ -570,6 +586,8 @@ func AdminUpdateSubscriptionPlan(c *gin.Context) {
 			"sort_order":             req.Plan.SortOrder,
 			"is_recommended":         req.Plan.IsRecommended,
 			"max_purchase_per_user":  req.Plan.MaxPurchasePerUser,
+			"max_purchase_total":     req.Plan.MaxPurchaseTotal,
+			"max_active_total":       req.Plan.MaxActiveTotal,
 			"upgrade_group":          req.Plan.UpgradeGroup,
 			"downgrade_group":        req.Plan.DowngradeGroup,
 			"max_cumulative_seconds": req.Plan.MaxCumulativeSeconds,

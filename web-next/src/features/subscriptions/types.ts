@@ -45,6 +45,9 @@ export const subscriptionPlanSchema = z.object({
   allow_renew: z.boolean().optional().default(true),
   allow_wallet_overflow: z.boolean().optional().default(true),
   max_purchase_per_user: z.number(),
+  // 套餐级名额：累计售出份数 / 同时生效份数（0 = 不限，全站口径）
+  max_purchase_total: z.number().optional().default(0),
+  max_active_total: z.number().optional().default(0),
   upgrade_group: z.string().optional(),
   downgrade_group: z.string().optional(),
   // 动态重置窗口列表（后端 wire 格式：JSON 数组文本）。唯一额度模型：非空、至少一个

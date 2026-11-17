@@ -54,6 +54,8 @@ export function planRecordFromGroupPinProduct(
       allow_renew: false,
       allow_wallet_overflow: false,
       max_purchase_per_user: 0,
+  max_purchase_total: 0,
+  max_active_total: 0,
       // 目标固定分组由 upgrade_group 承载（商品没有独立的 group 表单字段）。
       upgrade_group: product.group || '',
       downgrade_group: '',

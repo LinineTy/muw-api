@@ -1,5 +1,9 @@
 {
   "translation": {
+    "Total Sales Limit": "Total Sales Limit",
+    "Maximum subscriptions sold for this plan across all users": "Maximum subscriptions sold for this plan across all users",
+    "Active Subscription Limit": "Active Subscription Limit",
+    "Maximum subscriptions active at the same time for this plan": "Maximum subscriptions active at the same time for this plan",
     "360": "360",
     "1000": "1000",
     "10000": "10000",

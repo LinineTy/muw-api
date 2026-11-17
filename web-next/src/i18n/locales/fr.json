@@ -1,5 +1,9 @@
 {
   "translation": {
+    "Total Sales Limit": "Limite de ventes",
+    "Maximum subscriptions sold for this plan across all users": "Nombre total d'abonnements vendus pour ce forfait, tous utilisateurs confondus",
+    "Active Subscription Limit": "Limite d'abonnements actifs",
+    "Maximum subscriptions active at the same time for this plan": "Nombre maximal d'abonnements actifs simultanément pour ce forfait",
     "360": "360",
     "1000": "1000",
     "10000": "10000",

@@ -47,6 +47,8 @@ export function getPlanFormSchema(t: TFunction, kind: PlanKind = 'plan') {
       allow_renew: z.boolean(),
       allow_wallet_overflow: z.boolean(),
       max_purchase_per_user: z.coerce.number().min(0),
+      max_purchase_total: z.coerce.number().min(0),
+      max_active_total: z.coerce.number().min(0),
       upgrade_group: z.string().optional(),
       downgrade_group: z.string().optional(),
       // 动态窗口是唯一额度模型：列表必须非空（doSubmit 拦截空列表）；全部窗口额度为 0 =
@@ -139,6 +141,8 @@ export const PLAN_FORM_DEFAULTS: PlanFormValues = {
   allow_renew: true,
   allow_wallet_overflow: true,
   max_purchase_per_user: 0,
+  max_purchase_total: 0,
+  max_active_total: 0,
   upgrade_group: '',
   downgrade_group: '',
   reset_windows: [],
@@ -165,6 +169,8 @@ export function planToFormValues(plan: SubscriptionPlan): PlanFormValues {
     allow_renew: plan.allow_renew !== false,
     allow_wallet_overflow: plan.allow_wallet_overflow !== false,
     max_purchase_per_user: Number(plan.max_purchase_per_user || 0),
+    max_purchase_total: Number(plan.max_purchase_total || 0),
+    max_active_total: Number(plan.max_active_total || 0),
     upgrade_group: plan.upgrade_group || '',
     downgrade_group: plan.downgrade_group || '',
     // 动态窗口：limit 走额度→美元换算。
@@ -196,6 +202,8 @@ export function formValuesToPlanPayload(values: PlanFormValues): PlanPayload {
       priority: Number(values.priority || 0),
       sort_order: Number(values.sort_order || 0),
       max_purchase_per_user: Number(values.max_purchase_per_user || 0),
+      max_purchase_total: Number(values.max_purchase_total || 0),
+      max_active_total: Number(values.max_active_total || 0),
       upgrade_group: values.upgrade_group || '',
       downgrade_group: values.downgrade_group || '',
       // 动态窗口：limit 走美元→额度换算。空列表由 doSubmit 拦截，不会走到这里。

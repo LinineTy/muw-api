@@ -1,5 +1,9 @@
 {
   "translation": {
+    "Total Sales Limit": "總售出上限",
+    "Maximum subscriptions sold for this plan across all users": "該套餐累計最多售出的份數（全部使用者合計）",
+    "Active Subscription Limit": "同時生效上限",
+    "Maximum subscriptions active at the same time for this plan": "該套餐同一時刻最多生效的份數",
     "360": "360",
     "1000": "1000",
     "10000": "10000",

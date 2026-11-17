@@ -191,6 +191,12 @@ type SubscriptionPlan struct {
 	// Max purchases per user (0 = unlimited)
 	MaxPurchasePerUser int `json:"max_purchase_per_user" gorm:"type:int;default:0"`
 
+	// MaxPurchaseTotal 该套餐累计最多售出的份数，按全部历史订阅计（含已过期），0 = 不限。
+	MaxPurchaseTotal int `json:"max_purchase_total" gorm:"type:int;default:0"`
+
+	// MaxActiveTotal 该套餐同一时刻最多生效的份数（status=active 且未到期），0 = 不限。
+	MaxActiveTotal int `json:"max_active_total" gorm:"type:int;default:0"`
+
 	// Upgrade user group after purchase (empty = no change)
 	UpgradeGroup string `json:"upgrade_group" gorm:"type:varchar(64);default:''"`
 
@@ -1336,6 +1342,44 @@ func applyGroupAfterSubscriptionEndTx(tx *gorm.DB, sub *UserSubscription, now in
 	return settleUserSubscriptionGroupTx(tx, sub.UserId, subscriptionDrainGroup(sub))
 }
 
+// SubscriptionSourceAdmin 人工发放（后台手动给用户加订阅）的来源标记。
+const SubscriptionSourceAdmin = "admin"
+
+// checkPlanSaleLimitsTx 校验套餐级名额：累计售出份数与同时生效份数。
+//
+// 两个数字都是全站口径，因此先锁套餐行把同套餐的并发下单串行化；SQLite 下
+// lockForUpdate 退化为普通查询，由写事务本身串行。
+func checkPlanSaleLimitsTx(tx *gorm.DB, plan *SubscriptionPlan) error {
+	if plan.MaxPurchaseTotal <= 0 && plan.MaxActiveTotal <= 0 {
+		return nil
+	}
+	var planRow SubscriptionPlan
+	if err := lockForUpdate(tx).Select("id").Where("id = ?", plan.Id).First(&planRow).Error; err != nil {
+		return err
+	}
+	if plan.MaxPurchaseTotal > 0 {
+		var sold int64
+		if err := tx.Model(&UserSubscription{}).Where("plan_id = ?", plan.Id).Count(&sold).Error; err != nil {
+			return err
+		}
+		if sold >= int64(plan.MaxPurchaseTotal) {
+			return errors.New("已达到该套餐售出上限")
+		}
+	}
+	if plan.MaxActiveTotal > 0 {
+		var active int64
+		if err := tx.Model(&UserSubscription{}).
+			Where("plan_id = ? AND status = ? AND end_time > ?", plan.Id, "active", common.GetTimestamp()).
+			Count(&active).Error; err != nil {
+			return err
+		}
+		if active >= int64(plan.MaxActiveTotal) {
+			return errors.New("该套餐同时生效数量已达上限")
+		}
+	}
+	return nil
+}
+
 func CreateUserSubscriptionFromPlanTx(tx *gorm.DB, userId int, plan *SubscriptionPlan, source string) (*UserSubscription, error) {
 	if tx == nil {
 		return nil, errors.New("tx is nil")
@@ -1356,6 +1400,11 @@ func CreateUserSubscriptionFromPlanTx(tx *gorm.DB, userId int, plan *Subscriptio
 		if count >= int64(plan.MaxPurchasePerUser) {
 			return nil, errors.New("已达到该套餐购买上限")
 		}
+	}
+	// 套餐级名额（全站口径）：累计售出份数与同时生效份数。所有来源统一适用，
+	// 需要超发时调整套餐配置。
+	if err := checkPlanSaleLimitsTx(tx, plan); err != nil {
+		return nil, err
 	}
 	nowUnix := common.GetTimestamp() // app time: GetDBTimestamp() would need a second
 	// connection, deadlocking when this runs inside a transaction on SQLite.
@@ -1686,7 +1735,7 @@ func AdminBindSubscription(userId int, planId int, sourceNote string) (string, e
 				return fmt.Errorf("该用户同时持有的订阅数已达上限 %d", common.SubscriptionMaxSimultaneous)
 			}
 		}
-		subscription, err := CreateUserSubscriptionFromPlanTx(tx, userId, plan, "admin")
+		subscription, err := CreateUserSubscriptionFromPlanTx(tx, userId, plan, SubscriptionSourceAdmin)
 		if err == nil {
 			groupChanged = subscription.PrevUserGroup != ""
 		}

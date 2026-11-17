@@ -1,5 +1,9 @@
 {
   "translation": {
+    "Total Sales Limit": "Лимит продаж",
+    "Maximum subscriptions sold for this plan across all users": "Сколько всего подписок можно продать по этому тарифу (все пользователи)",
+    "Active Subscription Limit": "Лимит активных подписок",
+    "Maximum subscriptions active at the same time for this plan": "Сколько подписок по этому тарифу может действовать одновременно",
     "360": "360",
     "1000": "1000",
     "10000": "10000",
