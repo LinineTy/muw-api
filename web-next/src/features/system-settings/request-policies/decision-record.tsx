@@ -50,7 +50,12 @@ function eventFacts(
   if (event.group) facts.push({ label: t('Group'), value: event.group })
   if (event.rule) facts.push({ label: t('Rule'), value: event.rule })
   if (event.error_code) {
-    facts.push({ label: t('Error code'), value: event.error_code })
+    // 错误码要落到人话（context_window_exceeded → 输入超出上下文窗口），
+    // 原文保留在括号里，排查时仍能和上游日志对上。
+    facts.push({
+      label: t('Error code'),
+      value: policyLabel(t, event.error_code),
+    })
   }
   if (event.error_source) {
     facts.push({

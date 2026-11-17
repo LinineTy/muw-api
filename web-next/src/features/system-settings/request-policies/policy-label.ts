@@ -81,7 +81,23 @@ export function policyLabel(t: TFunction, value: string): string {
       return t('Prefer the original channel, allow switching')
     case 'strict':
       return t('Require the original channel')
-    default:
-      return value
+    default: {
+      // 错误码：调用决策记录里记的是原始码（context_window_exceeded 这种），
+      // 直接摆给管理员看等于没翻译。前端文案与后端 relay_error 词条同源，
+      // 键名把分隔符换成下划线（避免 i18next 当成嵌套键）。
+      const localized = relayErrorLabel(t, value)
+      return localized
+    }
   }
+}
+
+/**
+ * 错误码 → 本地化文案；命中时保留原始码在括号里，排查时仍能对上上游日志。
+ */
+export function relayErrorLabel(t: TFunction, code: string): string {
+  if (!code) return code
+  const key = `relay_error_${code.toLowerCase().replace(/[:.-]/g, '_')}`
+  const translated = t(key)
+  if (!translated || translated === key) return code
+  return `${translated} (${code})`
 }

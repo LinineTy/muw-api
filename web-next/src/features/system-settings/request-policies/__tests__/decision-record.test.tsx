@@ -89,7 +89,7 @@ describe('PolicyDecisionRecord', () => {
         ]}
       />
     )
-    expect(screen.getByText('rate_limit_exceeded')).toBeInTheDocument()
+    expect(screen.getByText(/rate_limit_exceeded/)).toBeInTheDocument()
     expect(screen.getByText('Remaining retries：')).toBeInTheDocument()
     expect(screen.getByText('HTTP 429')).toBeInTheDocument()
   })
