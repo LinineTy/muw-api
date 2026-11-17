@@ -580,7 +580,12 @@ func GetRedemptionsByKeys(keys []string) ([]*Redemption, error) {
 	if len(keys) == 0 {
 		return nil, nil
 	}
+	// key 是保留字，必须按方言加引号：MySQL 上裸写 `key IN (...)` 直接语法错误（1064）。
+	keyCol := "`key`"
+	if common.UsingMainDatabase(common.DatabaseTypePostgreSQL) {
+		keyCol = `"key"`
+	}
 	var rows []*Redemption
-	err := DB.Where("key IN ?", keys).Order("id desc").Find(&rows).Error
+	err := DB.Where(keyCol+" IN ?", keys).Order("id desc").Find(&rows).Error
 	return rows, err
 }

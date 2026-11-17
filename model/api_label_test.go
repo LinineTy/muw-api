@@ -50,3 +50,29 @@ func TestEnsureUserApiLabels(t *testing.T) {
 	assert.Equal(t, filled.ApiLabel, again.ApiLabel)
 	assert.Equal(t, 8, len(common.GenerateApiLabel()))
 }
+
+// 前缀更新必须按「读到的旧值」做条件更新：并发改同一账号时，后到的一方不能静默覆盖。
+func TestUpdateUserApiLabelTx(t *testing.T) {
+	truncateTables(t)
+
+	require.NoError(t, DB.Create(&User{Id: 911, Username: "api-label-u1", AffCode: "aff911", ApiLabel: "startlbl"}).Error)
+	require.NoError(t, DB.Create(&User{Id: 912, Username: "api-label-u2", AffCode: "aff912", ApiLabel: "takenlbl"}).Error)
+
+	require.NoError(t, UpdateUserApiLabelTx(DB, 911, "newlbl11", "startlbl"))
+	var got User
+	require.NoError(t, DB.First(&got, 911).Error)
+	assert.Equal(t, "newlbl11", got.ApiLabel)
+
+	// 已被别的账号占用：拒绝，且原值不变
+	require.Error(t, UpdateUserApiLabelTx(DB, 911, "takenlbl", "newlbl11"))
+	require.NoError(t, DB.First(&got, 911).Error)
+	assert.Equal(t, "newlbl11", got.ApiLabel)
+
+	// 期望值与库里不一致（别人已经改过）：拒绝
+	require.Error(t, UpdateUserApiLabelTx(DB, 911, "otherlbl", "startlbl"))
+
+	// 空串 = 清除前缀
+	require.NoError(t, UpdateUserApiLabelTx(DB, 911, "", "newlbl11"))
+	require.NoError(t, DB.First(&got, 911).Error)
+	assert.Equal(t, "", got.ApiLabel)
+}

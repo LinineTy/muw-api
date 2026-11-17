@@ -688,19 +688,26 @@ func IsApiLabelTaken(label string, excludeUserId int) (bool, error) {
 // UpdateUserApiLabelTx 在事务内按期望值条件更新专属域前缀。
 // 带上 expected 是为了并发安全：两个管理员同时改同一个账号时，后提交的一方不会静默覆盖。
 func UpdateUserApiLabelTx(tx *gorm.DB, userId int, label string, expected string) error {
-	query := tx.Model(&User{}).Where("id = ? AND api_label = ?", userId, expected)
-	if label != "" {
-		// 抢占检查放进同一条 UPDATE：应用层的预检查挡不住两个管理员同时提交。
-		query = query.Where("NOT EXISTS (SELECT 1 FROM users u2 WHERE u2.api_label = ? AND u2.id <> ?)", label, userId)
+	// 先锁目标账号行：并发改同一个账号时后到者等锁，不会静默覆盖。
+	// 抢占检查单独查一次，不能并进 UPDATE 的子查询里：MySQL 不允许 UPDATE 的目标表
+	// 出现在子查询中（1093），SQLite 放行，差异只会在生产暴露。
+	var current User
+	if err := lockForUpdate(tx).Select("id", "api_label").Where("id = ?", userId).First(&current).Error; err != nil {
+		return err
 	}
-	result := query.Update("api_label", label)
-	if result.Error != nil {
-		return result.Error
-	}
-	if result.RowsAffected == 0 {
+	if current.ApiLabel != expected {
 		return errors.New("API 前缀已被占用或账号信息已变化，请刷新后重试")
 	}
-	return nil
+	if label != "" {
+		var taken int64
+		if err := tx.Model(&User{}).Where("api_label = ? AND id <> ?", label, userId).Count(&taken).Error; err != nil {
+			return err
+		}
+		if taken > 0 {
+			return errors.New("该 API 前缀已被其他账号占用")
+		}
+	}
+	return tx.Model(&User{}).Where("id = ?", userId).Update("api_label", label).Error
 }
 
 // CountApiLabelAssignments 统计已分配专属域前缀的账号数与账号总数。
