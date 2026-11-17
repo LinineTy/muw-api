@@ -9534,6 +9534,10 @@
     "relay_error_credit_score_insufficient": "Credit score is too low for this request",
     "relay_error_model_unavailable": "This model is temporarily unavailable",
     "relay_error_model_unavailable_until": "The model {{.Model}} is unavailable until {{.Until}}",
-    "relay_error_model_unavailable_quota": "The model {{.Model}} is unavailable: the upstream coding plan is {{.Percent}}% used"
+    "relay_error_model_unavailable_quota": "The model {{.Model}} is unavailable: the upstream coding plan is {{.Percent}}% used",
+    "Use user ID {{id}}": "Use user ID {{id}}",
+    "Once set, only these domains serve model interfaces; the panel domain stops serving them.": "Once set, only these domains serve model interfaces; the panel domain stops serving them.",
+    "Make up the check-in for {{date}}": "Make up the check-in for {{date}}",
+    "Notification": "Notification"
   }
 }

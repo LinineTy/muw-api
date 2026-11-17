@@ -9534,6 +9534,10 @@
     "relay_error_credit_score_insufficient": "Score de crédit insuffisant pour cette requête",
     "relay_error_model_unavailable": "Ce modèle est temporairement indisponible",
     "relay_error_model_unavailable_until": "Le modèle {{.Model}} est indisponible jusqu'à {{.Until}}",
-    "relay_error_model_unavailable_quota": "Le modèle {{.Model}} est indisponible : le forfait de codage amont est utilisé à {{.Percent}} %"
+    "relay_error_model_unavailable_quota": "Le modèle {{.Model}} est indisponible : le forfait de codage amont est utilisé à {{.Percent}} %",
+    "Use user ID {{id}}": "Utiliser l’ID utilisateur {{id}}",
+    "Once set, only these domains serve model interfaces; the panel domain stops serving them.": "Une fois défini, seuls ces domaines servent les interfaces de modèle ; le domaine du panneau ne les sert plus.",
+    "Make up the check-in for {{date}}": "Rattraper le check-in du {{date}}",
+    "Notification": "Notification"
   }
 }

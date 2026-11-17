@@ -401,6 +401,11 @@ export function ApiInfoSection({ enabled, data }: ApiInfoSectionProps) {
               'One domain per line. The first domain is the primary one shown in the console.'
             )}
           </p>
+          <p className='text-muted-foreground text-xs'>
+            {t(
+              'Once set, only these domains serve model interfaces; the panel domain stops serving them.'
+            )}
+          </p>
           <label className='flex items-center gap-2 text-sm'>
             <Checkbox
               checked={apiDomainEnforceDraft ?? apiDomainEnforceValue}

@@ -9534,6 +9534,10 @@
     "relay_error_credit_score_insufficient": "Điểm tín dụng không đủ cho yêu cầu này",
     "relay_error_model_unavailable": "Mô hình này tạm thời không khả dụng",
     "relay_error_model_unavailable_until": "Mô hình {{.Model}} không khả dụng cho đến {{.Until}}",
-    "relay_error_model_unavailable_quota": "Mô hình {{.Model}} không khả dụng: gói lập trình upstream đã dùng {{.Percent}}%"
+    "relay_error_model_unavailable_quota": "Mô hình {{.Model}} không khả dụng: gói lập trình upstream đã dùng {{.Percent}}%",
+    "Use user ID {{id}}": "Dùng ID người dùng {{id}}",
+    "Once set, only these domains serve model interfaces; the panel domain stops serving them.": "Sau khi thiết lập, chỉ các tên miền này cung cấp giao diện mô hình; tên miền bảng điều khiển sẽ không còn cung cấp.",
+    "Make up the check-in for {{date}}": "Điểm danh bù cho {{date}}",
+    "Notification": "Thông báo"
   }
 }

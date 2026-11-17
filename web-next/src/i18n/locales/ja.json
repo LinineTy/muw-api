@@ -9534,6 +9534,10 @@
     "relay_error_credit_score_insufficient": "クレジットスコアが不足しているため、このリクエストを実行できません",
     "relay_error_model_unavailable": "このモデルは現在ご利用いただけません",
     "relay_error_model_unavailable_until": "モデル {{.Model}} は {{.Until}} までご利用いただけません",
-    "relay_error_model_unavailable_quota": "モデル {{.Model}} はご利用いただけません：上流のコーディングプランは {{.Percent}}% 使用済みです"
+    "relay_error_model_unavailable_quota": "モデル {{.Model}} はご利用いただけません：上流のコーディングプランは {{.Percent}}% 使用済みです",
+    "Use user ID {{id}}": "ユーザー ID {{id}} を使用",
+    "Once set, only these domains serve model interfaces; the panel domain stops serving them.": "設定後、モデル API を提供するのはこれらのドメインのみになり、パネルのドメインでは提供されなくなります。",
+    "Make up the check-in for {{date}}": "{{date}} のチェックインを補填",
+    "Notification": "通知"
   }
 }

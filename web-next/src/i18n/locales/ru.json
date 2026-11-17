@@ -9534,6 +9534,10 @@
     "relay_error_credit_score_insufficient": "Недостаточный кредитный рейтинг для этого запроса",
     "relay_error_model_unavailable": "Эта модель временно недоступна",
     "relay_error_model_unavailable_until": "Модель {{.Model}} недоступна до {{.Until}}",
-    "relay_error_model_unavailable_quota": "Модель {{.Model}} недоступна: квота вышестоящего тарифа использована на {{.Percent}}%"
+    "relay_error_model_unavailable_quota": "Модель {{.Model}} недоступна: квота вышестоящего тарифа использована на {{.Percent}}%",
+    "Use user ID {{id}}": "Использовать ID пользователя {{id}}",
+    "Once set, only these domains serve model interfaces; the panel domain stops serving them.": "После настройки интерфейсы моделей доступны только на этих доменах; домен панели их больше не обслуживает.",
+    "Make up the check-in for {{date}}": "Восполнить отметку за {{date}}",
+    "Notification": "Уведомление"
   }
 }

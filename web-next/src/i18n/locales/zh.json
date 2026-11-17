@@ -9534,6 +9534,10 @@
     "relay_error_credit_score_insufficient": "信用分不足，无法完成本次请求",
     "relay_error_model_unavailable": "该模型当前暂不可用",
     "relay_error_model_unavailable_until": "模型 {{.Model}} 在 {{.Until}} 前暂不可用",
-    "relay_error_model_unavailable_quota": "模型 {{.Model}} 暂不可用：上游编码套餐已用 {{.Percent}}%"
+    "relay_error_model_unavailable_quota": "模型 {{.Model}} 暂不可用：上游编码套餐已用 {{.Percent}}%",
+    "Use user ID {{id}}": "使用用户 ID {{id}}",
+    "Once set, only these domains serve model interfaces; the panel domain stops serving them.": "配置后只有这些域名提供模型接口，面板域名不再提供。",
+    "Make up the check-in for {{date}}": "补签 {{date}} 的签到",
+    "Notification": "通知"
   }
 }
