@@ -362,6 +362,9 @@ type RecordConsumeLogParams struct {
 	Other            *LogOther         `json:"other"`
 }
 
+// maxUserAgentRunes 调用日志里保存的客户端标识长度上限（字符数）。
+const maxUserAgentRunes = 300
+
 func RecordConsumeLog(c *gin.Context, userId int, params RecordConsumeLogParams) {
 	if !common.LogConsumeEnabled {
 		return
@@ -376,10 +379,10 @@ func RecordConsumeLog(c *gin.Context, userId int, params RecordConsumeLogParams)
 		other = NewLogOther()
 	}
 	// 客户端标识：排查「同一个账号行为不一致」时，先看是不是换了客户端。
-	// 截断到 300 字符，避免异常长的 UA 撑爆 other。
+	// 截断到 300 个字符，避免异常长的 UA 撑爆 other；按 rune 截，别把多字节字符切成半个。
 	if ua := strings.TrimSpace(c.Request.UserAgent()); ua != "" {
-		if len(ua) > 300 {
-			ua = ua[:300]
+		if runes := []rune(ua); len(runes) > maxUserAgentRunes {
+			ua = string(runes[:maxUserAgentRunes])
 		}
 		other.SetPublic("user_agent", ua)
 	}
