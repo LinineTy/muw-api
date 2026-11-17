@@ -63,6 +63,29 @@ func ApiDomainBindingGuard(c *gin.Context, userId int) bool {
 	return true
 }
 
+// ApiDomainHostGuard 只允许「配置过的 API 母域」提供模型调用入口。
+//
+// 未配置 ApiDomains（功能未启用）时完全放行。一旦配置，面板域名、裸 IP、以及任何
+// 指向源站的其它域名都不再提供 /v1、/v1beta、/mj、任务与插件等模型接口：想调用只能
+// 走 API 母域。母域本身是否放行由 ApiDomainEnforce 决定，子域还要求密钥与账号同属。
+func ApiDomainHostGuard() gin.HandlerFunc {
+	return func(c *gin.Context) {
+		if len(common.ApiDomains) == 0 {
+			c.Next()
+			return
+		}
+		if _, matched := common.SplitApiDomainHost(c.Request.Host); !matched {
+			c.AbortWithStatusJSON(http.StatusForbidden, gin.H{
+				"success": false,
+				"code":    "API_DOMAIN_REQUIRED",
+				"message": "请使用站点提供的 API 地址访问，面板域名不提供模型接口",
+			})
+			return
+		}
+		c.Next()
+	}
+}
+
 // ApiDomainReservedPathGuard 专属子域只承载模型调用：/api（面板管理接口）与 /pg（面板调试台，
 // 走用户态认证）一律 404。按路径判断而不是看 Accept 头 —— 头部可以随便伪造，漏拦就等于面板照开。
 func ApiDomainReservedPathGuard() gin.HandlerFunc {
