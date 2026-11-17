@@ -146,6 +146,55 @@ describe('PolicyDecisionRecord', () => {
     expect(screen.getAllByText('od #102').length).toBeGreaterThan(0)
   })
 
+  // 后端 elapsed_ms 是「自请求开始」的累计值：单次尝试的耗时取差值，不能把组内各条相加。
+  test('reports per-attempt duration as the delta between cumulative values', () => {
+    const { container } = render(
+      <PolicyDecisionRecord
+        events={[
+          attemptEvent({
+            attempt: 1,
+            channel_id: 25,
+            channel_name: 'primary',
+            elapsed_ms: 92,
+          }),
+          attemptEvent({
+            attempt: 1,
+            channel_id: 25,
+            channel_name: 'primary',
+            elapsed_ms: 996,
+            status: 429,
+            decision: {
+              action: 'failure',
+              reason: 'upstream_failure',
+              source: 'upstream',
+            },
+          }),
+          attemptEvent({
+            attempt: 2,
+            channel_id: 102,
+            channel_name: 'od',
+            elapsed_ms: 1402,
+          }),
+          attemptEvent({
+            attempt: 2,
+            channel_id: 102,
+            channel_name: 'od',
+            elapsed_ms: 14972,
+            decision: {
+              action: 'stop',
+              reason: 'stream_not_successful',
+              source: 'system',
+            },
+          }),
+        ]}
+      />
+    )
+    // attempt 1: 0 → 996；attempt 2: 996 → 14972（相加会得到 16374）
+    expect(container.textContent).toContain('996 ms')
+    expect(container.textContent).toContain('13976 ms')
+    expect(container.textContent).not.toContain('16374 ms')
+  })
+
   // 选路跳过（冷却 / 余量规则 / 无可用渠道）以前在时间轴上完全空白。
   test('renders routing skips with their reason', () => {
     render(

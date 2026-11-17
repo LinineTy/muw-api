@@ -141,19 +141,25 @@ export function PolicyDecisionRecord(props: {
 }) {
   const { t } = useTranslation()
   const groups = groupByAttempt(props.events ?? [])
+  // elapsed_ms 是「自请求开始」的累计毫秒（后端 ElapsedMS = time.Since(StartedAt)），
+  // 单次尝试的耗时 = 本组最后一条 − 上一组最后一条；把组内各条相加会把累计值重复计。
+  let previousEndMs = 0
+  const groupDurationsMs = groups.map((group) => {
+    const lastElapsed = group.events[group.events.length - 1]?.elapsed_ms ?? 0
+    const duration = Math.max(lastElapsed - previousEndMs, 0)
+    previousEndMs = Math.max(previousEndMs, lastElapsed)
+    return duration
+  })
 
   return (
     <ol aria-label={t('Request decision flow')} className='space-y-2 text-sm'>
-      {groups.map((group) => {
+      {groups.map((group, groupIndex) => {
         const outcome = groupOutcome(group)
         const first = group.events[0]
         const channelName =
           first.channel_name ??
           (first.channel_id ? props.channelNames?.[first.channel_id] : undefined)
-        const totalMs = group.events.reduce(
-          (sum, event) => sum + (event.elapsed_ms ?? 0),
-          0
-        )
+        const totalMs = groupDurationsMs[groupIndex] ?? 0
 
         return (
           <li
