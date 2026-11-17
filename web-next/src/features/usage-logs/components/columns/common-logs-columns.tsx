@@ -750,10 +750,13 @@ export function useCommonLogsColumns(
           return (
             <TooltipProvider>
               <Tooltip>
-                <TooltipTrigger asChild>
-                  <span className='block max-w-[150px] cursor-default truncate text-xs'>
-                    {describeUserAgent(ua)}
-                  </span>
+                {/* 本仓库的 TooltipTrigger 是 Base UI 版，用 render 挂自定义元素；没有 Radix 的 asChild。 */}
+                <TooltipTrigger
+                  render={
+                    <span className='block max-w-[150px] cursor-default truncate text-xs' />
+                  }
+                >
+                  {describeUserAgent(ua)}
                 </TooltipTrigger>
                 <TooltipContent className='max-w-sm break-all'>
                   {ua}
