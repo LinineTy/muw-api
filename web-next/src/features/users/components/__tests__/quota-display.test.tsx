@@ -374,7 +374,10 @@ it('combines creation and last login into one column with full dates visible dir
   const row = screen.getByRole('row', {
     name: /long-user-name-for-table-layout/,
   })
-  expect(within(row).getByText('—')).toBeInTheDocument()
+  // 「API 前缀」列空值时同样显示 —：这条断言原本指的是邀请信息列，限定到列内避免歧义。
+  const inviteCell = row.querySelector('[data-column-id="invite_info"]') as HTMLElement
+  expect(inviteCell).not.toBeNull()
+  expect(within(inviteCell).getByText('—')).toBeInTheDocument()
   const times = within(row).getAllByRole('time')
   expect(times).toHaveLength(2)
   expect(times[0]).toHaveTextContent(
