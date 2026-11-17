@@ -43,8 +43,10 @@ export interface AuthUser {
   aff_code?: string
   /** 专属 API 子域标签（<label>.<api_domain>） */
   api_label?: string
-  /** 专属 API 域根（后台配置，空 = 未启用） */
+  /** 专属 API 域根（主域，空 = 未启用） */
   api_domain?: string
+  /** 后台配置的全部 API 母域，顺序即优先级 */
+  api_domains?: string[]
   aff_count?: number
   aff_quota?: number
   aff_history_quota?: number

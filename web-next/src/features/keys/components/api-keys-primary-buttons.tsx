@@ -59,18 +59,23 @@ export function ApiKeysPrimaryButtons({
     (typeof status?.server_address === 'string' &&
       status.server_address.trim()) ||
     ''
-  // 专属地址放在最前：账号有 label 且后台配了 API 域时才出现。
+  // 专属地址放在最前：账号有 label 且后台配了 API 母域时才出现。
+  // 所有母域共用同一个 label：第一个母域是主地址，其余为备用地址。
+  let apiDomains: string[] = []
+  if (user?.api_domains?.length) {
+    apiDomains = user.api_domains
+  } else if (user?.api_domain) {
+    apiDomains = [user.api_domain]
+  }
   const personalAddress =
-    user?.api_label && user?.api_domain
-      ? [
-          {
-            url: `https://${user.api_label}.${user.api_domain}`,
-            route: t('Your API address'),
-            description: t(
-              'Only API keys of this account work on this address'
-            ),
-          },
-        ]
+    user?.api_label && apiDomains.length
+      ? apiDomains.map((domain, index) => ({
+          url: `https://${user.api_label}.${domain}`,
+          route: index === 0 ? t('Your API address') : t('Backup API address'),
+          description: t(
+            'Only API keys of this account work on this address'
+          ),
+        }))
       : []
   const fallbackAddresses = items.length
     ? items

@@ -53,6 +53,9 @@ export const subscriptionPlanSchema = z.object({
   // 动态重置窗口列表（后端 wire 格式：JSON 数组文本）。唯一额度模型：非空、至少一个
   // 窗口；全部窗口额度为 0 = 无限额度。
   reset_windows: z.string().optional().default(''),
+  // 名额占用（后端查询时填充，0/缺省 = 未统计）
+  sold_count: z.number().optional(),
+  active_count: z.number().optional(),
 })
 
 export type SubscriptionPlan = z.infer<typeof subscriptionPlanSchema>

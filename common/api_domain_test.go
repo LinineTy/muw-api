@@ -8,15 +8,21 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-func TestSplitApiDomainHost(t *testing.T) {
-	prev := ApiDomain
-	defer func() { ApiDomain = prev }()
+func TestNormalizeApiDomains(t *testing.T) {
+	got := NormalizeApiDomains([]string{" HTTPS://Api.Example.com/ ", "api.example.com", "", "eu.api.example.com", "https://eu.api.example.com"})
+	assert.Equal(t, []string{"api.example.com", "eu.api.example.com"}, got)
+	assert.Equal(t, []string{}, NormalizeApiDomains(nil))
+}
 
-	ApiDomain = ""
+func TestSplitApiDomainHost(t *testing.T) {
+	prev := ApiDomains
+	defer func() { ApiDomains = prev }()
+
+	ApiDomains = nil
 	_, matched := SplitApiDomainHost("abc.api.example.com")
 	assert.False(t, matched, "未配置域名时一律不匹配")
 
-	ApiDomain = "api.example.com"
+	ApiDomains = []string{"api.example.com", "eu.api.example.com"}
 	cases := []struct {
 		host    string
 		label   string
@@ -26,15 +32,17 @@ func TestSplitApiDomainHost(t *testing.T) {
 		{"API.Example.COM", "", true},
 		{"abcdefgh.api.example.com", "abcdefgh", true},
 		{"abcdefgh.api.example.com:443", "abcdefgh", true},
+		{"abcdefgh.eu.api.example.com", "abcdefgh", true},
+		{"eu.api.example.com", "", true},
 		{"a.b.api.example.com", "", false},
 		{"api.example.com.evil.test", "", false},
 		{"example.com", "", false},
 		{"", "", false},
 	}
 	for _, tc := range cases {
-		label, ok := SplitApiDomainHost(tc.host)
+		hostLabel, ok := SplitApiDomainHost(tc.host)
 		assert.Equal(t, tc.matched, ok, tc.host)
-		assert.Equal(t, tc.label, label, tc.host)
+		assert.Equal(t, tc.label, hostLabel, tc.host)
 	}
 }
 

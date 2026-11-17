@@ -2,8 +2,8 @@
   "translation": {
     "Your API address": "Your API address",
     "Only API keys of this account work on this address": "Only API keys of this account work on this address",
-    "Dedicated API domain": "Dedicated API domain",
-    "Leave empty to disable. Each account gets <label>.<domain>; requests there must use that account key.": "Leave empty to disable. Each account gets <label>.<domain>; requests there must use that account key.",
+    "Dedicated API domain": "API domains",
+    "Leave empty to disable. Each account gets <label>.<domain>; requests there must use that account key.": "Leave empty to disable. Each account gets <label>.<domain> under every configured domain, and only that account's keys work there.",
     "Reject requests on the shared domain when dedicated domains are enabled": "Reject requests on the shared domain when dedicated domains are enabled",
     "Total Sales Limit": "Total Sales Limit",
     "Maximum subscriptions sold for this plan across all users": "Maximum subscriptions sold for this plan across all users",
@@ -8799,7 +8799,7 @@
     "footer.columns.related.links.oneApi": "One API",
     "footer.columns.related.title": "Related Projects",
     "footer.defaultCopyright": "All rights reserved.",
-    "footer.new\u0061pi.projectAttributionSuffix": "All rights reserved. Designed and developed by the project contributors.",
+    "footer.newapi.projectAttributionSuffix": "All rights reserved. Designed and developed by the project contributors.",
     "gpt-3.5-turbo": "gpt-3.5-turbo",
     "gpt-3.5-turbo-0125": "gpt-3.5-turbo-0125",
     "gpt-4": "gpt-4",
@@ -9481,6 +9481,18 @@
     "Channel is cooling down after rate limits": "Channel is cooling down after rate limits",
     "Account skipped by a quota rule": "Account skipped by a quota rule",
     "No available channel": "No available channel",
-    "Drag icons to reorder; tap × to remove": "Drag icons to reorder; tap × to remove"
+    "Drag icons to reorder; tap × to remove": "Drag icons to reorder; tap × to remove",
+    "Backup API address": "Backup API address",
+    "One domain per line. The first domain is the primary one shown in the console.": "One domain per line. The first domain is the primary one shown in the console.",
+    "Assigned to {{assigned}} of {{total}} accounts": "Assigned to {{assigned}} of {{total}} accounts",
+    "Check connectivity": "Check connectivity",
+    "Checking...": "Checking...",
+    "HTTP {{status}} in {{ms}} ms": "HTTP {{status}} in {{ms}} ms",
+    "Failed to check domain connectivity": "Failed to check domain connectivity",
+    "Additional endpoints": "Additional endpoints",
+    "Listed for reference only. Authentication always follows the API domains above.": "Listed for reference only. Authentication always follows the API domains above.",
+    "API prefix": "API prefix",
+    "Prefix of the dedicated API address (<prefix>.<domain>). Lowercase letters, digits and hyphens, 3-32 characters. Leave empty to remove it.": "Prefix of the dedicated API address (<prefix>.<domain>). Lowercase letters, digits and hyphens, 3-32 characters. Leave empty to remove it.",
+    "Sold / Active": "Sold / Active"
   }
 }

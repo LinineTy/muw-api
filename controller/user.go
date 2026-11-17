@@ -789,7 +789,8 @@ func buildSelfUserData(user *model.User) map[string]any {
 		"request_count":        user.RequestCount,
 		"aff_code":             user.AffCode,
 		"api_label":            user.ApiLabel,
-		"api_domain":           common.ApiDomain,
+		"api_domains":          common.ApiDomains,
+		"api_domain":           common.PrimaryApiDomain(),
 		"aff_count":            user.AffCount,
 		"aff_quota":            user.AffQuota,
 		"aff_history_quota":    user.AffHistoryQuota,
@@ -953,10 +954,12 @@ func UpdateUser(c *gin.Context) {
 	spaceCapacityPresent := false
 	playgroundImageDisabledPresent := false
 	creditScoreExemptPresent := false
+	apiLabelPresent := false
 	if err := common.Unmarshal(bodyBytes, &presentFields); err == nil {
 		_, spaceCapacityPresent = presentFields["space_capacity"]
 		_, playgroundImageDisabledPresent = presentFields["playground_image_disabled"]
 		_, creditScoreExemptPresent = presentFields["credit_score_exempt"]
+		_, apiLabelPresent = presentFields["api_label"]
 	}
 	updatedUser.Username = strings.TrimSpace(updatedUser.Username)
 	if updatedUser.Username == "" {
@@ -980,6 +983,27 @@ func UpdateUser(c *gin.Context) {
 	}
 	if !creditScoreExemptPresent {
 		updatedUser.CreditScoreExempt = originUser.CreditScoreExempt
+	}
+	// 专属域前缀只认显式提交：缺失时保持原值，避免旧前端保存用户时把已分配前缀清空。
+	updatedUser.ApiLabel = originUser.ApiLabel
+	if apiLabelPresent {
+		label := strings.ToLower(strings.TrimSpace(updatedUser.ApiLabel))
+		if label != originUser.ApiLabel && label != "" {
+			if !validApiLabelPrefix(label) {
+				common.ApiErrorI18n(c, i18n.MsgUserInputInvalid, map[string]any{"Error": "API 前缀只能包含小写字母、数字和连字符，长度 3-32，且不能以连字符开头或结尾"})
+				return
+			}
+			taken, lookupErr := model.IsApiLabelTaken(label, updatedUser.Id)
+			if lookupErr != nil {
+				common.ApiError(c, lookupErr)
+				return
+			}
+			if taken {
+				common.ApiErrorI18n(c, i18n.MsgUserInputInvalid, map[string]any{"Error": "该 API 前缀已被其他账号占用"})
+				return
+			}
+		}
+		updatedUser.ApiLabel = label
 	}
 	if updatedUser.Role != common.RoleGuestUser && updatedUser.Role != originUser.Role {
 		common.ApiErrorI18n(c, i18n.MsgInvalidParams)
@@ -1926,4 +1950,24 @@ func UpdateUserSetting(c *gin.Context) {
 	}
 
 	common.ApiSuccessI18n(c, i18n.MsgSettingSaved, nil)
+}
+
+// validApiLabelPrefix 校验管理员自定义的专属域前缀：小写字母/数字/连字符，3-32 位。
+func validApiLabelPrefix(label string) bool {
+	if len(label) < 3 || len(label) > 32 {
+		return false
+	}
+	if strings.HasPrefix(label, "-") || strings.HasSuffix(label, "-") {
+		return false
+	}
+	for _, r := range label {
+		switch {
+		case r >= 'a' && r <= 'z':
+		case r >= '0' && r <= '9':
+		case r == '-':
+		default:
+			return false
+		}
+	}
+	return true
 }

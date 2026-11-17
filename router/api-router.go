@@ -329,6 +329,9 @@ func SetApiRouter(router *gin.Engine) {
 			// 测试发信：用当前模板给管理员自己发一封，验证发信商配置
 			optionRoute.POST("/notifications/test", controller.SendNotifyTestEmail)
 			// 模型自动禁用规则（）：时段 / 编码套餐余量触发，到点自动放回
+			// 专属 API 域诊断（）：使用统计与母域连通性
+			optionRoute.GET("/api_domain_stats", controller.GetApiDomainStats)
+			optionRoute.POST("/api_domain_check", controller.CheckApiDomains)
 			optionRoute.GET("/model_guard", controller.GetModelGuard)
 			optionRoute.PUT("/model_guard", controller.UpdateModelGuard)
 			optionRoute.GET("/request_policy", controller.GetRequestPolicy)

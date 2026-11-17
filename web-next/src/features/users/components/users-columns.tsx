@@ -277,6 +277,21 @@ export function useUsersColumns({
       meta: { mobileOrder: 30 },
     },
     {
+      accessorKey: 'api_label',
+      header: t('API prefix'),
+      cell: ({ row }) => {
+        const label = (row.getValue('api_label') as string) || ''
+        return (
+          <span className='text-muted-foreground font-mono text-xs'>
+            {label || '—'}
+          </span>
+        )
+      },
+      enableSorting: false,
+      size: 120,
+      meta: { mobileHidden: true, mobileOrder: 32 },
+    },
+    {
       id: 'linuxdo_trust_level',
       accessorKey: 'linux_do_trust_level',
       header: t('LinuxDO Level'),

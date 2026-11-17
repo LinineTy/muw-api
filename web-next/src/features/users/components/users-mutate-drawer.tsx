@@ -605,6 +605,29 @@ export function UsersMutateDrawer({
                       </FormItem>
                     )}
                   />
+
+                  <FormField
+                    control={form.control}
+                    name='api_label'
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>{t('API prefix')}</FormLabel>
+                        <FormControl>
+                          <Input
+                            {...field}
+                            placeholder='abcdefgh'
+                            className='font-mono'
+                          />
+                        </FormControl>
+                        <FormDescription>
+                          {t(
+                            'Prefix of the dedicated API address (<prefix>.<domain>). Lowercase letters, digits and hyphens, 3-32 characters. Leave empty to remove it.'
+                          )}
+                        </FormDescription>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
                 </SideDrawerSection>
               )}
 

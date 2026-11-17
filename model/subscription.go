@@ -221,6 +221,11 @@ type SubscriptionPlan struct {
 	// 空串由校验层拒绝。TEXT 列不带字面 DEFAULT。
 	ResetWindowsRaw string `json:"reset_windows" gorm:"column:reset_windows;type:text"`
 
+	// SoldCount / ActiveCount 是查询时填充的统计值：累计售出（含已过期）与当前生效份数。
+	// 不入库，只在套餐列表响应里展示名额占用。
+	SoldCount   int64 `json:"sold_count" gorm:"-"`
+	ActiveCount int64 `json:"active_count" gorm:"-"`
+
 	CreatedAt int64 `json:"created_at" gorm:"bigint"`
 	UpdatedAt int64 `json:"updated_at" gorm:"bigint"`
 }
@@ -3806,4 +3811,29 @@ func clampNonNegative(v int64) int64 {
 		return 0
 	}
 	return v
+}
+
+// CountPlanSubscriptions 返回每个套餐的累计售出份数（含已过期）与当前生效份数。
+func CountPlanSubscriptions(now int64) (map[int]int64, map[int]int64, error) {
+	soldCounts := make(map[int]int64)
+	activeCounts := make(map[int]int64)
+	type planCount struct {
+		PlanId int
+		Count  int64
+	}
+	var rows []planCount
+	if err := DB.Model(&UserSubscription{}).Select("plan_id, COUNT(*) AS count").Group("plan_id").Scan(&rows).Error; err != nil {
+		return soldCounts, activeCounts, err
+	}
+	for _, row := range rows {
+		soldCounts[row.PlanId] = row.Count
+	}
+	rows = nil
+	if err := DB.Model(&UserSubscription{}).Where("status = ? AND end_time > ?", "active", now).Select("plan_id, COUNT(*) AS count").Group("plan_id").Scan(&rows).Error; err != nil {
+		return soldCounts, activeCounts, err
+	}
+	for _, row := range rows {
+		activeCounts[row.PlanId] = row.Count
+	}
+	return soldCounts, activeCounts, nil
 }

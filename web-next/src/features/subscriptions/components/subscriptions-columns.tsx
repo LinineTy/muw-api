@@ -320,6 +320,39 @@ export function useSubscriptionsColumns(): ColumnDef<PlanRecord>[] {
         size: 190,
       },
       {
+        id: 'plan_limit_usage',
+        header: t('Sold / Active'),
+        meta: { mobileHidden: true },
+        cell: ({ row }) => {
+          if (row.original.kind === 'group_pin') return NOT_APPLICABLE
+          const p = row.original.plan
+          const soldTotal = p.max_purchase_total ?? 0
+          const activeTotal = p.max_active_total ?? 0
+          if (
+            !soldTotal &&
+            !activeTotal &&
+            !(p.sold_count ?? 0) &&
+            !(p.active_count ?? 0)
+          ) {
+            return <span className='text-muted-foreground'>-</span>
+          }
+          const sold =
+            soldTotal > 0
+              ? `${p.sold_count ?? 0}/${soldTotal}`
+              : `${p.sold_count ?? 0}/∞`
+          const active =
+            activeTotal > 0
+              ? `${p.active_count ?? 0}/${activeTotal}`
+              : `${p.active_count ?? 0}/∞`
+          return (
+            <span className='text-muted-foreground font-mono text-xs'>
+              {sold} · {active}
+            </span>
+          )
+        },
+        size: 130,
+      },
+      {
         id: 'max_duration',
         header: t('Max Duration'),
         meta: { mobileHidden: true },

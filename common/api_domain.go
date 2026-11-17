@@ -7,10 +7,8 @@ import (
 	"strings"
 )
 
-// apiLabelAlphabet 去掉 0/o/1/l/i 等易混字符，便于口头/截图转述。
 const apiLabelAlphabet = "abcdefghjkmnpqrstuvwxyz23456789"
 
-// apiLabelLength 8 位：32^8 ≈ 1.1e12，够一个站点的用户量，且能抗枚举。
 const apiLabelLength = 8
 
 // GenerateApiLabel 生成用户专属 API 子域标签。
@@ -20,8 +18,6 @@ func GenerateApiLabel() string {
 	for i := range buf {
 		n, err := crand.Int(crand.Reader, max)
 		if err != nil {
-			// crypto/rand 失败时退化为固定字符：调用方仍会撞唯一索引并被拒，
-			// 不会静默发出一个可预测的标签。
 			buf[i] = apiLabelAlphabet[0]
 			continue
 		}
@@ -30,30 +26,69 @@ func GenerateApiLabel() string {
 	return string(buf)
 }
 
+// NormalizeApiDomain 归一化单个母域：去协议、去路径、转小写、去空白。
+func NormalizeApiDomain(raw string) string {
+	domain := strings.ToLower(strings.TrimSpace(raw))
+	domain = strings.TrimPrefix(domain, "https://")
+	domain = strings.TrimPrefix(domain, "http://")
+	if idx := strings.Index(domain, "/"); idx >= 0 {
+		domain = domain[:idx]
+	}
+	return domain
+}
+
+// NormalizeApiDomains 清洗母域列表：保序、去重、丢弃空项。顺序即优先级，第一项为主域。
+func NormalizeApiDomains(raw []string) []string {
+	normalized := make([]string, 0, len(raw))
+	seen := make(map[string]struct{}, len(raw))
+	for _, item := range raw {
+		domain := NormalizeApiDomain(item)
+		if domain == "" {
+			continue
+		}
+		if _, ok := seen[domain]; ok {
+			continue
+		}
+		seen[domain] = struct{}{}
+		normalized = append(normalized, domain)
+	}
+	return normalized
+}
+
+// PrimaryApiDomain 返回母域列表第一项，供界面展示；未配置返回空。
+func PrimaryApiDomain() string {
+	if len(ApiDomains) == 0 {
+		return ""
+	}
+	return ApiDomains[0]
+}
+
 // SplitApiDomainHost 解析请求 Host 在专属 API 域体系里的位置。
-//
-//	matched=false  Host 不属于 ApiDomain（或功能未开启）—— 调用方按原有规则处理
-//	matched=true, label=""   命中公共根域本身（ApiDomain）
-//	matched=true, label!=""  命中 <label>.<ApiDomain>；多级子域（a.b.<ApiDomain>）视为未匹配
 func SplitApiDomainHost(host string) (label string, matched bool) {
-	apiDomain := strings.ToLower(strings.TrimSpace(ApiDomain))
-	if apiDomain == "" {
+	if len(ApiDomains) == 0 {
 		return "", false
 	}
 	host = strings.ToLower(strings.TrimSpace(host))
 	if h, _, ok := strings.Cut(host, ":"); ok {
 		host = h
 	}
-	if host == apiDomain {
-		return "", true
+	// 先做裸域精确匹配：母域列表存在嵌套（如 api.example.com 与 eu.api.example.com）时，
+	// 裸域必须优先于子域标签，否则 eu.api.example.com 会被当成 api.example.com 上的 label=eu。
+	for _, domain := range ApiDomains {
+		if host == domain {
+			return "", true
+		}
 	}
-	suffix := "." + apiDomain
-	if !strings.HasSuffix(host, suffix) {
-		return "", false
+	for _, domain := range ApiDomains {
+		suffix := "." + domain
+		if !strings.HasSuffix(host, suffix) {
+			continue
+		}
+		sub := strings.TrimSuffix(host, suffix)
+		if sub == "" || strings.Contains(sub, ".") {
+			continue
+		}
+		return sub, true
 	}
-	label = strings.TrimSuffix(host, suffix)
-	if label == "" || strings.Contains(label, ".") {
-		return "", false
-	}
-	return label, true
+	return "", false
 }

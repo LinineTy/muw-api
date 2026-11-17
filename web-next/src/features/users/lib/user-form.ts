@@ -44,6 +44,7 @@ export const userFormSchema = z.object({
   playground_image_disabled: z.boolean().optional(),
   credit_score_exempt: z.boolean().optional(),
   space_capacity_mb: z.number().int().min(0).optional(),
+  api_label: z.string().optional(),
   remark: z.string().optional(),
   admin_permissions: z
     .record(z.string(), z.record(z.string(), z.boolean()))
@@ -67,6 +68,7 @@ export const USER_FORM_DEFAULT_VALUES: UserFormValues = {
   playground_image_disabled: false,
   credit_score_exempt: false,
   space_capacity_mb: 0,
+  api_label: '',
   remark: '',
   // Filled against the backend catalog at render time; see UsersMutateDrawer.
   admin_permissions: {},
@@ -112,6 +114,7 @@ export function transformFormDataToPayload(
     payload.playground_image_disabled = data.playground_image_disabled ?? false
     payload.credit_score_exempt = data.credit_score_exempt ?? false
     payload.space_capacity = (data.space_capacity_mb ?? 0) * 1024 * 1024 // MB → 字节（勿用 <<20：JS 按 32 位截断，≥2048MB 会溢出成负/0）
+    payload.api_label = (data.api_label || '').trim().toLowerCase()
     payload.remark = data.remark || undefined
     payload.id = userId
   }
@@ -136,6 +139,7 @@ export function transformUserToFormDefaults(user: User): UserFormValues {
     playground_image_disabled: user.playground_image_disabled ?? false,
     credit_score_exempt: user.credit_score_exempt ?? false,
     space_capacity_mb: Math.floor((user.space_capacity ?? 0) / (1024 * 1024)),
+    api_label: user.api_label || '',
     remark: user.remark || '',
     admin_permissions: user.admin_permissions ?? {},
   }

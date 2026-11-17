@@ -678,6 +678,22 @@ func GetSelfUserById(id int) (*User, error) {
 	return &profile.User, err
 }
 
+// IsApiLabelTaken 判断标签是否已被其他账号占用。
+func IsApiLabelTaken(label string, excludeUserId int) (bool, error) {
+	var count int64
+	err := DB.Model(&User{}).Where("api_label = ? AND id <> ?", label, excludeUserId).Count(&count).Error
+	return count > 0, err
+}
+
+// CountApiLabelAssignments 统计已分配专属域前缀的账号数与账号总数。
+func CountApiLabelAssignments() (assigned int64, total int64, err error) {
+	if err = DB.Model(&User{}).Count(&total).Error; err != nil {
+		return 0, 0, err
+	}
+	err = DB.Model(&User{}).Where("api_label <> ''").Count(&assigned).Error
+	return assigned, total, err
+}
+
 // GetUserIdByApiLabel 按专属 API 子域标签查用户；不存在返回 gorm.ErrRecordNotFound。
 func GetUserIdByApiLabel(label string) (int, error) {
 	if label == "" {

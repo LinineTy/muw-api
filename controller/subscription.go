@@ -126,9 +126,12 @@ func GetSubscriptionPlans(c *gin.Context) {
 		common.ApiError(c, err)
 		return
 	}
+	soldCounts, activeCounts := loadPlanSubscriptionCounts()
 	result := make([]SubscriptionPlanDTO, 0, len(plans))
 	for _, p := range plans {
 		p.NormalizeDefaults()
+		p.SoldCount = soldCounts[p.Id]
+		p.ActiveCount = activeCounts[p.Id]
 		result = append(result, SubscriptionPlanDTO{
 			Plan: p,
 		})
@@ -366,9 +369,12 @@ func AdminListSubscriptionPlans(c *gin.Context) {
 		common.ApiError(c, err)
 		return
 	}
+	soldCounts, activeCounts := loadPlanSubscriptionCounts()
 	result := make([]SubscriptionPlanDTO, 0, len(plans))
 	for _, p := range plans {
 		p.NormalizeDefaults()
+		p.SoldCount = soldCounts[p.Id]
+		p.ActiveCount = activeCounts[p.Id]
 		result = append(result, SubscriptionPlanDTO{
 			Plan: p,
 		})
@@ -1049,4 +1055,14 @@ func AdminRejectSubscriptionOrder(c *gin.Context) {
 		"trade_no": req.TradeNo,
 	})
 	common.ApiSuccess(c, nil)
+}
+
+// loadPlanSubscriptionCounts 取套餐名额占用；统计失败只记日志，不影响套餐列表返回。
+func loadPlanSubscriptionCounts() (map[int]int64, map[int]int64) {
+	soldCounts, activeCounts, err := model.CountPlanSubscriptions(common.GetTimestamp())
+	if err != nil {
+		common.SysError("failed to count plan subscriptions: " + err.Error())
+		return map[int]int64{}, map[int]int64{}
+	}
+	return soldCounts, activeCounts
 }

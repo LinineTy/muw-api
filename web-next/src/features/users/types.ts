@@ -66,6 +66,7 @@ export const userSchema = z.object({
   updated_at: z.number().optional(),
   last_login_at: z.number().optional(),
   DeletedAt: z.any().nullable().optional(),
+  api_label: z.string().optional(),
   remark: z.string().optional(),
   admin_permissions: z
     .record(z.string(), z.record(z.string(), z.boolean()))
@@ -134,6 +135,7 @@ export interface UserFormData {
   quota?: number // Only used when updating user
   group?: string // Only used when updating user
   group_auto?: boolean // Only used when updating user
+  api_label?: string // 专属域前缀，仅更新时显式提交
   remark?: string // Only used when updating user
   playground_image_disabled?: boolean // Only used when updating user
   credit_score_exempt?: boolean // 信誉分白名单：不自动扣分，仅更新时

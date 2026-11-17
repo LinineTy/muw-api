@@ -18,12 +18,13 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Plus, Trash2, Save } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import * as z from 'zod'
 
+import { api } from '@/lib/api'
 import { BadgeCell } from '@/components/data-table/core/badge-cell'
 import { StaticDataTable } from '@/components/data-table/static/static-data-table'
 import { StaticRowActions } from '@/components/data-table/static/static-row-actions'
@@ -51,6 +52,7 @@ import {
   FormMessage,
 } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
+import { Textarea } from '@/components/ui/textarea'
 import {
   Select,
   SelectContent,
@@ -123,6 +125,43 @@ function parseApiInfoList(data: string): ApiInfo[] {
   }
 }
 
+
+// resolveApiDomainsDraft 把 ApiDomains 选项还原成每行一个域名的文本。
+// 新键缺失或损坏时回落到旧单值字段，避免升级后输入框被清空。
+function resolveApiDomainsDraft(
+  options: ReadonlyArray<{ key: string; value?: string }>
+): string {
+  const raw = options.find((item) => item.key === 'ApiDomains')?.value
+  if (raw) {
+    try {
+      const parsed: unknown = JSON.parse(raw)
+      if (Array.isArray(parsed)) {
+        return parsed
+          .filter((item): item is string => typeof item === 'string')
+          .join('\n')
+      }
+    } catch {
+      // 落到旧字段
+    }
+  }
+  return options.find((item) => item.key === 'ApiDomain')?.value ?? ''
+}
+
+interface DomainStats {
+  assigned: number
+  total: number
+  domains: string[]
+  enforced: boolean
+}
+
+interface DomainCheck {
+  domain: string
+  ok: boolean
+  status: number
+  latency_ms: number
+  error?: string
+}
+
 export function ApiInfoSection({ enabled, data }: ApiInfoSectionProps) {
   const { t } = useTranslation()
   const updateOption = useUpdateOption()
@@ -157,8 +196,7 @@ export function ApiInfoSection({ enabled, data }: ApiInfoSectionProps) {
 
   const systemOptions = useSystemOptions()
   const apiDomainOptions = systemOptions.data?.data ?? []
-  const apiDomainValue =
-    apiDomainOptions.find((item) => item.key === 'ApiDomain')?.value ?? ''
+  const apiDomainsValue = resolveApiDomainsDraft(apiDomainOptions)
   const apiDomainEnforceValue =
     (apiDomainOptions.find((item) => item.key === 'ApiDomainEnforce')?.value ??
       '') === 'true'
@@ -176,14 +214,58 @@ export function ApiInfoSection({ enabled, data }: ApiInfoSectionProps) {
     }
   }
 
+  const [domainStats, setDomainStats] = useState<DomainStats | null>(null)
+  const [checkingDomains, setCheckingDomains] = useState(false)
+  const [domainChecks, setDomainChecks] = useState<DomainCheck[]>([])
+
+  const loadDomainStats = useCallback(async () => {
+    try {
+      const res = await api.get('/api/option/api_domain_stats')
+      const payload = (res.data as { data?: DomainStats }).data ?? null
+      setDomainStats(payload)
+    } catch {
+      setDomainStats(null)
+    }
+  }, [])
+
+  useEffect(() => {
+    void loadDomainStats()
+  }, [loadDomainStats])
+
+  const handleCheckDomains = async () => {
+    setCheckingDomains(true)
+    try {
+      const res = await api.post('/api/option/api_domain_check')
+      const payload = (res.data as { data?: DomainCheck[] }).data ?? []
+      setDomainChecks(payload)
+    } catch (error) {
+      handleServerError(error, t('Failed to check domain connectivity'))
+    } finally {
+      setCheckingDomains(false)
+    }
+  }
+
   const handleSaveApiDomain = async () => {
     try {
-      const domain = (apiDomainDraft ?? apiDomainValue).trim()
+      const domains = (apiDomainDraft ?? apiDomainsValue)
+        .split('\n')
+        .map((item) => item.trim())
+        .filter(Boolean)
       const enforce = apiDomainEnforceDraft ?? apiDomainEnforceValue
-      await updateOption.mutateAsync({ key: 'ApiDomain', value: domain })
+      await updateOption.mutateAsync({
+        key: 'ApiDomains',
+        value: JSON.stringify(domains),
+      })
+      // 旧单值字段同步成主域：读取旧字段的代码与升级回退逻辑都不会复活旧域名。
+      await updateOption.mutateAsync({
+        key: 'ApiDomain',
+        value: domains[0] ?? '',
+      })
       await updateOption.mutateAsync({ key: 'ApiDomainEnforce', value: enforce })
       setApiDomainDraft(null)
       setApiDomainEnforceDraft(null)
+      setDomainChecks([])
+      void loadDomainStats()
       toast.success(t('Setting saved'))
     } catch (error) {
       handleServerError(error, t('Failed to update setting'))
@@ -304,12 +386,18 @@ export function ApiInfoSection({ enabled, data }: ApiInfoSectionProps) {
               )}
             </p>
           </div>
-          <Input
-            value={apiDomainDraft ?? apiDomainValue}
+          <Textarea
+            value={apiDomainDraft ?? apiDomainsValue}
             onChange={(e) => setApiDomainDraft(e.target.value)}
             placeholder='api.example.com'
-            className='max-w-md'
+            rows={3}
+            className='max-w-md font-mono'
           />
+          <p className='text-muted-foreground text-xs'>
+            {t(
+              'One domain per line. The first domain is the primary one shown in the console.'
+            )}
+          </p>
           <label className='flex items-center gap-2 text-sm'>
             <Checkbox
               checked={apiDomainEnforceDraft ?? apiDomainEnforceValue}
@@ -319,14 +407,67 @@ export function ApiInfoSection({ enabled, data }: ApiInfoSectionProps) {
             />
             {t('Reject requests on the shared domain when dedicated domains are enabled')}
           </label>
-          <Button
-            size='sm'
-            variant='secondary'
-            onClick={handleSaveApiDomain}
-            disabled={updateOption.isPending}
-          >
-            {updateOption.isPending ? t('Saving...') : t('Save')}
-          </Button>
+          {domainStats && (
+            <p className='text-muted-foreground text-xs'>
+              {t('Assigned to {{assigned}} of {{total}} accounts', {
+                assigned: domainStats.assigned,
+                total: domainStats.total,
+              })}
+            </p>
+          )}
+          <div className='flex flex-wrap items-center gap-2'>
+            <Button
+              size='sm'
+              variant='secondary'
+              onClick={handleSaveApiDomain}
+              disabled={updateOption.isPending}
+            >
+              {updateOption.isPending ? t('Saving...') : t('Save')}
+            </Button>
+            <Button
+              size='sm'
+              variant='outline'
+              onClick={handleCheckDomains}
+              disabled={checkingDomains}
+            >
+              {checkingDomains ? t('Checking...') : t('Check connectivity')}
+            </Button>
+          </div>
+          {domainChecks.length > 0 && (
+            <ul className='space-y-1'>
+              {domainChecks.map((item) => (
+                <li
+                  key={item.domain}
+                  className='flex flex-wrap items-center gap-2 text-xs'
+                >
+                  <span
+                    className={
+                      item.ok ? 'text-emerald-600' : 'text-destructive'
+                    }
+                  >
+                    {item.ok ? 'OK' : 'FAIL'}
+                  </span>
+                  <span className='font-mono'>{item.domain}</span>
+                  <span className='text-muted-foreground'>
+                    {item.ok
+                      ? t('HTTP {{status}} in {{ms}} ms', {
+                          status: item.status,
+                          ms: item.latency_ms,
+                        })
+                      : (item.error ?? t('Request failed'))}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+        <div className='space-y-1 border-t pt-4'>
+          <p className='text-sm font-medium'>{t('Additional endpoints')}</p>
+          <p className='text-muted-foreground text-xs'>
+            {t(
+              'Listed for reference only. Authentication always follows the API domains above.'
+            )}
+          </p>
         </div>
         <div className='flex flex-wrap items-center justify-between gap-2'>
           <div className='flex flex-wrap items-center gap-2'>
