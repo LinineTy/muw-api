@@ -63,16 +63,17 @@ func ApiDomainBindingGuard(c *gin.Context, userId int) bool {
 	return true
 }
 
-// ApiDomainPanelGuard 专属子域只承载模型调用：浏览器直接打开（Accept 含 text/html）一律 404，
-// 避免同一套面板在多个域名上各开一份入口。API 客户端请求（JSON）不受影响。
-func ApiDomainPanelGuard() gin.HandlerFunc {
+// ApiDomainReservedPathGuard 专属子域只承载模型调用：/api（面板管理接口）与 /pg（面板调试台，
+// 走用户态认证）一律 404。按路径判断而不是看 Accept 头 —— 头部可以随便伪造，漏拦就等于面板照开。
+func ApiDomainReservedPathGuard() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		label, matched := common.SplitApiDomainHost(c.Request.Host)
 		if !matched || label == "" {
 			c.Next()
 			return
 		}
-		if c.Request.Method == http.MethodGet && strings.Contains(c.GetHeader("Accept"), "text/html") {
+		path := c.Request.URL.Path
+		if path == "/api" || strings.HasPrefix(path, "/api/") || path == "/pg" || strings.HasPrefix(path, "/pg/") {
 			c.AbortWithStatusJSON(http.StatusNotFound, gin.H{
 				"success": false,
 				"message": "not found",
@@ -80,5 +81,21 @@ func ApiDomainPanelGuard() gin.HandlerFunc {
 			return
 		}
 		c.Next()
+	}
+}
+
+// ApiDomainNotARelayRoute 挂在 NoRoute 链上（插件分发器之后）：专属子域没有命中任何已注册路由时
+// 一律 404，面板 HTML、静态资源、未知路径都不会从这个域名吐出去。
+func ApiDomainNotARelayRoute() gin.HandlerFunc {
+	return func(c *gin.Context) {
+		label, matched := common.SplitApiDomainHost(c.Request.Host)
+		if !matched || label == "" {
+			c.Next()
+			return
+		}
+		c.AbortWithStatusJSON(http.StatusNotFound, gin.H{
+			"success": false,
+			"message": "not found",
+		})
 	}
 }

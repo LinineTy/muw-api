@@ -26,6 +26,8 @@ func SetWebRouter(router *gin.Engine, assets WebAssets, pluginDispatcher gin.Han
 
 	router.NoRoute(
 		pluginDispatcher,
+		// 专属子域没有命中任何已注册路由时一律 404（面板与静态资源不外露）。
+		middleware.ApiDomainNotARelayRoute(),
 		middleware.RouteTag("web"),
 		func(c *gin.Context) {
 			// ServeFrontendFiles sends build files already compressed.
