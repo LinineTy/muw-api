@@ -195,7 +195,10 @@ export function ApiInfoSection({ enabled, data }: ApiInfoSectionProps) {
   })
 
   const systemOptions = useSystemOptions()
-  const apiDomainOptions = systemOptions.data?.data ?? []
+  // 选项接口在异常或被 mock 时不一定给数组：先兜一层，别让 .find 把整节炸掉。
+  const apiDomainOptions = Array.isArray(systemOptions.data?.data)
+    ? systemOptions.data.data
+    : []
   const apiDomainsValue = resolveApiDomainsDraft(apiDomainOptions)
   const apiDomainEnforceValue =
     (apiDomainOptions.find((item) => item.key === 'ApiDomainEnforce')?.value ??
