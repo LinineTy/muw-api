@@ -744,6 +744,15 @@ export function DetailsDialog(props: DetailsDialogProps) {
             <DetailRow label={t('Token')} value={props.log.token_name} mono />
           )}
 
+          {/* 客户端标识：同一账号行为不一致时，先确认是不是换了客户端。
+              登录审计在自己那行已经展示过，这里只补调用日志。 */}
+          {!isLogin && other?.user_agent && (
+            <DetailRow
+              label={t('User Agent')}
+              value={String(other.user_agent)}
+            />
+          )}
+
           {(props.log.group || other?.group) && (
             <DetailRow
               label={t('Group')}

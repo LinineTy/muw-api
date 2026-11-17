@@ -372,6 +372,17 @@ func RecordConsumeLog(c *gin.Context, userId int, params RecordConsumeLogParams)
 	upstreamRequestId := c.GetString(common.UpstreamRequestIdKey)
 	createdAt := common.GetTimestamp()
 	other := params.Other
+	if other == nil {
+		other = NewLogOther()
+	}
+	// 客户端标识：排查「同一个账号行为不一致」时，先看是不是换了客户端。
+	// 截断到 300 字符，避免异常长的 UA 撑爆 other。
+	if ua := strings.TrimSpace(c.Request.UserAgent()); ua != "" {
+		if len(ua) > 300 {
+			ua = ua[:300]
+		}
+		other.SetPublic("user_agent", ua)
+	}
 	content := other.setContent(params.Content)
 	otherStr := other.JSONString()
 	// 判断是否需要记录 IP
