@@ -70,7 +70,7 @@ func TestPreConsumeUnlimitedWhenNoCaps(t *testing.T) {
 
 	seedQuotaPlan(t, 7003, &SubscriptionPlan{
 		Title: "unlimited", PriceAmount: 10,
-		DurationUnit:   SubscriptionDurationMonth, DurationValue: 1,
+		DurationUnit: SubscriptionDurationMonth, DurationValue: 1,
 		ResetWindowsRaw: capWindowJSON(0),
 	})
 	seedQuotaSub(t, 7703, newActiveQuotaSub(703, 7003))
@@ -93,7 +93,7 @@ func TestPreConsumeWindowCapEnforced(t *testing.T) {
 
 	seedQuotaPlan(t, 7005, &SubscriptionPlan{
 		Title: "window-cap", PriceAmount: 10,
-		DurationUnit:   SubscriptionDurationMonth, DurationValue: 1,
+		DurationUnit: SubscriptionDurationMonth, DurationValue: 1,
 		ResetWindowsRaw: capWindowJSON(100),
 	})
 	seedQuotaSub(t, 7705, newActiveQuotaSub(705, 7005))
@@ -149,13 +149,13 @@ func TestCancelAtEndBlocksRenewal(t *testing.T) {
 	now := GetDBTimestamp()
 	seedQuotaPlan(t, 7101, &SubscriptionPlan{
 		Title: "cancel-at-end", PriceAmount: 10,
-		DurationUnit:   SubscriptionDurationMonth, DurationValue: 1,
+		DurationUnit: SubscriptionDurationMonth, DurationValue: 1,
 		ResetWindowsRaw: capWindowJSON(1000),
 	})
 	seedQuotaSub(t, 7102, &UserSubscription{
 		UserId: 720, PlanId: 7101, Status: "active",
 		CancelAtEnd: true,
-		StartTime: now - 86400, EndTime: now + 30*86400,
+		StartTime:   now - 86400, EndTime: now + 30*86400,
 	})
 
 	// 公共续费咽喉直接拒绝。
@@ -188,7 +188,7 @@ func TestCancelAtEndBlocksRenewal(t *testing.T) {
 	// 对照组：非 cancel_at_end 的订阅可通过续费目标检查，不被误伤。
 	seedQuotaSub(t, 7103, &UserSubscription{
 		UserId: 720, PlanId: 7101, Status: "active",
-		StartTime:   now - 86400, EndTime: now + 30*86400,
+		StartTime: now - 86400, EndTime: now + 30*86400,
 	})
 	require.NoError(t, ValidateSubscriptionPurchaseGate(720, plan, 7103))
 }
@@ -201,7 +201,7 @@ func TestRenewUsesSnapshotTerms(t *testing.T) {
 	now := GetDBTimestamp()
 	seedQuotaPlan(t, 7201, &SubscriptionPlan{
 		Title: "snapshot-terms", PriceAmount: 10,
-		DurationUnit:   SubscriptionDurationMonth, DurationValue: 1,
+		DurationUnit: SubscriptionDurationMonth, DurationValue: 1,
 		ResetWindowsRaw: capWindowJSON(100),
 	})
 	plan, err := GetSubscriptionPlanById(7201)
@@ -211,7 +211,7 @@ func TestRenewUsesSnapshotTerms(t *testing.T) {
 	startUnix := now - 10*86400
 	expectedDuration := planDurationSeconds(plan, startUnix)
 	sub := &UserSubscription{
-		UserId:    721, PlanId: 7201, Status: "active",
+		UserId: 721, PlanId: 7201, Status: "active",
 		StartTime: startUnix,
 		EndTime:   startUnix + expectedDuration,
 	}
@@ -246,7 +246,7 @@ func TestRemainingValueUsesSnapshotPeriod(t *testing.T) {
 	now := GetDBTimestamp()
 	seedQuotaPlan(t, 7203, &SubscriptionPlan{
 		Title: "snapshot-value", PriceAmount: 10,
-		DurationUnit:   SubscriptionDurationMonth, DurationValue: 1,
+		DurationUnit: SubscriptionDurationMonth, DurationValue: 1,
 		ResetWindowsRaw: capWindowJSON(1000),
 	})
 	plan, err := GetSubscriptionPlanById(7203)
@@ -255,9 +255,9 @@ func TestRemainingValueUsesSnapshotPeriod(t *testing.T) {
 	// 已续费一次的订阅：start 在约 2.3 个月前，剩余 20 天；快照周期 ≈ 30 天、价格 $10。
 	startUnix := now - 70*86400
 	sub := &UserSubscription{
-		UserId:    722, PlanId: 7203, Status: "active",
-		StartTime:   startUnix,
-		EndTime:     now + 20*86400,
+		UserId: 722, PlanId: 7203, Status: "active",
+		StartTime: startUnix,
+		EndTime:   now + 20*86400,
 	}
 	sub.SnapshotRenewTerms(plan, startUnix)
 
@@ -283,7 +283,7 @@ func TestDisabledPlanAllowsRenewalBlocksNewPurchase(t *testing.T) {
 	now := GetDBTimestamp()
 	seedQuotaPlan(t, 7204, &SubscriptionPlan{
 		Title: "disabled-renew", PriceAmount: 10,
-		DurationUnit:   SubscriptionDurationMonth, DurationValue: 1,
+		DurationUnit: SubscriptionDurationMonth, DurationValue: 1,
 		ResetWindowsRaw: capWindowJSON(1000), Enabled: false,
 	})
 	plan, err := GetSubscriptionPlanById(7204)
@@ -293,9 +293,9 @@ func TestDisabledPlanAllowsRenewalBlocksNewPurchase(t *testing.T) {
 	// 存量订阅（购买时写入快照）+ 余额 10M（快照价 $10 * 500k = 5M）。
 	startUnix := now - 10*86400
 	sub := &UserSubscription{
-		UserId:    723, PlanId: 7204, Status: "active",
-		StartTime:   startUnix,
-		EndTime:     startUnix + planDurationSeconds(plan, startUnix),
+		UserId: 723, PlanId: 7204, Status: "active",
+		StartTime: startUnix,
+		EndTime:   startUnix + planDurationSeconds(plan, startUnix),
 	}
 	sub.SnapshotRenewTerms(plan, startUnix)
 	seedQuotaSub(t, 7205, sub)
@@ -432,7 +432,7 @@ func TestRenewThenDowngradeRefundCappedAtPrice(t *testing.T) {
 	require.NoError(t, err)
 
 	// 第 15 天、已烧爆（period_used = 10M units = $20，超付一倍）。
-	startUnix := now - 15 * 86400
+	startUnix := now - 15*86400
 	sub := &UserSubscription{
 		UserId: 794, PlanId: 7840, Status: "active",
 		PeriodUsed: 10_000_000,
@@ -490,7 +490,7 @@ func TestUpgradeBranchChargesDiffWithClamp(t *testing.T) {
 
 	seedCase := func(subId, userId int, periodUsed int64, wallet int) {
 		t.Helper()
-		startUnix := now - 15 * 86400
+		startUnix := now - 15*86400
 		sub := &UserSubscription{
 			UserId: userId, PlanId: 7850, Status: "active",
 			PeriodUsed: periodUsed,

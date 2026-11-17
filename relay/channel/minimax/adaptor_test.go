@@ -41,11 +41,11 @@ func TestGetRequestURLForCodingPlanSymbol(t *testing.T) {
 	t.Parallel()
 
 	cases := []struct {
-		name       string
-		baseUrl    string
-		relayMode  int
-		relayForm  types.RelayFormat
-		want       string
+		name      string
+		baseUrl   string
+		relayMode int
+		relayForm types.RelayFormat
+		want      string
 	}{
 		{
 			name:      "minimax coding plan CN chat",
@@ -106,7 +106,7 @@ func TestGetRequestURLForCodingPlanSymbol(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 			info := &relaycommon.RelayInfo{
-				RelayMode:  tc.relayMode,
+				RelayMode:   tc.relayMode,
 				RelayFormat: tc.relayForm,
 				ChannelMeta: &relaycommon.ChannelMeta{
 					ChannelBaseUrl: tc.baseUrl,

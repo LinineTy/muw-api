@@ -12,8 +12,8 @@ import (
 // 存量库残留的 pool_id NOT NULL 会让新的 insert 触发 SQLITE_CONSTRAINT_NOTNULL。
 type OldQuotaClaimRecord struct {
 	Id        int
-	UserId    int    `gorm:"not null;index"`
-	PoolId    int    `gorm:"not null;index"`
+	UserId    int `gorm:"not null;index"`
+	PoolId    int `gorm:"not null;index"`
 	Quota     int
 	PeriodKey string `gorm:"type:varchar(16);index"`
 	ClaimedAt int64  `gorm:"bigint"`

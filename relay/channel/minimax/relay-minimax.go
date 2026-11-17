@@ -3,8 +3,8 @@ package minimax
 import (
 	"fmt"
 
-	"github.com/QuantumNous/new-api/relay/channel"
 	channelconstant "github.com/QuantumNous/new-api/constant"
+	"github.com/QuantumNous/new-api/relay/channel"
 	relaycommon "github.com/QuantumNous/new-api/relay/common"
 	"github.com/QuantumNous/new-api/relay/constant"
 	"github.com/QuantumNous/new-api/relaykit/types"

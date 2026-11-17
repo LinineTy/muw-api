@@ -38,11 +38,11 @@ func GetNotifyCatalog(c *gin.Context) {
 	entries := make([]notifyCatalogEntry, 0, len(catalog))
 	for _, descriptor := range catalog {
 		entries = append(entries, notifyCatalogEntry{
-			Descriptor:     descriptor,
-			Override:       overrides[descriptor.Type],
-			DefaultSubject: descriptor.DefaultSubject(lang),
-			DefaultBody:    descriptor.DefaultBody(lang),
-			Stats:          stats[descriptor.Type],
+			Descriptor:      descriptor,
+			Override:        overrides[descriptor.Type],
+			DefaultSubject:  descriptor.DefaultSubject(lang),
+			DefaultBody:     descriptor.DefaultBody(lang),
+			Stats:           stats[descriptor.Type],
 			AllowedChannels: notification_setting.TypeChannelsFor(descriptor.Type),
 		})
 	}

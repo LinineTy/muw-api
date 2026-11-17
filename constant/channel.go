@@ -66,9 +66,9 @@ const (
 	ChannelTypeTaskPlugin = 63
 	// 上游新增 vLLM(62)/SGLang(63) 与本项目 的 62/63 撞号。项目侧编号已随线上库落地
 	// （SenseNova/OpenCodeZen 渠道在库），不可反向迁移，故把上游这两个新类型顺延到 64/65。
-	ChannelTypeVLLM       = 64
-	ChannelTypeSGLang     = 65
-	ChannelTypeDummy      // this one is only for count, do not add any channel after this
+	ChannelTypeVLLM   = 64
+	ChannelTypeSGLang = 65
+	ChannelTypeDummy  // this one is only for count, do not add any channel after this
 
 )
 
@@ -137,7 +137,7 @@ var ChannelBaseURLs = []string{
 	"",                                          //59
 	"",                                          //60
 	"https://token.sensenova.cn",                //61
-	"https://opencode.ai/inference",                   //62
+	"https://opencode.ai/inference",             //62
 	"",                                          //63 (Task Plugin)
 	"",                                          //64 (vLLM)
 	"",                                          //65 (SGLang)

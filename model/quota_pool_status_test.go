@@ -51,12 +51,12 @@ func prepareQuotaClaimStatusTest(t *testing.T, quota int) *User {
 func TestQuotaClaimStatus_AlwaysReportsPeriodStats(t *testing.T) {
 	// 不配置任何上限，领取记录也应体现在次数/额度统计里
 	withQuotaPoolSetting(t, operation_setting.QuotaPoolSetting{
-		Enabled:      true,
-		PoolPeriod:   QuotaPoolPeriodDaily,
-		UserPeriod:   QuotaPoolPeriodDaily,
-		AmountType:   QuotaPoolAmountFixed,
-		Amount:       1000,
-		BalanceMode:  QuotaPoolBalanceOff,
+		Enabled:       true,
+		PoolPeriod:    QuotaPoolPeriodDaily,
+		UserPeriod:    QuotaPoolPeriodDaily,
+		AmountType:    QuotaPoolAmountFixed,
+		Amount:        1000,
+		BalanceMode:   QuotaPoolBalanceOff,
 		UserPeriodCap: 0, // 未设上限
 	})
 	user := prepareQuotaClaimStatusTest(t, 3000)
@@ -73,14 +73,14 @@ func TestQuotaClaimStatus_AlwaysReportsPeriodStats(t *testing.T) {
 func TestQuotaClaimStatus_UserCapReachedWhenResidualBelowMinClaim(t *testing.T) {
 	// 已领 99800，cap=100000，剩余 200 < 最小单次发放 1000 → 应视为到顶
 	withQuotaPoolSetting(t, operation_setting.QuotaPoolSetting{
-		Enabled:        true,
-		PoolPeriod:     QuotaPoolPeriodDaily,
-		UserPeriod:     QuotaPoolPeriodDaily,
-		AmountType:     QuotaPoolAmountRandom,
-		MinAmount:      1000,
-		MaxAmount:      10000,
-		UserPeriodCap:  100000,
-		BalanceMode:    QuotaPoolBalanceOff,
+		Enabled:              true,
+		PoolPeriod:           QuotaPoolPeriodDaily,
+		UserPeriod:           QuotaPoolPeriodDaily,
+		AmountType:           QuotaPoolAmountRandom,
+		MinAmount:            1000,
+		MaxAmount:            10000,
+		UserPeriodCap:        100000,
+		BalanceMode:          QuotaPoolBalanceOff,
 		UserPeriodCountLimit: 0,
 	})
 	user := prepareQuotaClaimStatusTest(t, 99800)

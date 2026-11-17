@@ -70,7 +70,7 @@ func TestCountActiveUserSubscriptions(t *testing.T) {
 	now := GetDBTimestamp()
 	require.NoError(t, DB.Create(&UserSubscription{Id: 7201, UserId: 802, Status: "active", StartTime: now - 86400, EndTime: now + 86400}).Error)
 	require.NoError(t, DB.Create(&UserSubscription{Id: 7202, UserId: 802, Status: "active", StartTime: now - 86400, EndTime: now + 86400}).Error)
-	require.NoError(t, DB.Create(&UserSubscription{Id: 7203, UserId: 802, Status: "expired", StartTime: now - 2 * 86400, EndTime: now - 86400}).Error)
+	require.NoError(t, DB.Create(&UserSubscription{Id: 7203, UserId: 802, Status: "expired", StartTime: now - 2*86400, EndTime: now - 86400}).Error)
 
 	count, err := CountActiveUserSubscriptions(802)
 	require.NoError(t, err)

@@ -36,7 +36,7 @@ func TestAdaptorGetRequestURLAnthropicEndpoints(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			info := &relaycommon.RelayInfo{
-				RelayMode:  relayconstant.RelayModeChatCompletions,
+				RelayMode:   relayconstant.RelayModeChatCompletions,
 				RelayFormat: tt.relayForm,
 				ChannelMeta: &relaycommon.ChannelMeta{ChannelBaseUrl: tt.baseURL},
 			}

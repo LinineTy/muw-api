@@ -15,11 +15,11 @@ const (
 	// 用户云空间容量模型：
 	// 每用户容量 = 初始容量（管理员全局统一，不看分组）+ 购买容量（余额 quota 购买）。
 	// 临时+永久图片合并计到这一个总空间；root 无限制。
-	DefaultUserSpaceInitialMB     = 20    // 每用户初始容量（MB）
-	DefaultUserSpacePurchaseRatio = 100.0 // 每 MB 展示货币价格（默认 100 额度/MB，购买时换算为原始额度扣减）
-	DefaultUserSpaceMaxPurchaseMB = 10    // 单次购买容量上限（MB）
-	DefaultUserSpaceMaxPurchasedMB = 50   // 每用户累计购买容量上限（MB），0 表示不限制
-	DefaultUserSpaceGlobalMaxMB   = 2048  // 云空间总分配量（红线）：固定分配 2G
+	DefaultUserSpaceInitialMB      = 20    // 每用户初始容量（MB）
+	DefaultUserSpacePurchaseRatio  = 100.0 // 每 MB 展示货币价格（默认 100 额度/MB，购买时换算为原始额度扣减）
+	DefaultUserSpaceMaxPurchaseMB  = 10    // 单次购买容量上限（MB）
+	DefaultUserSpaceMaxPurchasedMB = 50    // 每用户累计购买容量上限（MB），0 表示不限制
+	DefaultUserSpaceGlobalMaxMB    = 2048  // 云空间总分配量（红线）：固定分配 2G
 
 	// 设置上界：防止 time.Duration 溢出与 MB<<20 字节换算溢出（validateOptionValue 校验用）。
 	MaxPlaygroundImageTTLDays      = 3650   // TTL 天数上限（10 年），防 Duration 溢出把全部临时图误清
@@ -45,9 +45,9 @@ var (
 	PlaygroundImageTTLDays = DefaultPlaygroundImageTTLDays
 
 	// Deprecated: 统一容量模型后不再强制，保留仅为兼容存量 DB option 行。
-	PlaygroundImageMaxCountPerUser     = DefaultPlaygroundImageMaxCountPerUser
+	PlaygroundImageMaxCountPerUser      = DefaultPlaygroundImageMaxCountPerUser
 	PlaygroundImageMaxTotalBytesPerUser = DefaultPlaygroundImageMaxTotalMBPerUser << 20
-	PlaygroundImageMaxPermanentPerUser = DefaultPlaygroundImageMaxPermanentPerUser
+	PlaygroundImageMaxPermanentPerUser  = DefaultPlaygroundImageMaxPermanentPerUser
 
 	// UserSpaceInitialMB 每用户初始容量（MB）。0 视为用全局默认，容量取
 	// SpaceCapacity>0 ? SpaceCapacity : InitialMB<<20。
