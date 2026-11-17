@@ -1683,6 +1683,8 @@ func SearchTags(keyword string, group string, model string, idSort bool, account
 	whereClause := "(id = ? OR name LIKE ? OR " + commonKeyCol + " = ? OR " + baseURLCol + " LIKE ?) AND " + modelsCol + " LIKE ?"
 	args := []any{common.String2Int(keyword), "%" + keyword + "%", keyword, "%" + keyword + "%", "%" + model + "%"}
 	baseQuery = ApplyChannelGroupFilter(baseQuery.Where(whereClause, args...), group)
+	// 与列表、计数同口径：标签也要按账户维度筛，否则会捞出一批筛完什么都没有的标签。
+	baseQuery = ApplyChannelAccountFilter(baseQuery, accountFilter)
 
 	subQuery := baseQuery.
 		Select("tag").
