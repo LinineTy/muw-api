@@ -2,8 +2,10 @@
 package model
 
 import (
+	"fmt"
 	"os"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
 	"gorm.io/driver/mysql"
@@ -27,38 +29,60 @@ func openMySQLCheck(t *testing.T) *gorm.DB {
 	DB = db
 	t.Cleanup(func() { DB = previous })
 	require.NoError(t, db.AutoMigrate(&User{}, &Redemption{}))
-	db.Exec("DELETE FROM redemptions")
-	db.Exec("DELETE FROM users")
+	cleanupMySQLCheck(t, db)
 	return db
+}
+
+// cleanupMySQLCheck 只删本用例造的行（用户名与兑换码名统一带 mysql-dialect- 前缀）。
+// 绝不整表清空：这个 DSN 可能指向任何库，DELETE FROM users 会把手滑变成数据事故。
+func cleanupMySQLCheck(t *testing.T, db *gorm.DB) {
+	t.Helper()
+	wipe := func() {
+		if err := db.Unscoped().Where("username LIKE ?", "mysql-dialect-%").Delete(&User{}).Error; err != nil {
+			t.Logf("cleanup users: %v", err)
+		}
+		// Unscoped：Redemption 是软删除，普通 Delete 只会把行标成 deleted_at，行还在。
+		if err := db.Unscoped().Where("name LIKE ?", "mysql-dialect-%").Delete(&Redemption{}).Error; err != nil {
+			t.Logf("cleanup redemptions: %v", err)
+		}
+	}
+	wipe()
+	t.Cleanup(wipe)
 }
 
 // key 是 MySQL 保留字：查询必须按方言加引号，裸写 `key IN (...)` 会 1064。
 func TestMySQLDialectGetRedemptionsByKeys(t *testing.T) {
 	db := openMySQLCheck(t)
-	require.NoError(t, db.Create(&Redemption{Key: "aaaa1111bbbb2222cccc3333dddd4444", Name: "k1", Status: 1}).Error)
-	require.NoError(t, db.Create(&Redemption{Key: "eeee5555ffff6666gggg7777hhhh8888", Name: "k2", Status: 1}).Error)
+	// key 列是 char(32)：取纳秒的低位，保证同一毫秒内多次运行也不撞。
+	suffix := time.Now().UnixNano() % 1_000_000_000_000
+	first := fmt.Sprintf("mdca%d", suffix)
+	second := fmt.Sprintf("mdcb%d", suffix)
+	require.NoError(t, db.Create(&Redemption{Key: first, Name: "mysql-dialect-k1", Status: 1}).Error)
+	require.NoError(t, db.Create(&Redemption{Key: second, Name: "mysql-dialect-k2", Status: 1}).Error)
 
-	rows, err := GetRedemptionsByKeys([]string{"aaaa1111bbbb2222cccc3333dddd4444"})
+	rows, err := GetRedemptionsByKeys([]string{first})
 	require.NoError(t, err)
 	require.Len(t, rows, 1)
-	require.Equal(t, "k1", rows[0].Name)
+	require.Equal(t, "mysql-dialect-k1", rows[0].Name)
 }
 
 // MySQL 不允许 UPDATE 的目标表出现在子查询里（1093）：抢占检查要单独查一次。
 func TestMySQLDialectUpdateUserApiLabelTx(t *testing.T) {
 	db := openMySQLCheck(t)
-	require.NoError(t, db.Create(&User{Id: 9101, Username: "mysql-label-a", AffCode: "affm1", ApiLabel: "startlbl"}).Error)
-	require.NoError(t, db.Create(&User{Id: 9102, Username: "mysql-label-b", AffCode: "affm2", ApiLabel: "takenlbl"}).Error)
+	first := &User{Username: "mysql-dialect-label-a", AffCode: fmt.Sprintf("mda%d", time.Now().UnixNano()), ApiLabel: "startlbl"}
+	require.NoError(t, db.Create(first).Error)
+	second := &User{Username: "mysql-dialect-label-b", AffCode: fmt.Sprintf("mdb%d", time.Now().UnixNano()), ApiLabel: "takenlbl"}
+	require.NoError(t, db.Create(second).Error)
 
-	require.NoError(t, UpdateUserApiLabelTx(db, 9101, "newlbl11", "startlbl"))
+	require.NoError(t, UpdateUserApiLabelTx(db, first.Id, "newlbl11", "startlbl"))
 	var got User
-	require.NoError(t, db.Select("api_label").Where("id = ?", 9101).First(&got).Error)
+	require.NoError(t, db.Select("api_label").Where("id = ?", first.Id).First(&got).Error)
 	require.Equal(t, "newlbl11", got.ApiLabel)
 
-	require.Error(t, UpdateUserApiLabelTx(db, 9101, "takenlbl", "newlbl11"))
-	require.Error(t, UpdateUserApiLabelTx(db, 9101, "otherlbl", "startlbl"))
+	require.Error(t, UpdateUserApiLabelTx(db, first.Id, "takenlbl", "newlbl11"))
+	require.Error(t, UpdateUserApiLabelTx(db, first.Id, "otherlbl", "startlbl"))
 
-	require.NoError(t, UpdateUserApiLabelTx(db, 9101, "", "newlbl11"))
-	require.NoError(t, db.Select("api_label").Where("id = ?", 9101).First(&got).Error)
+	require.NoError(t, UpdateUserApiLabelTx(db, first.Id, "", "newlbl11"))
+	require.NoError(t, db.Select("api_label").Where("id = ?", first.Id).First(&got).Error)
 	require.Equal(t, "", got.ApiLabel)
 }
