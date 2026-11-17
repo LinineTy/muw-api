@@ -76,8 +76,58 @@ function eventFacts(
 
 function headlineClass(action: string, isSkip: boolean): string {
   if (action === 'stop') return 'font-medium text-amber-700 dark:text-amber-400'
+  if (action === 'failure') return 'font-medium text-destructive'
+  if (action === 'success') return 'font-medium text-emerald-700 dark:text-emerald-400'
   if (isSkip) return 'text-muted-foreground font-medium'
   return 'font-medium'
+}
+
+type AttemptGroup = {
+  /** 分组用的尝试序号；0 表示不属于任何一次上游尝试（全局事件）。 */
+  attempt: number
+  events: PolicyEvent[]
+}
+
+/**
+ * 按「尝试」把事件聚成一组。
+ *
+ * 一次请求会为每个上游尝试留好几条事件（选中渠道 → 失败 → 决定重试 → 下一条渠道……），
+ * 平铺成一条时间轴时，看一次请求重试了几次得从头数。这里同一次尝试的事件归到一张卡片里，
+ * 卡片头写尝试序号与这次打到的渠道，里面才是逐条明细。
+ *
+ * 收尾事件（成功/停止）不带 attempt，跟着它前面那次尝试走。
+ */
+function groupByAttempt(events: PolicyEvent[]): AttemptGroup[] {
+  const groups: AttemptGroup[] = []
+  let currentAttempt = 0
+  for (const event of events) {
+    if (event.attempt && event.attempt > 0) {
+      currentAttempt = event.attempt
+      if (groups.length === 0 || groups[groups.length - 1].attempt !== currentAttempt) {
+        groups.push({ attempt: currentAttempt, events: [] })
+      }
+      groups[groups.length - 1].events.push(event)
+      continue
+    }
+    // 没有 attempt 的事件：挂到当前组；当前还没开组时单独成一组。
+    if (groups.length === 0) {
+      groups.push({ attempt: 0, events: [event] })
+    } else {
+      groups[groups.length - 1].events.push(event)
+    }
+  }
+  return groups
+}
+
+/** 一侧的结论：这一跳最后是成功、失败还是中途停下。 */
+function groupOutcome(group: AttemptGroup): PolicyEvent | null {
+  for (let index = group.events.length - 1; index >= 0; index -= 1) {
+    const action = group.events[index].decision.action
+    if (action === 'success' || action === 'stop' || action === 'failure') {
+      return group.events[index]
+    }
+  }
+  return null
 }
 
 export function PolicyDecisionRecord(props: {
@@ -85,34 +135,81 @@ export function PolicyDecisionRecord(props: {
   channelNames?: Record<number, string>
 }) {
   const { t } = useTranslation()
+  const groups = groupByAttempt(props.events ?? [])
+
   return (
-    <ol aria-label={t('Request decision flow')} className='space-y-0 text-sm'>
-      {(props.events ?? []).map((event, index) => {
-        const isSkip = event.decision.action === 'skip'
-        const facts = eventFacts(t, event, props.channelNames)
+    <ol aria-label={t('Request decision flow')} className='space-y-2 text-sm'>
+      {groups.map((group) => {
+        const outcome = groupOutcome(group)
+        const first = group.events[0]
+        const channelName =
+          first.channel_name ??
+          (first.channel_id ? props.channelNames?.[first.channel_id] : undefined)
+        const totalMs = group.events.reduce(
+          (sum, event) => sum + (event.elapsed_ms ?? 0),
+          0
+        )
 
         return (
           <li
-            key={`${event.attempt}:${event.channel_id ?? 0}:${event.decision.action}:${event.decision.reason}:${event.decision.source}:${event.elapsed_ms}:${event.key_index ?? 0}`}
-            className='border-border relative ml-3 min-w-0 border-l pb-4 pl-6 last:border-transparent last:pb-1'
+            key={`attempt-${group.attempt}-${first.channel_id ?? 0}`}
+            className='border-border overflow-hidden rounded-md border'
           >
-            <span
-              aria-hidden='true'
-              className='border-border bg-background absolute -left-3 flex size-6 items-center justify-center rounded-full border text-xs'
-            >
-              {index + 1}
-            </span>
-            <p className={headlineClass(event.decision.action, isSkip)}>
-              {policyLabel(t, event.decision.reason)}
-            </p>
-            <dl className='text-muted-foreground mt-1 space-y-0.5 text-xs'>
-              {facts.map((fact) => (
-                <div key={fact.label} className='flex gap-2'>
-                  <dt className='w-28 shrink-0'>{fact.label}：</dt>
-                  <dd className='min-w-0 break-all'>{fact.value}</dd>
-                </div>
-              ))}
-            </dl>
+            <div className='bg-muted/40 flex flex-wrap items-center gap-x-2 gap-y-1 px-3 py-2'>
+              <span className='text-muted-foreground text-xs'>
+                {group.attempt > 0
+                  ? `${t('Attempt')} ${group.attempt}`
+                  : t('Request')}
+              </span>
+              {channelName ? <span className='font-medium'>{channelName}</span> : null}
+              {first.channel_id ? (
+                <span className='text-muted-foreground text-xs'>#{first.channel_id}</span>
+              ) : null}
+              {first.account_name ? (
+                <span className='text-muted-foreground text-xs'>
+                  {first.account_name}
+                </span>
+              ) : null}
+              <span className='ml-auto flex items-center gap-2 text-xs'>
+                {outcome ? (
+                  <span className={headlineClass(outcome.decision.action, false)}>
+                    {policyLabel(t, outcome.decision.reason)}
+                  </span>
+                ) : null}
+                {totalMs > 0 ? (
+                  <span className='text-muted-foreground tabular-nums'>
+                    {totalMs} ms
+                  </span>
+                ) : null}
+              </span>
+            </div>
+
+            <ul className='divide-border divide-y'>
+              {group.events.map((event) => {
+                const facts = eventFacts(t, event, props.channelNames)
+                const isSkip = event.decision.action === 'skip'
+                return (
+                  <li
+                    key={`${event.decision.action}:${event.decision.reason}:${event.decision.source}:${event.elapsed_ms}:${event.key_index ?? 0}`}
+                    className='px-3 py-2'
+                  >
+                    <p className={headlineClass(event.decision.action, isSkip)}>
+                      {policyLabel(t, event.decision.reason)}
+                    </p>
+                    {facts.length > 0 ? (
+                      <dl className='text-muted-foreground mt-1 space-y-0.5 text-xs'>
+                        {facts.map((fact) => (
+                          <div key={fact.label} className='flex gap-2'>
+                            <dt className='w-28 shrink-0'>{fact.label}：</dt>
+                            <dd className='min-w-0 break-all'>{fact.value}</dd>
+                          </div>
+                        ))}
+                      </dl>
+                    ) : null}
+                  </li>
+                )
+              })}
+            </ul>
           </li>
         )
       })}

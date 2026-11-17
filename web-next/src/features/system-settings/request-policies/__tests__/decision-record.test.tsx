@@ -94,6 +94,58 @@ describe('PolicyDecisionRecord', () => {
     expect(screen.getByText('HTTP 429')).toBeInTheDocument()
   })
 
+
+  // 一次请求的重试过程：同一尝试的几条事件收进一张卡片，重试几次一眼可数。
+  test('groups events of the same attempt into one card', () => {
+    render(
+      <PolicyDecisionRecord
+        events={[
+          attemptEvent({
+            attempt: 1,
+            channel_id: 25,
+            channel_name: 'primary',
+            elapsed_ms: 92,
+          }),
+          attemptEvent({
+            attempt: 1,
+            channel_id: 25,
+            channel_name: 'primary',
+            status: 429,
+            elapsed_ms: 996,
+            decision: {
+              action: 'failure',
+              reason: 'upstream_failure',
+              source: 'upstream',
+            },
+          }),
+          attemptEvent({
+            attempt: 2,
+            channel_id: 102,
+            channel_name: 'od',
+            elapsed_ms: 1402,
+          }),
+          attemptEvent({
+            attempt: 2,
+            channel_id: 102,
+            channel_name: 'od',
+            elapsed_ms: 14972,
+            decision: {
+              action: 'stop',
+              reason: 'stream_not_successful',
+              source: 'system',
+            },
+          }),
+        ]}
+      />
+    )
+
+    expect(screen.getAllByText(/Attempt 1/)).toHaveLength(1)
+    expect(screen.getAllByText(/Attempt 2/)).toHaveLength(1)
+    // 同一次尝试的明细都在，且只渲染一遍
+    expect(screen.getAllByText('HTTP 429')).toHaveLength(1)
+    expect(screen.getAllByText('od #102').length).toBeGreaterThan(0)
+  })
+
   // 选路跳过（冷却 / 余量规则 / 无可用渠道）以前在时间轴上完全空白。
   test('renders routing skips with their reason', () => {
     render(
