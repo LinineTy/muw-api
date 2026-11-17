@@ -1,9 +1,10 @@
 {
   "translation": {
+    "Your API address": "你的專屬 API 位址",
+    "Only API keys of this account work on this address": "該位址只接受本帳號的 API 金鑰",
     "Dedicated API domain": "專屬 API 域",
     "Leave empty to disable. Each account gets <label>.<domain>; requests there must use that account key.": "留空表示不啟用。啟用後每個帳號有 <label>.<網域>，該位址只接受本帳號的金鑰",
     "Reject requests on the shared domain when dedicated domains are enabled": "啟用專屬網域後，公共網域不再接受 API 呼叫",
-    "你的專屬 API 位址": "該位址只接受本帳號的 API 金鑰",
     "Total Sales Limit": "總售出上限",
     "Maximum subscriptions sold for this plan across all users": "該套餐累計最多售出的份數（全部使用者合計）",
     "Active Subscription Limit": "同時生效上限",

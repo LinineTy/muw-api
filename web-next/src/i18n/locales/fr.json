@@ -1,9 +1,10 @@
 {
   "translation": {
+    "Your API address": "Votre adresse API",
+    "Only API keys of this account work on this address": "Seules les clés API de ce compte fonctionnent sur cette adresse",
     "Dedicated API domain": "Domaine API dédié",
     "Leave empty to disable. Each account gets <label>.<domain>; requests there must use that account key.": "Laisser vide pour désactiver. Chaque compte obtient <label>.<domaine> ; seules ses clés y sont acceptées",
     "Reject requests on the shared domain when dedicated domains are enabled": "Refuser les appels API sur le domaine partagé une fois les domaines dédiés activés",
-    "Votre adresse API": "Seules les clés API de ce compte fonctionnent sur cette adresse",
     "Total Sales Limit": "Limite de ventes",
     "Maximum subscriptions sold for this plan across all users": "Nombre total d'abonnements vendus pour ce forfait, tous utilisateurs confondus",
     "Active Subscription Limit": "Limite d'abonnements actifs",

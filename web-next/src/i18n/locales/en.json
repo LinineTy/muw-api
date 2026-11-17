@@ -1,9 +1,10 @@
 {
   "translation": {
+    "Your API address": "Your API address",
+    "Only API keys of this account work on this address": "Only API keys of this account work on this address",
     "Dedicated API domain": "Dedicated API domain",
     "Leave empty to disable. Each account gets <label>.<domain>; requests there must use that account key.": "Leave empty to disable. Each account gets <label>.<domain>; requests there must use that account key.",
     "Reject requests on the shared domain when dedicated domains are enabled": "Reject requests on the shared domain when dedicated domains are enabled",
-    "Your API address": "Only API keys of this account work on this address",
     "Total Sales Limit": "Total Sales Limit",
     "Maximum subscriptions sold for this plan across all users": "Maximum subscriptions sold for this plan across all users",
     "Active Subscription Limit": "Active Subscription Limit",
