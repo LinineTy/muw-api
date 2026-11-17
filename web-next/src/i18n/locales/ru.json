@@ -2186,6 +2186,7 @@
     "Credit Score": "Credit Score",
     "Blocked users": "Blocked users",
     "These users are routed around this channel. Nothing else changes: the channel simply does not exist for them.": "These users are routed around this channel. Nothing else changes: the channel simply does not exist for them.",
+    "Search username or ID": "Поиск по имени пользователя или ID",
     "Search users to block": "Search users to block",
     "Showing the first {{shown}} of {{total}} blocked users": "Showing the first {{shown}} of {{total}} blocked users",
     "No users are blocked from this channel": "No users are blocked from this channel",

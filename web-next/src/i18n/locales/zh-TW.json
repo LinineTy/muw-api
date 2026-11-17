@@ -2186,6 +2186,7 @@
     "Credit Score": "信用分",
     "Blocked users": "禁用該渠道的用戶",
     "These users are routed around this channel. Nothing else changes: the channel simply does not exist for them.": "這些用戶在選路時不會看到這條渠道。除此之外不改變任何東西：對他們來說，這條渠道就等於不存在。",
+    "Search username or ID": "搜尋使用者名稱或 ID",
     "Search users to block": "搜尋要禁用的用戶",
     "Showing the first {{shown}} of {{total}} blocked users": "共 {{total}} 位被禁用用戶，目前顯示前 {{shown}} 位",
     "No users are blocked from this channel": "目前沒有用戶被禁止使用這條渠道",
