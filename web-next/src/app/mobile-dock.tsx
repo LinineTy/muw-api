@@ -4,6 +4,7 @@ import { Bell, Globe, MessageSquare, Palette } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { useShellNavigate } from '@/components/layout/components/shell/open'
 import { ConfigDrawer } from '@/components/config-drawer'
 import { PreferencesDialog } from '@/components/layout/components/shell/preferences-dialog'
 import { QuickLinksDialog } from '@/components/layout/components/shell/quick-links-dialog'
@@ -53,6 +54,7 @@ export function MobileDock() {
   const { data } = useUserNotifications()
   const unread = data?.unread ?? 0
   const hasThirdParty = chatPresets.some((preset) => preset.type !== 'fluent')
+  const shellNavigate = useShellNavigate()
   const [panel, setPanel] = useState<DockPanel>(null)
   const [prefsOpen, setPrefsOpen] = useState(false)
 
@@ -122,6 +124,7 @@ export function MobileDock() {
             放了就会把头像挤掉（Base UI 的 render 只保留一个内容来源）。 */}
         <ProfileDropdown
           contentSide='top'
+          onNavigate={(path) => shellNavigate(path)}
           onOpenPreferences={() => setPrefsOpen(true)}
           trigger={
             <button
