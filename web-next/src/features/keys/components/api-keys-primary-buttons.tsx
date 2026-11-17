@@ -39,6 +39,7 @@ import {
 } from '@/components/ui/popover'
 import { useApiInfo } from '@/features/dashboard/hooks/use-status-data'
 import { useStatus } from '@/hooks/use-status'
+import { useAuthStore } from '@/stores/auth-store'
 
 import { useApiKeys } from './api-keys-provider'
 
@@ -53,11 +54,25 @@ export function ApiKeysPrimaryButtons({
   const { setOpen } = useApiKeys()
   const { status, loading } = useStatus()
   const { items } = useApiInfo()
+  const user = useAuthStore((state) => state.auth.user)
   const serverAddress =
     (typeof status?.server_address === 'string' &&
       status.server_address.trim()) ||
     ''
-  const addresses = items.length
+  // 专属地址放在最前：账号有 label 且后台配了 API 域时才出现。
+  const personalAddress =
+    user?.api_label && user?.api_domain
+      ? [
+          {
+            url: `https://${user.api_label}.${user.api_domain}`,
+            route: t('Your API address'),
+            description: t(
+              'Only API keys of this account work on this address'
+            ),
+          },
+        ]
+      : []
+  const fallbackAddresses = items.length
     ? items
     : [
         {
@@ -66,6 +81,7 @@ export function ApiKeysPrimaryButtons({
           description: '',
         },
       ]
+  const addresses = [...personalAddress, ...fallbackAddresses]
 
   return (
     <div className='flex flex-wrap gap-2'>

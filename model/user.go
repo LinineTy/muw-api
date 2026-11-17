@@ -77,36 +77,40 @@ func resolveUserSortOptions(sortOptions []UserSortOptions) UserSortOptions {
 // User if you add sensitive fields, don't forget to clean them in setupLogin function.
 // Otherwise, the sensitive information will be saved on local storage in plain text!
 type User struct {
-	Id                   int            `json:"id"`
-	Username             string         `json:"username" gorm:"unique;index" validate:"max=20"`
-	Password             string         `json:"password" gorm:"not null;" validate:"min=8,max=128"`
-	HasPassword          bool           `json:"-" gorm:"-:all"`
-	OriginalPassword     string         `json:"original_password" gorm:"-:all"` // this field is only for Password change verification, don't save it to database!
-	DisplayName          string         `json:"display_name" gorm:"index" validate:"max=20"`
-	Role                 int            `json:"role" gorm:"type:int;default:1"`   // admin, common
-	Status               int            `json:"status" gorm:"type:int;default:1"` // enabled, disabled
-	Email                string         `json:"email" gorm:"index" validate:"max=50"`
-	GitHubId             string         `json:"github_id" gorm:"column:github_id;index"`
-	DiscordId            string         `json:"discord_id" gorm:"column:discord_id;index"`
-	OidcId               string         `json:"oidc_id" gorm:"column:oidc_id;index"`
-	WeChatId             string         `json:"wechat_id" gorm:"column:wechat_id;index"`
-	TelegramId           string         `json:"telegram_id" gorm:"column:telegram_id;index"`
-	VerificationCode     string         `json:"verification_code" gorm:"-:all"`                         // this field is only for Email verification, don't save it to database!
-	AccessToken          *string        `json:"-" gorm:"type:char(32);column:access_token;uniqueIndex"` // Deprecated: 旧版面板访问令牌，仅在升级后的过渡期内使用；删除 users.access_token 列时一并移除。
-	AccessTokenCreatedAt *int64         `json:"-" gorm:"type:bigint;column:access_token_created_at"`    // Deprecated: 旧版面板访问令牌，仅在升级后的过渡期内使用；删除 users.access_token 列时一并移除。
-	Quota                int            `json:"quota" gorm:"type:int;default:0"`
-	UsedQuota            int            `json:"used_quota" gorm:"type:int;default:0;column:used_quota"` // used quota
-	RequestCount         int            `json:"request_count" gorm:"type:int;default:0;"`               // request number
-	Group                string         `json:"group" gorm:"type:varchar(64);default:'default'"`
-	AffCode              string         `json:"aff_code" gorm:"type:varchar(32);column:aff_code;uniqueIndex"`
-	AffCount             int            `json:"aff_count" gorm:"type:int;default:0;column:aff_count"`
-	AffQuota             int            `json:"aff_quota" gorm:"type:int;default:0;column:aff_quota"`           // 邀请剩余额度
-	AffHistoryQuota      int            `json:"aff_history_quota" gorm:"type:int;default:0;column:aff_history"` // 邀请历史额度
-	InviterId            int            `json:"inviter_id" gorm:"type:int;column:inviter_id;index"`
-	DeletedAt            gorm.DeletedAt `gorm:"index"`
-	LinuxDOId            string         `json:"linux_do_id" gorm:"column:linux_do_id;index"`
-	LinuxDOTrustLevel    int            `json:"linux_do_trust_level" gorm:"column:linux_do_trust_level"` // LinuxDO 信任等级（L0-L4，展示与分组依据）
-	GroupAuto            bool           `json:"group_auto" gorm:"column:group_auto"`                     // 分组是否由 LinuxDO 信任等级自动管理
+	Id                   int     `json:"id"`
+	Username             string  `json:"username" gorm:"unique;index" validate:"max=20"`
+	Password             string  `json:"password" gorm:"not null;" validate:"min=8,max=128"`
+	HasPassword          bool    `json:"-" gorm:"-:all"`
+	OriginalPassword     string  `json:"original_password" gorm:"-:all"` // this field is only for Password change verification, don't save it to database!
+	DisplayName          string  `json:"display_name" gorm:"index" validate:"max=20"`
+	Role                 int     `json:"role" gorm:"type:int;default:1"`   // admin, common
+	Status               int     `json:"status" gorm:"type:int;default:1"` // enabled, disabled
+	Email                string  `json:"email" gorm:"index" validate:"max=50"`
+	GitHubId             string  `json:"github_id" gorm:"column:github_id;index"`
+	DiscordId            string  `json:"discord_id" gorm:"column:discord_id;index"`
+	OidcId               string  `json:"oidc_id" gorm:"column:oidc_id;index"`
+	WeChatId             string  `json:"wechat_id" gorm:"column:wechat_id;index"`
+	TelegramId           string  `json:"telegram_id" gorm:"column:telegram_id;index"`
+	VerificationCode     string  `json:"verification_code" gorm:"-:all"`                         // this field is only for Email verification, don't save it to database!
+	AccessToken          *string `json:"-" gorm:"type:char(32);column:access_token;uniqueIndex"` // Deprecated: 旧版面板访问令牌，仅在升级后的过渡期内使用；删除 users.access_token 列时一并移除。
+	AccessTokenCreatedAt *int64  `json:"-" gorm:"type:bigint;column:access_token_created_at"`    // Deprecated: 旧版面板访问令牌，仅在升级后的过渡期内使用；删除 users.access_token 列时一并移除。
+	Quota                int     `json:"quota" gorm:"type:int;default:0"`
+	UsedQuota            int     `json:"used_quota" gorm:"type:int;default:0;column:used_quota"` // used quota
+	RequestCount         int     `json:"request_count" gorm:"type:int;default:0;"`               // request number
+	Group                string  `json:"group" gorm:"type:varchar(64);default:'default'"`
+	AffCode              string  `json:"aff_code" gorm:"type:varchar(32);column:aff_code;uniqueIndex"`
+	// ApiLabel 专属 API 子域标签（<label>.<ApiDomain>）：注册时预分配。
+	// 8 位 base32 随机（1e12 空间）由生成侧保证不重复；列上不建唯一索引，
+	// 因为存量账号回填前是空串，唯一索引会让空值互相冲突。
+	ApiLabel          string         `json:"api_label" gorm:"type:varchar(32);column:api_label;index"`
+	AffCount          int            `json:"aff_count" gorm:"type:int;default:0;column:aff_count"`
+	AffQuota          int            `json:"aff_quota" gorm:"type:int;default:0;column:aff_quota"`           // 邀请剩余额度
+	AffHistoryQuota   int            `json:"aff_history_quota" gorm:"type:int;default:0;column:aff_history"` // 邀请历史额度
+	InviterId         int            `json:"inviter_id" gorm:"type:int;column:inviter_id;index"`
+	DeletedAt         gorm.DeletedAt `gorm:"index"`
+	LinuxDOId         string         `json:"linux_do_id" gorm:"column:linux_do_id;index"`
+	LinuxDOTrustLevel int            `json:"linux_do_trust_level" gorm:"column:linux_do_trust_level"` // LinuxDO 信任等级（L0-L4，展示与分组依据）
+	GroupAuto         bool           `json:"group_auto" gorm:"column:group_auto"`                     // 分组是否由 LinuxDO 信任等级自动管理
 	// LinuxDO OAuth tokens, AES-256-GCM encrypted (base64). Never serialized.
 	// Used by the silent trust-level refresh; requires CRYPTO_SECRET to survive
 	// restarts. ExpiresAt is the unix second the access token expires.
@@ -674,6 +678,19 @@ func GetSelfUserById(id int) (*User, error) {
 	return &profile.User, err
 }
 
+// GetUserIdByApiLabel 按专属 API 子域标签查用户；不存在返回 gorm.ErrRecordNotFound。
+func GetUserIdByApiLabel(label string) (int, error) {
+	if label == "" {
+		return 0, gorm.ErrRecordNotFound
+	}
+	var user User
+	err := DB.Select("id").Where("api_label = ?", label).First(&user).Error
+	if err != nil {
+		return 0, err
+	}
+	return user.Id, nil
+}
+
 func GetUserIdByAffCode(affCode string) (int, error) {
 	if affCode == "" {
 		return 0, errors.New("affiliate code is empty")
@@ -877,6 +894,7 @@ func (user *User) Insert(inviterId int) error {
 			}
 			user.Quota = common.QuotaForNewUser
 			user.AffCode = common.GetRandomString(4)
+			user.ApiLabel = common.GenerateApiLabel()
 
 			// 新用户开局信誉分跟随配置的满分（默认 650），而不是写死的列默认值：
 			// 管理员改满分后，新注册用户也应从新满分开始。仅在调用方未显式指定时覆盖。
@@ -952,6 +970,7 @@ func (user *User) InsertWithTx(tx *gorm.DB, inviterId int) error {
 		}
 		user.Quota = common.QuotaForNewUser
 		user.AffCode = common.GetRandomString(4)
+		user.ApiLabel = common.GenerateApiLabel()
 
 		// 与 Insert 对齐：新用户信誉分开局分跟随配置的满分（见 Insert 内注释）。
 		if user.CreditScore <= 0 {

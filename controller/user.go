@@ -788,6 +788,8 @@ func buildSelfUserData(user *model.User) map[string]any {
 		"used_quota":           user.UsedQuota,
 		"request_count":        user.RequestCount,
 		"aff_code":             user.AffCode,
+		"api_label":            user.ApiLabel,
+		"api_domain":           common.ApiDomain,
 		"aff_count":            user.AffCount,
 		"aff_quota":            user.AffQuota,
 		"aff_history_quota":    user.AffHistoryQuota,

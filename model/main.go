@@ -432,6 +432,13 @@ func migrateDB() error {
 	if err := ensureChannelAccountBackfill(DB); err != nil {
 		return err
 	}
+	// 专属 API 子域：列与索引 + 存量账号补 label（新账号在创建路径上生成）。
+	if err := ensureUserApiLabelColumn(DB); err != nil {
+		return err
+	}
+	if err := ensureUserApiLabels(DB); err != nil {
+		return err
+	}
 	// accounts.disable_rule_threshold 列(手动停用规则的连续命中阈值,):已有表上的
 	// 新列,已最新版本库走"跳过 AutoMigrate"路径,必须在这里幂等补齐。
 	if err := ensureAccountDisableRuleThresholdColumn(DB); err != nil {
@@ -1673,6 +1680,52 @@ func ensureChannelAccountIdColumn(db *gorm.DB) error {
 	if !db.Migrator().HasColumn(&Channel{}, "account_id") {
 		if err := db.Migrator().AddColumn(&Channel{}, "account_id"); err != nil {
 			return err
+		}
+	}
+	return nil
+}
+
+// ensureUserApiLabelColumn 幂等补 users.api_label 列与唯一索引。
+// 已最新版本的库走"跳过 AutoMigrate"路径，必须在这里显式补。
+func ensureUserApiLabelColumn(db *gorm.DB) error {
+	if !db.Migrator().HasTable(&User{}) {
+		return nil
+	}
+	if !db.Migrator().HasColumn(&User{}, "api_label") {
+		if err := db.Migrator().AddColumn(&User{}, "ApiLabel"); err != nil {
+			return err
+		}
+	}
+	if !db.Migrator().HasIndex(&User{}, "idx_users_api_label") {
+		if err := db.Migrator().CreateIndex(&User{}, "ApiLabel"); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// ensureUserApiLabels 给 api_label 为空的存量账号补专属 API 子域标签。
+// 幂等（只处理空值），每条独立事务；唯一索引冲突时换一个标签重试。
+func ensureUserApiLabels(db *gorm.DB) error {
+	if !db.Migrator().HasColumn(&User{}, "api_label") {
+		return nil
+	}
+	var ids []int
+	if err := db.Model(&User{}).
+		Where("api_label IS NULL OR api_label = ''").
+		Pluck("id", &ids).Error; err != nil {
+		return err
+	}
+	for _, id := range ids {
+		for attempt := 0; attempt < 5; attempt++ {
+			err := db.Model(&User{}).Where("id = ?", id).
+				Update("api_label", common.GenerateApiLabel()).Error
+			if err == nil {
+				break
+			}
+			if attempt == 4 {
+				common.SysLog(fmt.Sprintf("api label backfill failed for user %d: %v", id, err))
+			}
 		}
 	}
 	return nil

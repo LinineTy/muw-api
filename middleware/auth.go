@@ -570,6 +570,10 @@ func TokenAuthReadOnly() func(c *gin.Context) {
 			return
 		}
 
+		if !ApiDomainBindingGuard(c, token.UserId) {
+			return
+		}
+
 		if allowIps := token.GetIpLimits(); len(allowIps) > 0 {
 			ip := net.ParseIP(c.ClientIP())
 			if ip == nil {
@@ -680,6 +684,11 @@ func TokenAuth() func(c *gin.Context) {
 				abortWithOpenAiMessage(c, http.StatusUnauthorized,
 					common.TranslateMessage(c, i18n.MsgTokenInvalid))
 			}
+			return
+		}
+
+		// 专属 API 域：域与密钥必须属于同一账号（功能未开启时直接放行）。
+		if !ApiDomainBindingGuard(c, token.UserId) {
 			return
 		}
 

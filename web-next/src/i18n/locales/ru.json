@@ -1,5 +1,9 @@
 {
   "translation": {
+    "Dedicated API domain": "Выделенный API-домен",
+    "Leave empty to disable. Each account gets <label>.<domain>; requests there must use that account key.": "Оставьте пустым, чтобы отключить. Каждый аккаунт получает <label>.<домен>, там принимаются только его ключи",
+    "Reject requests on the shared domain when dedicated domains are enabled": "Запрещать вызовы API на общем домене при включённых выделенных доменах",
+    "Ваш API-адрес": "На этом адресе работают только ключи этого аккаунта",
     "Total Sales Limit": "Лимит продаж",
     "Maximum subscriptions sold for this plan across all users": "Сколько всего подписок можно продать по этому тарифу (все пользователи)",
     "Active Subscription Limit": "Лимит активных подписок",

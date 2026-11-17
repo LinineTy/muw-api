@@ -202,6 +202,8 @@ func InitOptionMap() {
 	common.OptionMap["AutomaticRetryStatusCodes"] = operation_setting.AutomaticRetryStatusCodesToString()
 	common.OptionMap["ExposeRatioEnabled"] = strconv.FormatBool(ratio_setting.IsExposeRatioEnabled())
 	common.OptionMap["SubscriptionMaxSimultaneous"] = strconv.Itoa(common.SubscriptionMaxSimultaneous)
+	common.OptionMap["ApiDomain"] = common.ApiDomain
+	common.OptionMap["ApiDomainEnforce"] = strconv.FormatBool(common.ApiDomainEnforce)
 	common.OptionMap["SubscriptionAutoRenewEnabled"] = strconv.FormatBool(common.SubscriptionAutoRenewEnabled)
 	common.OptionMap["SubscriptionPriorityEnabled"] = strconv.FormatBool(common.SubscriptionPriorityEnabled)
 	common.OptionMap["SubscriptionGroupUpgradeEnabled"] = strconv.FormatBool(common.SubscriptionGroupUpgradeEnabled)
@@ -756,6 +758,13 @@ func updateOptionMap(key string, value string) (err error) {
 		common.PreConsumedQuota, _ = strconv.Atoi(value)
 	case "SubscriptionMaxSimultaneous":
 		common.SubscriptionMaxSimultaneous, _ = strconv.Atoi(value)
+	case "ApiDomain":
+		common.ApiDomain = strings.ToLower(strings.TrimSpace(value))
+		common.ApiDomain = strings.TrimPrefix(common.ApiDomain, "https://")
+		common.ApiDomain = strings.TrimPrefix(common.ApiDomain, "http://")
+		common.ApiDomain = strings.TrimSuffix(common.ApiDomain, "/")
+	case "ApiDomainEnforce":
+		common.ApiDomainEnforce, _ = strconv.ParseBool(value)
 	case "CriticalRateLimitNum":
 		common.CriticalRateLimitNum, _ = strconv.Atoi(value)
 	case "CriticalRateLimitDuration":

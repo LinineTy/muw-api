@@ -64,6 +64,7 @@ import { handleServerError } from '@/lib/handle-server-error'
 
 import { SettingsSwitchField } from '../components/settings-form-layout'
 import { SettingsSection } from '../components/settings-section'
+import { useSystemOptions } from '../hooks/use-system-options'
 import { useUpdateOption } from '../hooks/use-update-option'
 
 type ApiInfo = {
@@ -131,6 +132,10 @@ export function ApiInfoSection({ enabled, data }: ApiInfoSectionProps) {
     null
   )
   const [isEnabledDraft, setIsEnabledDraft] = useState<boolean | null>(null)
+  const [apiDomainDraft, setApiDomainDraft] = useState<string | null>(null)
+  const [apiDomainEnforceDraft, setApiDomainEnforceDraft] = useState<
+    boolean | null
+  >(null)
   const [selectedIds, setSelectedIds] = useState<number[]>([])
   const [showDialog, setShowDialog] = useState(false)
   const [showDeleteDialog, setShowDeleteDialog] = useState(false)
@@ -150,6 +155,14 @@ export function ApiInfoSection({ enabled, data }: ApiInfoSectionProps) {
     },
   })
 
+  const systemOptions = useSystemOptions()
+  const apiDomainOptions = systemOptions.data?.data ?? []
+  const apiDomainValue =
+    apiDomainOptions.find((item) => item.key === 'ApiDomain')?.value ?? ''
+  const apiDomainEnforceValue =
+    (apiDomainOptions.find((item) => item.key === 'ApiDomainEnforce')?.value ??
+      '') === 'true'
+
   const handleToggleEnabled = async (checked: boolean) => {
     try {
       await updateOption.mutateAsync({
@@ -157,6 +170,20 @@ export function ApiInfoSection({ enabled, data }: ApiInfoSectionProps) {
         value: checked,
       })
       setIsEnabledDraft(checked)
+      toast.success(t('Setting saved'))
+    } catch (error) {
+      handleServerError(error, t('Failed to update setting'))
+    }
+  }
+
+  const handleSaveApiDomain = async () => {
+    try {
+      const domain = (apiDomainDraft ?? apiDomainValue).trim()
+      const enforce = apiDomainEnforceDraft ?? apiDomainEnforceValue
+      await updateOption.mutateAsync({ key: 'ApiDomain', value: domain })
+      await updateOption.mutateAsync({ key: 'ApiDomainEnforce', value: enforce })
+      setApiDomainDraft(null)
+      setApiDomainEnforceDraft(null)
       toast.success(t('Setting saved'))
     } catch (error) {
       handleServerError(error, t('Failed to update setting'))
@@ -266,6 +293,41 @@ export function ApiInfoSection({ enabled, data }: ApiInfoSectionProps) {
   return (
     <SettingsSection title={t('API Addresses')}>
       <div className='space-y-4'>
+        <div className='space-y-3 rounded-lg border p-3'>
+          <div className='space-y-1'>
+            <span className='text-sm font-medium'>
+              {t('Dedicated API domain')}
+            </span>
+            <p className='text-muted-foreground text-xs'>
+              {t(
+                'Leave empty to disable. Each account gets <label>.<domain>; requests there must use that account key.'
+              )}
+            </p>
+          </div>
+          <Input
+            value={apiDomainDraft ?? apiDomainValue}
+            onChange={(e) => setApiDomainDraft(e.target.value)}
+            placeholder='api.example.com'
+            className='max-w-md'
+          />
+          <label className='flex items-center gap-2 text-sm'>
+            <Checkbox
+              checked={apiDomainEnforceDraft ?? apiDomainEnforceValue}
+              onCheckedChange={(checked) =>
+                setApiDomainEnforceDraft(checked === true)
+              }
+            />
+            {t('Reject requests on the shared domain when dedicated domains are enabled')}
+          </label>
+          <Button
+            size='sm'
+            variant='secondary'
+            onClick={handleSaveApiDomain}
+            disabled={updateOption.isPending}
+          >
+            {updateOption.isPending ? t('Saving...') : t('Save')}
+          </Button>
+        </div>
         <div className='flex flex-wrap items-center justify-between gap-2'>
           <div className='flex flex-wrap items-center gap-2'>
             <Button onClick={handleAdd} size='sm'>

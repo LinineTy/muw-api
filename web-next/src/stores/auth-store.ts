@@ -41,6 +41,10 @@ export interface AuthUser {
   used_quota?: number
   request_count?: number
   aff_code?: string
+  /** 专属 API 子域标签（<label>.<api_domain>） */
+  api_label?: string
+  /** 专属 API 域根（后台配置，空 = 未启用） */
+  api_domain?: string
   aff_count?: number
   aff_quota?: number
   aff_history_quota?: number

@@ -260,6 +260,13 @@ var (
 	SubscriptionExclusiveGroupEnabled = true
 )
 
+// 专属 API 域：用户按 label 分到 <label>.<ApiDomain>，请求域与密钥必须属于同一用户。
+// ApiDomain 为空表示关闭（不分域）；ApiDomainEnforce 为 true 时公共域不再接受 /v1 调用。
+var (
+	ApiDomain        = ""
+	ApiDomainEnforce = false
+)
+
 var RetryTimes = 0
 
 // 渠道限流冷却：同一渠道连续 N 次 429 后，在 T 秒内不再优先选中它。

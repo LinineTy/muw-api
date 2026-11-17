@@ -1,5 +1,9 @@
 {
   "translation": {
+    "Dedicated API domain": "Tên miền API riêng",
+    "Leave empty to disable. Each account gets <label>.<domain>; requests there must use that account key.": "Để trống để tắt. Mỗi tài khoản nhận <label>.<domain>, chỉ khóa của tài khoản đó dùng được",
+    "Reject requests on the shared domain when dedicated domains are enabled": "Từ chối gọi API trên tên miền chung khi đã bật tên miền riêng",
+    "Địa chỉ API của bạn": "Chỉ khóa API của tài khoản này dùng được trên địa chỉ này",
     "Total Sales Limit": "Giới hạn số bán",
     "Maximum subscriptions sold for this plan across all users": "Tổng số gói có thể bán cho gói cước này trên toàn hệ thống",
     "Active Subscription Limit": "Giới hạn số đang hiệu lực",
