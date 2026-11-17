@@ -36,6 +36,7 @@ import {
   TooltipTrigger,
 } from '@/components/ui/tooltip'
 import { usePricingData } from '@/features/pricing/hooks/use-pricing-data'
+import { describeUserAgent } from '@/features/usage-logs/lib/user-agent'
 import {
   normalizeTierLabel,
   parseTaskTiersFromExpr,
@@ -732,6 +733,36 @@ export function useCommonLogsColumns(
           )
         },
         meta: { label: t('Stream') },
+      },
+      {
+        id: 'user_agent',
+        header: t('Client'),
+        accessorFn: (row) => parseLogOther(row.other)?.user_agent ?? '',
+        cell: ({ row }) => {
+          const log = row.original
+          if (!isDisplayableLogType(log.type)) return null
+
+          const ua = parseLogOther(log.other)?.user_agent
+          if (!ua) {
+            return <span className='text-muted-foreground/40 text-xs'>—</span>
+          }
+
+          return (
+            <TooltipProvider>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <span className='block max-w-[150px] cursor-default truncate text-xs'>
+                    {describeUserAgent(ua)}
+                  </span>
+                </TooltipTrigger>
+                <TooltipContent className='max-w-sm break-all'>
+                  {ua}
+                </TooltipContent>
+              </Tooltip>
+            </TooltipProvider>
+          )
+        },
+        meta: { label: t('Client') },
       },
       {
         accessorKey: 'prompt_tokens',

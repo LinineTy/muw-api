@@ -1,5 +1,8 @@
 {
   "translation": {
+    "360": "360",
+    "1000": "1000",
+    "10000": "10000",
     "Your API address": "Votre adresse API",
     "Only API keys of this account work on this address": "Seules les clés API de ce compte fonctionnent sur cette adresse",
     "Dedicated API domain": "Domaine API dédié",
@@ -9,9 +12,6 @@
     "Maximum subscriptions sold for this plan across all users": "Nombre total d'abonnements vendus pour ce forfait, tous utilisateurs confondus",
     "Active Subscription Limit": "Limite d'abonnements actifs",
     "Maximum subscriptions active at the same time for this plan": "Nombre maximal d'abonnements actifs simultanément pour ce forfait",
-    "360": "360",
-    "1000": "1000",
-    "10000": "10000",
     "Notification types": "Types de notification",
     "In-app count": "Messages internes",
     "All {{count}} channels": "Les {{count}} canaux",
@@ -9481,6 +9481,18 @@
     "Channel is cooling down after rate limits": "Channel is cooling down after rate limits",
     "Account skipped by a quota rule": "Account skipped by a quota rule",
     "No available channel": "No available channel",
-    "Drag icons to reorder; tap × to remove": "Drag icons to reorder; tap × to remove"
+    "Drag icons to reorder; tap × to remove": "Drag icons to reorder; tap × to remove",
+    "Backup API address": "Backup API address",
+    "One domain per line. The first domain is the primary one shown in the console.": "One domain per line. The first domain is the primary one shown in the console.",
+    "Assigned to {{assigned}} of {{total}} accounts": "Assigned to {{assigned}} of {{total}} accounts",
+    "Check connectivity": "Check connectivity",
+    "Checking...": "Checking...",
+    "HTTP {{status}} in {{ms}} ms": "HTTP {{status}} in {{ms}} ms",
+    "Failed to check domain connectivity": "Failed to check domain connectivity",
+    "Additional endpoints": "Additional endpoints",
+    "Listed for reference only. Authentication always follows the API domains above.": "Listed for reference only. Authentication always follows the API domains above.",
+    "API prefix": "API prefix",
+    "Prefix of the dedicated API address (<prefix>.<domain>). Lowercase letters, digits and hyphens, 3-32 characters. Leave empty to remove it.": "Prefix of the dedicated API address (<prefix>.<domain>). Lowercase letters, digits and hyphens, 3-32 characters. Leave empty to remove it.",
+    "Sold / Active": "Sold / Active"
   }
 }

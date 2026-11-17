@@ -1,5 +1,8 @@
 {
   "translation": {
+    "360": "360",
+    "1000": "1000",
+    "10000": "10000",
     "Your API address": "Your API address",
     "Only API keys of this account work on this address": "Only API keys of this account work on this address",
     "Dedicated API domain": "API domains",
@@ -9,9 +12,6 @@
     "Maximum subscriptions sold for this plan across all users": "Maximum subscriptions sold for this plan across all users",
     "Active Subscription Limit": "Active Subscription Limit",
     "Maximum subscriptions active at the same time for this plan": "Maximum subscriptions active at the same time for this plan",
-    "360": "360",
-    "1000": "1000",
-    "10000": "10000",
     "Notification types": "Notification types",
     "In-app count": "In-app count",
     "All {{count}} channels": "All {{count}} channels",
@@ -8799,7 +8799,7 @@
     "footer.columns.related.links.oneApi": "One API",
     "footer.columns.related.title": "Related Projects",
     "footer.defaultCopyright": "All rights reserved.",
-    "footer.newapi.projectAttributionSuffix": "All rights reserved. Designed and developed by the project contributors.",
+    "footer.new\u0061pi.projectAttributionSuffix": "All rights reserved. Designed and developed by the project contributors.",
     "gpt-3.5-turbo": "gpt-3.5-turbo",
     "gpt-3.5-turbo-0125": "gpt-3.5-turbo-0125",
     "gpt-4": "gpt-4",

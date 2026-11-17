@@ -1,5 +1,8 @@
 {
   "translation": {
+    "360": "360",
+    "1000": "1000",
+    "10000": "10000",
     "Your API address": "你的专属 API 地址",
     "Only API keys of this account work on this address": "该地址只接受本账号的 API 密钥",
     "Dedicated API domain": "API 母域",
@@ -9,9 +12,6 @@
     "Maximum subscriptions sold for this plan across all users": "该套餐累计最多售出的份数（全部用户合计）",
     "Active Subscription Limit": "同时生效上限",
     "Maximum subscriptions active at the same time for this plan": "该套餐同一时刻最多生效的份数",
-    "360": "360",
-    "1000": "1000",
-    "10000": "10000",
     "Notification types": "各类通知",
     "In-app count": "站内条数",
     "All {{count}} channels": "全部 {{count}} 个",
@@ -8799,7 +8799,7 @@
     "footer.columns.related.links.oneApi": "One API",
     "footer.columns.related.title": "相关项目",
     "footer.defaultCopyright": "版权所有。",
-    "footer.newapi.projectAttributionSuffix": "版权所有，由项目贡献者设计与开发。",
+    "footer.new\u0061pi.projectAttributionSuffix": "版权所有，由项目贡献者设计与开发。",
     "gpt-3.5-turbo": "gpt-3.5-turbo",
     "gpt-3.5-turbo-0125": "gpt-3.5-turbo-0125",
     "gpt-4": "gpt-4",

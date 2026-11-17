@@ -1,5 +1,8 @@
 {
   "translation": {
+    "360": "360",
+    "1000": "1000",
+    "10000": "10000",
     "Your API address": "Địa chỉ API của bạn",
     "Only API keys of this account work on this address": "Chỉ khóa API của tài khoản này dùng được trên địa chỉ này",
     "Dedicated API domain": "Tên miền API riêng",
@@ -9,9 +12,6 @@
     "Maximum subscriptions sold for this plan across all users": "Tổng số gói có thể bán cho gói cước này trên toàn hệ thống",
     "Active Subscription Limit": "Giới hạn số đang hiệu lực",
     "Maximum subscriptions active at the same time for this plan": "Số gói tối đa đang hiệu lực cùng lúc cho gói cước này",
-    "360": "360",
-    "1000": "1000",
-    "10000": "10000",
     "Notification types": "Loại thông báo",
     "In-app count": "Số bản ghi trong trang",
     "All {{count}} channels": "Tất cả {{count}} kênh",
@@ -9481,6 +9481,18 @@
     "Channel is cooling down after rate limits": "Channel is cooling down after rate limits",
     "Account skipped by a quota rule": "Account skipped by a quota rule",
     "No available channel": "No available channel",
-    "Drag icons to reorder; tap × to remove": "Drag icons to reorder; tap × to remove"
+    "Drag icons to reorder; tap × to remove": "Drag icons to reorder; tap × to remove",
+    "Backup API address": "Backup API address",
+    "One domain per line. The first domain is the primary one shown in the console.": "One domain per line. The first domain is the primary one shown in the console.",
+    "Assigned to {{assigned}} of {{total}} accounts": "Assigned to {{assigned}} of {{total}} accounts",
+    "Check connectivity": "Check connectivity",
+    "Checking...": "Checking...",
+    "HTTP {{status}} in {{ms}} ms": "HTTP {{status}} in {{ms}} ms",
+    "Failed to check domain connectivity": "Failed to check domain connectivity",
+    "Additional endpoints": "Additional endpoints",
+    "Listed for reference only. Authentication always follows the API domains above.": "Listed for reference only. Authentication always follows the API domains above.",
+    "API prefix": "API prefix",
+    "Prefix of the dedicated API address (<prefix>.<domain>). Lowercase letters, digits and hyphens, 3-32 characters. Leave empty to remove it.": "Prefix of the dedicated API address (<prefix>.<domain>). Lowercase letters, digits and hyphens, 3-32 characters. Leave empty to remove it.",
+    "Sold / Active": "Sold / Active"
   }
 }
