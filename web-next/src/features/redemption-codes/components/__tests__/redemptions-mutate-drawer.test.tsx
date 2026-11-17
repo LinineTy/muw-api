@@ -217,6 +217,9 @@ describe('redemption drawer', () => {
 
     changeInput(getControlByLabel('Assigned user'), '42')
 
+    // 选择器支持直接按 ID 指定（用户名记不住或搜不到时的兜底）。
+    fireEvent.click(await screen.findByText('Use user ID 42'))
+
     await waitFor(() => expect(maxUses).toHaveValue(1))
     expect(maxUses).toBeDisabled()
   })

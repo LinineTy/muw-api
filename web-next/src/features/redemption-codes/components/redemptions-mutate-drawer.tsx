@@ -32,6 +32,7 @@ import {
   sideDrawerHeaderClassName,
   sideDrawerSwitchItemClassName,
 } from '@/components/drawer-layout'
+import { UserSearchSelect } from '@/components/user-search-select'
 import { Button } from '@/components/ui/button'
 import {
   Form,
@@ -566,25 +567,21 @@ export function RedemptionsMutateDrawer({
                             name='assigned_user_id'
                             render={({ field }) => (
                               <FormItem>
-                                <FormLabel>{t('Assigned user')}</FormLabel>
-                                <FormControl>
-                                  <Input
-                                    {...field}
-                                    type='number'
-                                    min='0'
-                                    placeholder='0'
-                                    onChange={(e) => {
-                                      const next =
-                                        Number.parseInt(e.target.value, 10) || 0
-                                      field.onChange(next)
-                                      if (next > 0) {
-                                        form.setValue('max_uses', 1, {
-                                          shouldDirty: true,
-                                        })
-                                      }
-                                    }}
-                                  />
-                                </FormControl>
+                                <FormLabel htmlFor='redemption-assigned-user'>
+                                  {t('Assigned user')}
+                                </FormLabel>
+                                <UserSearchSelect
+                                  id='redemption-assigned-user'
+                                  value={field.value ?? 0}
+                                  onChange={(userId) => {
+                                    field.onChange(userId)
+                                    if (userId > 0) {
+                                      form.setValue('max_uses', 1, {
+                                        shouldDirty: true,
+                                      })
+                                    }
+                                  }}
+                                />
                                 <FormDescription>
                                   {t('Leave empty for a public code. Only that user can claim it.')}
                                 </FormDescription>
