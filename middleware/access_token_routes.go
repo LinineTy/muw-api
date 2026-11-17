@@ -160,6 +160,8 @@ var accessTokenRouteRules = map[string]accessTokenRouteRule{
 	"PUT /api/option/notification_email_shell":                  accessTokenScopeRule("option:write"),
 	"GET /api/option/model_guard":                               accessTokenScopeRule("option:read"),
 	"PUT /api/option/model_guard":                               accessTokenScopeRule("option:write"),
+	"GET /api/option/api_domain_stats":                          accessTokenScopeRule("option:read"),
+	"POST /api/option/api_domain_check":                         accessTokenScopeRule("option:write"),
 	"GET /api/user/notify":                                      accessTokenScopeRule("profile:read"),
 	"GET /api/user/:id/notify":                                  accessTokenScopeRule("user:read"),
 	"GET /api/subscription/admin/plans/:id/auto_renew":          accessTokenScopeRule("billing:read"),

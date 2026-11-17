@@ -56,6 +56,8 @@ POST /api/oauth/linuxdo/refresh
 POST /api/oauth/state
 POST /api/oauth/telegram/bind/start
 POST /api/oauth/wechat/bind
+# 只做连通性探测（向母域发一次 /api/status），不改任何配置
+POST /api/option/api_domain_check
 POST /api/playground/images
 POST /api/playground/images/clear-transient
 POST /api/playground/space/epay/notify
