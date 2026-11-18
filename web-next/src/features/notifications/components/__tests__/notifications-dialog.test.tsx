@@ -300,3 +300,26 @@ describe('NotificationsDialog', () => {
     ).toBeInTheDocument()
   })
 })
+  // 同类事件（充值、兑换等）归到一个分栏，按逗号分隔的多类型查询。
+  it('同类事件归入一个分栏，按逗号分隔的类型查询', async () => {
+    vi.mocked(getUserNotifications).mockResolvedValue({
+      ...page,
+      counts: [
+        { type: 'topup_succeeded', total: 1, unread: 1 },
+        { type: 'redemption_claim', total: 1, unread: 0 },
+      ],
+    })
+
+    renderDialog()
+
+    fireEvent.click(await screen.findByTestId('notifications-tab-wallet'))
+
+    await waitFor(() =>
+      expect(getUserNotifications).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          type: 'topup_succeeded,redemption_claim,quota_adjusted,space_quota_changed,payment_failed',
+        })
+      )
+    )
+  })
+

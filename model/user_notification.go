@@ -3,6 +3,7 @@ package model
 
 import (
 	"errors"
+	"strings"
 
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/setting/notification_setting"
@@ -157,12 +158,23 @@ func GetUserNotifications(userId int, page int, pageSize int, unreadOnly bool, n
 
 	query := DB.Model(&UserNotification{}).Where("user_id = ?", userId)
 	if notifyType != "" {
-		baseType := notification_setting.Category(notifyType)
-		if baseType != notifyType {
-			query = query.Where("type = ?", notifyType)
+		// 分栏可以是多类型组合（前端把同类事件归成一栏），逗号分隔按 IN 查询。
+		parts := make([]string, 0, 4)
+		for _, raw := range strings.Split(notifyType, ",") {
+			if part := strings.TrimSpace(raw); part != "" {
+				parts = append(parts, part)
+			}
+		}
+		if len(parts) > 1 {
+			query = query.Where("type IN ?", parts)
 		} else {
-			// 历史数据把渠道 ID / 状态拼进了类型（channel_update_12_3），一并算进这一栏
-			query = query.Where("type = ? OR type LIKE ?", baseType, baseType+"_%")
+			baseType := notification_setting.Category(notifyType)
+			if baseType != notifyType {
+				query = query.Where("type = ?", notifyType)
+			} else {
+				// 历史数据把渠道 ID / 状态拼进了类型（channel_update_12_3），一并算进这一栏
+				query = query.Where("type = ? OR type LIKE ?", baseType, baseType+"_%")
+			}
 		}
 	}
 	if unreadOnly {

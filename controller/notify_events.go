@@ -182,7 +182,7 @@ func notifyInviteActivated(userId int, result string) {
 }
 
 // notifyGroupChanged 用户组变化。
-func notifyGroupChanged(c *gin.Context, userId int, before, after string) {
+func notifyGroupChanged(userId int, before, after string) {
 	if before == after {
 		return
 	}

@@ -1074,7 +1074,7 @@ func UpdateUser(c *gin.Context) {
 		return
 	}
 	if groupChanged {
-		notifyGroupChanged(c, updatedUser.Id, originUser.Group, updatedUser.Group)
+		notifyGroupChanged(updatedUser.Id, originUser.Group, updatedUser.Group)
 		if err := model.RefreshUserGroupCache(updatedUser.Id); err != nil {
 			common.SysError(fmt.Sprintf("failed to refresh user group cache after admin group change for user %d: %v", updatedUser.Id, err))
 		}

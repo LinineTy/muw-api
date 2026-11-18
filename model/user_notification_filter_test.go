@@ -62,3 +62,22 @@ func TestGetUserNotificationsFiltersByTypeAndKeepsGlobalCounts(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, unreadOnly.Items, 1)
 }
+
+// 分栏把同类事件归组：逗号分隔的多个类型按 IN 查询，仍不影响全量角标。
+func TestGetUserNotificationsFiltersByGroupedTypes(t *testing.T) {
+	openUserNotificationTestDB(t)
+
+	seedTypedNotification(t, 9, "topup_succeeded", 0)
+	seedTypedNotification(t, 9, "redemption_claim", 0)
+	seedTypedNotification(t, 9, "security_password", 0)
+
+	page, err := GetUserNotifications(9, 1, 20, false, "topup_succeeded,redemption_claim")
+	require.NoError(t, err)
+	require.Len(t, page.Items, 2)
+	for _, it := range page.Items {
+		require.Contains(t, []string{"topup_succeeded", "redemption_claim"}, it.Type)
+	}
+	require.EqualValues(t, 3, page.Total)
+	require.EqualValues(t, 3, page.Unread)
+	require.Len(t, page.Counts, 3)
+}

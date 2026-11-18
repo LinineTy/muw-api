@@ -30,13 +30,43 @@ export const USER_NOTIFICATIONS_QUERY_KEY = ['user-notifications']
 /** 未读轮询间隔：上游巡检 30 分钟一轮，1 分钟拉一次已足够及时，也不压服务器。 */
 const UNREAD_POLL_MS = 60 * 1000
 
-/** 消息类型分栏：顺序即展示顺序，label 是 i18n key。 */
-const NOTIFICATION_TABS: { value: string; label: string }[] = [
-  { value: '', label: 'All' },
-  { value: 'quota_exceed', label: 'Quota' },
-  { value: 'channel_update', label: 'Upstream Updates' },
-  { value: 'channel_test', label: 'Channel Test' },
-  { value: 'account_probe', label: 'Account Probe' },
+/**
+ * 消息类型分栏：顺序即展示顺序，label 是 i18n key。
+ *
+ * value 支持逗号分隔的多个类型：账号安全、订阅等事件类型太多，逐个开页签会挤满
+ * 弹窗，按用户能理解的口径归组（接口对多类型按 IN 查询）。
+ */
+const NOTIFICATION_TABS: { key: string; value: string; label: string }[] = [
+  { key: 'all', value: '', label: 'All' },
+  { key: 'quota_exceed', value: 'quota_exceed', label: 'Quota' },
+  { key: 'channel_update', value: 'channel_update', label: 'Upstream Updates' },
+  { key: 'channel_test', value: 'channel_test', label: 'Channel Test' },
+  { key: 'account_probe', value: 'account_probe', label: 'Account Probe' },
+  {
+    key: 'wallet',
+    value:
+      'topup_succeeded,redemption_claim,quota_adjusted,space_quota_changed,payment_failed',
+    label: 'Wallet',
+  },
+  {
+    key: 'security',
+    value:
+      'security_password,security_2fa,security_passkey,security_oauth,security_session,security_token,security_login',
+    label: 'Security',
+  },
+  {
+    key: 'account',
+    value:
+      'user_status,invite_activated,group_change,credit_change,api_domain_change',
+    label: 'Account',
+  },
+  {
+    key: 'subscription',
+    value:
+      'subscription_changed,subscription_expiring,subscription_auto_renew_failed,subscription_ended',
+    label: 'Subscription',
+  },
+  { key: 'announcement', value: 'announcement', label: 'Announcements' },
 ]
 
 /**
@@ -203,14 +233,23 @@ export function NotificationsDialog({
   const resync = () =>
     queryClient.invalidateQueries({ queryKey: USER_NOTIFICATIONS_QUERY_KEY })
   const counts = data?.counts ?? []
+  const typesOf = (value: string) => value.split(',').filter(Boolean)
   // 只有一种类型时不必分栏；有几种就显示几种（加上「全部」）
   const tabs = NOTIFICATION_TABS.filter(
     (tab) =>
       tab.value === '' ||
-      counts.some((c) => c.type === tab.value && c.total > 0)
+      typesOf(tab.value).some((type) =>
+        counts.some((c) => c.type === type && c.total > 0)
+      )
   )
   const typeUnread = (value: string) =>
-    value === '' ? unread : (counts.find((c) => c.type === value)?.unread ?? 0)
+    value === ''
+      ? unread
+      : typesOf(value).reduce(
+          (sum, type) =>
+            sum + (counts.find((c) => c.type === type)?.unread ?? 0),
+          0
+        )
 
   const markRead = useMutation({
     mutationFn: (ids: number[]) => markNotificationsRead(ids),
@@ -276,10 +315,10 @@ export function NotificationsDialog({
               const active = activeType === tab.value
               return (
                 <button
-                  key={tab.value || 'all'}
+                  key={tab.key}
                   type='button'
                   onClick={() => setActiveType(tab.value)}
-                  data-testid={`notifications-tab-${tab.value || 'all'}`}
+                  data-testid={`notifications-tab-${tab.key}`}
                   data-active={active}
                   className={cn(
                     'rounded-md px-2 py-1 text-xs transition-colors',

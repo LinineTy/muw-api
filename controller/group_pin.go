@@ -79,10 +79,14 @@ func GroupPinBalancePay(c *gin.Context) {
 		common.ApiErrorMsg(c, "参数错误")
 		return
 	}
+	before, _ := model.GetUserGroup(userId, true)
 	msg, err := model.PurchaseGroupPin(userId, req.PinProductId)
 	if err != nil {
 		common.ApiError(c, err)
 		return
+	}
+	if after, err := model.GetUserGroup(userId, true); err == nil && after != before {
+		notifyGroupChanged(userId, before, after)
 	}
 	common.ApiSuccess(c, gin.H{"message": msg})
 }
@@ -247,6 +251,7 @@ func AdminReleaseGroupPin(c *gin.Context) {
 		common.ApiErrorMsg(c, "固定分组记录不存在")
 		return
 	}
+	before, _ := model.GetUserGroup(pin.UserId, true)
 	target, changed, err := model.ReleaseGroupPinTx(model.DB, req.PinId, operatorId, req.Reason)
 	if err != nil {
 		common.ApiError(c, err)
@@ -258,6 +263,13 @@ func AdminReleaseGroupPin(c *gin.Context) {
 		if err := model.RefreshUserGroupCache(pin.UserId); err != nil {
 			common.SysError(fmt.Sprintf("failed to refresh user group cache after group pin release for user %d: %v", pin.UserId, err))
 		}
+		after := target
+		if after == "" {
+			if group, err := model.GetUserGroup(pin.UserId, true); err == nil {
+				after = group
+			}
+		}
+		notifyGroupChanged(pin.UserId, before, after)
 	}
 	common.ApiSuccess(c, gin.H{"group": target, "changed": changed})
 }
