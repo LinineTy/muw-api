@@ -26,19 +26,25 @@ const apiDomainNotFoundPage = `<!doctype html>
 <style>
   :root { color-scheme: light dark; }
   * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
   body {
-    margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
-    padding: 24px; background: #f6f6f7; color: #1b1b1f;
+    margin: 0; min-height: 100vh; min-height: 100dvh;
+    display: flex; align-items: center; justify-content: center;
+    padding: 32px 24px; background: #f7f7f8; color: #17171b;
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    text-align: center; -webkit-font-smoothing: antialiased;
   }
-  main { width: 100%; max-width: 460px; }
-  .code { font-size: 64px; font-weight: 700; letter-spacing: -2px; line-height: 1; margin: 0 0 12px; color: #8a8a94; }
-  h1 { font-size: 18px; margin: 0 0 8px; font-weight: 600; }
-  p { margin: 0 0 10px; font-size: 14px; line-height: 1.65; color: #5b5b66; }
+  main { max-width: 360px; }
+  .code {
+    margin: 0 0 18px; font-size: 76px; font-weight: 700; line-height: 1;
+    letter-spacing: normal; font-variant-numeric: tabular-nums; color: #c2c2ca;
+  }
+  h1 { margin: 0 0 8px; font-size: 19px; font-weight: 600; line-height: 1.4; }
+  p { margin: 0; font-size: 14px; line-height: 1.6; color: #6f6f7b; }
   @media (prefers-color-scheme: dark) {
-    body { background: #141416; color: #ececf1; }
-    p { color: #a0a0ab; }
-    .code { color: #6f6f7a; }
+    body { background: #101012; color: #f0f0f5; }
+    .code { color: #4a4a56; }
+    p { color: #8c8c98; }
   }
 </style>
 </head>
