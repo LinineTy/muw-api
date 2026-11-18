@@ -54,13 +54,13 @@ describe('ApiAddressNoticeDialog', () => {
     expect(screen.getByText(ADDRESS)).toBeVisible()
   })
 
-  it('snoozes for 30 days instead of disappearing forever', async () => {
+  it('snoozes until the next day instead of disappearing forever', async () => {
     signIn('abc12345')
     const user = userEvent.setup()
     render(<ApiAddressNoticeDialog />)
 
     await screen.findByRole('dialog')
-    // 不勾「不再提示」：直接确认只静默 30 天，手快的人一个月后还能再看到
+    // 不勾「不再提示」：直接确认只静默一天，第二天还能再看到
     await user.click(screen.getByRole('button', { name: 'Got it' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
 
