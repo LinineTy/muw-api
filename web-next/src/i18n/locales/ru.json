@@ -9541,6 +9541,7 @@
     "Notification": "Уведомление",
     "Your API domain": "Ваш домен API",
     "Your account has no dedicated API address yet. Contact the administrator.": "Этой учётной записи ещё не назначен отдельный адрес API. Обратитесь к администратору.",
-    "No dedicated API address is assigned to this account yet": "Этой учётной записи ещё не назначен отдельный адрес API"
+    "No dedicated API address is assigned to this account yet": "Этой учётной записи ещё не назначен отдельный адрес API",
+    "Your dedicated API addresses and latency checks": "Ваши выделенные адреса API и проверка задержки"
   }
 }

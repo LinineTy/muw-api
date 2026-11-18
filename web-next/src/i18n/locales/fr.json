@@ -9541,6 +9541,7 @@
     "Notification": "Notification",
     "Your API domain": "Votre domaine API",
     "Your account has no dedicated API address yet. Contact the administrator.": "Ce compte n'a pas encore d'adresse API dédiée. Contactez l'administrateur.",
-    "No dedicated API address is assigned to this account yet": "Aucune adresse API dédiée n'est encore attribuée à ce compte"
+    "No dedicated API address is assigned to this account yet": "Aucune adresse API dédiée n'est encore attribuée à ce compte",
+    "Your dedicated API addresses and latency checks": "Adresses API dédiées de ce compte et tests de latence"
   }
 }

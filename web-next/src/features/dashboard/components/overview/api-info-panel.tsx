@@ -17,24 +17,41 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { Route } from 'lucide-react'
-import { useState, useCallback } from 'react'
+import { useState, useCallback, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { IconBadge } from '@/components/ui/icon-badge'
 import { ScrollArea } from '@/components/ui/scroll-area'
-import { useApiInfo } from '@/features/dashboard/hooks/use-status-data'
 import {
   testUrlLatency,
   getDefaultPingStatus,
 } from '@/features/dashboard/lib/api-info'
 import type { PingStatusMap, ApiInfoItem } from '@/features/dashboard/types'
+import { useStatus } from '@/hooks/use-status'
+import { personalApiUrls } from '@/lib/api-address'
+import { useAuthStore } from '@/stores/auth-store'
 
 import { PanelWrapper } from '../ui/panel-wrapper'
 import { ApiInfoItemComponent } from './api-info-item'
 
 export function ApiInfoPanel() {
   const { t } = useTranslation()
-  const { items: list, loading } = useApiInfo()
+  const { status, loading } = useStatus()
+  const user = useAuthStore((state) => state.auth.user)
+
+  // 面板展示的是当前账号自己的专属地址：模型接口只接受 <label>.<母域>，
+  // 站点地址对所有账号相同、调不了模型，不再出现在这里。
+  const list = useMemo<ApiInfoItem[]>(
+    () =>
+      personalApiUrls(user).map((url, index) => ({
+        url,
+        route: index === 0 ? t('Your API address') : t('Backup API address'),
+        description: t('Only API keys of this account work on this address'),
+        color: index === 0 ? 'green' : 'blue',
+      })),
+    [t, user]
+  )
+
   const [pingStatus, setPingStatus] = useState<PingStatusMap>({})
 
   const handleTest = useCallback(async (url: string) => {
@@ -54,13 +71,15 @@ export function ApiInfoPanel() {
           <IconBadge tone='info' size='sm'>
             <Route />
           </IconBadge>
-          {t('API Info')}
+          {t('API Addresses')}
         </span>
       }
-      description={t('Configured routes and latency checks')}
-      loading={loading}
-      empty={!list.length}
-      emptyMessage={t('No API routes configured')}
+      description={t('Your dedicated API addresses and latency checks')}
+      loading={Boolean(status) && loading}
+      empty={list.length === 0}
+      emptyMessage={t(
+        'Your account has no dedicated API address yet. Contact the administrator.'
+      )}
       height='h-72'
       contentClassName='p-0'
     >

@@ -9541,6 +9541,7 @@
     "Notification": "Thông báo",
     "Your API domain": "Tên miền API của bạn",
     "Your account has no dedicated API address yet. Contact the administrator.": "Tài khoản này chưa được cấp địa chỉ API riêng. Vui lòng liên hệ quản trị viên.",
-    "No dedicated API address is assigned to this account yet": "Tài khoản này chưa được cấp địa chỉ API riêng"
+    "No dedicated API address is assigned to this account yet": "Tài khoản này chưa được cấp địa chỉ API riêng",
+    "Your dedicated API addresses and latency checks": "Địa chỉ API riêng của tài khoản này và kiểm tra độ trễ"
   }
 }

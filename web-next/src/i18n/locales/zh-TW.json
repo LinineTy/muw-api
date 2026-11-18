@@ -9541,6 +9541,7 @@
     "Notification": "通知",
     "Your API domain": "你的專屬網域",
     "Your account has no dedicated API address yet. Contact the administrator.": "該帳號尚未分配專屬 API 位址，請聯絡管理員",
-    "No dedicated API address is assigned to this account yet": "該帳號尚未分配專屬 API 位址"
+    "No dedicated API address is assigned to this account yet": "該帳號尚未分配專屬 API 位址",
+    "Your dedicated API addresses and latency checks": "本帳號的專屬 API 位址與延遲測試"
   }
 }

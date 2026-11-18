@@ -22,7 +22,6 @@ import { useTranslation } from 'react-i18next'
 import { CopyButton } from '@/components/copy-button'
 import { LoadingState } from '@/components/loading-state'
 import { Button } from '@/components/ui/button'
-import { MobileToggleMenu, ToggleMenuItem, TogglePill } from '@/components/ui/responsive-toggle'
 import {
   Item,
   ItemActions,
@@ -37,7 +36,11 @@ import {
   PopoverTitle,
   PopoverTrigger,
 } from '@/components/ui/popover'
-import { useApiInfo } from '@/features/dashboard/hooks/use-status-data'
+import {
+  MobileToggleMenu,
+  ToggleMenuItem,
+  TogglePill,
+} from '@/components/ui/responsive-toggle'
 import { useStatus } from '@/hooks/use-status'
 import { personalApiUrls, siteAddress, siteApiDomains } from '@/lib/api-address'
 import { useAuthStore } from '@/stores/auth-store'
@@ -54,7 +57,6 @@ export function ApiKeysPrimaryButtons({
   const { t } = useTranslation()
   const { setOpen } = useApiKeys()
   const { status, loading } = useStatus()
-  const { items } = useApiInfo()
   const user = useAuthStore((state) => state.auth.user)
   const serverAddress = siteAddress(status)
   // 专属地址放在最前：所有母域共用同一个 label，第一个母域是主地址，其余为备用地址。
@@ -63,13 +65,13 @@ export function ApiKeysPrimaryButtons({
     route: index === 0 ? t('Your API address') : t('Backup API address'),
     description: t('Only API keys of this account work on this address'),
   }))
-  // 站点启用专属域后面板域调不了模型，不能再当兜底地址列出来。
+  // 站点启用专属域后面板域调不了模型，只有未分域时才把站点地址当兜底。
   const fallbackAddresses: {
     url: string
     route: string
     description: string
-  }[] = items.length ? items : []
-  if (!items.length && siteApiDomains(status).length === 0) {
+  }[] = []
+  if (siteApiDomains(status).length === 0) {
     fallbackAddresses.push({
       url: serverAddress || window.location.origin,
       route: serverAddress ? t('Default API address') : t('Current domain'),

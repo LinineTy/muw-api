@@ -18,7 +18,7 @@ export function ServiceInfo() {
     <div className='mx-auto w-full max-w-3xl p-4'>
       <Tabs defaultValue='api-info' className='flex flex-col gap-4'>
         <TabsList className='max-w-full flex-wrap justify-start group-data-horizontal/tabs:h-auto'>
-          <TabsTrigger value='api-info'>{t('API Information')}</TabsTrigger>
+          <TabsTrigger value='api-info'>{t('API Addresses')}</TabsTrigger>
           <TabsTrigger value='faq'>{t('FAQ')}</TabsTrigger>
           <TabsTrigger value='uptime'>{t('Service Status')}</TabsTrigger>
         </TabsList>
