@@ -55,6 +55,7 @@ func Enable2FA(c *gin.Context) {
 		writeSecurityOperationError(c, err)
 		return
 	}
+	notifyTwoFAChanged(c, identity.UserID, "开启")
 	recordUserSecurityAudit(c, identity.UserID, "user.2fa_enable", nil)
 	common.ApiSuccess(c, authRotationData(bundle))
 }
@@ -76,6 +77,7 @@ func Disable2FA(c *gin.Context) {
 		return
 	}
 
+	notifyTwoFAChanged(c, userId, "关闭")
 	// 记录操作日志
 	recordUserSecurityAudit(c, userId, "user.2fa_disable_self", nil)
 
@@ -145,6 +147,7 @@ func RegenerateBackupCodes(c *gin.Context) {
 		return
 	}
 
+	notifyTwoFAChanged(c, userId, "重新生成备用码")
 	// 记录操作日志
 	recordUserSecurityAudit(c, userId, "user.2fa_backup_codes", nil)
 

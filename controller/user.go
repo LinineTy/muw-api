@@ -1093,6 +1093,9 @@ func UpdateUser(c *gin.Context) {
 		common.ApiError(c, err)
 		return
 	}
+	if updatePassword {
+		notifyPasswordChanged(c, updatedUser.Id, "管理员重置")
+	}
 	recordManageAuditFor(c, updatedUser.Id, "user.update", auditParams)
 	c.JSON(http.StatusOK, gin.H{
 		"success": true,
@@ -1287,7 +1290,7 @@ func UpdateSelf(c *gin.Context) {
 			return
 		}
 		succeeded = true
-		notificationFailed = service.NotifyAccountSecurityChange(service.AccountMailLanguage(c, current.Id), current.Email, i18n.MsgSecurityEventPasswordUpdated) != nil
+		notificationFailed = !notifyPasswordChanged(c, current.Id, "本人修改")
 		if err := model.PublishUserAuthCache(cleanUser.Id); err != nil {
 			writeSecurityOperationError(c, err)
 			return
@@ -1633,6 +1636,13 @@ func ManageUser(c *gin.Context) {
 	// freshly published auth-version floor.
 	if err := model.InvalidateUserTokensCache(user.Id); err != nil {
 		common.SysLog(fmt.Sprintf("failed to invalidate tokens cache for user %d: %s", user.Id, err.Error()))
+	}
+	if req.Action == "disable" || req.Action == "enable" {
+		statusText := "已启用"
+		if req.Action == "disable" {
+			statusText = "已停用"
+		}
+		notifyUserStatusChanged(c, user.Id, statusText)
 	}
 	recordManageAuditFor(c, user.Id, "user.manage", map[string]any{
 		"action":              req.Action,

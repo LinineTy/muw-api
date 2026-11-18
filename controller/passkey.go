@@ -215,6 +215,7 @@ func PasskeyRegisterFinish(c *gin.Context) {
 		return
 	}
 
+	notifyPasskeyChanged(c, user.Id, "新增")
 	recordUserSecurityAudit(c, user.Id, "user.passkey_register", nil)
 	c.JSON(http.StatusOK, gin.H{
 		"success": true,
@@ -249,6 +250,7 @@ func PasskeyDelete(c *gin.Context) {
 		return
 	}
 
+	notifyPasskeyChanged(c, user.Id, "删除")
 	recordUserSecurityAudit(c, user.Id, "user.passkey_delete", nil)
 	c.JSON(http.StatusOK, gin.H{
 		"success": true,
@@ -503,6 +505,7 @@ func AdminResetPasskey(c *gin.Context) {
 		writeSecurityOperationError(c, err)
 		return
 	}
+	notifyPasskeyChanged(c, user.Id, "管理员重置")
 
 	recordManageAuditFor(c, user.Id, "user.reset_passkey", map[string]any{
 		"username":            user.Username,

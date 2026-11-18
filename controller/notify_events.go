@@ -3,12 +3,15 @@ package controller
 
 import (
 	"fmt"
+	"time"
 
 	"github.com/QuantumNous/new-api/common"
+	"github.com/QuantumNous/new-api/i18n"
 	"github.com/QuantumNous/new-api/logger"
 	"github.com/QuantumNous/new-api/model"
 	"github.com/QuantumNous/new-api/relaykit/dto"
 	"github.com/QuantumNous/new-api/service"
+	"github.com/gin-gonic/gin"
 	"github.com/shopspring/decimal"
 )
 
@@ -80,4 +83,84 @@ func notifySpacePurchased(userId, cost int, mb int64) {
 	content := fmt.Sprintf("已购买云空间 %s，本次扣除 %s。\n当前余额：%s。", capacity, amount, balance)
 	_ = service.NotifyUserEvent(userId, dto.NotifyTypeSpacePurchase, "云空间已扩容", content,
 		map[string]string{"capacity": capacity, "amount": amount, "balance": balance}, "")
+}
+
+// notifyTimeText 是通知里统一使用的时间格式（服务器本地时区）。
+func notifyTimeText() string { return time.Now().Format("2006-01-02 15:04") }
+
+// notifySecurityLocalized 沿用安全邮件的本地化文案投递一条安全通知；
+// 站点模板仍可在「通知」页覆盖，用户通道设置照常生效。
+func notifySecurityLocalized(c *gin.Context, userId int, notifyType, eventText string, vars map[string]string) bool {
+	lang := service.AccountMailLanguage(c, userId)
+	title := i18n.Translate(lang, i18n.MsgEmailSecurityNoticeSubject, map[string]any{"SystemName": common.SystemName})
+	content := fmt.Sprintf("%s\n%s",
+		i18n.Translate(lang, i18n.MsgEmailSecurityNoticeChanged, map[string]any{"Event": eventText}),
+		i18n.Translate(lang, i18n.MsgEmailSecurityNoticeAdvice))
+	merged := map[string]string{"event": eventText}
+	for key, value := range vars {
+		merged[key] = value
+	}
+	return service.NotifyUserEvent(userId, notifyType, title, content, merged, "") == nil
+}
+
+// notifyPasswordChanged 密码修改（本人修改或管理员重置）。
+func notifyPasswordChanged(c *gin.Context, userId int, source string) bool {
+	lang := service.AccountMailLanguage(c, userId)
+	event := i18n.Translate(lang, i18n.MsgSecurityEventPasswordUpdated)
+	return notifySecurityLocalized(c, userId, dto.NotifyTypeSecurityPassword, event, map[string]string{
+		"source": source,
+		"time":   notifyTimeText(),
+		"ip":     c.ClientIP(),
+	})
+}
+
+// notifyOAuthChange 第三方登录绑定 / 解绑。
+func notifyOAuthChange(c *gin.Context, userId int, action, provider string) bool {
+	lang := service.AccountMailLanguage(c, userId)
+	var event string
+	if action == "绑定" {
+		event = i18n.Translate(lang, i18n.MsgSecurityEventLoginLinked, map[string]any{"Provider": provider})
+	} else {
+		event = i18n.Translate(lang, i18n.MsgSecurityEventLoginUnlinked)
+	}
+	return notifySecurityLocalized(c, userId, dto.NotifyTypeSecurityOAuth, event, map[string]string{
+		"action":   action,
+		"provider": provider,
+		"time":     notifyTimeText(),
+	})
+}
+
+// notifyTwoFAChanged 两步验证变更。
+func notifyTwoFAChanged(c *gin.Context, userId int, action string) {
+	now := notifyTimeText()
+	content := fmt.Sprintf("你的账号于 %s %s两步验证。\n如果不是你本人操作，请立即联系站点管理员。", now, action)
+	_ = service.NotifyUserEvent(userId, dto.NotifyTypeSecurityTwoFA, "两步验证已"+action, content,
+		map[string]string{"action": action, "time": now, "ip": c.ClientIP()}, "")
+}
+
+// notifyPasskeyChanged 通行密钥变更。
+func notifyPasskeyChanged(c *gin.Context, userId int, action string) {
+	now := notifyTimeText()
+	content := fmt.Sprintf("你的账号于 %s %s通行密钥。\n如果不是你本人操作，请立即联系站点管理员。", now, action)
+	_ = service.NotifyUserEvent(userId, dto.NotifyTypeSecurityPasskey, "通行密钥已"+action, content,
+		map[string]string{"action": action, "time": now, "ip": c.ClientIP()}, "")
+}
+
+// notifySessionsRevoked 其他设备会话被退出。
+func notifySessionsRevoked(c *gin.Context, userId int, count int64) {
+	if count <= 0 {
+		return
+	}
+	now := notifyTimeText()
+	content := fmt.Sprintf("你的账号于 %s 退出了 %d 个其他设备的登录。\n如果不是你本人操作，请立即修改密码。", now, count)
+	_ = service.NotifyUserEvent(userId, dto.NotifyTypeSecuritySession, "其他设备已退出登录", content,
+		map[string]string{"count": fmt.Sprintf("%d", count), "time": now}, "")
+}
+
+// notifyUserStatusChanged 账号被管理员停用 / 启用。
+func notifyUserStatusChanged(c *gin.Context, userId int, status string) {
+	now := notifyTimeText()
+	content := fmt.Sprintf("你的账号已于 %s 变更为「%s」。\n原因：管理员操作。\n如有疑问，请联系站点管理员。", now, status)
+	_ = service.NotifyUserEvent(userId, dto.NotifyTypeUserStatus, "账号状态变更："+status, content,
+		map[string]string{"status": status, "reason": "管理员操作", "time": now}, "")
 }

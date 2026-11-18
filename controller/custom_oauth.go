@@ -10,7 +10,6 @@ import (
 	"time"
 
 	"github.com/QuantumNous/new-api/common"
-	"github.com/QuantumNous/new-api/i18n"
 	"github.com/QuantumNous/new-api/middleware"
 	"github.com/QuantumNous/new-api/model"
 	"github.com/QuantumNous/new-api/oauth"
@@ -548,7 +547,7 @@ func UnbindCustomOAuth(c *gin.Context) {
 		writeSecurityOperationError(c, err)
 		return
 	}
-	notificationFailed = service.NotifyAccountSecurityChange(service.AccountMailLanguage(c, user.Id), user.Email, i18n.MsgSecurityEventLoginUnlinked) != nil
+	notificationFailed = !notifyOAuthChange(c, user.Id, "解绑", "第三方登录")
 
 	common.ApiSuccessT(c, "Unbound successfully", gin.H{"notification_warning": notificationFailed})
 }
@@ -588,6 +587,7 @@ func UnbindCustomOAuthByAdmin(c *gin.Context) {
 		common.ApiError(c, err)
 		return
 	}
+	notifyOAuthChange(c, userId, "解绑", "第三方登录")
 
 	recordManageAuditFor(c, userId, "user.binding_clear", map[string]any{
 		"bindingType":         "custom_oauth",
