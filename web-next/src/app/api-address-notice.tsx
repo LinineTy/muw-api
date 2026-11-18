@@ -6,7 +6,6 @@ import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
-import { Checkbox } from '@/components/ui/checkbox'
 import {
   Dialog,
   DialogContent,
@@ -31,15 +30,14 @@ import { useAuthStore } from '@/stores/auth-store'
  * 分域之后模型接口只认 <前缀>.<母域>，面板域名不再提供调用入口；地址又不在用户
  * 脑子里（重启浏览器、换设备都可能忘），所以用一次弹窗交代清楚。
  *
- * 「不再显示」默认**不勾**：不主动替用户做决定，勾了才记下当前地址；地址真的变了
- * 记录对不上，还会再提醒一次。
+ * 看过一次就记住：确认或直接关掉都会把当前地址写进本地记录，只有地址真的变了
+ * （母域调整、前缀重置）才会再提示 —— 每次开应用都弹一遍太吵。
  */
 export function ApiAddressNoticeDialog() {
   const { t } = useTranslation()
   const user = useAuthStore((state) => state.auth.user)
   const { status } = useStatus()
   const [open, setOpen] = useState(false)
-  const [hideAgain, setHideAgain] = useState(false)
 
   const urls = useMemo(() => personalApiUrls(user), [user])
   const fingerprint = addressFingerprint(urls)
@@ -54,8 +52,12 @@ export function ApiAddressNoticeDialog() {
 
   if (urls.length === 0) return null
 
+  // 确认与关闭都算看过：不写记录的话，每次打开应用都会再弹一次。
+  const acknowledge = () => {
+    if (scope && fingerprint) ackAddress(scope, fingerprint)
+  }
   const handleConfirm = () => {
-    if (hideAgain) ackAddress(scope, fingerprint)
+    acknowledge()
     setOpen(false)
   }
 
@@ -66,7 +68,13 @@ export function ApiAddressNoticeDialog() {
   }
 
   return (
-    <Dialog open={open} onOpenChange={(next) => setOpen(next)}>
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        if (!next) acknowledge()
+        setOpen(next)
+      }}
+    >
       <DialogContent className='sm:max-w-md'>
         <DialogHeader>
           <DialogTitle className='flex items-center gap-2'>
@@ -107,14 +115,7 @@ export function ApiAddressNoticeDialog() {
           ))}
         </div>
 
-        <DialogFooter className='flex-row items-center justify-between gap-2 sm:justify-between'>
-          <label className='flex items-center gap-2 text-sm'>
-            <Checkbox
-              checked={hideAgain}
-              onCheckedChange={(checked) => setHideAgain(checked === true)}
-            />
-            {t("Don't show again")}
-          </label>
+        <DialogFooter>
           <Button onClick={handleConfirm}>{t('Got it')}</Button>
         </DialogFooter>
       </DialogContent>

@@ -44,7 +44,7 @@ afterEach(() => {
 })
 
 describe('ApiAddressNoticeDialog', () => {
-  it('shows the dedicated address without pre-checking "don\'t show again"', async () => {
+  it('confirms once and remembers the address', async () => {
     signIn('abc12345')
     const user = userEvent.setup()
     render(<ApiAddressNoticeDialog />)
@@ -53,28 +53,14 @@ describe('ApiAddressNoticeDialog', () => {
     expect(
       screen.getByText(`${SCHEME}://abc12345.api.example.com`)
     ).toBeVisible()
-    const checkbox = screen.getByRole('checkbox')
-    expect(checkbox).not.toBeChecked()
 
-    // 不勾就确认：这次不再弹，但下次进壳还会提示
-    await user.click(screen.getByRole('button', { name: 'Got it' }))
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-    expect(readAckedAddress('1')).toBeNull()
-  })
-
-  it('remembers the address once "don\'t show again" is checked', async () => {
-    signIn('abc12345')
-    const user = userEvent.setup()
-    render(<ApiAddressNoticeDialog />)
-
-    await screen.findByRole('dialog')
-    await user.click(screen.getByRole('checkbox'))
     await user.click(screen.getByRole('button', { name: 'Got it' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     expect(readAckedAddress('1')).toBe(
       addressFingerprint([`${SCHEME}://abc12345.api.example.com`])
     )
 
+    // 再次挂载（下次打开应用）不再打扰
     render(<ApiAddressNoticeDialog />)
     await new Promise((resolve) => setTimeout(resolve, 50))
     expect(screen.queryByRole('dialog')).toBeNull()

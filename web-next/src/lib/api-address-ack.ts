@@ -14,7 +14,12 @@ const ACK_PREFIX = 'api_address_ack:'
 const LEGACY_ACK_KEY = 'api_address_ack'
 
 export function addressFingerprint(urls: string[]): string {
-  return urls.join('\n')
+  // 排序 + 转小写再比较：母域列表的顺序、大小写不该让「已确认」失效，
+  // 否则同一组地址会在两次加载里算出不同指纹，弹窗看起来像随机出现。
+  return [...urls]
+    .map((url) => url.trim().toLowerCase())
+    .sort()
+    .join('\n')
 }
 
 function storageKey(scope: string): string {
