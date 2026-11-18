@@ -36,25 +36,25 @@ func TestTopUpQuotaValidation(t *testing.T) {
 		{
 			name:        "currency amount below limit",
 			displayType: operation_setting.QuotaDisplayTypeUSD,
-			amount:      4294,
-			wantQuota:   2_147_000_000,
+			amount:      18_014_398_509,
+			wantQuota:   9_007_199_254_500_000,
 		},
 		{
 			name:        "currency amount above limit",
 			displayType: operation_setting.QuotaDisplayTypeUSD,
-			amount:      4295,
+			amount:      18_014_398_510,
 			wantErr:     true,
 		},
 		{
 			name:        "token amount preserves settlement truncation",
 			displayType: operation_setting.QuotaDisplayTypeTokens,
-			amount:      common.MaxQuota,
-			wantQuota:   2_147_000_000,
+			amount:      common.MaxWalletQuota,
+			wantQuota:   9_007_199_254_500_000,
 		},
 		{
 			name:        "token amount above settlement limit",
 			displayType: operation_setting.QuotaDisplayTypeTokens,
-			amount:      2_147_500_000,
+			amount:      9_007_199_255_000_000,
 			wantErr:     true,
 		},
 	}
@@ -83,14 +83,14 @@ func TestValidateTopUpQuotaReturnsMaximumAmount(t *testing.T) {
 		operation_setting.GetGeneralSetting().QuotaDisplayType = oldDisplayType
 	})
 
-	maxAmount := decimal.NewFromInt(common.MaxQuota - 1).
+	maxAmount := decimal.NewFromInt(common.MaxWalletQuota).
 		Div(decimal.NewFromFloat(common.QuotaPerUnit)).
 		Floor().IntPart()
 
 	_, err := validateTopUpQuota(maxAmount)
 	require.NoError(t, err)
 	_, err = validateTopUpQuota(maxAmount + 1)
-	require.EqualError(t, err, "Top-up amount cannot exceed 4294")
+	require.EqualError(t, err, "Top-up amount cannot exceed 18014398509")
 }
 
 func TestRequestAmountRejectsTopUpThatCannotBeSettled(t *testing.T) {
@@ -109,14 +109,14 @@ func TestRequestAmountRejectsTopUpThatCannotBeSettled(t *testing.T) {
 	ctx.Request = httptest.NewRequest(
 		http.MethodPost,
 		"/api/user/amount",
-		strings.NewReader(`{"amount":4295}`),
+		strings.NewReader(`{"amount":18014398510}`),
 	)
 	ctx.Request.Header.Set("Content-Type", "application/json")
 
 	RequestAmount(ctx)
 
 	assert.Equal(t, http.StatusOK, recorder.Code)
-	assert.JSONEq(t, `{"message":"error","data":"Top-up amount cannot exceed 4294","message_key":"Top-up amount cannot exceed {{max}}","message_params":{"max":4294}}`, recorder.Body.String())
+	assert.JSONEq(t, `{"message":"error","data":"Top-up amount cannot exceed 18014398509","message_key":"Top-up amount cannot exceed {{max}}","message_params":{"max":18014398509}}`, recorder.Body.String())
 }
 
 func TestRequestAmountRejectsTopUpThatWouldOverflowWallet(t *testing.T) {
@@ -143,7 +143,7 @@ func TestRequestAmountRejectsTopUpThatWouldOverflowWallet(t *testing.T) {
 	require.NoError(t, model.DB.Create(&model.User{
 		Id:       42,
 		Username: "topup_capacity_user",
-		Quota:    1_000_000,
+		Quota:    common.MaxWalletQuota - 500_000,
 		Status:   common.UserStatusEnabled,
 	}).Error)
 
@@ -165,11 +165,11 @@ func TestRequestAmountRejectsTopUpThatWouldOverflowWallet(t *testing.T) {
 }
 
 func TestValidateCreditedQuotaRejectsOverflow(t *testing.T) {
-	_, err := validateCreditedQuota(decimal.NewFromInt(common.MaxQuota - 1))
+	_, err := validateCreditedQuota(decimal.NewFromInt(common.MaxWalletQuota))
 	require.NoError(t, err)
 	_, err = validateCreditedQuota(decimal.Zero)
 	require.EqualError(t, err, "Top-up quota must be greater than 0")
-	_, err = validateCreditedQuota(decimal.NewFromInt(common.MaxQuota + 1))
+	_, err = validateCreditedQuota(decimal.NewFromInt(common.MaxWalletQuota + 1))
 	require.EqualError(
 		t,
 		err,

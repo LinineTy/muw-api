@@ -1685,7 +1685,7 @@ func IncreaseUserQuota(id int, quota int, db bool) (err error) {
 
 func increaseUserQuota(id int, quota int) (err error) {
 	result := DB.Model(&User{}).
-		Where("id = ? AND quota <= ?", id, common.MaxQuota-quota).
+		Where("id = ? AND quota <= ?", id, common.MaxWalletQuota-quota).
 		Update("quota", gorm.Expr("quota + ?", quota))
 	if result.Error != nil {
 		return result.Error
