@@ -4152,6 +4152,7 @@
     "Sold Out": "売り切れ",
     "All slots taken": "枠が埋まりました",
     "Active slots full": "同時有効の上限に達しました",
+    "Unrecognized": "未識別",
     "Limit Reached": "上限に達しました",
     "Limit claims to specific weekdays and time periods": "Limit claims to specific weekdays and time periods",
     "Limit period": "制限期間",

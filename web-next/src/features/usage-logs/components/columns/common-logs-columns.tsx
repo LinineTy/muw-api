@@ -746,8 +746,8 @@ export function useCommonLogsColumns(
           if (!ua) {
             return <span className='text-muted-foreground/40 text-xs'>—</span>
           }
-          // 认不出来的 UA 只显示占位符，原文留在悬停提示里，不把整串塞进表格。
-          const clientLabel = describeUserAgent(ua) || '—'
+          // 认不出来的 UA 就写「未识别」：不把整串塞进表格，也不能只剩一个破折号让人猜。
+          const clientLabel = describeUserAgent(ua) || t('Unrecognized')
 
           return (
             <TooltipProvider>
