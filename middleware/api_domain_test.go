@@ -192,7 +192,10 @@ func TestApiDomainNotFoundContentNegotiation(t *testing.T) {
 	assert.Contains(t, recorder.Header().Get("Content-Type"), "text/html")
 	body := recorder.Body.String()
 	assert.Contains(t, body, "404")
-	assert.Contains(t, body, "/v1")
+	// 页面不透露站点性质：连 /v1 这类入口都不写，扫到也看不出是什么站。
+	assert.NotContains(t, body, "/v1")
+	assert.NotContains(t, body, "API")
+	assert.NotContains(t, body, "模型")
 	// 页面里不放任何跳转链接，也不出现站点/面板地址：API 域不替面板做任何宣传。
 	assert.NotContains(t, body, "<a ")
 	assert.NotContains(t, body, "http://")
