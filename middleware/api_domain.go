@@ -52,6 +52,26 @@ const apiDomainNotFoundPage = `<!doctype html>
 </html>
 `
 
+// abortApiDomainJSON 写 JSON 错误时补一份 OpenAI 风格的 error 对象。
+//
+// 不少客户端只读 error.message，读不到就把状态码当成「密钥无效」或「连接失败」，
+// 真实原因（域不对、前缀没分配）到不了用户眼前；顶层字段保留给旧前端。
+func abortApiDomainJSON(c *gin.Context, status int, code string, message string) {
+	body := gin.H{
+		"success": false,
+		"message": message,
+		"error": gin.H{
+			"message": message,
+			"type":    "invalid_request_error",
+			"code":    code,
+		},
+	}
+	if code != "" {
+		body["code"] = code
+	}
+	c.AbortWithStatusJSON(status, body)
+}
+
 // apiDomainNotFound 返回 API 域的 404：浏览器拿静态页面，API 客户端仍拿 JSON。
 func apiDomainNotFound(c *gin.Context) {
 	accept := strings.ToLower(c.GetHeader("Accept"))
@@ -60,10 +80,7 @@ func apiDomainNotFound(c *gin.Context) {
 		c.Abort()
 		return
 	}
-	c.AbortWithStatusJSON(http.StatusNotFound, gin.H{
-		"success": false,
-		"message": "not found",
-	})
+	abortApiDomainJSON(c, http.StatusNotFound, "not_found", "not found")
 }
 
 // ApiDomainBindingGuard 校验请求域与密钥归属是否同一个用户。
@@ -81,11 +98,7 @@ func ApiDomainBindingGuard(c *gin.Context, userId int) bool {
 	if label == "" {
 		// 公共根域：未强制时保留兼容入口。
 		if common.ApiDomainEnforce {
-			c.AbortWithStatusJSON(http.StatusForbidden, gin.H{
-				"success": false,
-				"code":    "API_DOMAIN_REQUIRED",
-				"message": "请使用账号的专属 API 地址访问",
-			})
+			abortApiDomainJSON(c, http.StatusForbidden, "API_DOMAIN_REQUIRED", "面板域名不提供模型接口，请在客户端填写账号的专属 API 地址（控制台「密钥」页可查看）")
 			return false
 		}
 		return true
@@ -101,15 +114,11 @@ func ApiDomainBindingGuard(c *gin.Context, userId int) bool {
 			code = "API_DOMAIN_NOT_FOUND"
 			message = "not found"
 		}
-		c.AbortWithStatusJSON(status, gin.H{"success": false, "code": code, "message": message})
+		abortApiDomainJSON(c, status, code, message)
 		return false
 	}
 	if ownerId != userId {
-		c.AbortWithStatusJSON(http.StatusForbidden, gin.H{
-			"success": false,
-			"code":    "API_DOMAIN_MISMATCH",
-			"message": "该 API 地址与当前密钥不属于同一账号",
-		})
+		abortApiDomainJSON(c, http.StatusForbidden, "API_DOMAIN_MISMATCH", "该 API 地址与当前密钥不属于同一账号，请换成这把密钥所属账号的地址")
 		return false
 	}
 	c.Set("api_domain_label", strings.ToLower(label))
@@ -128,11 +137,7 @@ func ApiDomainHostGuard() gin.HandlerFunc {
 			return
 		}
 		if _, matched := common.SplitApiDomainHost(c.Request.Host); !matched {
-			c.AbortWithStatusJSON(http.StatusForbidden, gin.H{
-				"success": false,
-				"code":    "API_DOMAIN_REQUIRED",
-				"message": "请使用站点提供的 API 地址访问，面板域名不提供模型接口",
-			})
+			abortApiDomainJSON(c, http.StatusForbidden, "API_DOMAIN_REQUIRED", "面板域名不提供模型接口，请在客户端填写账号的专属 API 地址（控制台「密钥」页可查看）")
 			return
 		}
 		c.Next()

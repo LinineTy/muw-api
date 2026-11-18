@@ -100,8 +100,8 @@ type User struct {
 	Group                string  `json:"group" gorm:"type:varchar(64);default:'default'"`
 	AffCode              string  `json:"aff_code" gorm:"type:varchar(32);column:aff_code;uniqueIndex"`
 	// ApiLabel 专属 API 子域标签（<label>.<ApiDomain>）：注册时预分配。
-	// 8 位 base32 随机（1e12 空间）由生成侧保证不重复；列上不建唯一索引，
-	// 因为存量账号回填前是空串，唯一索引会让空值互相冲突。
+	// 8 位 base32 随机（1e12 空间），写入前先查一遍是否被占用；列上**不建唯一索引**：
+	// 管理员可以把前缀清空成空串，而空串不像 NULL 允许多行，唯一索引会互相冲突。
 	ApiLabel          string         `json:"api_label" gorm:"type:varchar(32);column:api_label;index"`
 	AffCount          int            `json:"aff_count" gorm:"type:int;default:0;column:aff_count"`
 	AffQuota          int            `json:"aff_quota" gorm:"type:int;default:0;column:aff_quota"`           // 邀请剩余额度
@@ -678,6 +678,24 @@ func GetSelfUserById(id int) (*User, error) {
 	return &profile.User, err
 }
 
+// nextFreeApiLabel 取一个没被占用的前缀。
+//
+// 撞号概率极低，但注册不该因为一次随机撞车就报错：先查一遍再写，
+// 比在插入失败后重试整个事务干净。
+func nextFreeApiLabel(tx *gorm.DB) string {
+	for attempt := 0; attempt < 8; attempt++ {
+		label := common.GenerateApiLabel()
+		var count int64
+		if err := tx.Model(&User{}).Where("api_label = ?", label).Count(&count).Error; err != nil {
+			return label
+		}
+		if count == 0 {
+			return label
+		}
+	}
+	return common.GenerateApiLabel()
+}
+
 // IsApiLabelTaken 判断标签是否已被其他账号占用。
 func IsApiLabelTaken(label string, excludeUserId int) (bool, error) {
 	var count int64
@@ -935,7 +953,7 @@ func (user *User) Insert(inviterId int) error {
 			}
 			user.Quota = common.QuotaForNewUser
 			user.AffCode = common.GetRandomString(4)
-			user.ApiLabel = common.GenerateApiLabel()
+			user.ApiLabel = nextFreeApiLabel(tx)
 
 			// 新用户开局信誉分跟随配置的满分（默认 650），而不是写死的列默认值：
 			// 管理员改满分后，新注册用户也应从新满分开始。仅在调用方未显式指定时覆盖。
@@ -1011,7 +1029,7 @@ func (user *User) InsertWithTx(tx *gorm.DB, inviterId int) error {
 		}
 		user.Quota = common.QuotaForNewUser
 		user.AffCode = common.GetRandomString(4)
-		user.ApiLabel = common.GenerateApiLabel()
+		user.ApiLabel = nextFreeApiLabel(tx)
 
 		// 与 Insert 对齐：新用户信誉分开局分跟随配置的满分（见 Insert 内注释）。
 		if user.CreditScore <= 0 {

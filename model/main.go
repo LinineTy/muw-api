@@ -1685,7 +1685,7 @@ func ensureChannelAccountIdColumn(db *gorm.DB) error {
 	return nil
 }
 
-// ensureUserApiLabelColumn 幂等补 users.api_label 列与唯一索引。
+// ensureUserApiLabelColumn 幂等补 users.api_label 列与索引（非唯一，空串会互撞）。
 // 已最新版本的库走"跳过 AutoMigrate"路径，必须在这里显式补。
 func ensureUserApiLabelColumn(db *gorm.DB) error {
 	if !db.Migrator().HasTable(&User{}) {

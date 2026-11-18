@@ -46,9 +46,11 @@ func TestApplyChannelAccountFilter(t *testing.T) {
 		return out
 	}
 
-	assert.Equal(t, []string{"filter-bound-a", "filter-bound-both", "filter-legacy"}, names(ChannelAccountFilter{AccountId: accA.Id}))
-	assert.Equal(t, []string{"filter-bound-b", "filter-bound-both"}, names(ChannelAccountFilter{AccountId: accB.Id}))
+	assert.Equal(t, []string{"filter-bound-a", "filter-bound-both", "filter-legacy"}, names(ChannelAccountFilter{AccountIds: []int{accA.Id}}))
+	assert.Equal(t, []string{"filter-bound-b", "filter-bound-both"}, names(ChannelAccountFilter{AccountIds: []int{accB.Id}}))
 	// 只有停用绑定的渠道在列表里同样显示「无账户」，所以它也归在未绑定这一类。
+	// 多选：两个账户并集，顺序按渠道名的稳定排序。
+	assert.Equal(t, []string{"filter-bound-a", "filter-bound-b", "filter-bound-both", "filter-legacy"}, names(ChannelAccountFilter{AccountIds: []int{accA.Id, accB.Id}}))
 	assert.Equal(t, []string{"filter-unbound", "filter-disabled-binding"}, names(ChannelAccountFilter{Unbound: true}))
 	assert.Len(t, names(ChannelAccountFilter{}), 6)
 }

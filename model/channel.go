@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"math/rand"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -260,8 +261,8 @@ func ApplyChannelGroupFilter(query *gorm.DB, group string) *gorm.DB {
 // 该账户是渠道的任一启用绑定，或渠道没有启用绑定、回落 channels.account_id 且正是该账户。
 // Unbound 为 true 时只保留既没有启用绑定、也没有回落账户的渠道。
 type ChannelAccountFilter struct {
-	AccountId int
-	Unbound   bool
+	AccountIds []int
+	Unbound    bool
 }
 
 // ParseChannelAccountFilter 解析 ?account= 参数：空值 / all 表示不限，none 只看未绑定，数字按账户 id。
@@ -273,10 +274,18 @@ func ParseChannelAccountFilter(raw string) ChannelAccountFilter {
 	if strings.EqualFold(raw, "none") {
 		return ChannelAccountFilter{Unbound: true}
 	}
-	if id, err := strconv.Atoi(raw); err == nil && id > 0 {
-		return ChannelAccountFilter{AccountId: id}
+	ids := make([]int, 0, 2)
+	for _, part := range strings.Split(raw, ",") {
+		id, err := strconv.Atoi(strings.TrimSpace(part))
+		if err != nil || id <= 0 || slices.Contains(ids, id) {
+			continue
+		}
+		ids = append(ids, id)
 	}
-	return ChannelAccountFilter{}
+	if len(ids) == 0 {
+		return ChannelAccountFilter{}
+	}
+	return ChannelAccountFilter{AccountIds: ids}
 }
 
 // 绑定判定走子查询而不是 JOIN：列表的分页与计数口径不能被关联行放大。
@@ -289,14 +298,14 @@ func ApplyChannelAccountFilter(query *gorm.DB, filter ChannelAccountFilter) *gor
 			true,
 		)
 	}
-	if filter.AccountId <= 0 {
+	if len(filter.AccountIds) == 0 {
 		return query
 	}
 	return query.Where(
 		"(EXISTS (SELECT 1 FROM channel_accounts AS ca WHERE ca.channel_id = channels.id"+
-			" AND ca.account_id = ? AND ca.enabled = ?))"+
-			" OR (NOT "+channelBoundAccountExistsSQL+" AND channels.account_id = ?)",
-		filter.AccountId, true, true, filter.AccountId,
+			" AND ca.account_id IN ? AND ca.enabled = ?))"+
+			" OR (NOT "+channelBoundAccountExistsSQL+" AND channels.account_id IN ?)",
+		filter.AccountIds, true, true, filter.AccountIds,
 	)
 }
 

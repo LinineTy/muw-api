@@ -1364,6 +1364,7 @@ func checkPlanSaleLimitsTx(tx *gorm.DB, plan *SubscriptionPlan) error {
 	}
 	if plan.MaxPurchaseTotal > 0 {
 		var sold int64
+		// 口径包含人工发放：名额是「一共能发多少份」，不是「卖了多少钱」。
 		if err := tx.Model(&UserSubscription{}).Where("plan_id = ?", plan.Id).Count(&sold).Error; err != nil {
 			return err
 		}
@@ -3814,6 +3815,13 @@ func clampNonNegative(v int64) int64 {
 }
 
 // CountPlanSubscriptions 返回每个套餐的累计售出份数（含已过期）与当前生效份数。
+// CountPlanIssued 统计某套餐已发出的份数：与名额校验同口径，人工发放也算一份。
+func CountPlanIssued(planId int) (int64, error) {
+	var issued int64
+	err := DB.Model(&UserSubscription{}).Where("plan_id = ?", planId).Count(&issued).Error
+	return issued, err
+}
+
 func CountPlanSubscriptions(now int64) (map[int]int64, map[int]int64, error) {
 	soldCounts := make(map[int]int64)
 	activeCounts := make(map[int]int64)

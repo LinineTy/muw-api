@@ -118,6 +118,24 @@ func validatePlanCumulativeCap(p model.SubscriptionPlan) error {
 	return nil
 }
 
+// validatePlanSaleCap 拒绝把总售出上限压到已发放份数以下。
+//
+// 压到已发放份数以下既卖不动、也表达不了「正好卖完」，管理员多半是手滑；
+// 想停售就把上限设成等于已发放份数。
+func validatePlanSaleCap(planId int, cap int) error {
+	if planId <= 0 || cap <= 0 {
+		return nil
+	}
+	issued, err := model.CountPlanIssued(planId)
+	if err != nil {
+		return nil
+	}
+	if issued > int64(cap) {
+		return fmt.Errorf("总售出上限不能低于已发放份数（当前已发放 %d 份）", issued)
+	}
+	return nil
+}
+
 // ---- User APIs ----
 
 func GetSubscriptionPlans(c *gin.Context) {
@@ -437,6 +455,10 @@ func AdminCreateSubscriptionPlan(c *gin.Context) {
 		common.ApiErrorMsg(c, "同时生效上限不能为负数")
 		return
 	}
+	if err := validatePlanSaleCap(req.Plan.Id, req.Plan.MaxPurchaseTotal); err != nil {
+		common.ApiErrorMsg(c, err.Error())
+		return
+	}
 	req.Plan.UpgradeGroup = strings.TrimSpace(req.Plan.UpgradeGroup)
 	if req.Plan.UpgradeGroup != "" {
 		if _, ok := ratio_setting.GetGroupRatioCopy()[req.Plan.UpgradeGroup]; !ok {
@@ -530,6 +552,10 @@ func AdminUpdateSubscriptionPlan(c *gin.Context) {
 	}
 	if req.Plan.MaxActiveTotal < 0 {
 		common.ApiErrorMsg(c, "同时生效上限不能为负数")
+		return
+	}
+	if err := validatePlanSaleCap(req.Plan.Id, req.Plan.MaxPurchaseTotal); err != nil {
+		common.ApiErrorMsg(c, err.Error())
 		return
 	}
 	req.Plan.UpgradeGroup = strings.TrimSpace(req.Plan.UpgradeGroup)
