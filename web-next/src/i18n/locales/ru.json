@@ -4155,6 +4155,7 @@
     "{{missing}} of {{total}} accounts have no API prefix yet": "У {{missing}} из {{total}} аккаунтов нет префикса (очищен или не удалось заполнить)",
     "Public API address": "Публичный API-адрес",
     "Any account key works on this address": "Здесь работает ключ любого аккаунта",
+    "Off by default: any account key still works on the shared domain itself.": "По умолчанию выключено: ключ любого аккаунта продолжает работать на самом родительском домене.",
     "Unrecognized": "Не распознано",
     "Limit Reached": "Достигнут лимит",
     "Limit claims to specific weekdays and time periods": "Limit claims to specific weekdays and time periods",

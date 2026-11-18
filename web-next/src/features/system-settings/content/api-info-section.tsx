@@ -21,11 +21,11 @@ import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
-import { Checkbox } from '@/components/ui/checkbox'
 import { Textarea } from '@/components/ui/textarea'
 import { api } from '@/lib/api'
 import { handleServerError } from '@/lib/handle-server-error'
 
+import { SettingsSwitchField } from '../components/settings-form-layout'
 import { SettingsSection } from '../components/settings-section'
 import { useSystemOptions } from '../hooks/use-system-options'
 import { useUpdateOption } from '../hooks/use-update-option'
@@ -175,21 +175,20 @@ export function ApiInfoSection() {
             'Once set, only these domains serve model interfaces; the panel domain stops serving them.'
           )}
         </p>
-        <label className='flex items-center gap-2 text-sm'>
-          <Checkbox
-            checked={apiDomainEnforceDraft ?? apiDomainEnforceValue}
-            onCheckedChange={(checked) =>
-              setApiDomainEnforceDraft(checked === true)
-            }
-          />
-          {t(
+        <SettingsSwitchField
+          checked={apiDomainEnforceDraft ?? apiDomainEnforceValue}
+          onCheckedChange={(checked) => setApiDomainEnforceDraft(checked)}
+          label={t(
             'Reject requests on the shared domain when dedicated domains are enabled'
           )}
-        </label>
+          description={t(
+            'Off by default: any account key still works on the shared domain itself.'
+          )}
+        />
         {/* 正常情况每个账号注册时就有前缀，这个数字恒等于账号总数，没有信息量；
             只在真的缺前缀时才提示（管理员清空过、或存量回填失败）。 */}
         {domainStats && domainStats.assigned < domainStats.total && (
-          <p className='text-xs text-amber-600 dark:text-amber-400'>
+          <p className='text-warning text-xs'>
             {t('{{missing}} of {{total}} accounts have no API prefix yet', {
               missing: domainStats.total - domainStats.assigned,
               total: domainStats.total,

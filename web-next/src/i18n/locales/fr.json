@@ -4155,6 +4155,7 @@
     "{{missing}} of {{total}} accounts have no API prefix yet": "{{missing}} comptes sur {{total}} n'ont pas encore de préfixe (effacé ou échec du remplissage)",
     "Public API address": "Adresse API publique",
     "Any account key works on this address": "N'importe quelle clé de compte fonctionne sur cette adresse",
+    "Off by default: any account key still works on the shared domain itself.": "Désactivé par défaut : n'importe quelle clé de compte fonctionne toujours sur le domaine parent lui-même.",
     "Unrecognized": "Non identifié",
     "Limit Reached": "Limite atteinte",
     "Limit claims to specific weekdays and time periods": "Limit claims to specific weekdays and time periods",

@@ -4155,6 +4155,7 @@
     "{{missing}} of {{total}} accounts have no API prefix yet": "{{missing}} / {{total}} 个账号还没有前缀（被清空或回填失败）",
     "Public API address": "公共 API 地址",
     "Any account key works on this address": "任何账号的密钥都能在这个地址上调用",
+    "Off by default: any account key still works on the shared domain itself.": "默认关闭：关掉时，任何账号的密钥仍可在母域本身调用",
     "Unrecognized": "未识别",
     "Limit Reached": "已达上限",
     "Limit claims to specific weekdays and time periods": "将领取限制在指定的星期与时间段",

@@ -4155,6 +4155,7 @@
     "{{missing}} of {{total}} accounts have no API prefix yet": "{{missing}}/{{total}} tài khoản chưa có tiền tố (bị xoá hoặc điền lại thất bại)",
     "Public API address": "Địa chỉ API công khai",
     "Any account key works on this address": "Bất kỳ khoá tài khoản nào cũng dùng được địa chỉ này",
+    "Off by default: any account key still works on the shared domain itself.": "Mặc định tắt: mọi khoá tài khoản vẫn gọi được trên chính miền API gốc.",
     "Unrecognized": "Không nhận diện",
     "Limit Reached": "Đã đạt giới hạn",
     "Limit claims to specific weekdays and time periods": "Limit claims to specific weekdays and time periods",

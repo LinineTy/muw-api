@@ -4155,6 +4155,7 @@
     "{{missing}} of {{total}} accounts have no API prefix yet": "{{missing}} / {{total}} アカウントに接頭辞がありません（消去または補填の失敗）",
     "Public API address": "公開 API アドレス",
     "Any account key works on this address": "どのアカウントのキーでもこのアドレスで呼び出せます",
+    "Off by default: any account key still works on the shared domain itself.": "既定ではオフ：オフの場合、どのアカウントのキーでも親ドメイン本体で呼び出せます",
     "Unrecognized": "未識別",
     "Limit Reached": "上限に達しました",
     "Limit claims to specific weekdays and time periods": "Limit claims to specific weekdays and time periods",

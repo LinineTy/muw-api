@@ -4155,6 +4155,7 @@
     "{{missing}} of {{total}} accounts have no API prefix yet": "{{missing}} of {{total}} accounts have no API prefix yet (cleared or the backfill failed)",
     "Public API address": "Public API address",
     "Any account key works on this address": "Any account key works on this address",
+    "Off by default: any account key still works on the shared domain itself.": "Off by default: any account key still works on the shared domain itself.",
     "Unrecognized": "Unrecognized",
     "Limit Reached": "Limit Reached",
     "Limit claims to specific weekdays and time periods": "Limit claims to specific weekdays and time periods",
