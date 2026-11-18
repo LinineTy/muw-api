@@ -40,7 +40,9 @@ import {
 } from '@/components/ui/collapsible'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useStatus } from '@/hooks/use-status'
+import { personalApiUrls, siteAddress, siteApiDomains } from '@/lib/api-address'
 import { cn } from '@/lib/utils'
+import { useAuthStore } from '@/stores/auth-store'
 
 import { replaceModelInPath } from '../lib/model-helpers'
 import {
@@ -447,19 +449,20 @@ function CodeSamplesSection(props: {
 }) {
   const { t } = useTranslation()
   const { status } = useStatus()
+  const user = useAuthStore((state) => state.auth.user)
 
   const baseUrl = useMemo(() => {
-    const candidate =
-      (status as Record<string, unknown> | null)?.server_address ??
-      (status as Record<string, unknown> | null)?.serverAddress ??
-      (status?.data as Record<string, unknown> | undefined)?.server_address ??
-      (status?.data as Record<string, unknown> | undefined)?.serverAddress
-    if (candidate && typeof candidate === 'string') {
-      return candidate.replace(/\/$/, '')
+    const personal = personalApiUrls(user)[0]
+    if (personal) return personal
+    if (siteApiDomains(status).length > 0) {
+      // 匿名访问拿不到账号前缀：给占位符，不能把面板域当 API 地址发出去。
+      return `https://<${t('Your API domain')}>`
     }
+    const site = siteAddress(status)
+    if (site) return site
     if (typeof window !== 'undefined') return window.location.origin
     return 'https://api.example.com'
-  }, [status])
+  }, [status, t, user])
 
   const endpoints = useMemo(() => {
     const types = props.model.supported_endpoint_types || []

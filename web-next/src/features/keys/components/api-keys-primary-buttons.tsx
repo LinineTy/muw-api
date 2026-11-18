@@ -39,6 +39,7 @@ import {
 } from '@/components/ui/popover'
 import { useApiInfo } from '@/features/dashboard/hooks/use-status-data'
 import { useStatus } from '@/hooks/use-status'
+import { personalApiUrls, siteAddress, siteApiDomains } from '@/lib/api-address'
 import { useAuthStore } from '@/stores/auth-store'
 
 import { useApiKeys } from './api-keys-provider'
@@ -55,37 +56,26 @@ export function ApiKeysPrimaryButtons({
   const { status, loading } = useStatus()
   const { items } = useApiInfo()
   const user = useAuthStore((state) => state.auth.user)
-  const serverAddress =
-    (typeof status?.server_address === 'string' &&
-      status.server_address.trim()) ||
-    ''
-  // 专属地址放在最前：账号有 label 且后台配了 API 母域时才出现。
-  // 所有母域共用同一个 label：第一个母域是主地址，其余为备用地址。
-  let apiDomains: string[] = []
-  if (user?.api_domains?.length) {
-    apiDomains = user.api_domains
-  } else if (user?.api_domain) {
-    apiDomains = [user.api_domain]
+  const serverAddress = siteAddress(status)
+  // 专属地址放在最前：所有母域共用同一个 label，第一个母域是主地址，其余为备用地址。
+  const personalAddress = personalApiUrls(user).map((url, index) => ({
+    url,
+    route: index === 0 ? t('Your API address') : t('Backup API address'),
+    description: t('Only API keys of this account work on this address'),
+  }))
+  // 站点启用专属域后面板域调不了模型，不能再当兜底地址列出来。
+  const fallbackAddresses: {
+    url: string
+    route: string
+    description: string
+  }[] = items.length ? items : []
+  if (!items.length && siteApiDomains(status).length === 0) {
+    fallbackAddresses.push({
+      url: serverAddress || window.location.origin,
+      route: serverAddress ? t('Default API address') : t('Current domain'),
+      description: '',
+    })
   }
-  const personalAddress =
-    user?.api_label && apiDomains.length
-      ? apiDomains.map((domain, index) => ({
-          url: `https://${user.api_label}.${domain}`,
-          route: index === 0 ? t('Your API address') : t('Backup API address'),
-          description: t(
-            'Only API keys of this account work on this address'
-          ),
-        }))
-      : []
-  const fallbackAddresses = items.length
-    ? items
-    : [
-        {
-          url: serverAddress || window.location.origin,
-          route: serverAddress ? t('Default API address') : t('Current domain'),
-          description: '',
-        },
-      ]
   const addresses = [...personalAddress, ...fallbackAddresses]
 
   return (
@@ -143,6 +133,13 @@ export function ApiKeysPrimaryButtons({
                   </ItemActions>
                 </Item>
               ))}
+              {addresses.length === 0 && (
+                <p className='text-muted-foreground px-1 py-2 text-xs'>
+                  {t(
+                    'Your account has no dedicated API address yet. Contact the administrator.'
+                  )}
+                </p>
+              )}
             </ItemGroup>
           )}
         </PopoverContent>

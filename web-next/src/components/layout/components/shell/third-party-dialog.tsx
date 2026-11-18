@@ -62,7 +62,7 @@ export function ThirdPartyDialog({
   onOpenChange: (open: boolean) => void
 }) {
   const { t } = useTranslation()
-  const { chatPresets, serverAddress } = useChatPresets()
+  const { chatPresets, apiBaseUrl } = useChatPresets()
   const [loadingPresetId, setLoadingPresetId] = useState<string | null>(null)
   const loadingRef = useRef<string | null>(null)
 
@@ -107,7 +107,7 @@ export function ThirdPartyDialog({
       const url = resolveChatUrl({
         template: preset.url,
         apiKey: needsKey ? activeKey : undefined,
-        serverAddress,
+        apiBaseUrl,
       })
 
       if (!url) {
@@ -118,7 +118,7 @@ export function ThirdPartyDialog({
       window.open(url, '_blank', 'noopener')
       onOpenChange(false)
     },
-    [onOpenChange, serverAddress, t]
+    [onOpenChange, apiBaseUrl, t]
   )
 
   return (

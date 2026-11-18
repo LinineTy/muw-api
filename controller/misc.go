@@ -89,10 +89,13 @@ func GetStatus(c *gin.Context) {
 		// 玻璃预设背景图整体亮度(系数,1 = 原样),与遮罩分开调节
 		"glass_brightness": common.OptionMap["GlassBrightness"],
 		// 玻璃预设背景图模糊强度(px,0 = 原图),与遮罩/亮度分开调节
-		"glass_blur":         common.OptionMap["GlassBlur"],
-		"wechat_qrcode":      common.WeChatAccountQRCodeImageURL,
-		"wechat_login":       common.WeChatAuthEnabled,
-		"server_address":     system_setting.ServerAddress,
+		"glass_blur":     common.OptionMap["GlassBlur"],
+		"wechat_qrcode":  common.WeChatAccountQRCodeImageURL,
+		"wechat_login":   common.WeChatAuthEnabled,
+		"server_address": system_setting.ServerAddress,
+		// 专属 API 域母域列表（域名本身是公开信息）：前端据此判断站点是否已分域，
+		// 并决定代码示例该给真实地址还是占位符。
+		"api_domains":        append([]string{}, common.ApiDomains...),
 		"turnstile_check":    common.TurnstileCheckEnabled,
 		"turnstile_site_key": common.TurnstileSiteKey,
 		"docs_link":          operation_setting.GetGeneralSetting().DocsLink,

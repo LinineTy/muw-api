@@ -9538,6 +9538,9 @@
     "Use user ID {{id}}": "Dùng ID người dùng {{id}}",
     "Once set, only these domains serve model interfaces; the panel domain stops serving them.": "Sau khi thiết lập, chỉ các tên miền này cung cấp giao diện mô hình; tên miền bảng điều khiển sẽ không còn cung cấp.",
     "Make up the check-in for {{date}}": "Điểm danh bù cho {{date}}",
-    "Notification": "Thông báo"
+    "Notification": "Thông báo",
+    "Your API domain": "Tên miền API của bạn",
+    "Your account has no dedicated API address yet. Contact the administrator.": "Tài khoản này chưa được cấp địa chỉ API riêng. Vui lòng liên hệ quản trị viên.",
+    "No dedicated API address is assigned to this account yet": "Tài khoản này chưa được cấp địa chỉ API riêng"
   }
 }

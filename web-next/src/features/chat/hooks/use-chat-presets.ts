@@ -20,6 +20,8 @@ import { useMemo } from 'react'
 
 import type { SystemStatus } from '@/features/auth/types'
 import { useStatus } from '@/hooks/use-status'
+import { resolveApiBaseUrl } from '@/lib/api-address'
+import { useAuthStore } from '@/stores/auth-store'
 
 import {
   type ChatPreset,
@@ -39,24 +41,6 @@ function getStoredStatusChats(): RawChatConfig {
   }
 }
 
-function extractServerAddress(status: SystemStatus | null) {
-  const fromStatus =
-    (status?.server_address as string | undefined) ??
-    (status?.serverAddress as string | undefined) ??
-    status?.data?.server_address ??
-    (status?.data as Record<string, unknown> | undefined)?.serverAddress
-
-  if (fromStatus && typeof fromStatus === 'string') {
-    return fromStatus
-  }
-
-  if (typeof window !== 'undefined') {
-    return window.location.origin
-  }
-
-  return ''
-}
-
 function extractChats(status: SystemStatus | null): RawChatConfig {
   const raw =
     status?.Chats ?? status?.chats ?? status?.data?.Chats ?? status?.data?.chats
@@ -66,11 +50,15 @@ function extractChats(status: SystemStatus | null): RawChatConfig {
 
 export function useChatPresets(): {
   chatPresets: ChatPreset[]
-  serverAddress: string
+  apiBaseUrl: string
 } {
   const { status } = useStatus()
+  const user = useAuthStore((state) => state.auth.user)
 
-  const serverAddress = useMemo(() => extractServerAddress(status), [status])
+  const apiBaseUrl = useMemo(
+    () => resolveApiBaseUrl(user, status),
+    [user, status]
+  )
 
   const chatPresets = useMemo(() => {
     const raw = extractChats(status)
@@ -79,6 +67,6 @@ export function useChatPresets(): {
 
   return {
     chatPresets,
-    serverAddress,
+    apiBaseUrl,
   }
 }

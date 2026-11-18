@@ -37,7 +37,7 @@ export type RawChatConfig =
 export type ResolveChatUrlParams = {
   template: string
   apiKey?: string
-  serverAddress: string
+  apiBaseUrl: string
 }
 
 export type ActiveApiKey = {
@@ -153,17 +153,17 @@ function normalizeApiKey(apiKey: string): string {
 export function resolveChatUrl({
   template,
   apiKey,
-  serverAddress,
+  apiBaseUrl,
 }: ResolveChatUrlParams): string {
   let url = template
-  const safeServerAddress = serverAddress || ''
+  const safeApiBaseUrl = apiBaseUrl || ''
 
   const safeApiKey = normalizeApiKey(apiKey || '')
 
   if (url.includes('{cherryConfig}')) {
     const payload = {
       id: 'new-api',
-      baseUrl: safeServerAddress,
+      baseUrl: safeApiBaseUrl,
       apiKey: safeApiKey,
     }
     const encoded = encodeURIComponent(toBase64(JSON.stringify(payload)))
@@ -173,7 +173,7 @@ export function resolveChatUrl({
   if (url.includes('{aionuiConfig}')) {
     const payload = {
       platform: 'new-api',
-      baseUrl: safeServerAddress,
+      baseUrl: safeApiBaseUrl,
       apiKey: safeApiKey,
     }
     const encoded = encodeURIComponent(toBase64(JSON.stringify(payload)))
@@ -183,7 +183,7 @@ export function resolveChatUrl({
   if (url.includes('{deepchatConfig}')) {
     const payload = {
       id: 'new-api',
-      baseUrl: safeServerAddress,
+      baseUrl: safeApiBaseUrl,
       apiKey: safeApiKey,
     }
     const encoded = encodeURIComponent(toBase64(JSON.stringify(payload)))
@@ -193,15 +193,15 @@ export function resolveChatUrl({
   if (url.includes('{aqbotConfig}')) {
     const query = [
       `name=${encodeURIComponent('New API')}`,
-      `baseurl=${encodeURIComponent(safeServerAddress)}`,
+      `baseurl=${encodeURIComponent(safeApiBaseUrl)}`,
       `apikey=${encodeURIComponent(safeApiKey)}`,
       'type=openai',
     ].join('&')
     return replaceToken(url, '{aqbotConfig}', query)
   }
 
-  if (safeServerAddress) {
-    const encodedAddress = encodeURIComponent(safeServerAddress)
+  if (safeApiBaseUrl) {
+    const encodedAddress = encodeURIComponent(safeApiBaseUrl)
     url = replaceToken(url, '{address}', encodedAddress)
   }
 

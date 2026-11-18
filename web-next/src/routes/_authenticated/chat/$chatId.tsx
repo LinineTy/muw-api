@@ -42,7 +42,7 @@ export const Route = createFileRoute('/_authenticated/chat/$chatId')({
 function ChatRouteComponent() {
   const { t } = useTranslation()
   const { chatId } = Route.useParams()
-  const { chatPresets, serverAddress } = useChatPresets()
+  const { chatPresets, apiBaseUrl } = useChatPresets()
   const preset = useMemo(() => {
     const index = Number(chatId)
     if (!Number.isInteger(index)) return undefined
@@ -69,9 +69,9 @@ function ChatRouteComponent() {
     return resolveChatUrl({
       template: preset.url,
       apiKey: requiresActiveKey ? activeKey : undefined,
-      serverAddress,
+      apiBaseUrl,
     })
-  }, [activeKey, isWebLink, preset, requiresActiveKey, serverAddress])
+  }, [activeKey, isWebLink, preset, requiresActiveKey, apiBaseUrl])
 
   if (!preset) {
     return (

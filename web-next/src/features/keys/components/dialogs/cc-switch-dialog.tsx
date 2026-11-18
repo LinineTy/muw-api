@@ -27,8 +27,13 @@ import { Combobox } from '@/components/ui/combobox'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
+import { useStatus } from '@/hooks/use-status'
 import { getUserModels } from '@/lib/api'
+import { resolveApiBaseUrl } from '@/lib/api-address'
 import { requireServerSuccess } from '@/lib/server-error-message'
+import { useAuthStore } from '@/stores/auth-store'
+
+import { ERROR_MESSAGES } from '../../constants'
 
 const APP_CONFIGS = {
   claude: {
@@ -55,27 +60,14 @@ const APP_CONFIGS = {
 
 type AppType = keyof typeof APP_CONFIGS
 
-function getServerAddress(): string {
-  try {
-    const raw = localStorage.getItem('status')
-    if (raw) {
-      const status = JSON.parse(raw)
-      if (status.server_address) return status.server_address
-    }
-  } catch {
-    /* empty */
-  }
-  return window.location.origin
-}
-
 function buildCCSwitchURL(
   app: string,
   name: string,
   models: Record<string, string>,
-  apiKey: string
+  apiKey: string,
+  apiBaseUrl: string
 ): string {
-  const serverAddress = getServerAddress()
-  const endpoint = app === 'codex' ? `${serverAddress}/v1` : serverAddress
+  const endpoint = app === 'codex' ? `${apiBaseUrl}/v1` : apiBaseUrl
   const params = new URLSearchParams()
   params.set('resource', 'provider')
   params.set('app', app)
@@ -85,7 +77,7 @@ function buildCCSwitchURL(
   for (const [k, v] of Object.entries(models)) {
     if (v) params.set(k, v)
   }
-  params.set('homepage', serverAddress)
+  params.set('homepage', window.location.origin)
   params.set('enabled', 'true')
   return `ccswitch://v1/import?${params.toString()}`
 }
@@ -98,6 +90,9 @@ interface Props {
 
 export function CCSwitchDialog(props: Props) {
   const { t } = useTranslation()
+  const user = useAuthStore((state) => state.auth.user)
+  const { status } = useStatus()
+  const apiBaseUrl = resolveApiBaseUrl(user, status)
   const [app, setApp] = useState<AppType>('claude')
   const [name, setName] = useState<string>(APP_CONFIGS.claude.defaultName)
   const [models, setModels] = useState<Record<string, string>>({})
@@ -142,7 +137,11 @@ export function CCSwitchDialog(props: Props) {
     const key = props.tokenKey.startsWith('sk-')
       ? props.tokenKey
       : `sk-${props.tokenKey}`
-    const url = buildCCSwitchURL(app, name, models, key)
+    if (!apiBaseUrl) {
+      toast.error(t(ERROR_MESSAGES.API_ADDRESS_UNAVAILABLE))
+      return
+    }
+    const url = buildCCSwitchURL(app, name, models, key, apiBaseUrl)
     window.open(url, '_blank')
     props.onOpenChange(false)
   }

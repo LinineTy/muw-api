@@ -20,7 +20,7 @@ const hoisted = vi.hoisted(() => {
 
 vi.mock('@/hooks/use-top-nav-links', () => ({ useTopNavLinks: () => [] }))
 vi.mock('@/features/chat/hooks/use-chat-presets', () => ({
-  useChatPresets: () => ({ chatPresets: [], serverAddress: '' }),
+  useChatPresets: () => ({ chatPresets: [], apiBaseUrl: '' }),
 }))
 vi.mock('@/features/notifications/components/notifications-dialog', () => ({
   NotificationsDialog: () => null,

@@ -59,19 +59,6 @@ import { API_KEY_STATUS, ERROR_MESSAGES, SUCCESS_MESSAGES } from '../constants'
 import { apiKeySchema } from '../types'
 import { useApiKeys } from './api-keys-provider'
 
-function getServerAddress(): string {
-  try {
-    const raw = localStorage.getItem('status')
-    if (raw) {
-      const status = JSON.parse(raw)
-      if (status.server_address) return status.server_address as string
-    }
-  } catch {
-    /* empty */
-  }
-  return window.location.origin
-}
-
 type DataTableRowActionsProps<TData> = {
   row: Row<TData>
 }
@@ -90,7 +77,7 @@ export function DataTableRowActions<TData>({
     loadingKeys,
   } = useApiKeys()
   const isEnabled = apiKey.status === API_KEY_STATUS.ENABLED
-  const { chatPresets, serverAddress } = useChatPresets()
+  const { chatPresets, apiBaseUrl } = useChatPresets()
   const [isTogglingStatus, setIsTogglingStatus] = useState(false)
   const isRealKeyLoading = Boolean(loadingKeys[apiKey.id])
 
@@ -103,7 +90,7 @@ export function DataTableRowActions<TData>({
       if (!realKey) return
 
       if (preset.type === 'fluent') {
-        const success = sendToFluent(realKey, serverAddress)
+        const success = sendToFluent(realKey, apiBaseUrl)
         if (success) {
           toast.success(t('Sent the API key to FluentRead.'))
         } else {
@@ -119,7 +106,7 @@ export function DataTableRowActions<TData>({
       const resolvedUrl = resolveChatUrl({
         template: preset.url,
         apiKey: realKey,
-        serverAddress,
+        apiBaseUrl,
       })
 
       if (!resolvedUrl) {
@@ -135,7 +122,7 @@ export function DataTableRowActions<TData>({
         window.location.href = resolvedUrl
       }
     },
-    [resolveRealKey, apiKey.id, serverAddress, t]
+    [resolveRealKey, apiKey.id, apiBaseUrl, t]
   )
 
   const handleToggleStatus = async (
@@ -235,14 +222,15 @@ export function DataTableRowActions<TData>({
           </DropdownMenuShortcut>
         </DropdownMenuItem>
         <DropdownMenuItem
-          disabled={isRealKeyLoading}
+          disabled={isRealKeyLoading || !apiBaseUrl}
           onClick={async () => {
             const realKey = await resolveRealKey(apiKey.id)
             if (!realKey) return
-            const connStr = encodeChannelConnectionInfo(
-              realKey,
-              getServerAddress()
-            )
+            if (!apiBaseUrl) {
+              toast.error(t(ERROR_MESSAGES.API_ADDRESS_UNAVAILABLE))
+              return
+            }
+            const connStr = encodeChannelConnectionInfo(realKey, apiBaseUrl)
             const ok = await copyToClipboard(connStr)
             if (ok) toast.success(t('Copied'))
           }}

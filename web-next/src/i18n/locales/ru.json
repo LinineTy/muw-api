@@ -9538,6 +9538,9 @@
     "Use user ID {{id}}": "Использовать ID пользователя {{id}}",
     "Once set, only these domains serve model interfaces; the panel domain stops serving them.": "После настройки интерфейсы моделей доступны только на этих доменах; домен панели их больше не обслуживает.",
     "Make up the check-in for {{date}}": "Восполнить отметку за {{date}}",
-    "Notification": "Уведомление"
+    "Notification": "Уведомление",
+    "Your API domain": "Ваш домен API",
+    "Your account has no dedicated API address yet. Contact the administrator.": "Этой учётной записи ещё не назначен отдельный адрес API. Обратитесь к администратору.",
+    "No dedicated API address is assigned to this account yet": "Этой учётной записи ещё не назначен отдельный адрес API"
   }
 }

@@ -9538,6 +9538,9 @@
     "Use user ID {{id}}": "使用使用者 ID {{id}}",
     "Once set, only these domains serve model interfaces; the panel domain stops serving them.": "設定後只有這些網域提供模型介面，面板網域不再提供。",
     "Make up the check-in for {{date}}": "補簽 {{date}} 的簽到",
-    "Notification": "通知"
+    "Notification": "通知",
+    "Your API domain": "你的專屬網域",
+    "Your account has no dedicated API address yet. Contact the administrator.": "該帳號尚未分配專屬 API 位址，請聯絡管理員",
+    "No dedicated API address is assigned to this account yet": "該帳號尚未分配專屬 API 位址"
   }
 }

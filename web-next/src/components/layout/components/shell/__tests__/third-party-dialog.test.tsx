@@ -31,7 +31,7 @@ vi.mock('@tanstack/react-router', async (importOriginal) => ({
 
 vi.mock('@/features/chat/hooks/use-chat-presets', () => ({
   useChatPresets: () => ({
-    serverAddress: 'https://api.example.com',
+    apiBaseUrl: 'https://api.example.com',
     chatPresets: [
       {
         id: '0',

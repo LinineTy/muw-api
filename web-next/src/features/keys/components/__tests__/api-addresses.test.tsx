@@ -119,7 +119,7 @@ it.each([
       server_address: 'https://gateway.example.com/proxy/',
     },
     label: 'Default API address',
-    url: 'https://gateway.example.com/proxy/',
+    url: 'https://gateway.example.com/proxy',
   },
   {
     status: { api_info: [] },
@@ -176,6 +176,25 @@ it.each([
     expect(trigger).toHaveFocus()
   }
 )
+
+it('stops offering the panel domain once dedicated domains are enabled', async () => {
+  const user = userEvent.setup()
+  renderAddresses({
+    api_info: [],
+    server_address: 'https://console.example.com',
+    api_domains: ['api.example.com'],
+  })
+
+  await user.click(screen.getByRole('button', { name: 'API Addresses' }))
+  const dialog = await screen.findByRole('dialog', { name: 'API Addresses' })
+  expect(within(dialog).queryByText('https://console.example.com')).toBeNull()
+  expect(within(dialog).queryAllByRole('listitem')).toHaveLength(0)
+  expect(
+    within(dialog).getByText(
+      'Your account has no dedicated API address yet. Contact the administrator.'
+    )
+  ).toBeVisible()
+})
 
 it('keeps long addresses readable within the scrollable panel and updates when configuration changes', async () => {
   const user = userEvent.setup()

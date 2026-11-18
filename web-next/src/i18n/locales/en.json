@@ -9538,6 +9538,9 @@
     "Use user ID {{id}}": "Use user ID {{id}}",
     "Once set, only these domains serve model interfaces; the panel domain stops serving them.": "Once set, only these domains serve model interfaces; the panel domain stops serving them.",
     "Make up the check-in for {{date}}": "Make up the check-in for {{date}}",
-    "Notification": "Notification"
+    "Notification": "Notification",
+    "Your API domain": "Your API domain",
+    "Your account has no dedicated API address yet. Contact the administrator.": "Your account has no dedicated API address yet. Contact the administrator.",
+    "No dedicated API address is assigned to this account yet": "No dedicated API address is assigned to this account yet"
   }
 }

@@ -91,6 +91,8 @@ export const ERROR_MESSAGES = {
   DELETE_FAILED: 'Failed to delete API key',
   BATCH_DELETE_FAILED: 'Failed to delete API keys',
   STATUS_UPDATE_FAILED: 'Failed to update API key status',
+  API_ADDRESS_UNAVAILABLE:
+    'No dedicated API address is assigned to this account yet',
 } as const
 
 // ============================================================================

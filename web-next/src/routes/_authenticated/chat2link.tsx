@@ -34,7 +34,7 @@ export const Route = createFileRoute('/_authenticated/chat2link')({
 function Chat2LinkPage() {
   const { t } = useTranslation()
   const navigate = useNavigate()
-  const { chatPresets, serverAddress } = useChatPresets()
+  const { chatPresets, apiBaseUrl } = useChatPresets()
 
   const firstWebPreset = useMemo(
     () => chatPresets.find((p) => p.type === 'web'),
@@ -68,7 +68,7 @@ function Chat2LinkPage() {
     const url = resolveChatUrl({
       template: firstWebPreset.url,
       apiKey: activeKey,
-      serverAddress,
+      apiBaseUrl,
     })
 
     if (url) {
@@ -78,7 +78,7 @@ function Chat2LinkPage() {
     firstWebPreset,
     activeKey,
     keyError,
-    serverAddress,
+    apiBaseUrl,
     chatPresets.length,
     navigate,
     t,

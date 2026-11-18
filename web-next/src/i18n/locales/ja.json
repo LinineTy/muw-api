@@ -9538,6 +9538,9 @@
     "Use user ID {{id}}": "ユーザー ID {{id}} を使用",
     "Once set, only these domains serve model interfaces; the panel domain stops serving them.": "設定後、モデル API を提供するのはこれらのドメインのみになり、パネルのドメインでは提供されなくなります。",
     "Make up the check-in for {{date}}": "{{date}} のチェックインを補填",
-    "Notification": "通知"
+    "Notification": "通知",
+    "Your API domain": "あなた専用のドメイン",
+    "Your account has no dedicated API address yet. Contact the administrator.": "このアカウントには専用 API アドレスがまだ割り当てられていません。管理者に連絡してください。",
+    "No dedicated API address is assigned to this account yet": "このアカウントには専用 API アドレスがまだ割り当てられていません"
   }
 }
