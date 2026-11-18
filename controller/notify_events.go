@@ -215,3 +215,16 @@ func notifyApiDomainChanged(c *gin.Context, userId int, oldLabel, newLabel strin
 	_ = service.NotifyUserEvent(userId, dto.NotifyTypeApiDomainChange, "专属 API 地址已变更", content,
 		map[string]string{"old_address": oldAddress, "new_address": newAddress, "time": now}, "")
 }
+
+// sameStringSlice 比较两个字符串切片（顺序敏感），用于判断配置是否真的变了。
+func sameStringSlice(a, b []string) bool {
+	if len(a) != len(b) {
+		return false
+	}
+	for i := range a {
+		if a[i] != b[i] {
+			return false
+		}
+	}
+	return true
+}

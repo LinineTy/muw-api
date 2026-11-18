@@ -390,6 +390,9 @@ func migrateDB() error {
 	if err := ensureUserLoginDeviceTable(DB); err != nil {
 		return err
 	}
+	if err := ensureAnnouncementDispatchTable(DB); err != nil {
+		return err
+	}
 	if err := ensureUserAccessTokenTable(DB); err != nil {
 		return err
 	}
@@ -1619,6 +1622,14 @@ func ensureUserLoginDeviceTable(db *gorm.DB) error {
 		return nil
 	}
 	return db.Migrator().CreateTable(&UserLoginDevice{})
+}
+
+// ensureAnnouncementDispatchTable 幂等建 announcement_dispatches 表（公告群发去重）。
+func ensureAnnouncementDispatchTable(db *gorm.DB) error {
+	if db.Migrator().HasTable(&AnnouncementDispatch{}) {
+		return nil
+	}
+	return db.Migrator().CreateTable(&AnnouncementDispatch{})
 }
 
 // ensureUserAccessTokenTable 幂等建 user_access_tokens 表（上游的作用域访问令牌）。

@@ -502,6 +502,7 @@ func UpdateOption(c *gin.Context) {
 		common.ApiSuccess(c, change)
 		return
 	}
+	oldApiDomains := append([]string{}, common.ApiDomains...)
 	err = model.UpdateOption(option.Key, option.Value.(string))
 	if err != nil {
 		if errors.Is(err, system_setting.ErrPasskeyRPIDInvalid) {
@@ -510,6 +511,14 @@ func UpdateOption(c *gin.Context) {
 			common.ApiError(c, err)
 		}
 		return
+	}
+	if option.Key == "console_setting.announcements" {
+		go service.DispatchDueAnnouncements()
+	}
+	if option.Key == "ApiDomains" {
+		if !sameStringSlice(oldApiDomains, common.ApiDomains) {
+			go service.NotifyApiDomainsChanged(oldApiDomains, append([]string{}, common.ApiDomains...))
+		}
 	}
 	// 背景图换/清之后，色相同步更新：-1 落成空串，前端据此回落预设色相。
 	if option.Key == "BackgroundImage" {

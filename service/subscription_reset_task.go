@@ -53,6 +53,7 @@ func RunSubscriptionQuotaResetOnce() {
 	} else if totalAutoRenew > 0 {
 		logger.LogInfo(ctx, fmt.Sprintf("subscription auto-renewed: %d", totalAutoRenew))
 	}
+	notifyExpiringSubscriptions()
 	// 把到期的重置窗口推进到 now 并落库：读接口返回的是库里那份状态，不推进就一直是旧的
 	// （续费后周窗口停在封顶态、重置时间停在过去）。展示层已按需推进副本，这里只负责
 	// 让库收敛，逻辑路径与查库排查看到的是真实状态。按 id 游标分批，每 tick 一批。

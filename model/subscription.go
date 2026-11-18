@@ -1536,6 +1536,7 @@ func CompleteSubscriptionOrder(tradeNo string, providerPayload string, expectedP
 	var logMoney float64
 	var logPaymentMethod string
 	var upgradeGroup string
+	completedAction := ""
 	now := GetDBTimestamp()
 	err := DB.Transaction(func(tx *gorm.DB) error {
 		var order SubscriptionOrder
@@ -1631,6 +1632,13 @@ func CompleteSubscriptionOrder(tradeNo string, providerPayload string, expectedP
 		logPlanTitle = itemTitle
 		logMoney = order.Money
 		logPaymentMethod = order.PaymentMethod
+		if order.Kind != OrderKindGroupPin {
+			if order.ExtendSubscriptionId > 0 {
+				completedAction = "续费"
+			} else {
+				completedAction = "购买"
+			}
+		}
 		return nil
 	})
 	if err != nil {
@@ -1649,6 +1657,9 @@ func CompleteSubscriptionOrder(tradeNo string, providerPayload string, expectedP
 			msg = fmt.Sprintf("固定分组购买成功，商品: %s，支付金额: %.2f，支付方式: %s", logPlanTitle, logMoney, logPaymentMethod)
 		}
 		RecordTopupLogWithPayment(logUserId, msg, logPaymentMethod)
+		if completedAction != "" && SubscriptionCompletedHook != nil {
+			SubscriptionCompletedHook(logUserId, logPlanTitle, completedAction)
+		}
 	}
 	return nil
 }
@@ -1753,7 +1764,13 @@ func AdminBindSubscription(userId int, planId int, sourceNote string) (string, e
 	refreshSubscriptionStamp(userId)
 	if groupChanged {
 		refreshSubscriptionUserGroupCache(userId, "admin subscription creation")
+		if SubscriptionCompletedHook != nil {
+			SubscriptionCompletedHook(userId, plan.Title, "管理员开通")
+		}
 		return fmt.Sprintf("用户分组将升级到 %s", plan.UpgradeGroup), nil
+	}
+	if SubscriptionCompletedHook != nil {
+		SubscriptionCompletedHook(userId, plan.Title, "管理员开通")
 	}
 	return "", nil
 }
@@ -2199,6 +2216,13 @@ func PurchaseWithStrategy(userId int, planId int, subscriptionId int) (string, e
 	msg := fmt.Sprintf("订阅操作成功，套餐: %s，金额: %.2f，扣除额度: %d，退还额度: %d",
 		logTitle, logMoney, chargedQuota, creditedQuota)
 	RecordTopupLogWithPayment(userId, msg, PaymentMethodBalance)
+	if logTitle != "" && SubscriptionCompletedHook != nil {
+		action := strings.TrimSuffix(message, "成功")
+		if action == "" {
+			action = "变更"
+		}
+		SubscriptionCompletedHook(userId, logTitle, action)
+	}
 	return message, nil
 }
 
@@ -2475,6 +2499,12 @@ func AutoRenewDueSubscriptions(limit int) (int, error) {
 		return 0, err
 	}
 	successes := make([]autoRenewSuccess, 0, len(subs))
+	type autoRenewFailure struct {
+		UserId    int
+		PlanTitle string
+		Reason    string
+	}
+	failures := make([]autoRenewFailure, 0)
 	for _, sub := range subs {
 		subCopy := sub
 		plan, err := getSubscriptionPlanByIdTx(nil, sub.PlanId)
@@ -2483,6 +2513,7 @@ func AutoRenewDueSubscriptions(limit int) (int, error) {
 		}
 		var charged int
 		renewed := false
+		failReason := ""
 		err = DB.Transaction(func(tx *gorm.DB) error {
 			var locked UserSubscription
 			if err := lockForUpdate(tx).
@@ -2511,12 +2542,14 @@ func AutoRenewDueSubscriptions(limit int) (int, error) {
 				return gerr
 			} else if !userGroupAllowed(plan, userGroup) {
 				flagAutoRenewFailed(tx, locked.Id)
+				failReason = "当前用户组不可续费该套餐"
 				return nil
 			}
 			quota, chargedPrice, rerr := renewSubscriptionWithBalanceTx(tx, locked.UserId, plan, locked.Id, now)
 			if rerr != nil {
 				// Flag the failure so the task stops retrying until the user acts.
 				flagAutoRenewFailed(tx, locked.Id)
+				failReason = "余额不足或套餐暂不可续费"
 				return nil
 			}
 			charged = quota
@@ -2532,6 +2565,13 @@ func AutoRenewDueSubscriptions(limit int) (int, error) {
 				ChargedQuota: charged,
 				PlanTitle:    plan.Title,
 			})
+		} else if failReason != "" {
+			failures = append(failures, autoRenewFailure{UserId: subCopy.UserId, PlanTitle: plan.Title, Reason: failReason})
+		}
+	}
+	for _, f := range failures {
+		if SubscriptionAutoRenewFailedHook != nil {
+			SubscriptionAutoRenewFailedHook(f.UserId, f.PlanTitle, f.Reason)
 		}
 	}
 	for _, s := range successes {
@@ -3407,11 +3447,15 @@ func LazyExpireUserSubscriptions(userId int) (bool, error) {
 	}
 	now := GetDBTimestamp()
 	downgraded := false
+	expiredCount := 0
+	targetGroup := ""
 	err := DB.Transaction(func(tx *gorm.DB) error {
-		_, target, err := expireUserSubscriptionsTx(tx, userId, now)
+		expired, target, err := expireUserSubscriptionsTx(tx, userId, now)
 		if err != nil {
 			return err
 		}
+		expiredCount = expired
+		targetGroup = target
 		if target != "" {
 			downgraded = true
 		}
@@ -3419,6 +3463,9 @@ func LazyExpireUserSubscriptions(userId int) (bool, error) {
 	})
 	if err != nil {
 		return false, err
+	}
+	if expiredCount > 0 && SubscriptionExpiredHook != nil {
+		SubscriptionExpiredHook(userId, expiredCount, targetGroup)
 	}
 	// 无条件刷新到期标记：标记可能是过时的（订阅已续费/已被处理），顺手修复为当前真值。
 	refreshSubscriptionStamp(userId)
@@ -3453,17 +3500,22 @@ func ExpireDueSubscriptions(limit int) (int, error) {
 	}
 	for userId := range userIds {
 		cacheGroup := ""
+		expiredForUser := 0
 		err := DB.Transaction(func(tx *gorm.DB) error {
 			expired, target, err := expireUserSubscriptionsTx(tx, userId, now)
 			if err != nil {
 				return err
 			}
+			expiredForUser = expired
 			expiredCount += expired
 			cacheGroup = target
 			return nil
 		})
 		if err != nil {
 			return expiredCount, err
+		}
+		if expiredForUser > 0 && SubscriptionExpiredHook != nil {
+			SubscriptionExpiredHook(userId, expiredForUser, cacheGroup)
 		}
 		refreshSubscriptionStamp(userId)
 		if cacheGroup != "" {
