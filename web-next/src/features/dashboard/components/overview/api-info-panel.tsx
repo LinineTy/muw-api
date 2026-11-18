@@ -28,7 +28,7 @@ import {
 } from '@/features/dashboard/lib/api-info'
 import type { PingStatusMap, ApiInfoItem } from '@/features/dashboard/types'
 import { useStatus } from '@/hooks/use-status'
-import { personalApiUrls } from '@/lib/api-address'
+import { personalApiUrls, publicApiUrls } from '@/lib/api-address'
 import { useAuthStore } from '@/stores/auth-store'
 
 import { PanelWrapper } from '../ui/panel-wrapper'
@@ -43,13 +43,30 @@ export function ApiInfoPanel() {
   // 站点地址对所有账号相同、调不了模型，不再出现在这里。
   const list = useMemo<ApiInfoItem[]>(
     () =>
-      personalApiUrls(user).map((url, index) => ({
-        url,
-        route: index === 0 ? t('Your API address') : t('Backup API address'),
-        description: t('Only API keys of this account work on this address'),
-        color: index === 0 ? 'green' : 'blue',
-      })),
-    [t, user]
+      (() => {
+        const items: ApiInfoItem[] = personalApiUrls(user).map(
+          (url, index) => ({
+            url,
+            route:
+              index === 0 ? t('Your API address') : t('Backup API address'),
+            description: t(
+              'Only API keys of this account work on this address'
+            ),
+            color: index === 0 ? 'green' : 'blue',
+          })
+        )
+        // 未开强制时母域也能用：它是公共地址，不属于某个账号。
+        for (const url of publicApiUrls(status)) {
+          items.push({
+            url,
+            route: t('Public API address'),
+            description: t('Any account key works on this address'),
+            color: 'blue',
+          })
+        }
+        return items
+      })(),
+    [t, user, status]
   )
 
   const [pingStatus, setPingStatus] = useState<PingStatusMap>({})

@@ -186,10 +186,12 @@ export function ApiInfoSection() {
             'Reject requests on the shared domain when dedicated domains are enabled'
           )}
         </label>
-        {domainStats && (
-          <p className='text-muted-foreground text-xs'>
-            {t('Assigned to {{assigned}} of {{total}} accounts', {
-              assigned: domainStats.assigned,
+        {/* 正常情况每个账号注册时就有前缀，这个数字恒等于账号总数，没有信息量；
+            只在真的缺前缀时才提示（管理员清空过、或存量回填失败）。 */}
+        {domainStats && domainStats.assigned < domainStats.total && (
+          <p className='text-xs text-amber-600 dark:text-amber-400'>
+            {t('{{missing}} of {{total}} accounts have no API prefix yet', {
+              missing: domainStats.total - domainStats.assigned,
               total: domainStats.total,
             })}
           </p>

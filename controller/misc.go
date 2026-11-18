@@ -96,6 +96,7 @@ func GetStatus(c *gin.Context) {
 		// 专属 API 域母域列表（域名本身是公开信息）：前端据此判断站点是否已分域，
 		// 并决定代码示例该给真实地址还是占位符。
 		"api_domains":        append([]string{}, common.ApiDomains...),
+		"api_domain_enforce": common.ApiDomainEnforce,
 		"turnstile_check":    common.TurnstileCheckEnabled,
 		"turnstile_site_key": common.TurnstileSiteKey,
 		"docs_link":          operation_setting.GetGeneralSetting().DocsLink,

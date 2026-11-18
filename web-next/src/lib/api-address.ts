@@ -47,6 +47,25 @@ export function siteApiDomains(status: SystemStatus | null): string[] {
   )
 }
 
+/** 站点是否强制只走专属域（母域本身也拒绝模型调用）。 */
+export function siteApiDomainEnforced(status: SystemStatus | null): boolean {
+  const raw =
+    status?.api_domain_enforce ??
+    status?.data?.api_domain_enforce ??
+    (status as { apiDomainEnforce?: unknown } | null)?.apiDomainEnforce
+  return raw === true || raw === 'true'
+}
+
+/**
+ * 母域本身就是可调用的地址：没开强制时任何账号的密钥都能直接在母域用。
+ * 面板域不在此列：配置母域后它无条件 403，列出来只会给一个用不了的地址。
+ */
+export function publicApiUrls(status: SystemStatus | null): string[] {
+  if (siteApiDomainEnforced(status)) return []
+  const scheme = addressScheme()
+  return siteApiDomains(status).map((domain) => `${scheme}://${domain.trim()}`)
+}
+
 /** 站点地址（面板域）：只用于站点链接，不能当 /v1 的基址。 */
 export function siteAddress(status: SystemStatus | null): string {
   const candidates = [
@@ -74,6 +93,9 @@ export function resolveApiBaseUrl(
 ): string {
   const personal = personalApiUrls(owner)[0]
   if (personal) return personal
+  // 没有前缀时母域还能用（未开强制），它就是唯一可写的地址。
+  const shared = publicApiUrls(status)[0]
+  if (shared) return shared
   if (siteApiDomains(status).length > 0) return ''
   const site = siteAddress(status)
   if (site) return site

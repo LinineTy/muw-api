@@ -89,16 +89,30 @@ describe('resolveApiBaseUrl', () => {
     ).toBe(`${SCHEME}://abc12345.api.example.com`)
   })
 
-  test('站点已分域但账号没有前缀时不给地址', () => {
+  test('站点已分域、母域强制拒绝、账号又没有前缀时不给地址', () => {
     expect(
       resolveApiBaseUrl(
         {},
         status({
           server_address: 'https://panel.example.com',
           api_domains: ['api.example.com'],
+          api_domain_enforce: true,
         })
       )
     ).toBe('')
+  })
+
+  test('账号没有前缀但母域仍接受调用时，母域就是可用地址', () => {
+    expect(
+      resolveApiBaseUrl(
+        {},
+        status({
+          server_address: 'https://panel.example.com',
+          api_domains: ['api.example.com'],
+          api_domain_enforce: false,
+        })
+      )
+    ).toBe(`${SCHEME}://api.example.com`)
   })
 
   test('未分域时回落到站点地址', () => {

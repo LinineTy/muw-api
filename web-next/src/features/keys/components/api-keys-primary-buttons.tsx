@@ -42,7 +42,12 @@ import {
   TogglePill,
 } from '@/components/ui/responsive-toggle'
 import { useStatus } from '@/hooks/use-status'
-import { personalApiUrls, siteAddress, siteApiDomains } from '@/lib/api-address'
+import {
+  personalApiUrls,
+  publicApiUrls,
+  siteAddress,
+  siteApiDomains,
+} from '@/lib/api-address'
 import { useAuthStore } from '@/stores/auth-store'
 
 import { useApiKeys } from './api-keys-provider'
@@ -71,6 +76,14 @@ export function ApiKeysPrimaryButtons({
     route: string
     description: string
   }[] = []
+  // 母域本身（未开强制时）也能用：不带前缀，任何账号的密钥都行。
+  for (const url of publicApiUrls(status)) {
+    fallbackAddresses.push({
+      url,
+      route: t('Public API address'),
+      description: t('Any account key works on this address'),
+    })
+  }
   if (siteApiDomains(status).length === 0) {
     fallbackAddresses.push({
       url: serverAddress || window.location.origin,
