@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
 import {
   Dialog,
   DialogContent,
@@ -19,7 +20,7 @@ import { personalApiUrls } from '@/lib/api-address'
 import {
   ackAddress,
   addressFingerprint,
-  readAckedAddress,
+  shouldShowAddressNotice,
 } from '@/lib/api-address-ack'
 import { copyToClipboard } from '@/lib/copy-to-clipboard'
 import { useAuthStore } from '@/stores/auth-store'
@@ -30,14 +31,15 @@ import { useAuthStore } from '@/stores/auth-store'
  * 分域之后模型接口只认 <前缀>.<母域>，面板域名不再提供调用入口；地址又不在用户
  * 脑子里（重启浏览器、换设备都可能忘），所以用一次弹窗交代清楚。
  *
- * 看过一次就记住：确认或直接关掉都会把当前地址写进本地记录，只有地址真的变了
- * （母域调整、前缀重置）才会再提示 —— 每次开应用都弹一遍太吵。
+ * 频率：确认或关闭后静默 30 天（手快直接点掉也能再看到一次），勾「不再提示」
+ * 才永久记住；地址真的变了会立刻重提。永久入口在首页 API 信息卡与 API 密钥页。
  */
 export function ApiAddressNoticeDialog() {
   const { t } = useTranslation()
   const user = useAuthStore((state) => state.auth.user)
   const { status } = useStatus()
   const [open, setOpen] = useState(false)
+  const [hideForever, setHideForever] = useState(false)
 
   const urls = useMemo(() => personalApiUrls(user), [user])
   const fingerprint = addressFingerprint(urls)
@@ -46,15 +48,14 @@ export function ApiAddressNoticeDialog() {
 
   useEffect(() => {
     if (!status || urls.length === 0 || !scope) return
-    if (readAckedAddress(scope) === fingerprint) return
+    if (!shouldShowAddressNotice(scope, fingerprint)) return
     setOpen(true)
   }, [status, fingerprint, scope, urls.length])
 
   if (urls.length === 0) return null
 
-  // 确认与关闭都算看过：不写记录的话，每次打开应用都会再弹一次。
   const acknowledge = () => {
-    if (scope && fingerprint) ackAddress(scope, fingerprint)
+    if (scope && fingerprint) ackAddress(scope, fingerprint, hideForever)
   }
   const handleConfirm = () => {
     acknowledge()
@@ -115,7 +116,14 @@ export function ApiAddressNoticeDialog() {
           ))}
         </div>
 
-        <DialogFooter>
+        <DialogFooter className='flex-row items-center justify-between gap-2 sm:justify-between'>
+          <label className='flex items-center gap-2 text-sm'>
+            <Checkbox
+              checked={hideForever}
+              onCheckedChange={(checked) => setHideForever(checked === true)}
+            />
+            {t("Don't show again")}
+          </label>
           <Button onClick={handleConfirm}>{t('Got it')}</Button>
         </DialogFooter>
       </DialogContent>

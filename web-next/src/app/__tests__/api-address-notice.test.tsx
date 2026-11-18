@@ -5,9 +5,10 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import {
+  ACK_SNOOZE_SECONDS,
   ackAddress,
   addressFingerprint,
-  readAckedAddress,
+  shouldShowAddressNotice,
 } from '@/lib/api-address-ack'
 import { useAuthStore } from '@/stores/auth-store'
 
@@ -21,6 +22,7 @@ vi.mock('@/hooks/use-status', () => ({
 
 // 地址协议跟随页面：jsdom 跑在 http://localhost 下。
 const SCHEME = window.location.protocol === 'http:' ? 'http' : 'https'
+const ADDRESS = `${SCHEME}://abc12345.api.example.com`
 
 function signIn(api_label?: string) {
   useAuthStore.getState().auth.setUser({
@@ -44,33 +46,52 @@ afterEach(() => {
 })
 
 describe('ApiAddressNoticeDialog', () => {
-  it('confirms once and remembers the address', async () => {
+  it('shows the dedicated address on first open', async () => {
+    signIn('abc12345')
+    render(<ApiAddressNoticeDialog />)
+
+    await screen.findByRole('dialog')
+    expect(screen.getByText(ADDRESS)).toBeVisible()
+  })
+
+  it('snoozes for 30 days instead of disappearing forever', async () => {
     signIn('abc12345')
     const user = userEvent.setup()
     render(<ApiAddressNoticeDialog />)
 
     await screen.findByRole('dialog')
-    expect(
-      screen.getByText(`${SCHEME}://abc12345.api.example.com`)
-    ).toBeVisible()
-
+    // 不勾「不再提示」：直接确认只静默 30 天，手快的人一个月后还能再看到
     await user.click(screen.getByRole('button', { name: 'Got it' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-    expect(readAckedAddress('1')).toBe(
-      addressFingerprint([`${SCHEME}://abc12345.api.example.com`])
-    )
 
-    // 再次挂载（下次打开应用）不再打扰
+    const fingerprint = addressFingerprint([ADDRESS])
+    expect(shouldShowAddressNotice('1', fingerprint)).toBe(false)
+    expect(
+      shouldShowAddressNotice(
+        '1',
+        fingerprint,
+        Math.floor(Date.now() / 1000) + ACK_SNOOZE_SECONDS + 1
+      )
+    ).toBe(true)
+  })
+
+  it('remembers the address forever once "don\'t show again" is checked', async () => {
+    signIn('abc12345')
+    const user = userEvent.setup()
     render(<ApiAddressNoticeDialog />)
-    await new Promise((resolve) => setTimeout(resolve, 50))
-    expect(screen.queryByRole('dialog')).toBeNull()
+
+    await screen.findByRole('dialog')
+    await user.click(screen.getByRole('checkbox'))
+    await user.click(screen.getByRole('button', { name: 'Got it' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+
+    const fingerprint = addressFingerprint([ADDRESS])
+    const oneYearLater = Math.floor(Date.now() / 1000) + 365 * 24 * 60 * 60
+    expect(shouldShowAddressNotice('1', fingerprint, oneYearLater)).toBe(false)
   })
 
   it('comes back when the address changes', async () => {
-    ackAddress(
-      '1',
-      addressFingerprint([`${SCHEME}://abc12345.api.example.com`])
-    )
+    ackAddress('1', addressFingerprint([ADDRESS]), true)
     signIn('zzzz9999')
     render(<ApiAddressNoticeDialog />)
     expect(await screen.findByRole('dialog')).toBeInTheDocument()
