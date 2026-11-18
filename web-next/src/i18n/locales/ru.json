@@ -9542,6 +9542,9 @@
     "Your API domain": "Ваш домен API",
     "Your account has no dedicated API address yet. Contact the administrator.": "Этой учётной записи ещё не назначен отдельный адрес API. Обратитесь к администратору.",
     "No dedicated API address is assigned to this account yet": "Этой учётной записи ещё не назначен отдельный адрес API",
-    "Your dedicated API addresses and latency checks": "Ваши выделенные адреса API и проверка задержки"
+    "Your dedicated API addresses and latency checks": "Ваши выделенные адреса API и проверка задержки",
+    "Your dedicated API address": "Ваш выделенный адрес API",
+    "Model requests are served only from this address. Use a key of this account.": "Запросы к моделям обслуживаются только по этому адресу. Используйте ключ этого аккаунта.",
+    "Don't show again": "Больше не показывать"
   }
 }

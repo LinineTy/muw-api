@@ -5,6 +5,7 @@ import { LayoutProvider } from '@/context/layout-provider'
 import { SearchProvider } from '@/context/search-provider'
 import { useIsMobile } from '@/hooks/use-mobile'
 
+import { ApiAddressNoticeDialog } from './api-address-notice'
 import { DesktopShell } from './desktop-shell'
 import { MobileShell } from './mobile-shell'
 
@@ -29,6 +30,8 @@ export function AppShell() {
           data-shell='app'
         >
           {isMobile ? <MobileShell /> : <DesktopShell />}
+          {/* 分域后地址不在用户脑子里：进壳先交代一次，勾了不再显示才罢休。 */}
+          <ApiAddressNoticeDialog />
         </SidebarProvider>
       </SearchProvider>
     </LayoutProvider>

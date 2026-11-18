@@ -9542,6 +9542,9 @@
     "Your API domain": "Your API domain",
     "Your account has no dedicated API address yet. Contact the administrator.": "Your account has no dedicated API address yet. Contact the administrator.",
     "No dedicated API address is assigned to this account yet": "No dedicated API address is assigned to this account yet",
-    "Your dedicated API addresses and latency checks": "Your dedicated API addresses and latency checks"
+    "Your dedicated API addresses and latency checks": "Your dedicated API addresses and latency checks",
+    "Your dedicated API address": "Your dedicated API address",
+    "Model requests are served only from this address. Use a key of this account.": "Model requests are served only from this address. Use a key of this account.",
+    "Don't show again": "Don't show again"
   }
 }

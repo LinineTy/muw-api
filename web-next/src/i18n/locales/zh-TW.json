@@ -9542,6 +9542,9 @@
     "Your API domain": "你的專屬網域",
     "Your account has no dedicated API address yet. Contact the administrator.": "該帳號尚未分配專屬 API 位址，請聯絡管理員",
     "No dedicated API address is assigned to this account yet": "該帳號尚未分配專屬 API 位址",
-    "Your dedicated API addresses and latency checks": "本帳號的專屬 API 位址與延遲測試"
+    "Your dedicated API addresses and latency checks": "本帳號的專屬 API 位址與延遲測試",
+    "Your dedicated API address": "你的專屬 API 位址",
+    "Model requests are served only from this address. Use a key of this account.": "模型呼叫只從這個位址提供，請使用本帳號的密鑰。",
+    "Don't show again": "不再顯示"
   }
 }

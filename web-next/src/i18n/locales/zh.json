@@ -9542,6 +9542,9 @@
     "Your API domain": "你的专属域",
     "Your account has no dedicated API address yet. Contact the administrator.": "该账号尚未分配专属 API 地址，请联系管理员",
     "No dedicated API address is assigned to this account yet": "该账号尚未分配专属 API 地址",
-    "Your dedicated API addresses and latency checks": "本账号的专属 API 地址与延迟测试"
+    "Your dedicated API addresses and latency checks": "本账号的专属 API 地址与延迟测试",
+    "Your dedicated API address": "你的专属 API 地址",
+    "Model requests are served only from this address. Use a key of this account.": "模型调用只从这个地址提供，请使用本账号的密钥。",
+    "Don't show again": "不再显示"
   }
 }
