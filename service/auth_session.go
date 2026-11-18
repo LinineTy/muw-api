@@ -105,6 +105,7 @@ func createLoginSession(userID int, expectedAuthVersion int64, loginMethod, ip, 
 		return nil, err
 	}
 	bundle.EvictedSessions = int(evicted)
+	observeLoginDevice(userID, ip, userAgent)
 	return bundle, nil
 }
 

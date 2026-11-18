@@ -164,3 +164,11 @@ func notifyUserStatusChanged(c *gin.Context, userId int, status string) {
 	_ = service.NotifyUserEvent(userId, dto.NotifyTypeUserStatus, "账号状态变更："+status, content,
 		map[string]string{"status": status, "reason": "管理员操作", "time": now}, "")
 }
+
+// notifyTokenChanged API 密钥 / 访问令牌增删通知。
+func notifyTokenChanged(userId int, action, name string) {
+	now := notifyTimeText()
+	content := fmt.Sprintf("你的账号在 %s %s了 API 密钥「%s」。\n如果不是你本人操作，请立即删除该密钥并修改密码。", now, action, name)
+	_ = service.NotifyUserEvent(userId, dto.NotifyTypeSecurityToken, "API 密钥已"+action+"："+name, content,
+		map[string]string{"action": action, "name": name, "time": now}, "")
+}

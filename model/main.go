@@ -387,6 +387,9 @@ func migrateDB() error {
 	if err := ensureNotifyDeliveryTable(DB); err != nil {
 		return err
 	}
+	if err := ensureUserLoginDeviceTable(DB); err != nil {
+		return err
+	}
 	if err := ensureUserAccessTokenTable(DB); err != nil {
 		return err
 	}
@@ -1608,6 +1611,14 @@ func ensureNotifyDeliveryTable(db *gorm.DB) error {
 		return nil
 	}
 	return db.Migrator().CreateTable(&NotifyDelivery{})
+}
+
+// ensureUserLoginDeviceTable 幂等建 user_login_devices 表（新设备登录提醒）。理由同上。
+func ensureUserLoginDeviceTable(db *gorm.DB) error {
+	if db.Migrator().HasTable(&UserLoginDevice{}) {
+		return nil
+	}
+	return db.Migrator().CreateTable(&UserLoginDevice{})
 }
 
 // ensureUserAccessTokenTable 幂等建 user_access_tokens 表（上游的作用域访问令牌）。

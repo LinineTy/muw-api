@@ -176,6 +176,7 @@ func CreateAccessToken(c *gin.Context) {
 		writeSecurityOperationError(c, err)
 		return
 	}
+	notifyTokenChanged(identity.UserID, "创建", token.Name)
 	recordUserSecurityAudit(c, identity.UserID, "access_token.generate", map[string]any{
 		"token_id":   token.Id,
 		"name":       token.Name,
@@ -299,6 +300,7 @@ func DeleteAccessToken(c *gin.Context) {
 		writeSecurityOperationError(c, err)
 		return
 	}
+	notifyTokenChanged(identity.UserID, "删除", token.Name)
 	recordUserSecurityAudit(c, identity.UserID, "access_token.revoke", map[string]any{"token_id": token.Id, "name": token.Name, "token_ref": token.TokenHash})
 	common.ApiSuccess(c, nil)
 }

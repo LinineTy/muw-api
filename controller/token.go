@@ -370,6 +370,7 @@ func AddToken(c *gin.Context) {
 		return
 	}
 	params["id"] = cleanToken.Id
+	notifyTokenChanged(c.GetInt("id"), "创建", cleanToken.Name)
 	common.SetContextKey(c, constant.ContextKeyTokenAuditSucceeded, true)
 	c.JSON(http.StatusOK, gin.H{
 		"success": true,
@@ -393,6 +394,7 @@ func DeleteToken(c *gin.Context) {
 		return
 	}
 	common.SetContextKey(c, constant.ContextKeyTokenAuditSucceeded, true)
+	notifyTokenChanged(userId, "删除", token.Name)
 	c.JSON(http.StatusOK, gin.H{
 		"success": true,
 		"message": "",
