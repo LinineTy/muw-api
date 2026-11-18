@@ -36,7 +36,6 @@ import {
   TooltipTrigger,
 } from '@/components/ui/tooltip'
 import { usePricingData } from '@/features/pricing/hooks/use-pricing-data'
-import { describeUserAgent } from '@/features/usage-logs/lib/user-agent'
 import {
   normalizeTierLabel,
   parseTaskTiersFromExpr,
@@ -50,6 +49,7 @@ import { taskUsageUnitLabel } from '@/features/pricing/lib/task-price-display'
 import type { BillingUsageSchema } from '@/features/pricing/types'
 import { SystemRejectBadge } from '@/features/usage-logs/components/system-reject-badge'
 import { getSystemRejectKind } from '@/features/usage-logs/lib/system-reject'
+import { describeUserAgent } from '@/features/usage-logs/lib/user-agent'
 import { getUserAvatarFallback, getUserAvatarStyle } from '@/lib/avatar'
 import { formatBillingCurrencyFromUSD } from '@/lib/currency'
 import { formatLogQuota, formatTimestampToDate } from '@/lib/format'
@@ -746,6 +746,8 @@ export function useCommonLogsColumns(
           if (!ua) {
             return <span className='text-muted-foreground/40 text-xs'>—</span>
           }
+          // 认不出来的 UA 只显示占位符，原文留在悬停提示里，不把整串塞进表格。
+          const clientLabel = describeUserAgent(ua) || '—'
 
           return (
             <TooltipProvider>
@@ -756,7 +758,7 @@ export function useCommonLogsColumns(
                     <span className='block max-w-[150px] cursor-default truncate text-xs' />
                   }
                 >
-                  {describeUserAgent(ua)}
+                  {clientLabel}
                 </TooltipTrigger>
                 <TooltipContent className='max-w-sm break-all'>
                   {ua}
