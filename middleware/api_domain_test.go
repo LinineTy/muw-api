@@ -174,3 +174,34 @@ func TestApiDomainNotARelayRoute(t *testing.T) {
 	assert.Equal(t, http.StatusNotFound, guardRequest(engine, "api.example.com", "/dashboard").Code)
 	assert.Equal(t, http.StatusOK, guardRequest(engine, "panel.example.com", "/dashboard").Code)
 }
+
+// 404 的形态跟着请求方走：浏览器拿一份静态页面说清原因，SDK 仍拿 JSON。
+func TestApiDomainNotFoundContentNegotiation(t *testing.T) {
+	setupApiDomainGuardTest(t, []string{"api.example.com"}, false)
+	engine := gin.New()
+	engine.Use(ApiDomainRelayPathGuard())
+	engine.GET("/dashboard", func(c *gin.Context) { c.String(http.StatusOK, "should not reach") })
+
+	request := httptest.NewRequest(http.MethodGet, "/dashboard", nil)
+	request.Host = "api.example.com"
+	request.Header.Set("Accept", "text/html,application/xhtml+xml")
+	recorder := httptest.NewRecorder()
+	engine.ServeHTTP(recorder, request)
+
+	assert.Equal(t, http.StatusNotFound, recorder.Code)
+	assert.Contains(t, recorder.Header().Get("Content-Type"), "text/html")
+	body := recorder.Body.String()
+	assert.Contains(t, body, "404")
+	assert.Contains(t, body, "/v1")
+	// 页面里不放任何跳转链接，也不出现站点/面板地址：API 域不替面板做任何宣传。
+	assert.NotContains(t, body, "<a ")
+	assert.NotContains(t, body, "http://")
+	assert.NotContains(t, body, "https://")
+	assert.NotContains(t, body, "面板")
+	assert.NotContains(t, body, "控制台")
+
+	json := guardRequest(engine, "api.example.com", "/dashboard")
+	assert.Equal(t, http.StatusNotFound, json.Code)
+	assert.Contains(t, json.Header().Get("Content-Type"), "application/json")
+	assert.Contains(t, json.Body.String(), "not found")
+}

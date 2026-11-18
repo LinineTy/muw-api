@@ -13,6 +13,67 @@ import (
 	"gorm.io/gorm"
 )
 
+// apiDomainNotFoundPage 是 API 域专用的 404 页面。
+//
+// 这里刻意做成一份自包含的静态 HTML：不引脚本、不带任何跳转链接，只是一个说明——浏览器的
+// Accept 是 text/html，而 API 客户端发的是 JSON 语义，后者仍拿 JSON。
+const apiDomainNotFoundPage = `<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>404</title>
+<style>
+  :root { color-scheme: light dark; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
+    padding: 24px; background: #f6f6f7; color: #1b1b1f;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  }
+  main { width: 100%; max-width: 460px; }
+  .code { font-size: 64px; font-weight: 700; letter-spacing: -2px; line-height: 1; margin: 0 0 12px; color: #8a8a94; }
+  h1 { font-size: 18px; margin: 0 0 8px; font-weight: 600; }
+  p { margin: 0 0 10px; font-size: 14px; line-height: 1.65; color: #5b5b66; }
+  code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; }
+  .paths { margin: 16px 0 0; padding: 12px 14px; border: 1px solid #e3e3e8; border-radius: 10px; background: #fff; }
+  .paths p { margin: 0; }
+  @media (prefers-color-scheme: dark) {
+    body { background: #141416; color: #ececf1; }
+    p { color: #a0a0ab; }
+    .code { color: #6f6f7a; }
+    .paths { border-color: #2a2a30; background: #1c1c20; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <p class="code">404</p>
+  <h1>这个地址不提供网页</h1>
+  <p>这是一台 API 专用域名，只承载模型调用。</p>
+  <div class="paths">
+    <p>可用的调用入口：<code>/v1</code> · <code>/v1beta</code> · <code>/mj</code></p>
+  </div>
+  <p>浏览器在这里没有可看的内容。</p>
+</main>
+</body>
+</html>
+`
+
+// apiDomainNotFound 返回 API 域的 404：浏览器拿静态页面，API 客户端仍拿 JSON。
+func apiDomainNotFound(c *gin.Context) {
+	accept := strings.ToLower(c.GetHeader("Accept"))
+	if strings.Contains(accept, "text/html") {
+		c.Data(http.StatusNotFound, "text/html; charset=utf-8", []byte(apiDomainNotFoundPage))
+		c.Abort()
+		return
+	}
+	c.AbortWithStatusJSON(http.StatusNotFound, gin.H{
+		"success": false,
+		"message": "not found",
+	})
+}
+
 // ApiDomainBindingGuard 校验请求域与密钥归属是否同一个用户。
 //
 // 开启后每个用户拿到 <label>.<ApiDomain>，只有该用户的密钥能在这个域上调用；
@@ -130,10 +191,7 @@ func ApiDomainRelayPathGuard() gin.HandlerFunc {
 			c.Next()
 			return
 		}
-		c.AbortWithStatusJSON(http.StatusNotFound, gin.H{
-			"success": false,
-			"message": "not found",
-		})
+		apiDomainNotFound(c)
 	}
 }
 
@@ -145,9 +203,6 @@ func ApiDomainNotARelayRoute() gin.HandlerFunc {
 			c.Next()
 			return
 		}
-		c.AbortWithStatusJSON(http.StatusNotFound, gin.H{
-			"success": false,
-			"message": "not found",
-		})
+		apiDomainNotFound(c)
 	}
 }
