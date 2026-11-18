@@ -29,15 +29,17 @@ import { useAuthStore } from '@/stores/auth-store'
  * 进桌面壳时提示本账号的专属 API 地址。
  *
  * 分域之后模型接口只认 <前缀>.<母域>，面板域名不再提供调用入口；地址又不在用户
- * 脑子里（重启浏览器、换设备都可能忘），所以用一次弹窗交代清楚。勾「不再显示」
- * 后记下当前地址，地址真的变了会再弹。
+ * 脑子里（重启浏览器、换设备都可能忘），所以用一次弹窗交代清楚。
+ *
+ * 「不再显示」默认**不勾**：不主动替用户做决定，勾了才记下当前地址；地址真的变了
+ * 记录对不上，还会再提醒一次。
  */
 export function ApiAddressNoticeDialog() {
   const { t } = useTranslation()
   const user = useAuthStore((state) => state.auth.user)
   const { status } = useStatus()
   const [open, setOpen] = useState(false)
-  const [hideAgain, setHideAgain] = useState(true)
+  const [hideAgain, setHideAgain] = useState(false)
 
   const urls = useMemo(() => personalApiUrls(user), [user])
   const fingerprint = addressFingerprint(urls)

@@ -13,11 +13,10 @@ import { useAuthStore } from '@/stores/auth-store'
 
 import { ApiAddressNoticeDialog } from '../api-address-notice'
 
+// status 必须是稳定引用：每次 render 造新对象会让弹窗的 effect 反复触发、关不掉。
+const STABLE_STATUS = { api_domains: ['api.example.com'] }
 vi.mock('@/hooks/use-status', () => ({
-  useStatus: () => ({
-    status: { api_domains: ['api.example.com'] },
-    loading: false,
-  }),
+  useStatus: () => ({ status: STABLE_STATUS, loading: false }),
 }))
 
 function signIn(api_label?: string) {
@@ -42,23 +41,35 @@ afterEach(() => {
 })
 
 describe('ApiAddressNoticeDialog', () => {
-  it('shows the dedicated address and remembers it once confirmed', async () => {
+  it('shows the dedicated address without pre-checking "don\'t show again"', async () => {
     signIn('abc12345')
     const user = userEvent.setup()
     render(<ApiAddressNoticeDialog />)
 
     await screen.findByRole('dialog')
-    expect(
-      screen.getByText('https://abc12345.api.example.com')
-    ).toBeInTheDocument()
+    expect(screen.getByText('https://abc12345.api.example.com')).toBeVisible()
+    const checkbox = screen.getByRole('checkbox')
+    expect(checkbox).not.toBeChecked()
 
+    // 不勾就确认：这次不再弹，但下次进壳还会提示
+    await user.click(screen.getByRole('button', { name: 'Got it' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(readAckedAddress()).toBeNull()
+  })
+
+  it('remembers the address once "don\'t show again" is checked', async () => {
+    signIn('abc12345')
+    const user = userEvent.setup()
+    render(<ApiAddressNoticeDialog />)
+
+    await screen.findByRole('dialog')
+    await user.click(screen.getByRole('checkbox'))
     await user.click(screen.getByRole('button', { name: 'Got it' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     expect(readAckedAddress()).toBe(
       addressFingerprint(['https://abc12345.api.example.com'])
     )
 
-    // 再进一次不再打扰
     render(<ApiAddressNoticeDialog />)
     await new Promise((resolve) => setTimeout(resolve, 50))
     expect(screen.queryByRole('dialog')).toBeNull()
@@ -69,20 +80,11 @@ describe('ApiAddressNoticeDialog', () => {
     signIn('zzzz9999')
     render(<ApiAddressNoticeDialog />)
     expect(await screen.findByRole('dialog')).toBeInTheDocument()
-    expect(
-      screen.getByText('https://zzzz9999.api.example.com')
-    ).toBeInTheDocument()
+    expect(screen.getByText('https://zzzz9999.api.example.com')).toBeVisible()
   })
 
-  it('stays quiet without a label or when already acknowledged', async () => {
+  it('stays quiet without a label', async () => {
     signIn(undefined)
-    const { unmount } = render(<ApiAddressNoticeDialog />)
-    await new Promise((resolve) => setTimeout(resolve, 50))
-    expect(screen.queryByRole('dialog')).toBeNull()
-    unmount()
-
-    signIn('abc12345')
-    ackAddress(addressFingerprint(['https://abc12345.api.example.com']))
     render(<ApiAddressNoticeDialog />)
     await new Promise((resolve) => setTimeout(resolve, 50))
     expect(screen.queryByRole('dialog')).toBeNull()
