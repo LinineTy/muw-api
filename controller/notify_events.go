@@ -172,3 +172,46 @@ func notifyTokenChanged(userId int, action, name string) {
 	_ = service.NotifyUserEvent(userId, dto.NotifyTypeSecurityToken, "API 密钥已"+action+"："+name, content,
 		map[string]string{"action": action, "name": name, "time": now}, "")
 }
+
+// notifyInviteActivated 邀请码激活结果。
+func notifyInviteActivated(userId int, result string) {
+	now := notifyTimeText()
+	content := fmt.Sprintf("你的邀请码激活于 %s 完成：%s。\n如有疑问，请联系站点管理员。", now, result)
+	_ = service.NotifyUserEvent(userId, dto.NotifyTypeInviteActivated, "邀请码激活结果", content,
+		map[string]string{"time": now, "result": result}, "")
+}
+
+// notifyGroupChanged 用户组变化。
+func notifyGroupChanged(c *gin.Context, userId int, before, after string) {
+	if before == after {
+		return
+	}
+	now := notifyTimeText()
+	content := fmt.Sprintf("你的用户组已于 %s 由 %s 变更为 %s，可用模型与价格可能随之变化。", now, before, after)
+	_ = service.NotifyUserEvent(userId, dto.NotifyTypeGroupChange, "用户组已变更："+after, content,
+		map[string]string{"group_before": before, "group_after": after, "time": now}, "")
+}
+
+// notifyApiDomainChanged 专属 API 地址变更（前缀或母域导致主地址变化时）。
+func notifyApiDomainChanged(c *gin.Context, userId int, oldLabel, newLabel string) {
+	if oldLabel == newLabel || newLabel == "" {
+		return
+	}
+	domains := common.ApiDomains
+	if len(domains) == 0 && common.ApiDomain != "" {
+		domains = []string{common.ApiDomain}
+	}
+	if len(domains) == 0 {
+		return
+	}
+	domain := domains[0]
+	oldAddress := ""
+	if oldLabel != "" {
+		oldAddress = oldLabel + "." + domain
+	}
+	newAddress := newLabel + "." + domain
+	now := notifyTimeText()
+	content := fmt.Sprintf("你的专属 API 地址已于 %s 变更：\n原地址：%s\n新地址：%s\n请及时更新客户端配置；旧地址可能已停止服务。", now, oldAddress, newAddress)
+	_ = service.NotifyUserEvent(userId, dto.NotifyTypeApiDomainChange, "专属 API 地址已变更", content,
+		map[string]string{"old_address": oldAddress, "new_address": newAddress, "time": now}, "")
+}

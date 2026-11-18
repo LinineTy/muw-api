@@ -254,6 +254,9 @@ func GetUserCreditScoreExempt(userId int) (bool, error) {
 // 审计"。倍率与上限统计放在拿到锁之后、事务内进行：并发扣分会在行锁上排队，后到的
 // 请求能读到先前扣分（锁内首读建立于锁后快照），每日上限因此有效，不会被并发突发绕过。
 // 返回实际扣除点数（0=被上限拦下/无需扣）与更新后余额。
+// CreditScoreChangeHook 在自动扣分提交后调用（service 注册发通知）。
+var CreditScoreChangeHook func(userId, applied, newBalance int, reason string)
+
 func ApplyCreditScoreDeduction(userId int, source string, basePoints int, maxScore int, repeatTiers []operation_setting.RepeatMultiplierTier, maxDailyDeduction int, windowStart int64, log *CreditScoreLog) (applied int, newBalance int, err error) {
 	if userId <= 0 || log == nil {
 		return 0, 0, errors.New("invalid params")
@@ -329,6 +332,9 @@ func ApplyCreditScoreDeduction(userId int, source string, basePoints int, maxSco
 	})
 	if err != nil {
 		return 0, 0, err
+	}
+	if applied != 0 && CreditScoreChangeHook != nil {
+		CreditScoreChangeHook(userId, applied, newBalance, log.Reason)
 	}
 	return applied, newBalance, nil
 }

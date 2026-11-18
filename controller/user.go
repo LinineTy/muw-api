@@ -528,6 +528,7 @@ func ActivateInviteCode(c *gin.Context) {
 		common.ApiErrorI18n(c, i18n.MsgDatabaseError)
 		return
 	}
+	notifyInviteActivated(id, "激活成功")
 	// 激活成功即结清宽限记录（没有未结记录时是空操作）。
 	if err := model.ResolveInviteTrapGrace(id, model.InviteTrapGraceReasonActivated); err != nil {
 		common.SysError("resolve invite trap grace failed: " + err.Error())
@@ -1073,6 +1074,7 @@ func UpdateUser(c *gin.Context) {
 		return
 	}
 	if groupChanged {
+		notifyGroupChanged(c, updatedUser.Id, originUser.Group, updatedUser.Group)
 		if err := model.RefreshUserGroupCache(updatedUser.Id); err != nil {
 			common.SysError(fmt.Sprintf("failed to refresh user group cache after admin group change for user %d: %v", updatedUser.Id, err))
 		}
@@ -1092,6 +1094,9 @@ func UpdateUser(c *gin.Context) {
 	if err := model.PublishUserAuthCache(updatedUser.Id); err != nil {
 		common.ApiError(c, err)
 		return
+	}
+	if apiLabelChanged {
+		notifyApiDomainChanged(c, updatedUser.Id, originUser.ApiLabel, apiLabelToApply)
 	}
 	if updatePassword {
 		notifyPasswordChanged(c, updatedUser.Id, "管理员重置")

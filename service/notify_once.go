@@ -3,6 +3,7 @@ package service
 
 import (
 	"fmt"
+	"time"
 
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/model"
@@ -41,6 +42,12 @@ func NotifyUserEvent(userId int, notifyType, title, content string, vars map[str
 // init 注册充值订单关闭（失败/过期）的投递：model 不能反向依赖 service，
 // 用回调把通知接在状态变更提交之后。
 func init() {
+	model.CreditScoreChangeHook = func(userId, applied, newBalance int, reason string) {
+		content := fmt.Sprintf("你的信用分因「%s」扣减 %d 分，当前 %d 分。", reason, applied, newBalance)
+		_ = NotifyUserEvent(userId, dto.NotifyTypeCreditChange, "信用分已变更", content,
+			map[string]string{"delta": fmt.Sprintf("-%d", applied), "score": fmt.Sprintf("%d", newBalance), "reason": reason},
+			fmt.Sprintf("credit-deduct:%d:%d", userId, time.Now().UnixNano()))
+	}
 	model.TopUpStatusChangeHook = func(topUp *model.TopUp, status string) {
 		if topUp == nil || topUp.UserId <= 0 {
 			return
