@@ -117,9 +117,7 @@ describe('NotificationsDialog', () => {
 
     fireEvent.click(await screen.findByTestId('notification-mark-read-2'))
 
-    await waitFor(() =>
-      expect(markNotificationsRead).toHaveBeenCalledWith([2])
-    )
+    await waitFor(() => expect(markNotificationsRead).toHaveBeenCalledWith([2]))
     expect(markAllNotificationsRead).not.toHaveBeenCalled()
     // 该条不再是未读、高亮消失，角标跟着 -1
     await waitFor(() => expect(unreadRows()).toHaveLength(0))
@@ -149,9 +147,7 @@ describe('NotificationsDialog', () => {
 
     fireEvent.click(await screen.findByTestId('notification-mark-read-2'))
 
-    await waitFor(() =>
-      expect(getUserNotifications).toHaveBeenCalledTimes(2)
-    )
+    await waitFor(() => expect(getUserNotifications).toHaveBeenCalledTimes(2))
   })
 
   it('没有消息时给空态，不调任何已读接口', async () => {
@@ -170,9 +166,15 @@ describe('NotificationsDialog', () => {
     expect(markAllNotificationsRead).not.toHaveBeenCalled()
     expect(markNotificationsRead).not.toHaveBeenCalled()
     // 空态没有可删的东西：单条删除与两个清空动作都不渲染
-    expect(screen.queryByTestId('notifications-clear-all')).not.toBeInTheDocument()
-    expect(screen.queryByTestId('notifications-clear-read')).not.toBeInTheDocument()
-    expect(screen.queryByTestId('notification-delete-1')).not.toBeInTheDocument()
+    expect(
+      screen.queryByTestId('notifications-clear-all')
+    ).not.toBeInTheDocument()
+    expect(
+      screen.queryByTestId('notifications-clear-read')
+    ).not.toBeInTheDocument()
+    expect(
+      screen.queryByTestId('notification-delete-1')
+    ).not.toBeInTheDocument()
   })
 
   it('删除按钮常驻（不靠 hover 才出现）：已读行也有', async () => {
@@ -300,26 +302,25 @@ describe('NotificationsDialog', () => {
     ).toBeInTheDocument()
   })
 })
-  // 同类事件（充值、兑换等）归到一个分栏，按逗号分隔的多类型查询。
-  it('同类事件归入一个分栏，按逗号分隔的类型查询', async () => {
-    vi.mocked(getUserNotifications).mockResolvedValue({
-      ...page,
-      counts: [
-        { type: 'topup_succeeded', total: 1, unread: 1 },
-        { type: 'redemption_claim', total: 1, unread: 0 },
-      ],
-    })
-
-    renderDialog()
-
-    fireEvent.click(await screen.findByTestId('notifications-tab-wallet'))
-
-    await waitFor(() =>
-      expect(getUserNotifications).toHaveBeenLastCalledWith(
-        expect.objectContaining({
-          type: 'topup_succeeded,redemption_claim,quota_adjusted,space_quota_changed,payment_failed',
-        })
-      )
-    )
+// 同类事件（充值、兑换等）归到一个分栏，按逗号分隔的多类型查询。
+it('同类事件归入一个分栏，按逗号分隔的类型查询', async () => {
+  vi.mocked(getUserNotifications).mockResolvedValue({
+    ...page,
+    counts: [
+      { type: 'topup_success', total: 1, unread: 1 },
+      { type: 'redemption_claim', total: 1, unread: 0 },
+    ],
   })
 
+  renderDialog()
+
+  fireEvent.click(await screen.findByTestId('notifications-tab-wallet'))
+
+  await waitFor(() =>
+    expect(getUserNotifications).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        type: 'topup_success,redemption_claim,quota_adjusted,space_purchase,payment_failed',
+      })
+    )
+  )
+})

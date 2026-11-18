@@ -45,7 +45,7 @@ const NOTIFICATION_TABS: { key: string; value: string; label: string }[] = [
   {
     key: 'wallet',
     value:
-      'topup_succeeded,redemption_claim,quota_adjusted,space_quota_changed,payment_failed',
+      'topup_success,redemption_claim,quota_adjusted,space_purchase,payment_failed',
     label: 'Wallet',
   },
   {
