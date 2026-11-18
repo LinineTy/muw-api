@@ -28,6 +28,18 @@ describe('describeUserAgent', () => {
     expect(describeUserAgent('claude-code/2.0.1')).toBe('Claude Code')
   })
 
+  test('Codex CLI 的 TUI 版本也归到 Codex CLI', () => {
+    expect(
+      describeUserAgent(
+        'codex-tui/0.167.0 (Mac OS 15.3.2; arm64) iTerm.app/3.6.9 (codex-tui; 0.167.0)'
+      )
+    ).toBe('Codex CLI')
+  })
+
+  test('Kelivo 是 Flutter 客户端，不会被当成 Dart', () => {
+    expect(describeUserAgent('Kelivo/1.9.0 (Dart:io)')).toBe('Kelivo')
+  })
+
   test('Electron 客户端排在浏览器之前：Cursor 不会被认成 Chrome', () => {
     expect(
       describeUserAgent(

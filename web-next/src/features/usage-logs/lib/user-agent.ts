@@ -22,7 +22,8 @@ type ClientRule = {
 const CLIENT_RULES: ClientRule[] = [
   // ---- 终端 / 编辑器里的编码 Agent ----
   { pattern: /claude-cli|claude-code/i, name: 'Claude Code' },
-  { pattern: /codex-cli/i, name: 'Codex CLI' },
+  // Codex CLI 的交互界面（TUI）发的是 codex-tui，与 codex-cli 是同一个工具
+  { pattern: /codex[-_](cli|tui)/i, name: 'Codex CLI' },
   { pattern: /gemini-cli/i, name: 'Gemini CLI' },
   { pattern: /qwen-code/i, name: 'Qwen Code' },
   { pattern: /opencode/i, name: 'OpenCode' },
@@ -41,6 +42,8 @@ const CLIENT_RULES: ClientRule[] = [
   { pattern: /chatgpt-next-web|nextchat/i, name: 'NextChat' },
   { pattern: /lobe-?chat/i, name: 'LobeChat' },
   { pattern: /open-?webui/i, name: 'Open WebUI' },
+  // Flutter 聊天客户端，UA 里同时带 Dart，必须排在 Dart 规则之前
+  { pattern: /kelivo/i, name: 'Kelivo' },
   { pattern: /dify[/ ]/i, name: 'Dify' },
   { pattern: /n8n[/ ]/i, name: 'n8n' },
   { pattern: /litellm/i, name: 'LiteLLM' },
