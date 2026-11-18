@@ -202,6 +202,11 @@ type Descriptor struct {
 	// （等价于「这类通知发往」一个都不勾）。管理员打开后按常规路由投递。
 	DefaultDisabled bool `json:"default_disabled,omitempty"`
 
+	// DefaultChannels 是管理员没配过时这类通知默认使用的通道（键：web/email/...）。
+	// nil = 跟随站点通道总闸；非 nil 时只在这些通道里投递。公告用它把默认面收窄到站内，
+	// 避免一次群发把全站用户的邮箱都写一遍。
+	DefaultChannels []string `json:"default_channels,omitempty"`
+
 	DefaultSubject func(lang string) string `json:"-"`
 	DefaultBody    func(lang string) string `json:"-"`
 }

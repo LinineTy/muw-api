@@ -385,8 +385,10 @@ var userEventDescriptors = []Descriptor{
 		Trigger:    "管理员保存公告列表且新增条目已到发布时间时，向所有启用用户群发一次。",
 		Recipients: "所有启用中的用户",
 		Channels:   userAllChannels,
-		RateLimit:  "每条公告一次；同一公告不重复发送",
-		Editable:   true,
+		// 公告默认只进站内：群发面太大，需要发信时由管理员显式勾上。
+		DefaultChannels: []string{dto.NotifyTypeWeb},
+		RateLimit:       "每条公告一次；同一公告不重复发送",
+		Editable:        true,
 		Vars: []VarInfo{
 			{Name: "title", Label: "公告标题", Sample: "模型价格调整"},
 			{Name: "content", Label: "公告内容", Sample: "自 12 月 1 日起……"},
