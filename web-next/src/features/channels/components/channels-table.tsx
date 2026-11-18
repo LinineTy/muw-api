@@ -187,7 +187,7 @@ export function ChannelsTable() {
   // 账户筛选走服务端：'all' 与空值都不传，'none' 表示未绑定账户。
   const accountParam =
     accountFilter.length > 0 && !accountFilter.includes('all')
-      ? accountFilter[0]
+      ? accountFilter.join(',')
       : undefined
   const {
     value: modelFilter,

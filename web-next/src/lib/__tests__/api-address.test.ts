@@ -13,6 +13,9 @@ function status(data: Record<string, unknown>): SystemStatus {
   return { success: true, data } as SystemStatus
 }
 
+// 地址协议跟随页面：jsdom 跑在 http://localhost 下，这里按同样的规则取。
+const SCHEME = window.location.protocol === 'http:' ? 'http' : 'https'
+
 describe('personalApiUrls', () => {
   test('每个母域一个地址，第一个是主地址', () => {
     expect(
@@ -21,15 +24,15 @@ describe('personalApiUrls', () => {
         api_domains: ['api.example.com', 'eu.api.example.com'],
       })
     ).toEqual([
-      'https://abc12345.api.example.com',
-      'https://abc12345.eu.api.example.com',
+      `${SCHEME}://abc12345.api.example.com`,
+      `${SCHEME}://abc12345.eu.api.example.com`,
     ])
   })
 
   test('只有单值母域时也能拼出地址', () => {
     expect(
       personalApiUrls({ api_label: 'abc12345', api_domain: 'api.example.com' })
-    ).toEqual(['https://abc12345.api.example.com'])
+    ).toEqual([`${SCHEME}://abc12345.api.example.com`])
   })
 
   test('标签归一化：去空白、转小写', () => {
@@ -38,7 +41,7 @@ describe('personalApiUrls', () => {
         api_label: '  ABC12345 ',
         api_domains: ['api.example.com'],
       })
-    ).toEqual(['https://abc12345.api.example.com'])
+    ).toEqual([`${SCHEME}://abc12345.api.example.com`])
   })
 
   test('没有前缀或母域时返回空数组', () => {
@@ -83,7 +86,7 @@ describe('resolveApiBaseUrl', () => {
           api_domains: ['api.example.com'],
         })
       )
-    ).toBe('https://abc12345.api.example.com')
+    ).toBe(`${SCHEME}://abc12345.api.example.com`)
   })
 
   test('站点已分域但账号没有前缀时不给地址', () => {

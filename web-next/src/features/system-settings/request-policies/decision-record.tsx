@@ -1,5 +1,12 @@
-import { useTranslation } from 'react-i18next'
 import type { TFunction } from 'i18next'
+import { ChevronRight } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
+
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from '@/components/ui/collapsible'
 
 import type { PolicyEvent } from './api'
 import { policyLabel } from './policy-label'
@@ -64,7 +71,10 @@ function eventFacts(
     })
   }
   if (event.health) {
-    facts.push({ label: t('Channel health'), value: policyLabel(t, event.health) })
+    facts.push({
+      label: t('Channel health'),
+      value: policyLabel(t, event.health),
+    })
   }
   if (event.budget_left !== undefined && event.budget_left !== null) {
     facts.push({
@@ -75,14 +85,19 @@ function eventFacts(
   if (event.backoff_ms) {
     facts.push({ label: t('Backoff wait'), value: `${event.backoff_ms} ms` })
   }
-  facts.push({ label: t('Source'), value: policyLabel(t, event.decision.source) })
+  facts.push({
+    label: t('Source'),
+    value: policyLabel(t, event.decision.source),
+  })
   return facts
 }
 
 function headlineClass(action: string, isSkip: boolean): string {
   if (action === 'stop') return 'font-medium text-amber-700 dark:text-amber-400'
   if (action === 'failure') return 'font-medium text-destructive'
-  if (action === 'success') return 'font-medium text-emerald-700 dark:text-emerald-400'
+  if (action === 'success') {
+    return 'font-medium text-emerald-700 dark:text-emerald-400'
+  }
   if (isSkip) return 'text-muted-foreground font-medium'
   return 'font-medium'
 }
@@ -101,6 +116,9 @@ type AttemptGroup = {
  * 卡片头写尝试序号与这次打到的渠道，里面才是逐条明细。
  *
  * 收尾事件（成功/停止）不带 attempt，跟着它前面那次尝试走。
+ *
+ * 卡片默认收起：一次重试四轮的请求先只露出四块「第 N 次 / 渠道 / 结果 / 耗时」，
+ * 哪一轮值得看再点开，整页不会被几十条判据铺满。
  */
 function groupByAttempt(events: PolicyEvent[]): AttemptGroup[] {
   const groups: AttemptGroup[] = []
@@ -108,7 +126,10 @@ function groupByAttempt(events: PolicyEvent[]): AttemptGroup[] {
   for (const event of events) {
     if (event.attempt && event.attempt > 0) {
       currentAttempt = event.attempt
-      if (groups.length === 0 || groups[groups.length - 1].attempt !== currentAttempt) {
+      if (
+        groups.length === 0 ||
+        groups[groups.length - 1].attempt !== currentAttempt
+      ) {
         groups.push({ attempt: currentAttempt, events: [] })
       }
       groups[groups.length - 1].events.push(event)
@@ -158,7 +179,9 @@ export function PolicyDecisionRecord(props: {
         const first = group.events[0]
         const channelName =
           first.channel_name ??
-          (first.channel_id ? props.channelNames?.[first.channel_id] : undefined)
+          (first.channel_id
+            ? props.channelNames?.[first.channel_id]
+            : undefined)
         const totalMs = groupDurationsMs[groupIndex] ?? 0
 
         return (
@@ -166,61 +189,81 @@ export function PolicyDecisionRecord(props: {
             key={`attempt-${group.attempt}-${first.channel_id ?? 0}`}
             className='border-border overflow-hidden rounded-md border'
           >
-            <div className='bg-muted/40 flex flex-wrap items-center gap-x-2 gap-y-1 px-3 py-2'>
-              <span className='text-muted-foreground text-xs'>
-                {group.attempt > 0
-                  ? `${t('Attempt')} ${group.attempt}`
-                  : t('Request')}
-              </span>
-              {channelName ? <span className='font-medium'>{channelName}</span> : null}
-              {first.channel_id ? (
-                <span className='text-muted-foreground text-xs'>#{first.channel_id}</span>
-              ) : null}
-              {first.account_name ? (
+            <Collapsible>
+              <CollapsibleTrigger className='bg-muted/40 hover:bg-muted/60 flex w-full flex-wrap items-center gap-x-2 gap-y-1 px-3 py-2 text-left transition-colors'>
+                <ChevronRight className='text-muted-foreground size-3.5 shrink-0 transition-transform data-[panel-open]:rotate-90' />
                 <span className='text-muted-foreground text-xs'>
-                  {first.account_name}
+                  {group.attempt > 0
+                    ? `${t('Attempt')} ${group.attempt}`
+                    : t('Request')}
                 </span>
-              ) : null}
-              <span className='ml-auto flex items-center gap-2 text-xs'>
-                {outcome ? (
-                  <span className={headlineClass(outcome.decision.action, false)}>
-                    {policyLabel(t, outcome.decision.reason)}
+                {channelName ? (
+                  <span className='font-medium'>{channelName}</span>
+                ) : null}
+                {first.channel_id ? (
+                  <span className='text-muted-foreground text-xs'>
+                    #{first.channel_id}
                   </span>
                 ) : null}
-                {totalMs > 0 ? (
-                  <span className='text-muted-foreground tabular-nums'>
-                    {totalMs} ms
+                {first.account_name ? (
+                  <span className='text-muted-foreground text-xs'>
+                    {first.account_name}
                   </span>
                 ) : null}
-              </span>
-            </div>
+                <span className='ml-auto flex items-center gap-2 text-xs'>
+                  {outcome ? (
+                    <span
+                      className={headlineClass(outcome.decision.action, false)}
+                    >
+                      {policyLabel(t, outcome.decision.reason)}
+                    </span>
+                  ) : null}
+                  {totalMs > 0 ? (
+                    <span className='text-muted-foreground tabular-nums'>
+                      {totalMs} ms
+                    </span>
+                  ) : null}
+                </span>
+              </CollapsibleTrigger>
 
-            <ul className='divide-border divide-y'>
-              {group.events.map((event) => {
-                const facts = eventFacts(t, event, props.channelNames)
-                const isSkip = event.decision.action === 'skip'
-                return (
-                  <li
-                    key={`${event.decision.action}:${event.decision.reason}:${event.decision.source}:${event.elapsed_ms}:${event.key_index ?? 0}`}
-                    className='px-3 py-2'
-                  >
-                    <p className={headlineClass(event.decision.action, isSkip)}>
-                      {policyLabel(t, event.decision.reason)}
-                    </p>
-                    {facts.length > 0 ? (
-                      <dl className='text-muted-foreground mt-1 space-y-0.5 text-xs'>
-                        {facts.map((fact) => (
-                          <div key={fact.label} className='flex gap-2'>
-                            <dt className='w-28 shrink-0'>{fact.label}：</dt>
-                            <dd className='min-w-0 break-all'>{fact.value}</dd>
-                          </div>
-                        ))}
-                      </dl>
-                    ) : null}
-                  </li>
-                )
-              })}
-            </ul>
+              <CollapsibleContent>
+                <ul className='divide-border divide-y'>
+                  {group.events.map((event) => {
+                    const facts = eventFacts(t, event, props.channelNames)
+                    const isSkip = event.decision.action === 'skip'
+                    return (
+                      <li
+                        key={`${event.decision.action}:${event.decision.reason}:${event.decision.source}:${event.elapsed_ms}:${event.key_index ?? 0}`}
+                        className='px-3 py-2'
+                      >
+                        <p
+                          className={headlineClass(
+                            event.decision.action,
+                            isSkip
+                          )}
+                        >
+                          {policyLabel(t, event.decision.reason)}
+                        </p>
+                        {facts.length > 0 ? (
+                          <dl className='text-muted-foreground mt-1 space-y-0.5 text-xs'>
+                            {facts.map((fact) => (
+                              <div key={fact.label} className='flex gap-2'>
+                                <dt className='w-28 shrink-0'>
+                                  {fact.label}：
+                                </dt>
+                                <dd className='min-w-0 break-all'>
+                                  {fact.value}
+                                </dd>
+                              </div>
+                            ))}
+                          </dl>
+                        ) : null}
+                      </li>
+                    )
+                  })}
+                </ul>
+              </CollapsibleContent>
+            </Collapsible>
           </li>
         )
       })}

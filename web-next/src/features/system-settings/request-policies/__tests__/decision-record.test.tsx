@@ -1,12 +1,22 @@
 // @muw-owned
 
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import type { ReactElement } from 'react'
 import { afterEach, describe, expect, test } from 'vitest'
 
 import type { PolicyEvent } from '../api'
 import { PolicyDecisionRecord } from '../decision-record'
 
 afterEach(cleanup)
+
+// 卡片默认收起：断言明细之前先把每一块展开。
+function renderExpanded(ui: ReactElement) {
+  const result = render(ui)
+  for (const trigger of screen.getAllByRole('button')) {
+    fireEvent.click(trigger)
+  }
+  return result
+}
 
 const attemptEvent = (patch: Partial<PolicyEvent> = {}): PolicyEvent => ({
   attempt: 1,
@@ -21,7 +31,7 @@ const attemptEvent = (patch: Partial<PolicyEvent> = {}): PolicyEvent => ({
 
 describe('PolicyDecisionRecord', () => {
   test('shows the account an attempt was routed to', () => {
-    render(
+    renderExpanded(
       <PolicyDecisionRecord
         events={[
           attemptEvent({
@@ -36,7 +46,7 @@ describe('PolicyDecisionRecord', () => {
   })
 
   test('falls back to the bare account id when the name is missing', () => {
-    render(
+    renderExpanded(
       <PolicyDecisionRecord
         events={[attemptEvent({ channel_id: 75, account_id: 12 })]}
       />
@@ -45,14 +55,16 @@ describe('PolicyDecisionRecord', () => {
   })
 
   test('leaves the account row off for channels serving their own keys', () => {
-    render(<PolicyDecisionRecord events={[attemptEvent({ channel_id: 75 })]} />)
+    renderExpanded(
+      <PolicyDecisionRecord events={[attemptEvent({ channel_id: 75 })]} />
+    )
     expect(screen.queryByText('#12')).toBeNull()
     expect(screen.queryByText(/glm-main/)).toBeNull()
   })
 
   // 多秘钥账户：第几把 + 尾号要一起出现，否则认不出"这次打的是哪一把"。
   test('shows which key of a multi-key account was used', () => {
-    render(
+    renderExpanded(
       <PolicyDecisionRecord
         events={[
           attemptEvent({
@@ -69,7 +81,7 @@ describe('PolicyDecisionRecord', () => {
   })
 
   test('renders the error code, error source and remaining budget', () => {
-    render(
+    renderExpanded(
       <PolicyDecisionRecord
         events={[
           attemptEvent({
@@ -94,10 +106,9 @@ describe('PolicyDecisionRecord', () => {
     expect(screen.getByText('HTTP 429')).toBeInTheDocument()
   })
 
-
   // 一次请求的重试过程：同一尝试的几条事件收进一张卡片，重试几次一眼可数。
   test('groups events of the same attempt into one card', () => {
-    render(
+    renderExpanded(
       <PolicyDecisionRecord
         events={[
           attemptEvent({
@@ -148,7 +159,7 @@ describe('PolicyDecisionRecord', () => {
 
   // 后端 elapsed_ms 是「自请求开始」的累计值：单次尝试的耗时取差值，不能把组内各条相加。
   test('reports per-attempt duration as the delta between cumulative values', () => {
-    const { container } = render(
+    const { container } = renderExpanded(
       <PolicyDecisionRecord
         events={[
           attemptEvent({
@@ -197,7 +208,7 @@ describe('PolicyDecisionRecord', () => {
 
   // 选路跳过（冷却 / 余量规则 / 无可用渠道）以前在时间轴上完全空白。
   test('renders routing skips with their reason', () => {
-    render(
+    renderExpanded(
       <PolicyDecisionRecord
         events={[
           attemptEvent({
@@ -219,7 +230,7 @@ describe('PolicyDecisionRecord', () => {
   })
 
   test('shows how long the rate-limit backoff waited', () => {
-    render(
+    renderExpanded(
       <PolicyDecisionRecord
         events={[
           attemptEvent({
@@ -239,7 +250,7 @@ describe('PolicyDecisionRecord', () => {
 
   // 一行一条「项目：内容」，不再用 · 把渠道、状态码、额度拼成一行。
   test('lists one field per line instead of joining them', () => {
-    const { container } = render(
+    const { container } = renderExpanded(
       <PolicyDecisionRecord
         events={[
           attemptEvent({

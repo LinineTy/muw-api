@@ -100,6 +100,14 @@ interface PlanActionState {
   maxSimultaneous: number
   activeCount: number
   simultaneousReached: boolean
+  /** 套餐级名额：全站已发放份数达到上限（含人工发放）。 */
+  planSoldOut?: boolean
+  planSoldCount?: number
+  planSoldLimit?: number
+  /** 套餐级名额：当前同时生效份数达到上限（到期自动释放）。 */
+  planActiveFull?: boolean
+  planActiveTotal?: number
+  planActiveLimit?: number
   /** 固定分组：档位不够（低于现钉，或就是手上那枚），不可购买 */
   pinBlocked?: boolean
   pinBlockedCode?: 'pin_already_held' | 'pin_tier_lower'
@@ -188,6 +196,35 @@ function PlanActionButton({
         <ArrowLeftRight className='size-4' />
         {direction}
       </Button>
+    )
+  }
+  if (state.planSoldOut) {
+    return (
+      <Tooltip>
+        <TooltipTrigger render={<div />}>
+          <Button variant='outline' className='w-full' disabled>
+            {t('Sold Out')}
+          </Button>
+        </TooltipTrigger>
+        <TooltipContent>
+          {t('All slots taken')} ({state.planSoldCount}/{state.planSoldLimit})
+        </TooltipContent>
+      </Tooltip>
+    )
+  }
+  if (state.planActiveFull) {
+    return (
+      <Tooltip>
+        <TooltipTrigger render={<div />}>
+          <Button variant='outline' className='w-full' disabled>
+            {t('All slots taken')}
+          </Button>
+        </TooltipTrigger>
+        <TooltipContent>
+          {t('Active slots full')} ({state.planActiveTotal}/
+          {state.planActiveLimit})
+        </TooltipContent>
+      </Tooltip>
     )
   }
   if (state.simultaneousReached) {
@@ -508,6 +545,11 @@ export function PlanCatalogSection({ grouped }: { grouped: boolean }) {
         maxSimultaneous > 0 &&
         activeCount >= maxSimultaneous &&
         !sameGroupActive
+      // 套餐级名额：与「每人限购」不是一回事，卖完/占满时后端一定会拒，这里先置灰。
+      const planSoldLimit = Number(plan.max_purchase_total || 0)
+      const planSoldCount = Number(plan.sold_count || 0)
+      const planActiveLimit = Number(plan.max_active_total || 0)
+      const planActiveTotal = Number(plan.active_count || 0)
       return {
         count,
         limit,
@@ -520,6 +562,13 @@ export function PlanCatalogSection({ grouped }: { grouped: boolean }) {
         maxSimultaneous,
         activeCount,
         simultaneousReached,
+        planSoldOut: planSoldLimit > 0 && planSoldCount >= planSoldLimit,
+        planSoldCount,
+        planSoldLimit,
+        planActiveFull:
+          planActiveLimit > 0 && planActiveTotal >= planActiveLimit,
+        planActiveTotal,
+        planActiveLimit,
       }
     },
     [

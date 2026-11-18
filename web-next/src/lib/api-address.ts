@@ -19,12 +19,22 @@ function ownerApiDomains(owner: ApiAddressOwner): string[] {
   )
 }
 
+/**
+ * 生成地址用的协议：跟随当前页面。
+ * 生产是 https，内网/自签部署可能整站走 http —— 写死 https 会给出连不上的地址。
+ */
+export function addressScheme(): string {
+  if (typeof window === 'undefined') return 'https'
+  return window.location.protocol === 'http:' ? 'http' : 'https'
+}
+
 /** 账号自己的专属 API 地址（第一个母域为主地址）；没有前缀或母域时返回空数组。 */
 export function personalApiUrls(owner: ApiAddressOwner): string[] {
   const label = owner?.api_label?.trim().toLowerCase()
   if (!label) return []
+  const scheme = addressScheme()
   return ownerApiDomains(owner).map(
-    (domain) => `https://${label}.${domain.trim()}`
+    (domain) => `${scheme}://${label}.${domain.trim()}`
   )
 }
 

@@ -43,17 +43,19 @@ export function ApiAddressNoticeDialog() {
 
   const urls = useMemo(() => personalApiUrls(user), [user])
   const fingerprint = addressFingerprint(urls)
+  // 确认状态按账号存：同一台浏览器换号登录时互不影响。
+  const scope = user?.id ? String(user.id) : ''
 
   useEffect(() => {
-    if (!status || urls.length === 0) return
-    if (readAckedAddress() === fingerprint) return
+    if (!status || urls.length === 0 || !scope) return
+    if (readAckedAddress(scope) === fingerprint) return
     setOpen(true)
-  }, [status, fingerprint, urls.length])
+  }, [status, fingerprint, scope, urls.length])
 
   if (urls.length === 0) return null
 
   const handleConfirm = () => {
-    if (hideAgain) ackAddress(fingerprint)
+    if (hideAgain) ackAddress(scope, fingerprint)
     setOpen(false)
   }
 

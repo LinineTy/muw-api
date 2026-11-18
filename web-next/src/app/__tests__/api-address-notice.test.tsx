@@ -19,6 +19,9 @@ vi.mock('@/hooks/use-status', () => ({
   useStatus: () => ({ status: STABLE_STATUS, loading: false }),
 }))
 
+// 地址协议跟随页面：jsdom 跑在 http://localhost 下。
+const SCHEME = window.location.protocol === 'http:' ? 'http' : 'https'
+
 function signIn(api_label?: string) {
   useAuthStore.getState().auth.setUser({
     id: 1,
@@ -47,14 +50,16 @@ describe('ApiAddressNoticeDialog', () => {
     render(<ApiAddressNoticeDialog />)
 
     await screen.findByRole('dialog')
-    expect(screen.getByText('https://abc12345.api.example.com')).toBeVisible()
+    expect(
+      screen.getByText(`${SCHEME}://abc12345.api.example.com`)
+    ).toBeVisible()
     const checkbox = screen.getByRole('checkbox')
     expect(checkbox).not.toBeChecked()
 
     // 不勾就确认：这次不再弹，但下次进壳还会提示
     await user.click(screen.getByRole('button', { name: 'Got it' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-    expect(readAckedAddress()).toBeNull()
+    expect(readAckedAddress('1')).toBeNull()
   })
 
   it('remembers the address once "don\'t show again" is checked', async () => {
@@ -66,8 +71,8 @@ describe('ApiAddressNoticeDialog', () => {
     await user.click(screen.getByRole('checkbox'))
     await user.click(screen.getByRole('button', { name: 'Got it' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-    expect(readAckedAddress()).toBe(
-      addressFingerprint(['https://abc12345.api.example.com'])
+    expect(readAckedAddress('1')).toBe(
+      addressFingerprint([`${SCHEME}://abc12345.api.example.com`])
     )
 
     render(<ApiAddressNoticeDialog />)
@@ -76,11 +81,16 @@ describe('ApiAddressNoticeDialog', () => {
   })
 
   it('comes back when the address changes', async () => {
-    ackAddress(addressFingerprint(['https://abc12345.api.example.com']))
+    ackAddress(
+      '1',
+      addressFingerprint([`${SCHEME}://abc12345.api.example.com`])
+    )
     signIn('zzzz9999')
     render(<ApiAddressNoticeDialog />)
     expect(await screen.findByRole('dialog')).toBeInTheDocument()
-    expect(screen.getByText('https://zzzz9999.api.example.com')).toBeVisible()
+    expect(
+      screen.getByText(`${SCHEME}://zzzz9999.api.example.com`)
+    ).toBeVisible()
   })
 
   it('stays quiet without a label', async () => {

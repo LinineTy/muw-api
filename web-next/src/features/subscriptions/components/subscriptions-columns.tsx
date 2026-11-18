@@ -321,7 +321,7 @@ export function useSubscriptionsColumns(): ColumnDef<PlanRecord>[] {
       },
       {
         id: 'plan_limit_usage',
-        header: t('Sold / Active'),
+        header: t('Issued / Active'),
         meta: { mobileHidden: true },
         cell: ({ row }) => {
           if (row.original.kind === 'group_pin') return NOT_APPLICABLE
