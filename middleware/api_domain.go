@@ -86,33 +86,62 @@ func ApiDomainHostGuard() gin.HandlerFunc {
 	}
 }
 
-// ApiDomainReservedPathGuard 专属子域只承载模型调用：/api（面板管理接口）与 /pg（面板调试台，
-// 走用户态认证）一律 404。按路径判断而不是看 Accept 头 —— 头部可以随便伪造，漏拦就等于面板照开。
-func ApiDomainReservedPathGuard() gin.HandlerFunc {
+// relayPathPrefixes 是专属于 API 域的路径前缀：只有这些路径由 API 域承载。
+//
+// /v1、/v1beta、/mj 覆盖 OpenAI、Gemini、Midjourney 三类入口；/:mode/mj 这种带模式段
+// 的写法另算（见 isRelayPath）。
+var relayPathPrefixes = []string{"/v1", "/v1beta", "/mj"}
+
+// isRelayPath 判断路径是否属于模型调用接口。
+func isRelayPath(path string) bool {
+	for _, prefix := range relayPathPrefixes {
+		if path == prefix || strings.HasPrefix(path, prefix+"/") {
+			return true
+		}
+	}
+	// 形如 /fast/mj/submit/imagine 的模式段写法：第二段是 mj 即视为调用入口。
+	rest := strings.TrimPrefix(path, "/")
+	if i := strings.IndexByte(rest, '/'); i > 0 {
+		tail := rest[i:]
+		return tail == "/mj" || strings.HasPrefix(tail, "/mj/")
+	}
+	return false
+}
+
+// ApiDomainRelayPathGuard API 域（母域与各账号子域）只承载模型调用。
+//
+// 面板页面、静态资源、面板接口（/api）、调试台（/pg）、OIDC 等一律 404：API 域出现在
+// 用户眼前时只应该是一个 API 入口，从它打开面板会绕开「面板域名」这层认知，也让分域
+// 之后的地址归属变得含糊。面板域名与裸 IP 不受影响：它们由 ApiDomainHostGuard 拦掉
+// 模型接口，其余路径照常服务。
+//
+// 按路径判断而不是看 Accept 头 —— 头部可以随便伪造，漏拦就等于面板照开。
+func ApiDomainRelayPathGuard() gin.HandlerFunc {
 	return func(c *gin.Context) {
-		label, matched := common.SplitApiDomainHost(c.Request.Host)
-		if !matched || label == "" {
+		if len(common.ApiDomains) == 0 {
 			c.Next()
 			return
 		}
-		path := c.Request.URL.Path
-		if path == "/api" || strings.HasPrefix(path, "/api/") || path == "/pg" || strings.HasPrefix(path, "/pg/") {
-			c.AbortWithStatusJSON(http.StatusNotFound, gin.H{
-				"success": false,
-				"message": "not found",
-			})
+		if _, matched := common.SplitApiDomainHost(c.Request.Host); !matched {
+			c.Next()
 			return
 		}
-		c.Next()
+		if isRelayPath(c.Request.URL.Path) {
+			c.Next()
+			return
+		}
+		c.AbortWithStatusJSON(http.StatusNotFound, gin.H{
+			"success": false,
+			"message": "not found",
+		})
 	}
 }
 
-// ApiDomainNotARelayRoute 挂在 NoRoute 链上（插件分发器之后）：专属子域没有命中任何已注册路由时
-// 一律 404，面板 HTML、静态资源、未知路径都不会从这个域名吐出去。
+// ApiDomainNotARelayRoute 挂在 NoRoute 链上（插件分发器之后）：API 域（母域与子域）没有命中
+// 任何已注册路由时一律 404，面板 HTML、静态资源、未知路径都不会从这些域名吐出去。
 func ApiDomainNotARelayRoute() gin.HandlerFunc {
 	return func(c *gin.Context) {
-		label, matched := common.SplitApiDomainHost(c.Request.Host)
-		if !matched || label == "" {
+		if _, matched := common.SplitApiDomainHost(c.Request.Host); !matched {
 			c.Next()
 			return
 		}

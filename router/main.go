@@ -14,7 +14,7 @@ import (
 
 func SetRouter(router *gin.Engine, assets WebAssets) {
 	// 专属 API 子域不提供面板：浏览器直接访问返回 404。
-	router.Use(middleware.ApiDomainReservedPathGuard())
+	router.Use(middleware.ApiDomainRelayPathGuard())
 	SetApiRouter(router)
 	SetOIDCRouter(router)
 	SetDashboardRouter(router)

@@ -122,20 +122,55 @@ func TestApiDomainBindingGuardMatchesKeyOwner(t *testing.T) {
 	assert.Equal(t, http.StatusOK, guardRequest(engine, "abcdefgh.api.example.com", "/v1/models").Code)
 }
 
-// 专属子域不提供面板接口：这条守卫在生产里是全局挂载的，所以测试也全局挂。
-func TestApiDomainReservedPathGuard(t *testing.T) {
+// API 域（母域与子域）只承载模型调用：这条守卫在生产里是全局挂载的，所以测试也全局挂。
+func TestApiDomainRelayPathGuard(t *testing.T) {
 	setupApiDomainGuardTest(t, []string{"api.example.com"}, false)
-	engine := newTestRouteEngine(ApiDomainReservedPathGuard())
+	engine := newTestRouteEngine(ApiDomainRelayPathGuard())
+	engine.GET("/", func(c *gin.Context) { c.String(http.StatusOK, "panel") })
+	engine.GET("/assets/index.js", func(c *gin.Context) { c.String(http.StatusOK, "panel") })
+	for _, path := range []string{
+		"/v1/chat/completions",
+		"/v1beta/models",
+		"/mj/submit/imagine",
+		"/fast/mj/submit/imagine",
+	} {
+		engine.GET(path, func(c *gin.Context) { c.String(http.StatusOK, "relay") })
+	}
+
+	// 母域也不是面板入口：页面、静态资源、面板接口全部 404。
+	for _, path := range []string{"/api/status", "/assets/index.js"} {
+		assert.Equal(t, http.StatusNotFound, guardRequest(engine, "api.example.com", path).Code, path)
+	}
+	// 子域同样不给面板接口。
 	assert.Equal(t, http.StatusNotFound, guardRequest(engine, "abcdefgh.api.example.com", "/api/status").Code)
-	assert.Equal(t, http.StatusOK, guardRequest(engine, "api.example.com", "/api/status").Code)
+
+	// 调用入口在母域与子域都放行（子域还要求密钥归属，那是另一条守卫的事）。
+	for _, host := range []string{"api.example.com", "abcdefgh.api.example.com"} {
+		assert.Equal(t, http.StatusOK, guardRequest(engine, host, "/v1/chat/completions").Code, host)
+		assert.Equal(t, http.StatusOK, guardRequest(engine, host, "/v1beta/models").Code, host)
+		assert.Equal(t, http.StatusOK, guardRequest(engine, host, "/mj/submit/imagine").Code, host)
+		assert.Equal(t, http.StatusOK, guardRequest(engine, host, "/fast/mj/submit/imagine").Code, host)
+	}
+
+	// 没有匹配的 Host、面板域名照旧拿得到面板接口。
 	assert.Equal(t, http.StatusOK, guardRequest(engine, "panel.example.com", "/api/status").Code)
+}
+
+func TestIsRelayPath(t *testing.T) {
+	for _, path := range []string{"/v1", "/v1/models", "/v1beta/models", "/mj/submit/imagine", "/fast/mj/submit/imagine"} {
+		assert.True(t, isRelayPath(path), path)
+	}
+	for _, path := range []string{"/", "/assets/index.js", "/api/status", "/pg/chat/completions", "/oauth/authorize", "/v2/models"} {
+		assert.False(t, isRelayPath(path), path)
+	}
 }
 
 func TestApiDomainNotARelayRoute(t *testing.T) {
 	setupApiDomainGuardTest(t, []string{"api.example.com"}, false)
 	engine := gin.New()
 	engine.NoRoute(ApiDomainNotARelayRoute(), func(c *gin.Context) { c.String(http.StatusOK, "web") })
-	// 专属子域上没有命中的路由一律 404：面板 HTML 与静态资源不外露。
+	// API 域（母域与子域）上没有命中的路由一律 404：面板 HTML 与静态资源不外露。
 	assert.Equal(t, http.StatusNotFound, guardRequest(engine, "abcdefgh.api.example.com", "/dashboard").Code)
+	assert.Equal(t, http.StatusNotFound, guardRequest(engine, "api.example.com", "/dashboard").Code)
 	assert.Equal(t, http.StatusOK, guardRequest(engine, "panel.example.com", "/dashboard").Code)
 }
