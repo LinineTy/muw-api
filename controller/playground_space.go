@@ -211,6 +211,7 @@ func PurchasePlaygroundSpace(c *gin.Context) {
 		common.ApiErrorMsg(c, "余额不足")
 		return
 	}
+	notifySpacePurchased(userId, int(cost), int64(request.Mb))
 	// 同步 Redis 缓存中的 quota，避免后续按旧余额读取。
 	_, _ = model.GetUserQuota(userId, true)
 

@@ -384,6 +384,9 @@ func migrateDB() error {
 	if err := ensureUserNotificationTable(DB); err != nil {
 		return err
 	}
+	if err := ensureNotifyDeliveryTable(DB); err != nil {
+		return err
+	}
 	if err := ensureUserAccessTokenTable(DB); err != nil {
 		return err
 	}
@@ -1597,6 +1600,14 @@ func ensureUserNotificationTable(db *gorm.DB) error {
 		return nil
 	}
 	return db.Migrator().CreateTable(&UserNotification{})
+}
+
+// ensureNotifyDeliveryTable 幂等建 notify_deliveries 表（通知幂等键）。理由同上。
+func ensureNotifyDeliveryTable(db *gorm.DB) error {
+	if db.Migrator().HasTable(&NotifyDelivery{}) {
+		return nil
+	}
+	return db.Migrator().CreateTable(&NotifyDelivery{})
 }
 
 // ensureUserAccessTokenTable 幂等建 user_access_tokens 表（上游的作用域访问令牌）。

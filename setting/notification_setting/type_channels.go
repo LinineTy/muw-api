@@ -95,6 +95,10 @@ func TypeChannelsFor(notifyType string) []string {
 			return channels
 		}
 	}
+	// 没配过且目录把它标成默认关：等价于一个通道都不勾（整类停发）。
+	if descriptor, ok := DescriptorFor(notifyType); ok && descriptor.DefaultDisabled {
+		return []string{}
+	}
 	out := make([]string, 0, 5)
 	for _, channel := range Channels() {
 		out = append(out, channel.Key)

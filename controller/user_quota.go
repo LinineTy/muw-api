@@ -76,6 +76,7 @@ func manageUserQuota(c *gin.Context, req ManageRequest) {
 		params["quota"] = req.Value
 	}
 	success = true
+	notifyQuotaAdjusted(adjustment)
 	operation := model.AuditOperation{Action: action, Params: params}
 	content, _ := common.AuditContentEN(action, params)
 	model.RecordLogWithAdminInfo(adjustment.UserID, model.LogTypeTopup,

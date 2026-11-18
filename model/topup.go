@@ -135,6 +135,10 @@ func GetTopUpByTradeNo(tradeNo string) *TopUp {
 	return topUp
 }
 
+// TopUpStatusChangeHook 在外层把充值订单改成失败/过期后调用。service 层注册回调
+// 发通知；model 不能反向 import service。
+var TopUpStatusChangeHook func(topUp *TopUp, status string)
+
 func UpdatePendingTopUpStatus(tradeNo string, expectedPaymentProvider string, targetStatus string) error {
 	if tradeNo == "" {
 		return errors.New("未提供支付单号")
@@ -145,7 +149,8 @@ func UpdatePendingTopUpStatus(tradeNo string, expectedPaymentProvider string, ta
 		refCol = `"trade_no"`
 	}
 
-	return DB.Transaction(func(tx *gorm.DB) error {
+	var closed *TopUp
+	err := DB.Transaction(func(tx *gorm.DB) error {
 		topUp := &TopUp{}
 		if err := lockForUpdate(tx).Where(refCol+" = ?", tradeNo).First(topUp).Error; err != nil {
 			return ErrTopUpNotFound
@@ -158,8 +163,20 @@ func UpdatePendingTopUpStatus(tradeNo string, expectedPaymentProvider string, ta
 		}
 
 		topUp.Status = targetStatus
-		return tx.Save(topUp).Error
+		if err := tx.Save(topUp).Error; err != nil {
+			return err
+		}
+		closed = topUp
+		return nil
 	})
+	if err != nil {
+		return err
+	}
+	if closed != nil && TopUpStatusChangeHook != nil &&
+		(targetStatus == common.TopUpStatusFailed || targetStatus == common.TopUpStatusExpired) {
+		TopUpStatusChangeHook(closed, targetStatus)
+	}
+	return nil
 }
 
 // RechargeEpay 原子完成易支付订单：订单行锁、状态校验、成功更新与用户额度增加

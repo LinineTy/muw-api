@@ -315,6 +315,7 @@ func ClaimRedemption(c *gin.Context) {
 		redemptionErrorResponse(c, err)
 		return
 	}
+	notifyRedemptionClaimed(userId, id, quota)
 	c.JSON(http.StatusOK, gin.H{"success": true, "message": "", "data": quota})
 }
 

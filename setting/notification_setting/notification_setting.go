@@ -198,6 +198,10 @@ type Descriptor struct {
 	// 由 Channels 推出，前端据此决定预览要不要套外壳。
 	Mail bool `json:"mail"`
 
+	// DefaultDisabled 为 true 的类型在管理员没单独配过通道时默认整类停发
+	// （等价于「这类通知发往」一个都不勾）。管理员打开后按常规路由投递。
+	DefaultDisabled bool `json:"default_disabled,omitempty"`
+
 	DefaultSubject func(lang string) string `json:"-"`
 	DefaultBody    func(lang string) string `json:"-"`
 }

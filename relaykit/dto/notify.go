@@ -25,6 +25,30 @@ const (
 	NotifyTypeModelChange = "model_change"
 	// NotifyTypeHealthDigest 每日模型健康摘要（，管理员收）
 	NotifyTypeHealthDigest = "health_digest"
+
+	// 用户侧事件通知（）：钱包、安全、订阅与站点变更。
+	NotifyTypeTopUpSuccess                = "topup_success"
+	NotifyTypeRedemptionClaim             = "redemption_claim"
+	NotifyTypeQuotaAdjusted               = "quota_adjusted"
+	NotifyTypeSpacePurchase               = "space_purchase"
+	NotifyTypePaymentFailed               = "payment_failed"
+	NotifyTypeSubscriptionExpiring        = "subscription_expiring"
+	NotifyTypeSubscriptionAutoRenewFailed = "subscription_auto_renew_failed"
+	NotifyTypeSubscriptionEnded           = "subscription_ended"
+	NotifyTypeSubscriptionChanged         = "subscription_changed"
+	NotifyTypeSecurityPassword            = "security_password"
+	NotifyTypeSecurityTwoFA               = "security_2fa"
+	NotifyTypeSecurityPasskey             = "security_passkey"
+	NotifyTypeSecurityOAuth               = "security_oauth"
+	NotifyTypeSecuritySession             = "security_session"
+	NotifyTypeSecurityLogin               = "security_login"
+	NotifyTypeSecurityToken               = "security_token"
+	NotifyTypeUserStatus                  = "user_status"
+	NotifyTypeApiDomainChange             = "api_domain_change"
+	NotifyTypeAnnouncement                = "announcement"
+	NotifyTypeInviteActivated             = "invite_activated"
+	NotifyTypeCreditChange                = "credit_change"
+	NotifyTypeGroupChange                 = "group_change"
 )
 
 func NewNotify(t string, title string, content string, values []any) Notify {
