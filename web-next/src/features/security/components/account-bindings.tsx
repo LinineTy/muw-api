@@ -519,7 +519,11 @@ export function AccountBindings({ profile, onUpdate }: AccountBindingsProps) {
           .linux_do_id as string | undefined
         if (!linuxdoId) return undefined
         const level = profile.linux_do_trust_level
-        return level ? `${linuxdoId} · L${level}` : linuxdoId
+        const base = level ? `${linuxdoId} · L${level}` : linuxdoId
+        // LinuxDO 隐私邮箱（站外通知地址）与账户邮箱并存，有就一并显示。
+        const notifyEmail = (profile as unknown as Record<string, unknown>)
+          .notify_email as string | undefined
+        return notifyEmail ? `${base} · ${notifyEmail}` : base
       })(),
       isBound: Boolean(
         (profile as unknown as Record<string, unknown>).linux_do_id
@@ -568,7 +572,10 @@ export function AccountBindings({ profile, onUpdate }: AccountBindingsProps) {
                       />
                     )}
                   </div>
-                  <p className='text-muted-foreground truncate text-xs'>
+                  <p
+                    className='text-muted-foreground truncate text-xs'
+                    title={binding.value}
+                  >
                     {binding.value || t('Not bound')}
                   </p>
                 </div>
