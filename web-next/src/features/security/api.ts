@@ -36,6 +36,9 @@ export interface AccessTokenItem {
   last_used_at: number
   last_used_ip: string
   created_at: number
+  /** 非空表示这把令牌由 OAuth 应用托管，用户看不到明文、只能撤销。 */
+  client_id?: string
+  client_name?: string
 }
 
 export interface LegacyAccessToken {

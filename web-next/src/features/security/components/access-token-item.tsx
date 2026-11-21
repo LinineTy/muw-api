@@ -81,9 +81,17 @@ export function AccessTokenItem(props: AccessTokenItemProps) {
       <div className='min-w-0 flex-1 space-y-1.5'>
         <div className='flex flex-wrap items-center gap-x-2 gap-y-1'>
           <p className='font-medium break-all'>{token.name}</p>
-          <code className='text-muted-foreground text-xs'>
-            nap_…{token.token_hint}
-          </code>
+          {token.client_id ? (
+            <Badge variant='outline'>
+              {t('Managed by {{app}}', {
+                app: token.client_name || token.client_id,
+              })}
+            </Badge>
+          ) : (
+            <code className='text-muted-foreground text-xs'>
+              nap_…{token.token_hint}
+            </code>
+          )}
         </div>
         <div className='flex flex-wrap gap-1'>
           {labels.slice(0, VISIBLE_RESOURCE_BADGES).map((label) => (
@@ -105,7 +113,7 @@ export function AccessTokenItem(props: AccessTokenItemProps) {
       </div>
       <DataTableRowActionMenu ariaLabel={t('Open menu')}>
         <DropdownMenuItem
-          disabled={props.disabled || !props.canEdit}
+          disabled={props.disabled || !props.canEdit || Boolean(token.client_id)}
           onClick={() => props.onEdit(token)}
         >
           {t('Edit')}

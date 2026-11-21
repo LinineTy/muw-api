@@ -9573,6 +9573,7 @@
     "Webhook": "Webhook",
     "Optional; shown at the top of every email.": "Необязательно; отображается в верхней части каждого письма.",
     "Theme variables": "Переменные темы",
-    "The page runs in a sandboxed iframe. Listen for the new-api-theme message to follow the site palette:": "Страница работает в песочнице iframe. Слушайте сообщение new-api-theme, чтобы следовать палитре сайта:"
+    "The page runs in a sandboxed iframe. Listen for the new-api-theme message to follow the site palette:": "Страница работает в песочнице iframe. Слушайте сообщение new-api-theme, чтобы следовать палитре сайта:",
+    "Managed by {{app}}": "Управляется {{app}}"
   }
 }
