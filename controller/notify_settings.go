@@ -210,6 +210,57 @@ func UpdateNotifyChannels(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"success": true, "message": ""})
 }
 
+// GetNotifyAccounts 返回「按用户」的通知配置列表：一行一个用户，带全部通道状态。
+func GetNotifyAccounts(c *gin.Context) {
+	page, _ := strconv.Atoi(c.DefaultQuery("page", "1"))
+	size, _ := strconv.Atoi(c.DefaultQuery("size", "20"))
+	total, items, summary := service.NotificationAccounts(service.NotifyAccountsQuery{
+		Keyword:    c.Query("keyword"),
+		Activated:  c.Query("activated"),
+		Channel:    c.Query("channel"),
+		Configured: c.Query("configured"),
+		Page:       page,
+		Size:       size,
+	})
+	c.JSON(http.StatusOK, gin.H{"success": true, "message": "", "data": gin.H{
+		"total":   total,
+		"items":   items,
+		"summary": summary,
+	}})
+}
+
+// DeliverNotifyNotice 给指定用户投递自定义通知（站内消息 / 邮件）。
+func DeliverNotifyNotice(c *gin.Context) {
+	var request service.AdminNoticeRequest
+	if err := common.DecodeJson(c.Request.Body, &request); err != nil {
+		common.ApiError(c, err)
+		return
+	}
+	result, err := service.DeliverAdminNotice(request)
+	if err != nil {
+		common.ApiErrorMsg(c, err.Error())
+		return
+	}
+	recordManageAudit(c, "option.notification_deliver", map[string]any{
+		"count":     result.Delivered,
+		"requested": result.Requested,
+		"skipped":   result.SkippedTotal,
+		"channels":  strings.Join(request.Channels, ","),
+		"title":     auditShortText(request.Title, 80),
+	})
+	c.JSON(http.StatusOK, gin.H{"success": true, "message": "", "data": result})
+}
+
+// auditShortText 截断审计里记录的标题，避免把整段正文写进日志。
+func auditShortText(text string, limit int) string {
+	text = strings.TrimSpace(text)
+	runes := []rune(text)
+	if len(runes) <= limit {
+		return text
+	}
+	return string(runes[:limit]) + "…"
+}
+
 type notifyEmailShellUpdateRequest struct {
 	Enabled bool   `json:"enabled"`
 	Accent  string `json:"accent"`

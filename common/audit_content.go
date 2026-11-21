@@ -33,7 +33,8 @@ var auditContentTemplates = map[string]string{
 	"user.channel_unblock":     "Restored channel ${channel_id} to routing for user #${id}",
 	"option.update":            "Updated system setting ${key}",
 	// 通知页的「发送测试通知」：不写配置，只验证通道是否通畅。
-	"option.notifications_test": "Sent a test notification",
+	"option.notifications_test":   "Sent a test notification",
+	"option.notification_deliver": "Sent a custom notice to ${count} of ${requested} user(s) via ${channels}: ${title} (skipped ${skipped})",
 
 	"option.passkey_domains":           "Updated Passkey domains: removed ${domains}; affected ${known}; unknown ${unknown}",
 	"option.passkey_domains_confirmed": "Confirmed removal of Passkey domains: ${domains}; affected ${known}; unknown ${unknown}",

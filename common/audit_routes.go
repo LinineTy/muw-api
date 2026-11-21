@@ -27,6 +27,7 @@ var AuditRouteActions = map[string]string{
 	"PUT /api/option/notification_email_shell": "option.update",
 	"PUT /api/option/model_guard":              "option.update",
 	"POST /api/option/notifications/test":      "option.notifications_test",
+	"POST /api/option/notification_deliver":    "option.notification_deliver",
 
 	// 编码套餐用量重置：没有手动埋点，靠路由参数 :id 渲染被重置的账户。
 	"POST /api/account/:id/coding_plan/reset": "account.coding_plan_reset",

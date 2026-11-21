@@ -325,6 +325,8 @@ func SetApiRouter(router *gin.Engine) {
 			optionRoute.PUT("/notification_channels", controller.UpdateNotifyChannels)
 			optionRoute.PUT("/notification_email_shell", controller.UpdateNotifyEmailShell)
 			optionRoute.GET("/notification_users", controller.GetNotifyChannelUsers)
+			optionRoute.GET("/notification_accounts", controller.GetNotifyAccounts)
+			optionRoute.POST("/notification_deliver", controller.DeliverNotifyNotice)
 			optionRoute.GET("/email_providers/usage", controller.GetEmailProviderUsage)
 			// 测试发信：用当前模板给管理员自己发一封，验证发信商配置
 			optionRoute.POST("/notifications/test", controller.SendNotifyTestEmail)
