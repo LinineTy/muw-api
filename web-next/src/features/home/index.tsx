@@ -28,6 +28,7 @@ import { ThemeSrcdocFrame } from '@/components/theme-srcdoc-frame'
 import { useTheme } from '@/context/theme-provider'
 import { useAppLoadingGate } from '@/hooks'
 import { splashContinuationVisible } from '@/lib/app-loading'
+import { observeThemeChanges, postThemeTokens } from '@/lib/theme-bridge'
 import { isFullHtmlDocument, isLikelyHtml } from '@/lib/content-format'
 import { cn } from '@/lib/utils'
 import { useAuthStore } from '@/stores/auth-store'
@@ -56,6 +57,7 @@ export function Home() {
         { lang: i18n.language },
         '*'
       )
+      postThemeTokens(iframeRef.current)
     } catch {
       // Cross-origin frames may reject access while navigating.
     }
@@ -66,6 +68,12 @@ export function Home() {
       syncIframePreferences()
     }
   }, [isUrl, syncIframePreferences])
+
+  // 外链首页同样跟随主题切换（inline 主题由 ThemeSrcdocFrame 自己处理）。
+  useEffect(() => {
+    if (!isUrl) return
+    return observeThemeChanges(() => postThemeTokens(iframeRef.current))
+  }, [isUrl])
 
   // 首屏占位里那一轮逐字轮播要走完才放行(见 useAppLoadingGate);首页内容就绪但这一轮没完时继续挂着。
   // ⚠️ 参数是「内容是否就绪」,不是「是否还需要占位」——传 !isLoaded 会让放行条件永远为假(/ 卡死)。

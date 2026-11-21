@@ -9571,6 +9571,8 @@
     "This sends immediately and cannot be undone.": "Отправка происходит сразу и не может быть отменена.",
     "Unactivated": "Не активирован",
     "Webhook": "Webhook",
-    "Optional; shown at the top of every email.": "Необязательно; отображается в верхней части каждого письма."
+    "Optional; shown at the top of every email.": "Необязательно; отображается в верхней части каждого письма.",
+    "Theme variables": "Переменные темы",
+    "The page runs in a sandboxed iframe. Listen for the new-api-theme message to follow the site palette:": "Страница работает в песочнице iframe. Слушайте сообщение new-api-theme, чтобы следовать палитре сайта:"
   }
 }

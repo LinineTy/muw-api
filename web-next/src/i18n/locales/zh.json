@@ -9571,6 +9571,8 @@
     "This sends immediately and cannot be undone.": "发送后立即生效，无法撤回。",
     "Unactivated": "未激活",
     "Webhook": "Webhook",
-    "Optional; shown at the top of every email.": "可选，显示在每封邮件的顶部。"
+    "Optional; shown at the top of every email.": "可选，显示在每封邮件的顶部。",
+    "Theme variables": "主题变量",
+    "The page runs in a sandboxed iframe. Listen for the new-api-theme message to follow the site palette:": "页面运行在沙箱 iframe 中，监听 new-api-theme 消息即可跟随站点配色："
   }
 }

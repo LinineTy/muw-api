@@ -9571,6 +9571,8 @@
     "This sends immediately and cannot be undone.": "傳送後立即生效，無法撤回。",
     "Unactivated": "未啟用",
     "Webhook": "Webhook",
-    "Optional; shown at the top of every email.": "選填，顯示在每封郵件的頂部。"
+    "Optional; shown at the top of every email.": "選填，顯示在每封郵件的頂部。",
+    "Theme variables": "主題變數",
+    "The page runs in a sandboxed iframe. Listen for the new-api-theme message to follow the site palette:": "頁面執行在沙箱 iframe 中，監聽 new-api-theme 訊息即可跟隨站點配色："
   }
 }

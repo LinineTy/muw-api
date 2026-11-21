@@ -100,6 +100,24 @@ export function ThemeHelpDialog({ open, onOpenChange }: ThemeHelpDialogProps) {
           </section>
 
           <section className='space-y-1'>
+            <h4 className='text-sm font-semibold'>{t('Theme variables')}</h4>
+            <p className='text-muted-foreground text-sm'>
+              {t(
+                'The page runs in a sandboxed iframe. Listen for the new-api-theme message to follow the site palette:'
+              )}
+            </p>
+            <pre className='bg-muted overflow-x-auto rounded p-2 text-xs leading-relaxed'>
+              {`window.addEventListener('message', function (event) {
+  var data = event.data
+  if (!data || data.type !== 'new-api-theme') return
+  Object.keys(data.vars).forEach(function (name) {
+    document.documentElement.style.setProperty(name, data.vars[name])
+  })
+})`}
+            </pre>
+          </section>
+
+          <section className='space-y-1'>
             <h4 className='text-sm font-semibold'>{t('Limits')}</h4>
             <p className='text-muted-foreground text-sm'>
               {t(

@@ -18,7 +18,7 @@ const TEMPLATE_HOME = `<!DOCTYPE html>
   .hero { padding: 64px 24px; text-align: center; }
   .hero h1 { font-size: 36px; margin: 0 0 12px; }
   .hero p { color: #6b7280; max-width: 560px; margin: 0 auto 24px; }
-  .cta { display: inline-block; background: #2563eb; color: #fff; padding: 10px 20px; border-radius: 8px; text-decoration: none; }
+  .cta { display: inline-block; background: var(--primary, #2563eb); color: var(--primary-foreground, #fff); padding: 10px 20px; border-radius: var(--radius, 8px); text-decoration: none; }
 </style>
 </head>
 <body>
@@ -36,6 +36,20 @@ const TEMPLATE_HOME = `<!DOCTYPE html>
     <p>Replace this placeholder with your own landing page. The theme is rendered in a sandboxed iframe, so any HTML / CSS / JS works.</p>
     <a class="cta" href="#">Get Started</a>
   </main>
+  <script>
+    // 跟随站点主题：父页面在加载完成与每次切换主题后都会 postMessage 一份变量。
+    // 不监听也能用，只是配色固定成模板里的默认值。
+    window.addEventListener('message', function (event) {
+      var data = event.data;
+      if (!data || data.type !== 'new-api-theme' || !data.vars) return;
+      var root = document.documentElement;
+      Object.keys(data.vars).forEach(function (name) {
+        root.style.setProperty(name, data.vars[name]);
+      });
+      root.setAttribute('data-theme-mode', data.mode || '');
+      root.setAttribute('data-theme-preset', data.preset || '');
+    });
+  </script>
 </body>
 </html>
 `
@@ -84,6 +98,24 @@ Only \`home.html\` is required; file names are fixed, other files are ignored.
 - No preview image? The card auto-renders a live thumbnail of the home page.
 - Importing a theme selects it immediately. Empty pages fall back to the built-in view.
 - A theme that carries \`logo\`, \`share\` or \`description.txt\` only fills in the site settings that are still empty; settings you filled in yourself always win.
+
+## Following the site theme
+
+The page runs in a sandboxed iframe, so it cannot read the site CSS directly. The site posts
+a message of type new-api-theme after load and after every theme switch:
+
+    window.addEventListener('message', function (event) {
+      var data = event.data
+      if (!data || data.type !== 'new-api-theme') return
+      Object.keys(data.vars).forEach(function (name) {
+        document.documentElement.style.setProperty(name, data.vars[name])
+      })
+    })
+
+The vars object contains --primary, --primary-foreground, --background, --foreground,
+--card, --card-foreground, --muted, --muted-foreground, --border, --accent,
+--accent-foreground and --radius. The mode field is light or dark; preset and font are the
+selected theme names. Values may be oklch(), so use them as CSS values instead of parsing them.
 
 ## Limits
 

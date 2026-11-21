@@ -1,6 +1,7 @@
 // @muw-owned
 import { useEffect, useRef } from 'react'
 
+import { observeThemeChanges, postThemeTokens } from '@/lib/theme-bridge'
 import { cn } from '@/lib/utils'
 
 // 完整 HTML 文档(营销页主题/About/协议/隐私)用 iframe srcdoc 渲染:独立文档上下文,
@@ -119,7 +120,14 @@ export function ThemeSrcdocFrame({
     } catch {
       // Cross-origin frames may reject access while navigating.
     }
+    // 主题变量单独推一份：主题侧监听 `new-api-theme` 即可跟随站点配色。
+    postThemeTokens(iframeRef.current)
   }
+
+  // 切换主题只改 documentElement 的属性，组件不会重渲染：用 MutationObserver 补推。
+  useEffect(() => {
+    return observeThemeChanges(() => postThemeTokens(iframeRef.current))
+  }, [])
 
   return (
     <iframe

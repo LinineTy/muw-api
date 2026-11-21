@@ -9571,6 +9571,8 @@
     "This sends immediately and cannot be undone.": "This sends immediately and cannot be undone.",
     "Unactivated": "Unactivated",
     "Webhook": "Webhook",
-    "Optional; shown at the top of every email.": "Optional; shown at the top of every email."
+    "Optional; shown at the top of every email.": "Optional; shown at the top of every email.",
+    "Theme variables": "Theme variables",
+    "The page runs in a sandboxed iframe. Listen for the new-api-theme message to follow the site palette:": "The page runs in a sandboxed iframe. Listen for the new-api-theme message to follow the site palette:"
   }
 }
