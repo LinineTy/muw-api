@@ -9553,6 +9553,23 @@
     "Your dedicated API addresses and latency checks": "Adresses API dédiées de ce compte et tests de latence",
     "Your dedicated API address": "Votre adresse API dédiée",
     "Model requests are served only from this address. Use a key of this account.": "Les requêtes de modèle ne sont servies que depuis cette adresse. Utilisez une clé de ce compte.",
-    "Don't show again": "Ne plus afficher"
+    "Don't show again": "Ne plus afficher",
+    "Any channel": "N'importe quel canal",
+    "Bark": "Bark",
+    "By user": "Par utilisateur",
+    "Confirm send": "Confirmer l'envoi",
+    "Delivered {{delivered}}, skipped {{skipped}}": "{{delivered}} envoyés, {{skipped}} ignorés",
+    "Force delivery": "Forcer l'envoi",
+    "Force delivery ignores each user's channel preferences.": "L'envoi forcé ignore les préférences de canal de chaque utilisateur.",
+    "Gotify": "Gotify",
+    "In-app message": "Message in-app",
+    "Include unactivated users": "Inclure les utilisateurs non activés",
+    "No results": "Aucun résultat",
+    "Notice title": "Titre de la notification",
+    "Send failed": "Échec de l'envoi",
+    "Send notice": "Envoyer une notification",
+    "This sends immediately and cannot be undone.": "L'envoi est immédiat et irréversible.",
+    "Unactivated": "Non activé",
+    "Webhook": "Webhook"
   }
 }

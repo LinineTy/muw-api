@@ -9553,6 +9553,23 @@
     "Your dedicated API addresses and latency checks": "Your dedicated API addresses and latency checks",
     "Your dedicated API address": "Your dedicated API address",
     "Model requests are served only from this address. Use a key of this account.": "Model requests are served only from this address. Use a key of this account.",
-    "Don't show again": "Don't show again"
+    "Don't show again": "Don't show again",
+    "Any channel": "Any channel",
+    "Bark": "Bark",
+    "By user": "By user",
+    "Confirm send": "Confirm send",
+    "Delivered {{delivered}}, skipped {{skipped}}": "Delivered {{delivered}}, skipped {{skipped}}",
+    "Force delivery": "Force delivery",
+    "Force delivery ignores each user's channel preferences.": "Force delivery ignores each user's channel preferences.",
+    "Gotify": "Gotify",
+    "In-app message": "In-app message",
+    "Include unactivated users": "Include unactivated users",
+    "No results": "No results",
+    "Notice title": "Notice title",
+    "Send failed": "Send failed",
+    "Send notice": "Send notice",
+    "This sends immediately and cannot be undone.": "This sends immediately and cannot be undone.",
+    "Unactivated": "Unactivated",
+    "Webhook": "Webhook"
   }
 }

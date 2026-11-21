@@ -9553,6 +9553,23 @@
     "Your dedicated API addresses and latency checks": "Địa chỉ API riêng của tài khoản này và kiểm tra độ trễ",
     "Your dedicated API address": "Địa chỉ API riêng của bạn",
     "Model requests are served only from this address. Use a key of this account.": "Yêu cầu mô hình chỉ được phục vụ từ địa chỉ này. Hãy dùng khóa của tài khoản này.",
-    "Don't show again": "Không hiển thị lại"
+    "Don't show again": "Không hiển thị lại",
+    "Any channel": "Kênh bất kỳ",
+    "Bark": "Bark",
+    "By user": "Theo người dùng",
+    "Confirm send": "Xác nhận gửi",
+    "Delivered {{delivered}}, skipped {{skipped}}": "Đã gửi {{delivered}}, bỏ qua {{skipped}}",
+    "Force delivery": "Gửi cưỡng bức",
+    "Force delivery ignores each user's channel preferences.": "Gửi cưỡng bức bỏ qua cài đặt kênh của từng người dùng.",
+    "Gotify": "Gotify",
+    "In-app message": "Tin nhắn trong ứng dụng",
+    "Include unactivated users": "Bao gồm người dùng chưa kích hoạt",
+    "No results": "Không có kết quả",
+    "Notice title": "Tiêu đề thông báo",
+    "Send failed": "Gửi thất bại",
+    "Send notice": "Gửi thông báo",
+    "This sends immediately and cannot be undone.": "Gửi ngay và không thể hoàn tác.",
+    "Unactivated": "Chưa kích hoạt",
+    "Webhook": "Webhook"
   }
 }

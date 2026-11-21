@@ -9553,6 +9553,23 @@
     "Your dedicated API addresses and latency checks": "Ваши выделенные адреса API и проверка задержки",
     "Your dedicated API address": "Ваш выделенный адрес API",
     "Model requests are served only from this address. Use a key of this account.": "Запросы к моделям обслуживаются только по этому адресу. Используйте ключ этого аккаунта.",
-    "Don't show again": "Больше не показывать"
+    "Don't show again": "Больше не показывать",
+    "Any channel": "Любой канал",
+    "Bark": "Bark",
+    "By user": "По пользователю",
+    "Confirm send": "Подтвердить отправку",
+    "Delivered {{delivered}}, skipped {{skipped}}": "Доставлено {{delivered}}, пропущено {{skipped}}",
+    "Force delivery": "Принудительная доставка",
+    "Force delivery ignores each user's channel preferences.": "Принудительная доставка игнорирует настройки каналов пользователя.",
+    "Gotify": "Gotify",
+    "In-app message": "Сообщение в приложении",
+    "Include unactivated users": "Включить неактивированных пользователей",
+    "No results": "Нет результатов",
+    "Notice title": "Заголовок уведомления",
+    "Send failed": "Не удалось отправить",
+    "Send notice": "Отправить уведомление",
+    "This sends immediately and cannot be undone.": "Отправка происходит сразу и не может быть отменена.",
+    "Unactivated": "Не активирован",
+    "Webhook": "Webhook"
   }
 }

@@ -9553,6 +9553,23 @@
     "Your dedicated API addresses and latency checks": "本账号的专属 API 地址与延迟测试",
     "Your dedicated API address": "你的专属 API 地址",
     "Model requests are served only from this address. Use a key of this account.": "模型调用只从这个地址提供，请使用本账号的密钥。",
-    "Don't show again": "不再显示"
+    "Don't show again": "不再显示",
+    "Any channel": "任意通道",
+    "Bark": "Bark",
+    "By user": "按用户",
+    "Confirm send": "确认发送",
+    "Delivered {{delivered}}, skipped {{skipped}}": "已投递 {{delivered}} 人，跳过 {{skipped}} 人",
+    "Force delivery": "强制投递",
+    "Force delivery ignores each user's channel preferences.": "强制投递会忽略用户自己的通道设置。",
+    "Gotify": "Gotify",
+    "In-app message": "站内消息",
+    "Include unactivated users": "包含未激活用户",
+    "No results": "没有结果",
+    "Notice title": "通知标题",
+    "Send failed": "发送失败",
+    "Send notice": "发送通知",
+    "This sends immediately and cannot be undone.": "发送后立即生效，无法撤回。",
+    "Unactivated": "未激活",
+    "Webhook": "Webhook"
   }
 }

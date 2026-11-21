@@ -32,6 +32,8 @@ import { api } from '@/lib/api'
 
 import { SettingsSection } from '../components/settings-section'
 
+import { NotifyAccountsPanel } from './notification-accounts'
+
 /**
  * 条目卡里的一条事实：小标签 + 值，条目之间用竖线分隔。
  * 收件人是长句，允许换行；其余单行截断。
@@ -539,6 +541,8 @@ export function NotificationSection() {
           )}
         </div>
       </div>
+
+      <NotifyAccountsPanel />
 
       <ChannelUsersDialog
         channel={channelUsers}

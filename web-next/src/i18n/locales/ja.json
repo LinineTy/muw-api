@@ -9553,6 +9553,23 @@
     "Your dedicated API addresses and latency checks": "このアカウントの専用 API アドレスと遅延テスト",
     "Your dedicated API address": "このアカウント専用の API アドレス",
     "Model requests are served only from this address. Use a key of this account.": "モデル呼び出しはこのアドレスでのみ提供されます。このアカウントのキーを使用してください。",
-    "Don't show again": "今後表示しない"
+    "Don't show again": "今後表示しない",
+    "Any channel": "任意のチャンネル",
+    "Bark": "Bark",
+    "By user": "ユーザー別",
+    "Confirm send": "送信を確定",
+    "Delivered {{delivered}}, skipped {{skipped}}": "{{delivered}} 件送信、{{skipped}} 件スキップ",
+    "Force delivery": "強制配信",
+    "Force delivery ignores each user's channel preferences.": "強制配信は各ユーザーのチャンネル設定を無視します。",
+    "Gotify": "Gotify",
+    "In-app message": "サイト内メッセージ",
+    "Include unactivated users": "未認証ユーザーを含める",
+    "No results": "結果なし",
+    "Notice title": "通知のタイトル",
+    "Send failed": "送信に失敗しました",
+    "Send notice": "通知を送信",
+    "This sends immediately and cannot be undone.": "送信後は即時に反映され、取り消せません。",
+    "Unactivated": "未認証",
+    "Webhook": "Webhook"
   }
 }

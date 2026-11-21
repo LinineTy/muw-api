@@ -9553,6 +9553,23 @@
     "Your dedicated API addresses and latency checks": "本帳號的專屬 API 位址與延遲測試",
     "Your dedicated API address": "你的專屬 API 位址",
     "Model requests are served only from this address. Use a key of this account.": "模型呼叫只從這個位址提供，請使用本帳號的密鑰。",
-    "Don't show again": "不再顯示"
+    "Don't show again": "不再顯示",
+    "Any channel": "任意通道",
+    "Bark": "Bark",
+    "By user": "按使用者",
+    "Confirm send": "確認傳送",
+    "Delivered {{delivered}}, skipped {{skipped}}": "已投遞 {{delivered}} 人，跳過 {{skipped}} 人",
+    "Force delivery": "強制投遞",
+    "Force delivery ignores each user's channel preferences.": "強制投遞會忽略使用者自己的通道設定。",
+    "Gotify": "Gotify",
+    "In-app message": "站內訊息",
+    "Include unactivated users": "包含未啟用使用者",
+    "No results": "沒有結果",
+    "Notice title": "通知標題",
+    "Send failed": "傳送失敗",
+    "Send notice": "傳送通知",
+    "This sends immediately and cannot be undone.": "傳送後立即生效，無法撤回。",
+    "Unactivated": "未啟用",
+    "Webhook": "Webhook"
   }
 }
