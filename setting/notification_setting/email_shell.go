@@ -11,9 +11,11 @@ import (
 	"encoding/json"
 	"fmt"
 	"html"
+	"net/url"
 	"regexp"
 	"strings"
 	"sync"
+	"unicode/utf8"
 
 	"github.com/QuantumNous/new-api/common"
 )
@@ -39,6 +41,8 @@ var shellLinkStyledPattern = regexp.MustCompile(`(?i)<a\s+[^>]*style=`)
 type EmailShell struct {
 	Enabled bool   `json:"enabled"`
 	Accent  string `json:"accent,omitempty"`
+	// LogoURL 是页头左上角的站点 Logo（外链图片，建议 2x 高度 56px）。
+	LogoURL string `json:"logo_url,omitempty"`
 	Header  string `json:"header,omitempty"`
 	Footer  string `json:"footer,omitempty"`
 }
@@ -81,6 +85,15 @@ func ValidateEmailShell(shell EmailShell) error {
 	if accent != "" && !shellColorPattern.MatchString(accent) {
 		return fmt.Errorf("主色必须是 #RRGGBB 形式的颜色")
 	}
+	if logo := strings.TrimSpace(shell.LogoURL); logo != "" {
+		if utf8.RuneCountInString(logo) > 500 {
+			return fmt.Errorf("Logo 地址不能超过 500 个字符")
+		}
+		parsed, err := url.Parse(logo)
+		if err != nil || parsed.Host == "" || (parsed.Scheme != "http" && parsed.Scheme != "https") {
+			return fmt.Errorf("Logo 必须是 http(s) 图片地址")
+		}
+	}
 	for label, part := range map[string]string{"页头": shell.Header, "页脚": shell.Footer} {
 		if runes := []rune(strings.TrimSpace(part)); len(runes) > maxShellPartRunes {
 			return fmt.Errorf("%s不能超过 %d 个字符", label, maxShellPartRunes)
@@ -121,6 +134,7 @@ func EncodeEmailShell(shell EmailShell) (string, error) {
 		return "", err
 	}
 	shell.Accent = strings.TrimSpace(shell.Accent)
+	shell.LogoURL = strings.TrimSpace(shell.LogoURL)
 	shell.Header = strings.TrimSpace(shell.Header)
 	shell.Footer = strings.TrimSpace(shell.Footer)
 	raw, err := json.Marshal(shell)
@@ -148,9 +162,18 @@ func ApplyEmailShell(subject string, content string) string {
 	body := linkifyEmailBody(content, accent)
 
 	headerRow := ""
-	if header := strings.TrimSpace(shell.Header); header != "" {
-		headerRow = `<tr><td style="padding:22px 26px 0 26px;font-family:` + shellFontStack +
-			`;font-size:13px;line-height:1.5;color:#6b7280">` + header + `</td></tr>`
+	if header := strings.TrimSpace(shell.Header); header != "" || strings.TrimSpace(shell.LogoURL) != "" {
+		logoHTML := ""
+		if logo := strings.TrimSpace(shell.LogoURL); logo != "" {
+			logoHTML = `<img src="` + html.EscapeString(logo) +
+				`" alt="" height="28" style="display:block;border:0;height:28px;width:auto;margin:0 0 10px 0">`
+		}
+		textHTML := ""
+		if header != "" {
+			textHTML = `<div style="font-family:` + shellFontStack +
+				`;font-size:13px;line-height:1.5;color:#6b7280">` + header + `</div>`
+		}
+		headerRow = `<tr><td style="padding:24px 26px 0 26px">` + logoHTML + textHTML + `</td></tr>`
 	}
 	titleRow := ""
 	if title := strings.TrimSpace(subject); title != "" {
@@ -159,7 +182,7 @@ func ApplyEmailShell(subject string, content string) string {
 			titlePad = "10px"
 		}
 		titleRow = `<tr><td style="padding:` + titlePad +
-			` 26px 0 26px;font-family:` + shellFontStack +
+			` 26px 4px;font-family:` + shellFontStack +
 			`;font-size:18px;font-weight:600;line-height:1.4;letter-spacing:-0.01em;color:#0f172a">` +
 			html.EscapeString(title) + `</td></tr>`
 	}
@@ -172,7 +195,7 @@ func ApplyEmailShell(subject string, content string) string {
 		`<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f4f5f7">` +
 		`<tr><td align="center" style="padding:28px 12px">` +
 		`<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" ` +
-		`style="max-width:560px;width:100%;background:#ffffff;border:1px solid #e6e8ec;border-radius:14px;overflow:hidden">` +
+		`style="max-width:560px;width:100%;background:#ffffff;border:1px solid #e8eaee;border-radius:16px;overflow:hidden">` +
 		`<tr><td height="4" style="height:4px;line-height:4px;font-size:0;background:` + accent + `">&nbsp;</td></tr>` +
 		headerRow + titleRow +
 		`<tr><td style="padding:8px 26px 26px 26px;font-family:` + shellFontStack +
