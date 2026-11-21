@@ -145,7 +145,9 @@ func oidcNormalizeScopes(raw []string) ([]string, error) {
 		if scope == "" || slices.Contains(out, scope) {
 			continue
 		}
-		if !slices.Contains(supported, scope) {
+		// 除标准 OIDC scope 外，允许申请本站作用域令牌的词表（resource:action），
+		// 这类 scope 换取的是「由应用托管」的长期令牌，不是身份声明。
+		if !slices.Contains(supported, scope) && !oidcIsAPIScope(scope) {
 			return nil, errors.New("不支持的 scope：" + scope)
 		}
 		out = append(out, scope)
@@ -333,6 +335,9 @@ func OIDCUpdateClientStatus(id, reviewerId int, status, note string) error {
 			return err
 		}
 		// 按应用撤销、不限用户：禁用是"立刻切断这个应用"的动作，不能只撤某一个用户那条。
+		if _, err := model.DeleteManagedAccessTokens(0, client.ClientId); err != nil {
+			return err
+		}
 		return model.RevokeOIDCRefreshTokensByClient(client.ClientId, common.GetTimestamp())
 	}
 	return nil
@@ -362,6 +367,9 @@ func OIDCDeleteApplication(id int) error {
 		return err
 	}
 	if err := model.DeleteOIDCConsentsByClient(client.ClientId); err != nil {
+		return err
+	}
+	if _, err := model.DeleteManagedAccessTokens(0, client.ClientId); err != nil {
 		return err
 	}
 	return model.DeleteOIDCClientById(id)
@@ -394,6 +402,9 @@ func OIDCSelectScopes(client *model.OIDCClient, requested []string) ([]string, e
 		}
 		if !slices.Contains(allowed, scope) {
 			return nil, errors.New("该应用未获准使用 scope：" + scope)
+		}
+		if !slices.Contains(OIDCSupportedScopes(), scope) && !oidcIsAPIScope(scope) {
+			return nil, errors.New("不支持的 scope：" + scope)
 		}
 		out = append(out, scope)
 	}
@@ -547,6 +558,44 @@ func oidcIssueTokenResult(client *model.OIDCClient, sessionId string, identity A
 		return nil, err
 	}
 	expiresAt := now.Add(OIDCAccessTokenTTL)
+	apiScopes := make([]string, 0, len(scopes))
+	identityScopes := make([]string, 0, len(scopes))
+	for _, scope := range scopes {
+		if oidcIsAPIScope(scope) {
+			apiScopes = append(apiScopes, scope)
+			continue
+		}
+		identityScopes = append(identityScopes, scope)
+	}
+	if len(apiScopes) > 0 {
+		normalized, err := NormalizeAccessTokenScopes(identity.UserID, user.Role, apiScopes)
+		if err != nil {
+			return nil, err
+		}
+		raw, _, err := model.CreateManagedAccessToken(identity.UserID, client.ClientId, "由 "+client.Name+" 管理", normalized, AccessTokenMaxPerUser)
+		if err != nil {
+			return nil, err
+		}
+		idToken, err := oidcBuildIDToken(issuer, client.ClientId, identity.UserID, nonce, identityScopes, user, client.GroupClaimEnabled)
+		if err != nil {
+			return nil, err
+		}
+		if err := model.TouchOIDCClientLastUsed(client.ClientId); err != nil {
+			common.SysLog("oidc: touch last_used failed: " + err.Error())
+		}
+		if err := model.RecordOIDCTokenIssued(client.ClientId, identity.UserID, common.GetTimestamp()); err != nil {
+			common.SysLog("oidc: record token usage failed: " + err.Error())
+		}
+		// 永久令牌不需要 refresh：撤销靠删除令牌 / 解除授权。
+		return &OIDCTokenResult{
+			UserId:      identity.UserID,
+			AccessToken: raw,
+			TokenType:   "Bearer",
+			ExpiresIn:   0,
+			Scopes:      scopes,
+			IdToken:     idToken,
+		}, nil
+	}
 	accessClaims := oidcAccessClaims{
 		TokenUse:        oidcAccessTokenUse,
 		ClientId:        client.ClientId,
@@ -750,6 +799,49 @@ func OIDCParseAccessToken(raw string) (*oidcAccessClaims, error) {
 	return claims, nil
 }
 
+// oidcIsAPIScope 判断一个 scope 是否是本站作用域令牌的词表（resource:action）。
+func oidcIsAPIScope(scope string) bool {
+	// 只有「已知的 resource:action」才算作用域令牌 scope；openid/profile 这类标准
+	// scope 与未知字符串都不进这条分支。
+	return knownAccessTokenScope(scope)
+}
+
+// oidcUserInfoFromManagedToken 用托管令牌（PAT）返回基础身份声明。
+// 只给 sub / 用户名 / 昵称 / 头像；邮箱等敏感声明仍要求走标准 OIDC 流程。
+func oidcUserInfoFromManagedToken(raw string) (map[string]any, string, error) {
+	token, err := model.FindUserAccessTokenByHash(model.AccessTokenFingerprint(raw))
+	if err != nil || token == nil {
+		return nil, "", ErrAuthTokenInvalid
+	}
+	if token.ClientId == "" || token.Expired(common.GetTimestamp()) {
+		return nil, "", ErrAuthTokenInvalid
+	}
+	client, err := OIDCGetApprovedClient(token.ClientId)
+	if err != nil {
+		return nil, "", err
+	}
+	consent, err := model.GetOIDCConsent(token.UserId, client.ClientId)
+	if err != nil {
+		return nil, "", err
+	}
+	if consent == nil {
+		return nil, "", errors.New("该应用的授权已被撤销")
+	}
+	user, err := model.GetUserById(token.UserId, false)
+	if err != nil {
+		return nil, "", err
+	}
+	if user.Status != common.UserStatusEnabled {
+		return nil, "", errors.New("账号不可用")
+	}
+	return map[string]any{
+		"sub":                strconv.Itoa(user.Id),
+		"preferred_username": user.Username,
+		"name":               user.DisplayName,
+		"picture":            user.Avatar,
+	}, client.ClientId, nil
+}
+
 // OIDCUserInfo 组装 userinfo 响应：先确认应用仍可用、会话仍有效、用户仍在允许的分组里，
 // 再按 token 里的 scope 裁剪字段。权限收回（禁用应用/登出/改密/调分组）都会立刻生效。
 // 第二个返回值是 token 所属的 client_id：userinfo 响应体里不含 aud，调用方（明细记录）
@@ -757,7 +849,8 @@ func OIDCParseAccessToken(raw string) (*oidcAccessClaims, error) {
 func OIDCUserInfo(accessToken string) (map[string]any, string, error) {
 	claims, err := OIDCParseAccessToken(accessToken)
 	if err != nil {
-		return nil, "", err
+		// 托管令牌（PAT）不是 JWT：按哈希查表，校验应用、授权与用户状态。
+		return oidcUserInfoFromManagedToken(accessToken)
 	}
 	client, err := OIDCGetApprovedClient(claims.ClientId)
 	if err != nil {

@@ -49,6 +49,9 @@ type UserAccessToken struct {
 	LastUsedAt int64  `json:"last_used_at" gorm:"type:bigint"`
 	LastUsedIp string `json:"last_used_ip" gorm:"type:varchar(64)"`
 	CreatedAt  int64  `json:"created_at" gorm:"type:bigint"`
+	// ClientId 非空表示这把令牌由 OAuth 应用托管：用户在面板里只能看到
+	// 「由某应用管理」与使用记录，拿不到明文；撤销应用授权会一并删除。
+	ClientId string `json:"client_id" gorm:"type:varchar(64);column:client_id;index;default:''"`
 }
 
 func (UserAccessToken) TableName() string {
@@ -113,6 +116,46 @@ func ListUserAccessTokens(userID int) ([]UserAccessToken, error) {
 	tokens := make([]UserAccessToken, 0)
 	err := DB.Where("user_id = ?", userID).Order("created_at DESC").Order("id DESC").Find(&tokens).Error
 	return tokens, err
+}
+
+// CreateManagedAccessToken 签发一把由 OAuth 客户端托管的长期令牌（不过期）。
+// 明文只返回给调用方一次；落库只存哈希，与用户手工创建的令牌同一套校验。
+func CreateManagedAccessToken(userID int, clientID string, name string, scopes []string, limit int) (string, *UserAccessToken, error) {
+	suffix, err := common.GenerateRandomCharsKey(43)
+	if err != nil {
+		return "", nil, err
+	}
+	raw := AccessTokenPrefix + suffix
+	token := &UserAccessToken{
+		Name:      name,
+		TokenHash: AccessTokenFingerprint(raw),
+		TokenHint: AccessTokenHint(raw),
+		ClientId:  clientID,
+		CreatedAt: common.GetTimestamp(),
+	}
+	if err := token.SetScopes(scopes); err != nil {
+		return "", nil, err
+	}
+	if err := CreateUserAccessToken(userID, token, limit); err != nil {
+		return "", nil, err
+	}
+	return raw, token, nil
+}
+
+// DeleteManagedAccessTokens 删除某应用托管的令牌；userID>0 时只删该用户的。
+func DeleteManagedAccessTokens(userID int, clientID string) (int64, error) {
+	if clientID == "" {
+		return 0, nil
+	}
+	if !DB.Migrator().HasTable(&UserAccessToken{}) {
+		return 0, nil
+	}
+	query := DB.Where("client_id = ?", clientID)
+	if userID > 0 {
+		query = query.Where("user_id = ?", userID)
+	}
+	result := query.Delete(&UserAccessToken{})
+	return result.RowsAffected, result.Error
 }
 
 // CreateUserAccessToken inserts a token while holding the owner's users row, so

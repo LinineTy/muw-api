@@ -283,6 +283,10 @@ func OIDCRevokeConsent(c *gin.Context) {
 		common.ApiError(c, err)
 		return
 	}
+	if _, err := model.DeleteManagedAccessTokens(userId, clientId); err != nil {
+		common.ApiError(c, err)
+		return
+	}
 	oidcRecordConsentAudit(c, userId, clientId, false, "revoked")
 	common.ApiSuccess(c, nil)
 }

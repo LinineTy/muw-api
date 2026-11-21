@@ -20,6 +20,8 @@ const accessTokenMinLifetimeSecs = 60 * 60
 type accessTokenItem struct {
 	model.UserAccessToken
 	Scopes []string `json:"scopes"`
+	// ClientName 是托管令牌的来源应用名；手工令牌为空。
+	ClientName string `json:"client_name,omitempty"`
 }
 
 type accessTokenCreateRequest struct {
@@ -66,9 +68,21 @@ func ListAccessTokens(c *gin.Context) {
 		writeSecurityOperationError(c, err)
 		return
 	}
+	clientNames := make(map[string]string)
 	items := make([]accessTokenItem, 0, len(tokens))
 	for i := range tokens {
-		items = append(items, newAccessTokenItem(&tokens[i]))
+		item := newAccessTokenItem(&tokens[i])
+		if tokens[i].ClientId != "" {
+			name, ok := clientNames[tokens[i].ClientId]
+			if !ok {
+				if client, err := model.GetOIDCClientByClientId(tokens[i].ClientId); err == nil && client != nil {
+					name = client.Name
+				}
+				clientNames[tokens[i].ClientId] = name
+			}
+			item.ClientName = name
+		}
+		items = append(items, item)
 	}
 	var legacy gin.H
 	if !model.LegacyAccessTokensRetired(common.GetTimestamp()) {
