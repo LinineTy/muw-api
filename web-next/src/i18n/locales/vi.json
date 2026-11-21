@@ -9570,6 +9570,7 @@
     "Send notice": "Gửi thông báo",
     "This sends immediately and cannot be undone.": "Gửi ngay và không thể hoàn tác.",
     "Unactivated": "Chưa kích hoạt",
-    "Webhook": "Webhook"
+    "Webhook": "Webhook",
+    "Optional; shown at the top of every email.": "Không bắt buộc; hiển thị ở đầu mỗi email."
   }
 }

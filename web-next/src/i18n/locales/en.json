@@ -9570,6 +9570,7 @@
     "Send notice": "Send notice",
     "This sends immediately and cannot be undone.": "This sends immediately and cannot be undone.",
     "Unactivated": "Unactivated",
-    "Webhook": "Webhook"
+    "Webhook": "Webhook",
+    "Optional; shown at the top of every email.": "Optional; shown at the top of every email."
   }
 }

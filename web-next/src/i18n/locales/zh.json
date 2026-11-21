@@ -9570,6 +9570,7 @@
     "Send notice": "发送通知",
     "This sends immediately and cannot be undone.": "发送后立即生效，无法撤回。",
     "Unactivated": "未激活",
-    "Webhook": "Webhook"
+    "Webhook": "Webhook",
+    "Optional; shown at the top of every email.": "可选，显示在每封邮件的顶部。"
   }
 }

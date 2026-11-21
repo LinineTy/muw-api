@@ -101,6 +101,7 @@ type NotifyChannelEntry = {
 type NotifyEmailShell = {
   enabled: boolean
   accent?: string
+  logo_url?: string
   header?: string
   footer?: string
 }
@@ -173,7 +174,7 @@ function renderEmailBody(content: string): string {
 function wrapEmailShell(
   subject: string,
   content: string,
-  shell: Pick<NotifyEmailShell, 'enabled' | 'accent' | 'header' | 'footer'>,
+  shell: Pick<NotifyEmailShell, 'enabled' | 'accent' | 'logo_url' | 'header' | 'footer'>,
   siteName: string
 ): string {
   if (!shell.enabled || !content.trim()) return content
@@ -186,9 +187,19 @@ function wrapEmailShell(
   const font =
     "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif"
   const header = (shell.header ?? '').trim()
-  const headerRow = header
-    ? `<tr><td style="padding:22px 26px 0 26px;font-family:${font};font-size:13px;line-height:1.5;color:#6b7280">${header}</td></tr>`
-    : ''
+  const logo = (shell.logo_url ?? '').trim()
+  const headerRow =
+    header || logo
+      ? `<tr><td style="padding:24px 26px 0 26px">${
+          logo
+            ? `<img src="${logo}" alt="" height="28" style="display:block;border:0;height:28px;width:auto;margin:0 0 10px 0">`
+            : ''
+        }${
+          header
+            ? `<div style="font-family:${font};font-size:13px;line-height:1.5;color:#6b7280">${header}</div>`
+            : ''
+        }</td></tr>`
+      : ''
   const title = subject.trim()
   const titleRow = title
     ? `<tr><td style="padding:${headerRow ? '10px' : '22px'} 26px 0 26px;font-family:${font};font-size:18px;font-weight:600;line-height:1.4;letter-spacing:-0.01em;color:#0f172a">${title}</td></tr>`
@@ -201,7 +212,7 @@ function wrapEmailShell(
     `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f4f5f7">` +
     `<tr><td align="center" style="padding:28px 12px">` +
     `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" ` +
-    `style="max-width:560px;width:100%;background:#ffffff;border:1px solid #e6e8ec;border-radius:14px;overflow:hidden">` +
+    `style="max-width:560px;width:100%;background:#ffffff;border:1px solid #e8eaee;border-radius:16px;overflow:hidden">` +
     `<tr><td height="4" style="height:4px;line-height:4px;font-size:0;background:${accent}">&nbsp;</td></tr>${
       headerRow
     }${
@@ -1006,6 +1017,7 @@ function EmailShellEditor({
   const systemName = String(status?.systemName ?? '')
   const [enabled, setEnabled] = useState(Boolean(shell.enabled))
   const [accent, setAccent] = useState(shell.accent ?? '#2563eb')
+  const [logo, setLogo] = useState(shell.logo_url ?? '')
   const [header, setHeader] = useState(shell.header ?? '')
   const [footer, setFooter] = useState(shell.footer ?? '')
 
@@ -1014,7 +1026,7 @@ function EmailShellEditor({
   const previewHtml = wrapEmailShell(
     t('Notification'),
     sampleBody,
-    { enabled: true, accent, header, footer },
+    { enabled: true, accent, logo_url: logo, header, footer },
     systemName
   )
 
@@ -1087,6 +1099,19 @@ function EmailShellEditor({
         </div>
 
         <div className='flex flex-col gap-2'>
+          <Label htmlFor='shell-logo'>{t('Logo URL')}</Label>
+          <Input
+            id='shell-logo'
+            value={logo}
+            placeholder='https://example.com/logo.png'
+            onChange={(event) => setLogo(event.target.value)}
+          />
+          <p className='text-muted-foreground text-xs'>
+            {t('Optional; shown at the top of every email.')}
+          </p>
+        </div>
+
+        <div className='flex flex-col gap-2'>
           <Label htmlFor='shell-footer'>{t('Footer')}</Label>
           <Textarea
             id='shell-footer'
@@ -1111,7 +1136,9 @@ function EmailShellEditor({
       <DialogFooter>
         <Button
           disabled={saving}
-          onClick={() => onSave({ enabled, accent, header, footer })}
+          onClick={() =>
+            onSave({ enabled, accent, logo_url: logo, header, footer })
+          }
         >
           {t('Save')}
         </Button>

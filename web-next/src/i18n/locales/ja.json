@@ -9570,6 +9570,7 @@
     "Send notice": "通知を送信",
     "This sends immediately and cannot be undone.": "送信後は即時に反映され、取り消せません。",
     "Unactivated": "未認証",
-    "Webhook": "Webhook"
+    "Webhook": "Webhook",
+    "Optional; shown at the top of every email.": "任意。すべてのメール上部に表示されます。"
   }
 }
