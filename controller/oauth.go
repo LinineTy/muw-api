@@ -700,7 +700,9 @@ func findOrCreateOAuthUser(c *gin.Context, provider oauth.Provider, oauthUser *o
 	} else {
 		user.DisplayName = provider.GetName() + " User"
 	}
-	if oauthUser.Email != "" {
+	// LinuxDO 的 email 是 @privaterelay.linux.do 隐私中继地址，只作为站外通知地址，
+	// 不写进账户邮箱：用户仍可自己填一个传统邮箱，两者并存。
+	if _, isLinuxDO := provider.(*oauth.LinuxDOProvider); !isLinuxDO && oauthUser.Email != "" {
 		user.Email = model.NormalizeEmail(oauthUser.Email)
 		if err := model.EnsureEmailAvailable(user.Email, 0); err != nil {
 			if errors.Is(err, model.ErrEmailAlreadyTaken) {
@@ -793,6 +795,10 @@ func findOrCreateOAuthUser(c *gin.Context, provider oauth.Provider, oauthUser *o
 		user.FinalizeOAuthUserCreation(inviterId)
 	}
 
+	if _, isLinuxDO := provider.(*oauth.LinuxDOProvider); isLinuxDO {
+		persistLinuxDONotifyEmail(user, oauthUser)
+	}
+
 	return user, nil, nil
 }
 
@@ -808,6 +814,20 @@ func recordLegacyGitHubBindingAudit(c *gin.Context, user *model.User, success bo
 	}, c)
 }
 
+// persistLinuxDONotifyEmail 把 Connect 下发的隐私邮箱存为站外通知地址（重新获取时覆盖）。
+func persistLinuxDONotifyEmail(user *model.User, oauthUser *oauth.OAuthUser) {
+	if user == nil || user.Id <= 0 || oauthUser == nil {
+		return
+	}
+	address := strings.TrimSpace(oauthUser.Email)
+	if address == "" {
+		return
+	}
+	if err := model.SetUserNotifyEmail(user.Id, address, "linuxdo"); err != nil {
+		common.SysError(fmt.Sprintf("[OAuth-LinuxDO] failed to persist notify email for user %d: %s", user.Id, err.Error()))
+	}
+}
+
 // applyLinuxDOProfile persists the LinuxDO trust level and keeps the user's
 // group in sync with the configured trust-level → group mapping. For existing
 // users the group is only re-synced while it is still auto-managed (GroupAuto),
@@ -815,6 +835,9 @@ func recordLegacyGitHubBindingAudit(c *gin.Context, user *model.User, success bo
 func applyLinuxDOProfile(user *model.User, oauthUser *oauth.OAuthUser, isNew bool) {
 	if user == nil {
 		return
+	}
+	if !isNew && user.Id > 0 {
+		persistLinuxDONotifyEmail(user, oauthUser)
 	}
 	trustLevel, _ := oauthUser.Extra["trust_level"].(int)
 

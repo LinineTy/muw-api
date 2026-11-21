@@ -484,6 +484,19 @@ func postConsumeQuotaWithResult(relayInfo *relaycommon.RelayInfo, quota int, pre
 	return result, nil
 }
 
+// notifyAddress 解析站外通知地址：优先用户的通知邮箱（LinuxDO 隐私邮箱），
+// 取不到再回落请求上下文里的账户邮箱。告警是低频路径，多一次查询可接受。
+func notifyAddress(userId int, fallback string) string {
+	if userId > 0 {
+		if user, err := model.GetUserById(userId, false); err == nil && user != nil {
+			if addr := user.NotificationEmail(); addr != "" {
+				return addr
+			}
+		}
+	}
+	return fallback
+}
+
 func checkAndSendQuotaNotify(relayInfo *relaycommon.RelayInfo, quota int, preConsumedQuota int) {
 	gopool.Go(func() {
 		userSetting := relayInfo.UserSetting
@@ -496,7 +509,7 @@ func checkAndSendQuotaNotify(relayInfo *relaycommon.RelayInfo, quota int, preCon
 		lang := userSetting.Language
 		prompt := i18n.Translate(lang, i18n.MsgNotifyQuotaLowTitle)
 		content, values, vars := quotaNotifyContent(lang, userSetting.NotifyType, prompt, logger.FormatQuota(balanceAfter))
-		err := NotifyUser(relayInfo.UserId, relayInfo.UserEmail, relayInfo.UserSetting, dto.NewNotify(dto.NotifyTypeQuotaExceed, prompt, content, values).WithVars(vars))
+		err := NotifyUser(relayInfo.UserId, notifyAddress(relayInfo.UserId, relayInfo.UserEmail), relayInfo.UserSetting, dto.NewNotify(dto.NotifyTypeQuotaExceed, prompt, content, values).WithVars(vars))
 		if err != nil {
 			common.SysError(common.LogText("failed to send quota notify to user %d: %s", relayInfo.UserId, err.Error()))
 		}
@@ -527,7 +540,7 @@ func checkAndSendSubscriptionQuotaNotify(relayInfo *relaycommon.RelayInfo) {
 		lang := userSetting.Language
 		prompt := i18n.Translate(lang, i18n.MsgNotifySubscriptionQuotaLowTitle)
 		content, values, vars := quotaNotifyContent(lang, userSetting.NotifyType, prompt, logger.FormatQuota(int(remaining)))
-		if err := NotifyUser(relayInfo.UserId, relayInfo.UserEmail, relayInfo.UserSetting, dto.NewNotify(dto.NotifyTypeQuotaExceed, prompt, content, values).WithVars(vars)); err != nil {
+		if err := NotifyUser(relayInfo.UserId, notifyAddress(relayInfo.UserId, relayInfo.UserEmail), relayInfo.UserSetting, dto.NewNotify(dto.NotifyTypeQuotaExceed, prompt, content, values).WithVars(vars)); err != nil {
 			common.SysError(common.LogText("failed to send subscription quota notify to user %d: %s", relayInfo.UserId, err.Error()))
 		}
 	})

@@ -32,6 +32,8 @@ type linuxdoUser struct {
 	TrustLevel int    `json:"trust_level"`
 	Silenced   bool   `json:"silenced"`
 	AvatarURL  string `json:"avatar_url"`
+	// Email 是 Connect 下发的隐私中继地址（@privaterelay.linux.do），不是用户真实邮箱。
+	Email string `json:"email"`
 }
 
 func (p *LinuxDOProvider) GetName() string {
@@ -224,8 +226,8 @@ func (p *LinuxDOProvider) fetchUserInfo(ctx context.Context, token *OAuthToken, 
 		return nil, NewOAuthError(common.NewMessage(msgUserInfoEmpty, map[string]any{"provider": "Linux DO"}))
 	}
 
-	logger.LogDebug(ctx, "[OAuth-LinuxDO] GetUserInfo: id=%d, username=%s, name=%s, trust_level=%d, active=%v, silenced=%v",
-		linuxdoUser.Id, linuxdoUser.Username, linuxdoUser.Name, linuxdoUser.TrustLevel, linuxdoUser.Active, linuxdoUser.Silenced)
+	logger.LogDebug(ctx, "[OAuth-LinuxDO] GetUserInfo: id=%d, username=%s, name=%s, trust_level=%d, active=%v, silenced=%v, has_email=%v",
+		linuxdoUser.Id, linuxdoUser.Username, linuxdoUser.Name, linuxdoUser.TrustLevel, linuxdoUser.Active, linuxdoUser.Silenced, linuxdoUser.Email != "")
 
 	if enforce {
 		// Check trust level
@@ -252,6 +254,7 @@ func (p *LinuxDOProvider) fetchUserInfo(ctx context.Context, token *OAuthToken, 
 		ProviderUserID: strconv.Itoa(linuxdoUser.Id),
 		Username:       linuxdoUser.Username,
 		DisplayName:    linuxdoUser.Name,
+		Email:          strings.TrimSpace(linuxdoUser.Email),
 		Avatar:         linuxdoUser.AvatarURL,
 		Extra: map[string]any{
 			"trust_level": linuxdoUser.TrustLevel,

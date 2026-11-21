@@ -799,6 +799,7 @@ func buildSelfUserData(user *model.User) map[string]any {
 		"linux_do_id":          user.LinuxDOId,
 		"linux_do_trust_level": user.LinuxDOTrustLevel,
 		"group_auto":           user.GroupAuto,
+		"notify_email":         user.NotifyEmail,
 		"avatar":               user.Avatar,
 		"setting":              user.Setting,
 		"preference_policy":    common.GetUserPreferencePolicy(),

@@ -260,7 +260,7 @@ func notifyModelRemoval(userGroup string, removed []string) (int, error) {
 	var firstErr error
 	for _, user := range users {
 		setting := user.GetSetting()
-		if err := NotifyUser(user.Id, user.Email, setting,
+		if err := NotifyUser(user.Id, user.NotificationEmail(), setting,
 			dto.NewNotify(dto.NotifyTypeModelChange, "你的可用模型有变化", body, nil).WithVars(vars)); err != nil {
 			if firstErr == nil {
 				firstErr = err

@@ -48,7 +48,7 @@ func loadNotifyUsers() []model.User {
 func channelConfigured(channel string, user model.User, setting dto.UserSetting) bool {
 	switch channel {
 	case dto.NotifyTypeEmail:
-		return strings.TrimSpace(setting.NotificationEmail) != "" || strings.TrimSpace(user.Email) != ""
+		return strings.TrimSpace(setting.NotificationEmail) != "" || strings.TrimSpace(user.NotificationEmail()) != ""
 	case dto.NotifyTypeWebhook:
 		return strings.TrimSpace(setting.WebhookUrl) != ""
 	case dto.NotifyTypeBark:
@@ -245,7 +245,7 @@ func channelDetail(channel string, user model.User, setting dto.UserSetting) str
 	case dto.NotifyTypeEmail:
 		addr := strings.TrimSpace(setting.NotificationEmail)
 		if addr == "" {
-			addr = strings.TrimSpace(user.Email)
+			addr = strings.TrimSpace(user.NotificationEmail())
 		}
 		return maskNotifyEmail(addr)
 	case dto.NotifyTypeWebhook:

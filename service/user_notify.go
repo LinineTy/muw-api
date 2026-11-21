@@ -67,7 +67,7 @@ func notifyAdmins(notifyType string, vars map[string]string, receives func(role 
 			continue
 		}
 		subject, content := render(userSetting.Language)
-		if err := NotifyUser(user.Id, user.Email, userSetting, dto.NewNotify(notifyType, subject, content, nil).WithVars(vars)); err != nil {
+		if err := NotifyUser(user.Id, user.NotificationEmail(), userSetting, dto.NewNotify(notifyType, subject, content, nil).WithVars(vars)); err != nil {
 			common.SysLog(common.LogText("failed to send notice %s to user %d: %s", notifyType, user.Id, err.Error()))
 			continue
 		}
@@ -108,7 +108,7 @@ func NotifyAdminsVars(notifyType string, vars map[string]string, subject string,
 		if !hasWeb {
 			setting.NotifyTypes = append(append([]string{}, effective...), dto.NotifyTypeWeb)
 		}
-		if err := NotifyUser(user.Id, user.Email, setting,
+		if err := NotifyUser(user.Id, user.NotificationEmail(), setting,
 			dto.NewNotify(notifyType, subject, content, nil).WithVars(vars)); err != nil {
 			common.SysLog(common.LogText("failed to notify admin %d: %s", user.Id, err.Error()))
 			continue

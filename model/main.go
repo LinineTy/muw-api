@@ -396,6 +396,11 @@ func migrateDB() error {
 	if err := ensureUserAccessTokenTable(DB); err != nil {
 		return err
 	}
+	// users 的通知邮箱三列（LinuxDO 隐私邮箱）：存量库走"跳过 AutoMigrate"路径，
+	// 必须在这里幂等补齐，否则读写该列会报 no such column。
+	if err := ensureUserNotifyEmailColumns(DB); err != nil {
+		return err
+	}
 	// redemptions.is_trap 列(钓鱼邀请码标记):已有表上的新列,已最新版本库走"跳过
 	// AutoMigrate"路径,必须在这里幂等补齐,否则读写该列会报 no such column。
 	if err := ensureRedemptionTrapColumn(DB); err != nil {
@@ -1630,6 +1635,24 @@ func ensureAnnouncementDispatchTable(db *gorm.DB) error {
 		return nil
 	}
 	return db.Migrator().CreateTable(&AnnouncementDispatch{})
+}
+
+// ensureUserNotifyEmailColumns 幂等补齐 users 的通知邮箱三列。
+func ensureUserNotifyEmailColumns(db *gorm.DB) error {
+	migrator := db.Migrator()
+	// 全新库（还没建 users 表）由 AutoMigrate 一并建列；这里只服务存量库。
+	if !migrator.HasTable(&User{}) {
+		return nil
+	}
+	for _, field := range []string{"NotifyEmail", "NotifyEmailSource", "NotifyEmailUpdatedAt"} {
+		if migrator.HasColumn(&User{}, field) {
+			continue
+		}
+		if err := migrator.AddColumn(&User{}, field); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // ensureUserAccessTokenTable 幂等建 user_access_tokens 表（上游的作用域访问令牌）。

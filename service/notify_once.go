@@ -32,7 +32,7 @@ func NotifyUserEvent(userId int, notifyType, title, content string, vars map[str
 		return err
 	}
 	data := dto.NewNotify(notifyType, title, content, nil).WithVars(vars)
-	if err := NotifyUser(user.Id, user.Email, user.GetSetting(), data); err != nil {
+	if err := NotifyUser(user.Id, user.NotificationEmail(), user.GetSetting(), data); err != nil {
 		common.SysLog(common.LogText("failed to notify user %d (%s): %s", userId, notifyType, err.Error()))
 		return err
 	}

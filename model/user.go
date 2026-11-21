@@ -111,6 +111,11 @@ type User struct {
 	LinuxDOId         string         `json:"linux_do_id" gorm:"column:linux_do_id;index"`
 	LinuxDOTrustLevel int            `json:"linux_do_trust_level" gorm:"column:linux_do_trust_level"` // LinuxDO 信任等级（L0-L4，展示与分组依据）
 	GroupAuto         bool           `json:"group_auto" gorm:"column:group_auto"`                     // 分组是否由 LinuxDO 信任等级自动管理
+	// NotifyEmail 站外通知地址，与账户邮箱（Email）彼此独立：LinuxDO 用户可以同时有两个。
+	// 当前唯一来源是 LINUX DO Connect 下发的隐私邮箱（@privaterelay.linux.do），重新获取时覆盖。
+	NotifyEmail          string `json:"notify_email" gorm:"column:notify_email;type:varchar(255);default:''"`
+	NotifyEmailSource    string `json:"notify_email_source" gorm:"column:notify_email_source;type:varchar(32);default:''"`
+	NotifyEmailUpdatedAt int64  `json:"notify_email_updated_at" gorm:"column:notify_email_updated_at;bigint;default:0"`
 	// LinuxDO OAuth tokens, AES-256-GCM encrypted (base64). Never serialized.
 	// Used by the silent trust-level refresh; requires CRYPTO_SECRET to survive
 	// restarts. ExpiresAt is the unix second the access token expires.
@@ -1899,6 +1904,34 @@ func IsLinuxDOIdAlreadyTaken(linuxDOId string) bool {
 	var user User
 	err := DB.Unscoped().Where("linux_do_id = ?", linuxDOId).First(&user).Error
 	return !errors.Is(err, gorm.ErrRecordNotFound)
+}
+
+// NotificationEmail 返回站外通知使用的地址：优先 LinuxDO 隐私邮箱，没有则回落账户邮箱。
+func (user *User) NotificationEmail() string {
+	if addr := strings.TrimSpace(user.NotifyEmail); addr != "" {
+		return addr
+	}
+	return user.Email
+}
+
+// SetUserNotifyEmail 写入/更新站外通知地址。值与来源都没变时不写库（登录会反复调用）。
+func SetUserNotifyEmail(userId int, address string, source string) error {
+	address = NormalizeEmail(address)
+	if userId <= 0 || address == "" {
+		return nil
+	}
+	var current User
+	if err := DB.Select("id", "notify_email", "notify_email_source").Where("id = ?", userId).First(&current).Error; err != nil {
+		return err
+	}
+	if current.NotifyEmail == address && current.NotifyEmailSource == source {
+		return nil
+	}
+	return DB.Model(&User{}).Where("id = ?", userId).Updates(map[string]any{
+		"notify_email":            address,
+		"notify_email_source":     source,
+		"notify_email_updated_at": common.GetTimestamp(),
+	}).Error
 }
 
 func (user *User) FillUserByLinuxDOId() error {
