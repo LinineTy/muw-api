@@ -9574,6 +9574,8 @@
     "Optional; shown at the top of every email.": "Không bắt buộc; hiển thị ở đầu mỗi email.",
     "Theme variables": "Biến giao diện",
     "The page runs in a sandboxed iframe. Listen for the new-api-theme message to follow the site palette:": "Trang chạy trong iframe sandbox. Lắng nghe thông điệp new-api-theme để theo bảng màu của trang:",
-    "Managed by {{app}}": "Do {{app}} quản lý"
+    "Managed by {{app}}": "Do {{app}} quản lý",
+    "API permissions (optional)": "Quyền API (không bắt buộc)",
+    "The app receives a permanent access token with these permissions once the user approves.": "Sau khi người dùng đồng ý, ứng dụng sẽ nhận được token truy cập lâu dài với các quyền này."
   }
 }

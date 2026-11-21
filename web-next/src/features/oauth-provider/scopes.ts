@@ -19,7 +19,47 @@ export const SCOPE_LABELS: Record<string, string> = {
     'Keep access while the application refreshes it in the background',
 }
 
+// 作用域令牌的词表（resource:action）按资源聚合展示；资源名与权限目录同一批文案。
+const API_RESOURCE_LABELS: Record<string, string> = {
+  profile: 'Profile',
+  api_key: 'API keys',
+  usage: 'Usage',
+  wallet: 'Wallet',
+  account_security: 'Account security',
+  user: 'Users',
+  billing: 'Billing management',
+  model: 'Models',
+  deployment: 'Deployments',
+  log: 'Logs',
+  redemption: 'Redemption codes',
+  group: 'Groups',
+  option: 'System settings',
+  plugin: 'Task plugins',
+  ops: 'Operations',
+  channel: 'Channel Management',
+  audit: 'Audit Logs',
+  task_plugin: 'Task Plugin',
+}
+
+const API_ACTION_LABELS: Record<string, string> = {
+  read: 'View',
+  write: 'Edit',
+}
+
+/** 单个 scope 的展示文案：标准 OIDC scope 用固定说明，resource:action 用「资源 · 动作」。 */
+export function scopeLabel(scope: string, t: TFunction): string {
+  const [resource, action] = scope.split(':', 2)
+  if (action) {
+    const resourceLabel = API_RESOURCE_LABELS[resource]
+    if (resourceLabel) {
+      const actionLabel = API_ACTION_LABELS[action] ?? action
+      return `${t(resourceLabel)} · ${t(actionLabel)}`
+    }
+  }
+  return t(SCOPE_LABELS[scope] ?? scope)
+}
+
 // scope 列表 → 展示文案（未知 scope 原样输出）。
 export function scopeTextList(scopes: string[], t: TFunction): string[] {
-  return scopes.map((scope) => t(SCOPE_LABELS[scope] ?? scope))
+  return scopes.map((scope) => scopeLabel(scope, t))
 }

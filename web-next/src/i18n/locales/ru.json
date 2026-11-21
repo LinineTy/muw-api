@@ -9574,6 +9574,8 @@
     "Optional; shown at the top of every email.": "Необязательно; отображается в верхней части каждого письма.",
     "Theme variables": "Переменные темы",
     "The page runs in a sandboxed iframe. Listen for the new-api-theme message to follow the site palette:": "Страница работает в песочнице iframe. Слушайте сообщение new-api-theme, чтобы следовать палитре сайта:",
-    "Managed by {{app}}": "Управляется {{app}}"
+    "Managed by {{app}}": "Управляется {{app}}",
+    "API permissions (optional)": "Разрешения API (необязательно)",
+    "The app receives a permanent access token with these permissions once the user approves.": "После согласия пользователя приложение получит постоянный токен с этими разрешениями."
   }
 }

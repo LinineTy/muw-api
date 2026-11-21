@@ -9574,6 +9574,8 @@
     "Optional; shown at the top of every email.": "任意。すべてのメール上部に表示されます。",
     "Theme variables": "テーマ変数",
     "The page runs in a sandboxed iframe. Listen for the new-api-theme message to follow the site palette:": "ページはサンドボックス iframe で動作します。new-api-theme メッセージを監視するとサイトの配色に追従できます：",
-    "Managed by {{app}}": "{{app}} による管理"
+    "Managed by {{app}}": "{{app}} による管理",
+    "API permissions (optional)": "API 権限（任意）",
+    "The app receives a permanent access token with these permissions once the user approves.": "ユーザーが承認すると、これらの権限を持つ長期アクセストークンが発行されます。"
   }
 }

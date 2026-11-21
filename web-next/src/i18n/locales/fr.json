@@ -9574,6 +9574,8 @@
     "Optional; shown at the top of every email.": "Facultatif ; affiché en haut de chaque e-mail.",
     "Theme variables": "Variables du thème",
     "The page runs in a sandboxed iframe. Listen for the new-api-theme message to follow the site palette:": "La page s'exécute dans une iframe sandbox. Écoutez le message new-api-theme pour suivre la palette du site :",
-    "Managed by {{app}}": "Géré par {{app}}"
+    "Managed by {{app}}": "Géré par {{app}}",
+    "API permissions (optional)": "Autorisations API (facultatif)",
+    "The app receives a permanent access token with these permissions once the user approves.": "Une fois l'utilisateur d'accord, l'application reçoit un jeton d'accès permanent avec ces autorisations."
   }
 }

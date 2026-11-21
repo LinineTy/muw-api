@@ -19,7 +19,7 @@ import {
   submitConsentDecision,
   type OAuthConsentPreview,
 } from './api'
-import { SCOPE_LABELS } from './scopes'
+import { scopeLabel } from './scopes'
 
 // 授权确认页：第三方应用拿本站账号登录时，用户在这里决定给不给。
 // 独立成页（不进桌面壳），顶/底与登录页同一套。
@@ -163,7 +163,7 @@ export function OAuthConsentPage({ request }: { request: string }) {
       {preview.scopes.map((scope) => (
         <li key={scope} className='flex items-center gap-2 text-sm'>
           <Check className='text-success size-4 shrink-0' />
-          {t(SCOPE_LABELS[scope] ?? scope)}
+          {scopeLabel(scope, t)}
         </li>
       ))}
     </ul>

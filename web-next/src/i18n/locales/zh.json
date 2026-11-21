@@ -9574,6 +9574,8 @@
     "Optional; shown at the top of every email.": "可选，显示在每封邮件的顶部。",
     "Theme variables": "主题变量",
     "The page runs in a sandboxed iframe. Listen for the new-api-theme message to follow the site palette:": "页面运行在沙箱 iframe 中，监听 new-api-theme 消息即可跟随站点配色：",
-    "Managed by {{app}}": "由 {{app}} 管理"
+    "Managed by {{app}}": "由 {{app}} 管理",
+    "API permissions (optional)": "API 权限（可选）",
+    "The app receives a permanent access token with these permissions once the user approves.": "用户同意后，应用会获得一把带这些权限的长期访问令牌。"
   }
 }
