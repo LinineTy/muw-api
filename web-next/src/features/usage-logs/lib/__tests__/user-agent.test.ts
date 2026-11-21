@@ -70,6 +70,55 @@ describe('describeUserAgent', () => {
     ).toBe('DeepSeek Harness')
   })
 
+  test('新客户端按首段兜底，不再落进未知', () => {
+    expect(
+      describeUserAgent(
+        'ZCode/3.19.0 ai-sdk/provider-utils/4.0.39 runtime/node.js/24'
+      )
+    ).toBe('ZCode')
+    expect(describeUserAgent('Kivio/4.0.0')).toBe('Kivio')
+    expect(describeUserAgent('RikkaHub-Android/3.3.0')).toBe(
+      'RikkaHub · Android'
+    )
+    expect(
+      describeUserAgent('WorkBuddy/5.11.3 WorkBuddy/5.11.3 CLI/2.176.0')
+    ).toBe('WorkBuddy')
+    expect(describeUserAgent('PixPinHook/1.0')).toBe('PixPin')
+  })
+
+  test('pi 与 AI SDK 不会被 Node 规则抢走', () => {
+    expect(describeUserAgent('pi/1.5.0 (win32; node/v22.20.0; x64)')).toBe('Pi')
+    expect(
+      describeUserAgent(
+        'ai/6.0.185 ai-sdk/provider-utils/4.0.64 runtime/node.js/24'
+      )
+    ).toBe('AI SDK')
+    expect(
+      describeUserAgent(
+        'ai-sdk/openai-compatible/3.0.44 ai-sdk/provider-utils/5.0.36 runtime/browser'
+      )
+    ).toBe('AI SDK')
+  })
+
+  test('Minis / Easydict / Eudic', () => {
+    expect(describeUserAgent('Minis/1.17 (iOS 27.0.1; iPhone)')).toBe(
+      'Minis · iOS'
+    )
+    expect(
+      describeUserAgent('Easydict/69 CFNetwork/3826.500.111.1.1 Darwin/24.4.0')
+    ).toBe('Easydict')
+    expect(
+      describeUserAgent(
+        '/eusoft_eudic_en_ios/26.1.0/CBCFEA0C-2693-4098-B829-BBA1A3883AD7_mac_02:00:00:00:00:00/'
+      )
+    ).toBe('Eudic')
+  })
+
+  test('浏览器系不猜首段：Mozilla/5.0 不是客户端名', () => {
+    expect(describeUserAgent('Mozilla/5.0')).toBe('')
+    expect(describeUserAgent('Mozilla/5.0 (Windows NT 10.0)')).toBe('Windows')
+  })
+
   test('认不出来的 UA 不回落到原始串，只留平台', () => {
     expect(describeUserAgent('x'.repeat(60))).toBe('')
     expect(describeUserAgent(`${'x'.repeat(10)} (Windows NT 10.0)`)).toBe(

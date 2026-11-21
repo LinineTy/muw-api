@@ -28,6 +28,11 @@ const CLIENT_RULES: ClientRule[] = [
   { pattern: /qwen-code/i, name: 'Qwen Code' },
   { pattern: /opencode/i, name: 'OpenCode' },
   { pattern: /deepseek-harness|dsh-profile/i, name: 'DeepSeek Harness' },
+  { pattern: /zcode/i, name: 'ZCode' },
+  { pattern: /minis\//i, name: 'Minis' },
+  // pi 的 UA 里同时带 node/v22，必须排在 Node 规则之前
+  { pattern: /\bpi\/\d/i, name: 'Pi' },
+  { pattern: /kivio/i, name: 'Kivio' },
   { pattern: /aider/i, name: 'Aider' },
   { pattern: /roo[- ]?code/i, name: 'Roo Code' },
   { pattern: /cline/i, name: 'Cline' },
@@ -37,6 +42,12 @@ const CLIENT_RULES: ClientRule[] = [
   { pattern: /zed\//i, name: 'Zed' },
   { pattern: /jetbrains|intellij|pycharm|goland|webstorm/i, name: 'JetBrains' },
   // ---- 桌面与自建 Web 客户端 ----
+  { pattern: /rikkahub/i, name: 'RikkaHub' },
+  { pattern: /workbuddy/i, name: 'WorkBuddy' },
+  { pattern: /easydict/i, name: 'Easydict' },
+  // 欧路词典的 UA 以 /eusoft_eudic_... 开头，没有产品名段
+  { pattern: /eudic|eusoft/i, name: 'Eudic' },
+  { pattern: /pixpin/i, name: 'PixPin' },
   { pattern: /cherrystudio/i, name: 'Cherry Studio' },
   { pattern: /chatbox/i, name: 'Chatbox' },
   { pattern: /chatgpt-next-web|nextchat/i, name: 'NextChat' },
@@ -55,6 +66,8 @@ const CLIENT_RULES: ClientRule[] = [
   { pattern: /Anthropic\/Python|anthropic-python/i, name: 'Anthropic Python' },
   { pattern: /Anthropic\/NodeJS|anthropic-node/i, name: 'Anthropic Node' },
   { pattern: /google-genai-sdk|google-generativeai/i, name: 'Google GenAI' },
+  // Vercel AI SDK 的默认 UA（ai/6.x 与 ai-sdk/...）里也带 node.js/24，必须排在 Node 之前
+  { pattern: /ai-sdk\/|^ai\/\d/i, name: 'AI SDK' },
   // ---- 脚本与 HTTP 客户端 ----
   { pattern: /curl\//i, name: 'curl' },
   { pattern: /wget\//i, name: 'Wget' },
@@ -75,6 +88,7 @@ const CLIENT_RULES: ClientRule[] = [
   { pattern: /bun\//i, name: 'Bun' },
   { pattern: /deno\//i, name: 'Deno' },
   { pattern: /node\/?v?\d/i, name: 'Node' },
+  { pattern: /^node\b/i, name: 'Node' },
   // ---- 浏览器（必须最后：Electron 客户端里也带 Chrome/Safari）----
   { pattern: /Edg\//i, name: 'Edge' },
   { pattern: /OPR\//i, name: 'Opera' },
@@ -92,11 +106,43 @@ const PLATFORMS: Array<[RegExp, string]> = [
   [/Linux/, 'Linux'],
 ]
 
+/**
+ * 认不出来的客户端：取开头 `名字/版本` 里那段名字。
+ *
+ * 新工具层出不穷，规则表一周不更新就会有一批 UA 落进「未知」；这里用首段兜底，
+ * 名字不做美化（ZCode 就显示 ZCode），下次真要改文案再补规则。
+ *
+ * 两种不猜：浏览器系以 Mozilla/5.0 开头（真正的名字在后面的 token 里，由规则负责），
+ * 以及首段是通用运行时（node、python 这类，写了也没有信息量）。
+ */
+const FALLBACK_DENY = new Set([
+  'mozilla',
+  'applewebkit',
+  'gecko',
+  'compatible',
+  'ai',
+  'ai-sdk',
+  'node',
+  'python',
+  'java',
+  'darwin',
+  'cfnetwork',
+])
+
+function fallbackClientName(ua: string): string {
+  if (/^mozilla\/5\.0/i.test(ua)) return ''
+  const match = /^([A-Za-z][A-Za-z0-9._-]{1,40})\//.exec(ua)
+  if (!match) return ''
+  return FALLBACK_DENY.has(match[1].toLowerCase()) ? '' : match[1]
+}
+
 export function describeUserAgent(raw: string | undefined | null): string {
   const ua = (raw ?? '').trim()
   if (!ua) return ''
 
-  const client = CLIENT_RULES.find((rule) => rule.pattern.test(ua))?.name ?? ''
+  const client =
+    CLIENT_RULES.find((rule) => rule.pattern.test(ua))?.name ??
+    fallbackClientName(ua)
   const platform = PLATFORMS.find(([pattern]) => pattern.test(ua))?.[1] ?? ''
 
   // 「Android App · Android」这种重复平台直接省掉后半段。
