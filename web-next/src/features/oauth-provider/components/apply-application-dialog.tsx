@@ -12,6 +12,8 @@ import { Label } from '@/components/ui/label'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import { Textarea } from '@/components/ui/textarea'
 import { getAccessTokenCatalog } from '@/features/security/api'
+import { accessTokenQueryKeys } from '@/features/security/lib/query-keys'
+import { useAuthStore } from '@/stores/auth-store'
 
 import { submitApplication } from '../api'
 import { OAUTH_QUERY_KEY } from '../constants'
@@ -34,6 +36,7 @@ export function ApplyApplicationDialog(props: {
 }) {
   const { t } = useTranslation()
   const queryClient = useQueryClient()
+  const userId = useAuthStore((state) => state.auth.user?.id)
   const [name, setName] = useState('')
   const [description, setDescription] = useState('')
   const [redirectUris, setRedirectUris] = useState('')
@@ -43,7 +46,7 @@ export function ApplyApplicationDialog(props: {
   const [reason, setReason] = useState('')
 
   const { data: scopeCatalog } = useQuery({
-    queryKey: ['access-token-catalog'],
+    queryKey: accessTokenQueryKeys.catalog(userId),
     queryFn: getAccessTokenCatalog,
     enabled: props.open,
     staleTime: 5 * 60 * 1000,
@@ -57,6 +60,7 @@ export function ApplyApplicationDialog(props: {
       setDescription('')
       setRedirectUris('')
       setScopes(['openid', 'profile'])
+      setApiScopes([])
       setClientType('public')
       setReason('')
       props.onOpenChange(false)
