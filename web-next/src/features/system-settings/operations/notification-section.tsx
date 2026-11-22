@@ -1,11 +1,10 @@
 // @muw-owned
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ChevronLeft, ChevronRight, Users } from 'lucide-react'
+import { Users } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
-import { StaticDataTable } from '@/components/data-table'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -20,7 +19,6 @@ import {
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
-import { TableCell, TableRow } from '@/components/ui/table'
 import { Textarea } from '@/components/ui/textarea'
 import { useStatus } from '@/hooks/use-status'
 import { api } from '@/lib/api'
@@ -253,7 +251,6 @@ export function NotificationSection() {
   const { t } = useTranslation()
   const queryClient = useQueryClient()
   const [activeType, setActiveType] = useState<string | null>(null)
-  const [channelUsers, setChannelUsers] = useState<string | null>(null)
   const [shellOpen, setShellOpen] = useState(false)
   const [accountsOpen, setAccountsOpen] = useState(false)
 
@@ -372,6 +369,24 @@ export function NotificationSection() {
           </div>
         ) : null}
 
+        <div className='border-border/70 flex flex-wrap items-center justify-between gap-2 rounded-md border px-3 py-2'>
+          <div className='min-w-0'>
+            <div className='text-sm font-medium'>{t('By user')}</div>
+            <p className='text-muted-foreground text-xs'>
+              {t('Search users and send a notice to the people you select.')}
+            </p>
+          </div>
+          <Button
+            variant='outline'
+            size='sm'
+            className='h-8'
+            onClick={() => setAccountsOpen(true)}
+          >
+            <Users className='me-1 size-3.5' />
+            {t('Search and send')}
+          </Button>
+        </div>
+
         <div className='pt-1 text-sm font-medium'>
           {t('Notification channels')}
         </div>
@@ -411,13 +426,6 @@ export function NotificationSection() {
                     </div>
                   </div>
                   <div className='flex shrink-0 items-center gap-2'>
-                    <Button
-                      variant='ghost'
-                      size='sm'
-                      onClick={() => setChannelUsers(key)}
-                    >
-                      {t('View users')}
-                    </Button>
                     <Switch
                       checked={channel.enabled}
                       onCheckedChange={(checked) =>
@@ -535,6 +543,9 @@ export function NotificationSection() {
                     />
                     {counted.length > 0 ? (
                       <div className='ms-auto flex shrink-0 items-center gap-1'>
+                        <span className='text-muted-foreground text-[11px]'>
+                          {t('Sent')}
+                        </span>
                         {counted.map((key) => (
                           <span
                             key={key}
@@ -555,32 +566,9 @@ export function NotificationSection() {
         </div>
       </div>
 
-      <div className='border-border/70 flex flex-wrap items-center justify-between gap-2 rounded-md border px-3 py-2'>
-        <div className='min-w-0'>
-          <div className='text-sm font-medium'>{t('By user')}</div>
-          <p className='text-muted-foreground text-xs'>
-            {t('Search users and send a notice to the people you select.')}
-          </p>
-        </div>
-        <Button
-          variant='outline'
-          size='sm'
-          className='h-8'
-          onClick={() => setAccountsOpen(true)}
-        >
-          <Users className='me-1 size-3.5' />
-          {t('Search and send')}
-        </Button>
-      </div>
-
       <NotifyAccountsDialog
         open={accountsOpen}
         onOpenChange={setAccountsOpen}
-      />
-
-      <ChannelUsersDialog
-        channel={channelUsers}
-        onClose={() => setChannelUsers(null)}
       />
 
       <Dialog open={shellOpen} onOpenChange={setShellOpen}>
@@ -870,157 +858,6 @@ function Info({ label, value }: { label: string; value: string }) {
       <span className='text-muted-foreground text-xs'>{label}</span>
       <span>{value}</span>
     </div>
-  )
-}
-
-type NotifyChannelUser = {
-  id: number
-  username: string
-  display_name: string
-  email: string
-  role: number
-  configured: boolean
-}
-
-type ChannelUsersResponse = {
-  success: boolean
-  data: {
-    total: number
-    page: number
-    size: number
-    items: NotifyChannelUser[]
-  }
-}
-
-/** 某个通道的用户名单：管理员要能回答「这条通道开了几个人、是哪些人」。 */
-function ChannelUsersDialog({
-  channel,
-  onClose,
-}: {
-  channel: string | null
-  onClose: () => void
-}) {
-  const { t } = useTranslation()
-  const [keyword, setKeyword] = useState('')
-  const [page, setPage] = useState(1)
-  const size = 20
-
-  const { data, isFetching } = useQuery({
-    queryKey: ['notify-channel-users', channel, keyword, page],
-    enabled: Boolean(channel),
-    queryFn: async () => {
-      const response = await api.get<ChannelUsersResponse>(
-        '/api/option/notification_users',
-        {
-          params: { channel, keyword, page, size },
-        }
-      )
-      return response.data.data
-    },
-  })
-
-  const items = data?.items ?? []
-  const total = data?.total ?? 0
-  const maxPage = Math.max(1, Math.ceil(total / size))
-
-  return (
-    <Dialog open={Boolean(channel)} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className='max-h-[85vh] overflow-y-auto sm:max-w-2xl'>
-        <DialogHeader>
-          <DialogTitle>
-            {t('{{channel}} users', {
-              channel: channel
-                ? t(NOTIFY_CHANNEL_LABEL_KEYS[channel] ?? channel)
-                : '',
-            })}
-          </DialogTitle>
-          <DialogDescription>
-            {t(
-              'Users whose settings include this channel. Grey rows have no address configured yet.'
-            )}
-          </DialogDescription>
-        </DialogHeader>
-
-        <Input
-          value={keyword}
-          placeholder={t('Search username or email')}
-          onChange={(event) => {
-            setKeyword(event.target.value)
-            setPage(1)
-          }}
-        />
-
-        <StaticDataTable
-          className='rounded-none border-0'
-          columns={[
-            { id: 'user', header: t('User') },
-            { id: 'email', header: t('Email') },
-            {
-              id: 'status',
-              className: 'w-32 text-right',
-              header: t('Status'),
-            },
-          ]}
-          data={isFetching && items.length === 0 ? [] : items}
-          empty={items.length === 0}
-          emptyClassName='text-muted-foreground'
-          emptyContent={
-            <span className='text-sm'>
-              {isFetching ? t('Loading...') : t('No users yet')}
-            </span>
-          }
-          renderRow={(user) => (
-            <TableRow key={user.id}>
-              <TableCell>
-                <div className='text-sm'>
-                  {user.display_name || user.username}
-                </div>
-                <div className='text-muted-foreground text-xs'>
-                  #{user.id} {user.username}
-                </div>
-              </TableCell>
-              <TableCell className='text-sm'>{user.email || '—'}</TableCell>
-              <TableCell className='text-right text-xs'>
-                {user.configured ? (
-                  <Badge variant='secondary'>{t('Ready')}</Badge>
-                ) : (
-                  <Badge variant='outline'>{t('Not configured')}</Badge>
-                )}
-              </TableCell>
-            </TableRow>
-          )}
-        />
-
-        <DialogFooter className='items-center justify-between sm:justify-between'>
-          <span className='text-muted-foreground text-xs'>
-            {t('{{total}} users in total', { total })}
-          </span>
-          <div className='flex items-center gap-2'>
-            <Button
-              variant='ghost'
-              size='icon-sm'
-              aria-label={t('Go to previous page')}
-              disabled={page <= 1}
-              onClick={() => setPage((current) => Math.max(1, current - 1))}
-            >
-              <ChevronLeft className='size-4' />
-            </Button>
-            <span className='text-xs tabular-nums' aria-live='polite'>
-              {page} / {maxPage}
-            </span>
-            <Button
-              variant='ghost'
-              size='icon-sm'
-              aria-label={t('Go to next page')}
-              disabled={page >= maxPage}
-              onClick={() => setPage((current) => current + 1)}
-            >
-              <ChevronRight className='size-4' />
-            </Button>
-          </div>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
   )
 }
 
