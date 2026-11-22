@@ -9573,6 +9573,8 @@
     "Webhook": "Webhook",
     "Optional; shown at the top of every email.": "Optional; shown at the top of every email.",
     "Theme variables": "Theme variables",
+    "The app receives a long-lived access token for these permissions. You can revoke it anytime in Security settings.": "The app receives a long-lived access token for these permissions. You can revoke it anytime in Security settings.",
+    "You can send to at most {{count}} users at a time.": "You can send to at most {{count}} users at a time.",
     "The page runs in a sandboxed iframe. Listen for the new-api-theme message to follow the site palette:": "The page runs in a sandboxed iframe. Listen for the new-api-theme message to follow the site palette:",
     "Managed by {{app}}": "Managed by {{app}}",
     "API permissions (optional)": "API permissions (optional)",

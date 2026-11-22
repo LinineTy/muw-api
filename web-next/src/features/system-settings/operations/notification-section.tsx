@@ -202,7 +202,7 @@ function wrapEmailShell(
       : ''
   const title = subject.trim()
   const titleRow = title
-    ? `<tr><td style="padding:${headerRow ? '10px' : '22px'} 26px 0 26px;font-family:${font};font-size:18px;font-weight:600;line-height:1.4;letter-spacing:-0.01em;color:#0f172a">${title}</td></tr>`
+    ? `<tr><td style="padding:${headerRow ? '10px' : '22px'} 26px 4px;font-family:${font};font-size:18px;font-weight:600;line-height:1.4;letter-spacing:-0.01em;color:#0f172a">${title}</td></tr>`
     : headerRow
       ? ''
       : `<tr><td style="height:22px;line-height:22px;font-size:0">&nbsp;</td></tr>`

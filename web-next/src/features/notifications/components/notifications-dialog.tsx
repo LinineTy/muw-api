@@ -57,7 +57,7 @@ const NOTIFICATION_TABS: { key: string; value: string; label: string }[] = [
   {
     key: 'account',
     value:
-      'user_status,invite_activated,group_change,credit_change,api_domain_change',
+      'user_status,invite_activated,group_change,credit_change,api_domain_change,admin_notice',
     label: 'Account',
   },
   {

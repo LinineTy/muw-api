@@ -3,7 +3,7 @@
 // 并可直接对选中用户投递自定义通知（站内消息 / 邮件，二次确认）。
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Check, ChevronLeft, ChevronRight, Minus, Send } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
@@ -258,13 +258,13 @@ export function NotifyAccountsPanel() {
           <TableBody>
             {isLoading ? (
               <TableRow>
-                <TableCell colSpan={6} className='text-muted-foreground text-sm'>
+                <TableCell colSpan={7} className='text-muted-foreground text-sm'>
                   {t('Loading...')}
                 </TableCell>
               </TableRow>
             ) : items.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={6} className='text-muted-foreground text-sm'>
+                <TableCell colSpan={7} className='text-muted-foreground text-sm'>
                   {t('No results')}
                 </TableCell>
               </TableRow>
@@ -320,7 +320,7 @@ export function NotifyAccountsPanel() {
             size='sm'
             className='h-7 w-7 p-0'
             disabled={page <= 1}
-            onClick={() => updateFilter(() => setPage(page - 1))}
+            onClick={() => setPage(page - 1)}
           >
             <ChevronLeft className='h-4 w-4' />
           </Button>
@@ -332,7 +332,7 @@ export function NotifyAccountsPanel() {
             size='sm'
             className='h-7 w-7 p-0'
             disabled={page >= totalPages}
-            onClick={() => updateFilter(() => setPage(page + 1))}
+            onClick={() => setPage(page + 1)}
           >
             <ChevronRight className='h-4 w-4' />
           </Button>
@@ -383,6 +383,17 @@ function DeliverDialog(props: {
   const [includeUnactivated, setIncludeUnactivated] = useState(false)
   const [confirming, setConfirming] = useState(false)
 
+  // 关闭即清空：否则上次的正文与「强制投递 / 包含未激活」会跟到下一次投递。
+  useEffect(() => {
+    if (props.open) return
+    setTitle('')
+    setBody('')
+    setChannels(['web', 'email'])
+    setForce(false)
+    setIncludeUnactivated(false)
+    setConfirming(false)
+  }, [props.open])
+
   const send = useMutation({
     mutationFn: async () => {
       const response = await api.post<{ data: DeliverResponse }>(
@@ -427,7 +438,11 @@ function DeliverDialog(props: {
     )
   }
 
-  const ready = title.trim() !== '' && body.trim() !== '' && channels.length > 0
+  const ready =
+    title.trim() !== '' &&
+    body.trim() !== '' &&
+    channels.length > 0 &&
+    props.recipients.length <= 100
 
   return (
     <Dialog open={props.open} onOpenChange={(open) => !open && props.onClose()}>
@@ -484,6 +499,13 @@ function DeliverDialog(props: {
               onCheckedChange={setIncludeUnactivated}
             />
           </div>
+          {props.recipients.length > 100 ? (
+            <p className='text-sm text-amber-600'>
+              {t('You can send to at most {{count}} users at a time.', {
+                count: 100,
+              })}
+            </p>
+          ) : null}
           {confirming ? (
             <p className='text-sm text-amber-600'>
               {t('This sends immediately and cannot be undone.')}

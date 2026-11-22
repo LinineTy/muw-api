@@ -52,8 +52,18 @@ export function readThemeTokens(): ThemeBridgeTokens {
 /** 把当前主题推给 iframe；主题侧监听 `new-api-theme` 消息。 */
 export function postThemeTokens(frame: HTMLIFrameElement | null) {
   if (!frame?.contentWindow) return
+  // srcdoc 主题是不透明源，只能用 '*'；外链首页按它自己的源投递，不把站点配色发给任意站点。
+  let targetOrigin = '*'
+  const src = frame.getAttribute('src') ?? ''
+  if (/^https?:/i.test(src)) {
+    try {
+      targetOrigin = new URL(src).origin
+    } catch {
+      targetOrigin = '*'
+    }
+  }
   try {
-    frame.contentWindow.postMessage(readThemeTokens(), '*')
+    frame.contentWindow.postMessage(readThemeTokens(), targetOrigin)
   } catch {
     // iframe 正在导航时可能拒绝投递；下次主题变化或加载完成会再发一次。
   }

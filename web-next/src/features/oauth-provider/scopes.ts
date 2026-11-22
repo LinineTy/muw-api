@@ -59,6 +59,12 @@ export function scopeLabel(scope: string, t: TFunction): string {
   return t(SCOPE_LABELS[scope] ?? scope)
 }
 
+// isApiScope 报告 scope 是否属于本站作用域令牌（resource:action）。
+export function isApiScope(scope: string): boolean {
+  const parts = scope.split(':')
+  return parts.length === 2 && parts[0] !== '' && parts[1] !== ''
+}
+
 // scope 列表 → 展示文案（未知 scope 原样输出）。
 export function scopeTextList(scopes: string[], t: TFunction): string[] {
   return scopes.map((scope) => scopeLabel(scope, t))
