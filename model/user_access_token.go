@@ -182,8 +182,12 @@ func createUserAccessTokenTx(tx *gorm.DB, userID int, token *UserAccessToken, li
 	if err := lockForUpdate(tx).Select("id").First(&user, userID).Error; err != nil {
 		return err
 	}
+	// 上限只约束用户自己创建的令牌：OAuth 应用托管的令牌不占这个名额，
+	// 否则用户攒满令牌后就再也授权不了新应用。
 	var count int64
-	if err := tx.Model(&UserAccessToken{}).Where("user_id = ?", userID).Count(&count).Error; err != nil {
+	if err := tx.Model(&UserAccessToken{}).
+		Where("user_id = ? AND (client_id = '' OR client_id IS NULL)", userID).
+		Count(&count).Error; err != nil {
 		return err
 	}
 	if count >= int64(limit) {

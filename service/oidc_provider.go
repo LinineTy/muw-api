@@ -582,7 +582,7 @@ func oidcIssueTokenResult(client *model.OIDCClient, sessionId string, identity A
 		if err != nil {
 			return nil, err
 		}
-		raw, _, err := model.CreateManagedAccessToken(identity.UserID, client.ClientId, "由 "+client.Name+" 管理", normalized, AccessTokenMaxPerUser)
+		raw, _, err := model.CreateManagedAccessToken(identity.UserID, client.ClientId, client.Name, normalized, AccessTokenMaxPerUser)
 		if err != nil {
 			return nil, err
 		}

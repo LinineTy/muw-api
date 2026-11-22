@@ -1659,13 +1659,24 @@ func ensureUserNotifyEmailColumns(db *gorm.DB) error {
 	return nil
 }
 
-// ensureUserAccessTokenClientColumn 幂等补齐托管令牌的来源应用列。
+// ensureUserAccessTokenClientColumn 幂等补齐托管令牌的来源应用列与索引。
+// AddColumn 不会带出 gorm 标签上的索引，存量库在这里补一次；补索引失败只告警。
 func ensureUserAccessTokenClientColumn(db *gorm.DB) error {
 	migrator := db.Migrator()
-	if !migrator.HasTable(&UserAccessToken{}) || migrator.HasColumn(&UserAccessToken{}, "ClientId") {
+	if !migrator.HasTable(&UserAccessToken{}) {
 		return nil
 	}
-	return migrator.AddColumn(&UserAccessToken{}, "ClientId")
+	if !migrator.HasColumn(&UserAccessToken{}, "ClientId") {
+		if err := migrator.AddColumn(&UserAccessToken{}, "ClientId"); err != nil {
+			return err
+		}
+	}
+	if !migrator.HasIndex(&UserAccessToken{}, "ClientId") {
+		if err := migrator.CreateIndex(&UserAccessToken{}, "ClientId"); err != nil {
+			common.SysLog("failed to create user_access_tokens.client_id index: " + err.Error())
+		}
+	}
+	return nil
 }
 
 // ensureUserAccessTokenTable 幂等建 user_access_tokens 表（上游的作用域访问令牌）。
