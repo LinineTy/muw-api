@@ -15,11 +15,13 @@ import { toIntlLocale } from '@/i18n/languages'
 
 import type { OAuthConsent } from '../api'
 import { scopeTextList } from '../scopes'
+import { useScopeCatalogLabels } from '../use-scope-labels'
 
 export function useAuthorizationsColumns(options: {
   onRevoke: (consent: OAuthConsent) => void
 }) {
   const { t, i18n } = useTranslation()
+  const scopeLabels = useScopeCatalogLabels()
   const locale = toIntlLocale(i18n.resolvedLanguage || i18n.language)
   const { onRevoke } = options
 
@@ -39,7 +41,7 @@ export function useAuthorizationsColumns(options: {
         meta: { label: t('Requested scopes') },
         cell: ({ row }) => (
           <span className='text-muted-foreground text-xs'>
-            {scopeTextList(row.original.scopes, t).join(' · ')}
+            {scopeTextList(row.original.scopes, t, scopeLabels).join(' · ')}
           </span>
         ),
       },
@@ -82,6 +84,6 @@ export function useAuthorizationsColumns(options: {
         ),
       },
     ],
-    [t, locale, onRevoke]
+    [t, locale, onRevoke, scopeLabels]
   )
 }

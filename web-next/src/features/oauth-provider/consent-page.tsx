@@ -20,6 +20,7 @@ import {
   type OAuthConsentPreview,
 } from './api'
 import { isApiScope, scopeLabel } from './scopes'
+import { useScopeCatalogLabels } from './use-scope-labels'
 
 // 授权确认页：第三方应用拿本站账号登录时，用户在这里决定给不给。
 // 独立成页（不进桌面壳），顶/底与登录页同一套。
@@ -158,13 +159,15 @@ export function OAuthConsentPage({ request }: { request: string }) {
     </div>
   )
 
+  const scopeLabels = useScopeCatalogLabels()
+
   const permissionList = (
     <div className='space-y-2'>
       <ul className='surface-tint-40 space-y-2 rounded-xl p-3'>
         {preview.scopes.map((scope) => (
           <li key={scope} className='flex items-center gap-2 text-sm'>
             <Check className='text-success size-4 shrink-0' />
-            {scopeLabel(scope, t)}
+            {scopeLabel(scope, t, scopeLabels)}
           </li>
         ))}
       </ul>

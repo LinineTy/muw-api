@@ -30,10 +30,12 @@ import {
   OAUTH_QUERY_KEY,
 } from '../constants'
 import { scopeTextList } from '../scopes'
+import { useScopeCatalogLabels } from '../use-scope-labels'
 import { useReviewQueueColumns } from './review-queue-columns'
 
 export function ReviewQueueTable() {
   const { t } = useTranslation()
+  const scopeLabels = useScopeCatalogLabels()
   const queryClient = useQueryClient()
   const [pagination, setPagination] = useState<PaginationState>({
     pageIndex: 0,
@@ -271,7 +273,9 @@ export function ReviewQueueTable() {
               <span className='text-muted-foreground'>
                 {t('Requested scopes')}
               </span>
-              <span>{scopeTextList(reviewApp.scopes, t).join(' · ')}</span>
+              <span>
+                {scopeTextList(reviewApp.scopes, t, scopeLabels).join(' · ')}
+              </span>
             </span>
             {reviewTarget?.action === 'approve' ? (
               <>

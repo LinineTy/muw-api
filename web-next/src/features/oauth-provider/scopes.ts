@@ -1,6 +1,8 @@
 // @muw-owned
 import type { TFunction } from 'i18next'
 
+import type { PermissionResourceDef } from '@/lib/admin-permissions'
+
 // 同意页与申请页共享的 scope 文案（key 即英文原文，翻译在 locales 里）。
 export const SUPPORTED_SCOPES = [
   'openid',
@@ -19,42 +21,39 @@ export const SCOPE_LABELS: Record<string, string> = {
     'Keep access while the application refreshes it in the background',
 }
 
-// 作用域令牌的词表（resource:action）按资源聚合展示；资源名与权限目录同一批文案。
-const API_RESOURCE_LABELS: Record<string, string> = {
-  profile: 'Profile',
-  api_key: 'API keys',
-  usage: 'Usage',
-  wallet: 'Wallet',
-  account_security: 'Account security',
-  user: 'Users',
-  billing: 'Billing management',
-  model: 'Models',
-  deployment: 'Deployments',
-  log: 'Logs',
-  redemption: 'Redemption codes',
-  group: 'Groups',
-  option: 'System settings',
-  plugin: 'Task plugins',
-  ops: 'Operations',
-  channel: 'Channel Management',
-  audit: 'Audit Logs',
-  task_plugin: 'Task Plugin',
+// 目录里的 resource/action 文案（键即 i18n key）：由访问令牌目录提供，前端不维护副本。
+export type ScopeCatalogLabels = {
+  resources: Record<string, string>
+  actions: Record<string, string>
 }
 
-const API_ACTION_LABELS: Record<string, string> = {
-  read: 'View',
-  write: 'Edit',
+/** 把 /api/user/access_tokens/catalog 的返回展开成 scope 资源/动作的查找表。 */
+export function scopeCatalogLabels(catalog?: {
+  groups: { resources: PermissionResourceDef[] }[]
+}): ScopeCatalogLabels {
+  const resources: Record<string, string> = {}
+  const actions: Record<string, string> = {}
+  for (const group of catalog?.groups ?? []) {
+    for (const resource of group.resources ?? []) {
+      resources[resource.resource] = resource.label_key
+      for (const action of resource.actions ?? []) {
+        actions[action.action] = action.label_key
+      }
+    }
+  }
+  return { resources, actions }
 }
 
 /** 单个 scope 的展示文案：标准 OIDC scope 用固定说明，resource:action 用「资源 · 动作」。 */
-export function scopeLabel(scope: string, t: TFunction): string {
+export function scopeLabel(
+  scope: string,
+  t: TFunction,
+  labels?: ScopeCatalogLabels
+): string {
   const [resource, action] = scope.split(':', 2)
-  if (action) {
-    const resourceLabel = API_RESOURCE_LABELS[resource]
-    if (resourceLabel) {
-      const actionLabel = API_ACTION_LABELS[action] ?? action
-      return `${t(resourceLabel)} · ${t(actionLabel)}`
-    }
+  if (action && labels?.resources[resource]) {
+    const actionLabel = labels.actions[action] ?? action
+    return `${t(labels.resources[resource])} · ${t(actionLabel)}`
   }
   return t(SCOPE_LABELS[scope] ?? scope)
 }
@@ -66,6 +65,10 @@ export function isApiScope(scope: string): boolean {
 }
 
 // scope 列表 → 展示文案（未知 scope 原样输出）。
-export function scopeTextList(scopes: string[], t: TFunction): string[] {
-  return scopes.map((scope) => scopeLabel(scope, t))
+export function scopeTextList(
+  scopes: string[],
+  t: TFunction,
+  labels?: ScopeCatalogLabels
+): string[] {
+  return scopes.map((scope) => scopeLabel(scope, t, labels))
 }
