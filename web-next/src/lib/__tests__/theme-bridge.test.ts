@@ -23,6 +23,20 @@ describe('theme bridge', () => {
     expect(tokens.font).toBe('serif')
   })
 
+  it('carries the site name from the cached status', () => {
+    window.localStorage.setItem(
+      'status',
+      JSON.stringify({ system_name: '  Muw API  ', logo: 'https://example.test/logo.png' })
+    )
+    try {
+      const tokens = readThemeTokens()
+      expect(tokens.site.name).toBe('Muw API')
+      expect(tokens.site.logo).toBe('https://example.test/logo.png')
+    } finally {
+      window.localStorage.removeItem('status')
+    }
+  })
+
   it('notices a preset switch written to the body', async () => {
     const onChange = vi.fn()
     const stop = observeThemeChanges(onChange)

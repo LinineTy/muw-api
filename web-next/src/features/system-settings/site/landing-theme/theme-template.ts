@@ -48,6 +48,8 @@ const TEMPLATE_HOME = `<!DOCTYPE html>
       });
       root.setAttribute('data-theme-mode', data.mode || '');
       root.setAttribute('data-theme-preset', data.preset || '');
+      // 站点名由父页面下发，改名后不用改主题。
+      if (data.site && data.site.name) document.title = data.site.name;
     });
   </script>
 </body>
@@ -117,6 +119,9 @@ The vars object contains --primary, --primary-foreground, --background, --foregr
 --accent-foreground and --radius. The mode field is light or dark; preset and font are the
 selected theme names. Values may be oklch(), so use them as CSS values instead of parsing them.
 
+The site object carries the real site name and logo (site.name, site.logo), so a theme can
+print the configured name instead of hardcoding one.
+
 ## Limits
 
 - ZIP ≤ 2MB, each page ≤ 500KB, preview image ≤ 200KB, version.txt ≤ 200 bytes.
@@ -153,6 +158,7 @@ selected theme names. Values may be oklch(), so use them as CSS values instead o
 
 ## 限制
 
+- 站点名与图标随 \`new-api-theme\` 消息的 \`site\` 字段下发（\`site.name\` / \`site.logo\`），主题可直接显示真实站点名。
 - ZIP ≤ 2MB,每页 ≤ 500KB,预览图 ≤ 200KB,version.txt ≤ 200 字节。
 - logo ≤ 512KB,分享图 ≤ 1MB,描述 ≤ 300 字。
 `

@@ -4,6 +4,8 @@
 // 主题跑在 sandbox iframe 里(opaque origin),父页面读不到它的 DOM,反过来它也只能
 // 通过 postMessage 拿信息。这里把当前主题解析成一组 CSS 变量与元信息，加载时与每次
 // 主题切换后都推一次；主题侧监听 `new-api-theme` 消息即可跟随站点配色。
+import { readCachedStatus } from '@/lib/status-query'
+
 export type ThemeBridgeTokens = {
   type: 'new-api-theme'
   version: 1
@@ -12,6 +14,21 @@ export type ThemeBridgeTokens = {
   font: string
   radius: string
   vars: Record<string, string>
+  /** 站点名与图标：沙箱 iframe 读不到 /api/status，只能由父页面补。 */
+  site: ThemeBridgeSite
+}
+
+export type ThemeBridgeSite = {
+  name: string
+  logo: string
+}
+
+/** 站点名/图标取自已缓存的站点状态；没有缓存时给空串，主题自己兜底。 */
+function readSiteInfo(): ThemeBridgeSite {
+  const status = readCachedStatus()
+  const name = typeof status?.system_name === 'string' ? status.system_name.trim() : ''
+  const logo = typeof status?.logo === 'string' ? status.logo.trim() : ''
+  return { name, logo }
 }
 
 /** 与主题系统共用同一批变量名（见 styles/theme-presets.css 与 theme.css）。 */
@@ -50,6 +67,7 @@ export function readThemeTokens(): ThemeBridgeTokens {
     font: themed.dataset.themeFont ?? '',
     radius: vars['--radius'] ?? '',
     vars,
+    site: readSiteInfo(),
   }
 }
 
