@@ -1,10 +1,11 @@
 // @muw-owned
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Users } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Users } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
+import { StaticDataTable } from '@/components/data-table'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -19,20 +20,16 @@ import {
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table'
+import { TableCell, TableRow } from '@/components/ui/table'
 import { Textarea } from '@/components/ui/textarea'
 import { useStatus } from '@/hooks/use-status'
 import { api } from '@/lib/api'
+import {
+  NOTIFY_CHANNEL_LABEL_KEYS,
+  NOTIFY_CHANNEL_ORDER,
+} from '@/lib/notify-channels'
 
 import { SettingsSection } from '../components/settings-section'
-
 import { NotifyAccountsDialog } from './notification-accounts'
 
 /**
@@ -124,17 +121,6 @@ type NotifyCatalog = {
   email_shell: NotifyEmailShell
 }
 
-/** 通道 key → 界面文案（与个人设置的叫法保持一致）。 */
-const CHANNEL_LABEL_KEYS: Record<string, string> = {
-  web: 'In-app',
-  email: 'Email',
-  webhook: 'Webhook',
-  bark: 'Bark',
-  gotify: 'Gotify',
-}
-
-const CHANNEL_ORDER = ['web', 'email', 'webhook', 'bark', 'gotify']
-
 /** 邮件外壳主色预设：几个适配浅底白卡的常用色，点到即用。 */
 const SHELL_PRESET_COLORS = [
   '#2563eb',
@@ -184,7 +170,10 @@ function escapeHtmlAttribute(value: string): string {
 function wrapEmailShell(
   subject: string,
   content: string,
-  shell: Pick<NotifyEmailShell, 'enabled' | 'accent' | 'logo_url' | 'header' | 'footer'>,
+  shell: Pick<
+    NotifyEmailShell,
+    'enabled' | 'accent' | 'logo_url' | 'header' | 'footer'
+  >,
   siteName: string
 ): string {
   if (!shell.enabled || !content.trim()) return content
@@ -389,7 +378,7 @@ export function NotificationSection() {
 
         {data ? (
           <div className='grid gap-2 sm:grid-cols-2 lg:grid-cols-3'>
-            {CHANNEL_ORDER.map((key) => {
+            {NOTIFY_CHANNEL_ORDER.map((key) => {
               const channel = data.channels.find((item) => item.key === key)
               if (!channel) return null
               return (
@@ -399,7 +388,7 @@ export function NotificationSection() {
                 >
                   <div className='min-w-0'>
                     <div className='flex items-center gap-1.5 text-sm font-medium'>
-                      {t(CHANNEL_LABEL_KEYS[key])}
+                      {t(NOTIFY_CHANNEL_LABEL_KEYS[key])}
                       {channel.locked ? (
                         <Badge variant='outline'>
                           {t('Users cannot turn it off')}
@@ -473,18 +462,20 @@ export function NotificationSection() {
             <p className='text-muted-foreground text-sm'>{t('Loading...')}</p>
           ) : (
             entries.map((entry) => {
-              const allowed = entry.allowed_channels ?? CHANNEL_ORDER
+              const allowed = entry.allowed_channels ?? NOTIFY_CHANNEL_ORDER
               let channelText = allowed
-                .map((key) => t(CHANNEL_LABEL_KEYS[key] ?? key))
+                .map((key) => t(NOTIFY_CHANNEL_LABEL_KEYS[key] ?? key))
                 .join(' + ')
               if (allowed.length === 0) {
                 channelText = t('Disabled')
-              } else if (CHANNEL_ORDER.every((key) => allowed.includes(key))) {
+              } else if (
+                NOTIFY_CHANNEL_ORDER.every((key) => allowed.includes(key))
+              ) {
                 channelText = t('All {{count}} channels', {
                   count: allowed.length,
                 })
               }
-              const counted = CHANNEL_ORDER.filter(
+              const counted = NOTIFY_CHANNEL_ORDER.filter(
                 (key) => (data?.matrix_stats?.[entry.type]?.[key] ?? 0) > 0
               )
 
@@ -548,9 +539,9 @@ export function NotificationSection() {
                           <span
                             key={key}
                             className='bg-muted text-muted-foreground rounded px-1.5 py-0.5 text-[11px] whitespace-nowrap'
-                            title={t(CHANNEL_LABEL_KEYS[key])}
+                            title={t(NOTIFY_CHANNEL_LABEL_KEYS[key])}
                           >
-                            {t(CHANNEL_LABEL_KEYS[key])}{' '}
+                            {t(NOTIFY_CHANNEL_LABEL_KEYS[key])}{' '}
                             {data?.matrix_stats?.[entry.type]?.[key]}
                           </span>
                         ))}
@@ -645,21 +636,21 @@ function NotifyEditor({ entry, shell, saving, onSave }: NotifyEditorProps) {
   const [disabled, setDisabled] = useState(Boolean(entry.override.disabled))
   // 站点给这类通知挑的通道；一个都不勾等于整类停发（与旧的「停用」同义）
   const [channels, setChannels] = useState<string[]>(
-    entry.allowed_channels ?? CHANNEL_ORDER
+    entry.allowed_channels ?? [...NOTIFY_CHANNEL_ORDER]
   )
   const [subject, setSubject] = useState(entry.override.subject ?? '')
   const [body, setBody] = useState(entry.override.body ?? '')
 
   const resetToDefault = () => {
     setDisabled(false)
-    setChannels(CHANNEL_ORDER)
+    setChannels([...NOTIFY_CHANNEL_ORDER])
     setSubject('')
     setBody('')
     onSave({
       disabled: false,
       subject: '',
       body: '',
-      channels: CHANNEL_ORDER,
+      channels: [...NOTIFY_CHANNEL_ORDER],
     })
   }
 
@@ -738,7 +729,7 @@ function NotifyEditor({ entry, shell, saving, onSave }: NotifyEditorProps) {
                 </p>
               </div>
               <div className='flex flex-wrap gap-3'>
-                {CHANNEL_ORDER.map((key) => {
+                {NOTIFY_CHANNEL_ORDER.map((key) => {
                   const checked = channels.includes(key)
                   return (
                     <label
@@ -751,7 +742,7 @@ function NotifyEditor({ entry, shell, saving, onSave }: NotifyEditorProps) {
                           const enabled = Boolean(next)
                           setChannels((current) =>
                             enabled
-                              ? CHANNEL_ORDER.filter(
+                              ? NOTIFY_CHANNEL_ORDER.filter(
                                   (item) =>
                                     item === key || current.includes(item)
                                 )
@@ -761,7 +752,7 @@ function NotifyEditor({ entry, shell, saving, onSave }: NotifyEditorProps) {
                           if (enabled) setDisabled(false)
                         }}
                       />
-                      {t(CHANNEL_LABEL_KEYS[key])}
+                      {t(NOTIFY_CHANNEL_LABEL_KEYS[key])}
                     </label>
                   )
                 })}
@@ -938,7 +929,9 @@ function ChannelUsersDialog({
         <DialogHeader>
           <DialogTitle>
             {t('{{channel}} users', {
-              channel: channel ? t(CHANNEL_LABEL_KEYS[channel] ?? channel) : '',
+              channel: channel
+                ? t(NOTIFY_CHANNEL_LABEL_KEYS[channel] ?? channel)
+                : '',
             })}
           </DialogTitle>
           <DialogDescription>
@@ -957,51 +950,46 @@ function ChannelUsersDialog({
           }}
         />
 
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>{t('User')}</TableHead>
-              <TableHead>{t('Email')}</TableHead>
-              <TableHead className='text-right'>{t('Status')}</TableHead>
+        <StaticDataTable
+          className='rounded-none border-0'
+          columns={[
+            { id: 'user', header: t('User') },
+            { id: 'email', header: t('Email') },
+            {
+              id: 'status',
+              className: 'w-32 text-right',
+              header: t('Status'),
+            },
+          ]}
+          data={isFetching && items.length === 0 ? [] : items}
+          empty={items.length === 0}
+          emptyClassName='text-muted-foreground'
+          emptyContent={
+            <span className='text-sm'>
+              {isFetching ? t('Loading...') : t('No users yet')}
+            </span>
+          }
+          renderRow={(user) => (
+            <TableRow key={user.id}>
+              <TableCell>
+                <div className='text-sm'>
+                  {user.display_name || user.username}
+                </div>
+                <div className='text-muted-foreground text-xs'>
+                  #{user.id} {user.username}
+                </div>
+              </TableCell>
+              <TableCell className='text-sm'>{user.email || '—'}</TableCell>
+              <TableCell className='text-right text-xs'>
+                {user.configured ? (
+                  <Badge variant='secondary'>{t('Ready')}</Badge>
+                ) : (
+                  <Badge variant='outline'>{t('Not configured')}</Badge>
+                )}
+              </TableCell>
             </TableRow>
-          </TableHeader>
-          <TableBody>
-            {isFetching && items.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={3} className='text-muted-foreground'>
-                  {t('Loading...')}
-                </TableCell>
-              </TableRow>
-            ) : items.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={3} className='text-muted-foreground'>
-                  {t('No users yet')}
-                </TableCell>
-              </TableRow>
-            ) : (
-              items.map((user) => (
-                <TableRow key={user.id}>
-                  <TableCell>
-                    <div className='text-sm'>
-                      {user.display_name || user.username}
-                    </div>
-                    <div className='text-muted-foreground text-xs'>
-                      #{user.id} {user.username}
-                    </div>
-                  </TableCell>
-                  <TableCell className='text-sm'>{user.email || '—'}</TableCell>
-                  <TableCell className='text-right text-xs'>
-                    {user.configured ? (
-                      <Badge variant='secondary'>{t('Ready')}</Badge>
-                    ) : (
-                      <Badge variant='outline'>{t('Not configured')}</Badge>
-                    )}
-                  </TableCell>
-                </TableRow>
-              ))
-            )}
-          </TableBody>
-        </Table>
+          )}
+        />
 
         <DialogFooter className='items-center justify-between sm:justify-between'>
           <span className='text-muted-foreground text-xs'>
@@ -1010,22 +998,24 @@ function ChannelUsersDialog({
           <div className='flex items-center gap-2'>
             <Button
               variant='ghost'
-              size='sm'
+              size='icon-sm'
+              aria-label={t('Go to previous page')}
               disabled={page <= 1}
               onClick={() => setPage((current) => Math.max(1, current - 1))}
             >
-              {t('Previous')}
+              <ChevronLeft className='size-4' />
             </Button>
-            <span className='text-xs'>
+            <span className='text-xs tabular-nums' aria-live='polite'>
               {page} / {maxPage}
             </span>
             <Button
               variant='ghost'
-              size='sm'
+              size='icon-sm'
+              aria-label={t('Go to next page')}
               disabled={page >= maxPage}
               onClick={() => setPage((current) => current + 1)}
             >
-              {t('Next')}
+              <ChevronRight className='size-4' />
             </Button>
           </div>
         </DialogFooter>

@@ -21,6 +21,10 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { api } from '@/lib/api'
+import {
+  NOTIFY_CHANNEL_LABEL_KEYS,
+  NOTIFY_CHANNEL_ORDER,
+} from '@/lib/notify-channels'
 import { cn } from '@/lib/utils'
 
 type UserNotifyChannel = {
@@ -45,16 +49,6 @@ type UserNotifyProfile = {
 }
 
 type UserNotifyResponse = { success: boolean; data: UserNotifyProfile }
-
-const CHANNEL_ORDER = ['web', 'email', 'webhook', 'bark', 'gotify']
-
-const CHANNEL_LABEL_KEYS: Record<string, string> = {
-  web: 'In-app',
-  email: 'Email',
-  webhook: 'Webhook',
-  bark: 'Bark',
-  gotify: 'Gotify',
-}
 
 export function UserNotifyDialog({
   userId,
@@ -102,14 +96,14 @@ export function UserNotifyDialog({
         ) : (
           <div className='space-y-4'>
             <div className='grid gap-2 sm:grid-cols-2 lg:grid-cols-3'>
-              {CHANNEL_ORDER.map((key) => {
+              {NOTIFY_CHANNEL_ORDER.map((key) => {
                 const channel = channels.find((item) => item.key === key)
                 if (!channel) return null
                 return (
                   <div key={key} className='rounded-md border px-3 py-2'>
                     <div className='flex items-center justify-between gap-2'>
                       <span className='text-sm font-medium'>
-                        {t(CHANNEL_LABEL_KEYS[key])}
+                        {t(NOTIFY_CHANNEL_LABEL_KEYS[key])}
                       </span>
                       {channel.enabled ? (
                         <Badge variant='secondary'>{t('Enabled')}</Badge>
@@ -137,9 +131,9 @@ export function UserNotifyDialog({
                     <TableHead className='min-w-40'>
                       {t('Notification Types')}
                     </TableHead>
-                    {CHANNEL_ORDER.map((key) => (
+                    {NOTIFY_CHANNEL_ORDER.map((key) => (
                       <TableHead key={key} className='text-center'>
-                        {t(CHANNEL_LABEL_KEYS[key])}
+                        {t(NOTIFY_CHANNEL_LABEL_KEYS[key])}
                       </TableHead>
                     ))}
                   </TableRow>
@@ -150,7 +144,7 @@ export function UserNotifyDialog({
                       <TableCell className='text-sm'>
                         {data.titles?.[type] ?? type}
                       </TableCell>
-                      {CHANNEL_ORDER.map((key) => {
+                      {NOTIFY_CHANNEL_ORDER.map((key) => {
                         const on = (data.effective[type] ?? []).includes(key)
                         return (
                           <TableCell key={key} className='text-center'>
