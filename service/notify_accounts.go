@@ -138,7 +138,7 @@ func NotificationAccounts(q NotifyAccountsQuery) (int, []NotifyAccountRow, Notif
 			configured := channelConfigured(channel, user, setting)
 			detail := ""
 			if configured {
-				detail = maskNotifyEmail(emailForChannel(channel, user, setting))
+				detail = channelDetail(channel, user, setting)
 			}
 			row.Channels[channel] = NotifyAccountChannel{Configured: configured, Detail: detail}
 		}
@@ -180,15 +180,4 @@ func NotificationAccounts(q NotifyAccountsQuery) (int, []NotifyAccountRow, Notif
 		end = total
 	}
 	return total, matched[start:end], summary
-}
-
-// emailForChannel 取某条通道的展示地址（仅邮件有地址）。
-func emailForChannel(channel string, user model.User, setting dto.UserSetting) string {
-	if channel != dto.NotifyTypeEmail {
-		return ""
-	}
-	if addr := strings.TrimSpace(setting.NotificationEmail); addr != "" {
-		return addr
-	}
-	return strings.TrimSpace(user.NotificationEmail())
 }

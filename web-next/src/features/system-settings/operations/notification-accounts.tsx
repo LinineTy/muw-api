@@ -2,7 +2,14 @@
 // 「按用户」的通知配置视图：一行一个用户，带全部通道状态，支持按配置情况筛选，
 // 并可直接对选中用户投递自定义通知（站内消息 / 邮件，二次确认）。
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Check, ChevronLeft, ChevronRight, Minus, Send } from 'lucide-react'
+import {
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  Minus,
+  Search,
+  Send,
+} from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
@@ -186,6 +193,15 @@ export function NotifyAccountsPanel() {
           placeholder={t('Search users')}
           className='h-8 w-full sm:w-56'
         />
+        <Button
+          variant='ghost'
+          size='sm'
+          className='h-8'
+          onClick={() => updateFilter(() => setAppliedKeyword(keyword))}
+        >
+          <Search className='me-1 h-3.5 w-3.5' />
+          {t('Search')}
+        </Button>
         <Select
           value={activated}
           onValueChange={(value) => updateFilter(() => setActivated(value ?? '1'))}
@@ -462,7 +478,9 @@ function DeliverDialog(props: {
         <DialogHeader>
           <DialogTitle>{t('Send notice')}</DialogTitle>
           <DialogDescription>
-            {t('{{count}} selected', { count: props.recipients.length })}
+            {t('{{count}} selected', {
+              count: result ? result.requested : props.recipients.length,
+            })}
           </DialogDescription>
         </DialogHeader>
 

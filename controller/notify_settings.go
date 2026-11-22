@@ -405,7 +405,7 @@ func SendNotifyTestEmail(c *gin.Context) {
 	// 站点允许不绑邮箱使用，只认账号邮箱会让这类管理员永远发不出测试信。
 	to := strings.TrimSpace(user.GetSetting().NotificationEmail)
 	if to == "" {
-		to = strings.TrimSpace(user.Email)
+		to = strings.TrimSpace(user.NotificationEmail())
 	}
 	if to == "" {
 		common.ApiErrorMsg(c, "当前账号既没有通知邮箱也没有绑定邮箱，无法接收测试邮件")

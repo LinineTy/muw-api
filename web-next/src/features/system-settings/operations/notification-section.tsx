@@ -171,6 +171,15 @@ function renderEmailBody(content: string): string {
   return parts.length > 0 ? parts.join('') : content
 }
 
+// 与后端 ApplyEmailShell 同口径：属性值转义，预览才和真信一致。
+function escapeHtmlAttribute(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+}
+
 function wrapEmailShell(
   subject: string,
   content: string,
@@ -192,7 +201,7 @@ function wrapEmailShell(
     header || logo
       ? `<tr><td style="padding:24px 26px 0 26px">${
           logo
-            ? `<img src="${logo}" alt="" height="28" style="display:block;border:0;height:28px;width:auto;margin:0 0 10px 0">`
+            ? `<img src="${escapeHtmlAttribute(logo)}" alt="" height="28" style="display:block;border:0;height:28px;width:auto;margin:0 0 10px 0">`
             : ''
         }${
           header
