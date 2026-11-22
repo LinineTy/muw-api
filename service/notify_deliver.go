@@ -157,6 +157,7 @@ func DeliverAdminNotice(req AdminNoticeRequest) (*AdminNoticeResult, error) {
 			if err := model.CreateUserNotification(user.Id, AdminNoticeType, title, body); err != nil {
 				common.SysError(fmt.Sprintf("[AdminNotice] failed to store in-app notice for user %d: %s", user.Id, err.Error()))
 				result.WebFailed++
+				markSkip("web_failed")
 			} else {
 				result.Web++
 				delivered = true

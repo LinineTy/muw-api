@@ -142,7 +142,7 @@ func NotificationChannelUsers(channel string, keyword string, page int, size int
 			continue
 		}
 		if keyword != "" {
-			haystack := strings.ToLower(user.Username + " " + user.DisplayName + " " + user.Email + " " + setting.NotificationEmail)
+			haystack := strings.ToLower(user.Username + " " + user.DisplayName + " " + user.Email + " " + user.NotificationEmail() + " " + setting.NotificationEmail)
 			if !strings.Contains(haystack, keyword) {
 				continue
 			}
@@ -151,7 +151,7 @@ func NotificationChannelUsers(channel string, keyword string, page int, size int
 			Id:          user.Id,
 			Username:    user.Username,
 			DisplayName: user.DisplayName,
-			Email:       user.Email,
+			Email:       user.NotificationEmail(),
 			Role:        user.Role,
 			Configured:  channelConfigured(channel, user, setting),
 		})
@@ -205,7 +205,7 @@ func LoadUserNotifyProfile(userId int) *UserNotifyProfile {
 		Id:          user.Id,
 		Username:    user.Username,
 		DisplayName: user.DisplayName,
-		Email:       user.Email,
+		Email:       user.NotificationEmail(),
 		NotifyTypes: setting.EffectiveNotifyTypes(),
 		Matrix:      setting.NotifyMatrix,
 		Effective:   map[string][]string{},

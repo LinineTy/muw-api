@@ -7,6 +7,7 @@ import (
 
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/model"
+	"github.com/QuantumNous/new-api/relaykit/dto"
 	"github.com/glebarez/sqlite"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -109,6 +110,25 @@ func TestDeliverAdminNoticeRespectsActivationAndPreferences(t *testing.T) {
 	})
 	require.NoError(t, err)
 	assert.Equal(t, 1, result.Delivered)
+}
+
+// 站内消息落库失败时要记成 web_failed，不能回落成「用户关了这条通道」。
+func TestDeliverAdminNoticeReportsWebFailure(t *testing.T) {
+	db := newNotifyTestDB(t)
+	seedNotifyUser(t, db, 1, "broken", 1, "", `{"notify_types":["web"]}`)
+	require.NoError(t, db.Migrator().DropTable(&model.UserNotification{}))
+
+	result, err := DeliverAdminNotice(AdminNoticeRequest{
+		UserIds:  []int{1},
+		Title:    "t",
+		Body:     "b",
+		Channels: []string{dto.NotifyTypeWeb},
+	})
+	require.NoError(t, err)
+	assert.Equal(t, 0, result.Delivered)
+	assert.Equal(t, 1, result.WebFailed)
+	require.Len(t, result.Skipped, 1)
+	assert.Equal(t, "web_failed", result.Skipped[0].Reason)
 }
 
 func TestDeliverAdminNoticeValidation(t *testing.T) {
