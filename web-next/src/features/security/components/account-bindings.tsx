@@ -519,11 +519,10 @@ export function AccountBindings({ profile, onUpdate }: AccountBindingsProps) {
           .linux_do_id as string | undefined
         if (!linuxdoId) return undefined
         const level = profile.linux_do_trust_level
-        const base = level ? `${linuxdoId} · L${level}` : linuxdoId
-        // LinuxDO 隐私邮箱（站外通知地址）与账户邮箱并存，有就一并显示。
-        const notifyEmail = profile.notify_email
-        return notifyEmail ? `${base} · ${notifyEmail}` : base
+        return level ? `${linuxdoId} · L${level}` : linuxdoId
       })(),
+      // 隐私邮箱与账户邮箱并存，单独占一行，避免和等级挤在一起被截断。
+      detail: profile.notify_email || undefined,
       isBound: Boolean(
         (profile as unknown as Record<string, unknown>).linux_do_id
       ),
@@ -577,6 +576,14 @@ export function AccountBindings({ profile, onUpdate }: AccountBindingsProps) {
                   >
                     {binding.value || t('Not bound')}
                   </p>
+                  {binding.detail ? (
+                    <p
+                      className='text-muted-foreground truncate text-xs'
+                      title={binding.detail}
+                    >
+                      {binding.detail}
+                    </p>
+                  ) : null}
                 </div>
               </div>
               {binding.id === 'linuxdo' && binding.isBound ? (

@@ -199,6 +199,8 @@ export interface BindingItem {
   label: string
   icon: React.ElementType
   value?: string
+  /** Second line under the value, e.g. the LinuxDO privacy relay address. */
+  detail?: string
   isBound: boolean
   isEnabled: boolean
   onBind: () => void

@@ -99,6 +99,8 @@ export function NotificationFields(props: NotificationFieldsProps) {
   const [quotaDialogOpen, setQuotaDialogOpen] = useState(false)
   // 「通知邮箱」留空时回落到账户邮箱；账户本身没绑邮箱，这条通道就是发不出去的
   const accountEmail = useAuthStore((state) => state.auth.user?.email) ?? ''
+  // LinuxDO 登录会下发隐私中继地址，它是站外通知的实际收件地址
+  const notifyEmail = profile?.notify_email ?? ''
   // 系统没配发信服务器时，邮件通道对任何人都是发不出去的（后端 SendEmail 直接返回
   // "SMTP server is not configured"）。status 未返回该字段时按可用处理，避免误报。
   const { status } = useStatus()
@@ -119,7 +121,8 @@ export function NotificationFields(props: NotificationFieldsProps) {
         return (
           smtpConfigured &&
           (settings.notification_email.trim() !== '' ||
-            accountEmail.trim() !== '')
+            accountEmail.trim() !== '' ||
+            notifyEmail.trim() !== '')
         )
       case 'webhook':
         return settings.webhook_url.trim() !== ''
@@ -458,6 +461,7 @@ export function NotificationFields(props: NotificationFieldsProps) {
                 onFieldChange={onFieldChange}
                 smtpConfigured={smtpConfigured}
                 accountEmail={accountEmail}
+                notifyEmail={notifyEmail}
               />
 
               <DialogFooter className='sm:justify-between'>
@@ -493,13 +497,20 @@ type ChannelConfigFieldsProps = {
   onFieldChange: NotificationFieldsProps['onFieldChange']
   smtpConfigured: boolean
   accountEmail: string
+  notifyEmail: string
 }
 
 /** 每条通道自己的参数；没有参数的通道（站内消息）只说明一句。 */
 function ChannelConfigFields(props: ChannelConfigFieldsProps) {
   const { t } = useTranslation()
-  const { method, settings, onFieldChange, smtpConfigured, accountEmail } =
-    props
+  const {
+    method,
+    settings,
+    onFieldChange,
+    smtpConfigured,
+    accountEmail,
+    notifyEmail,
+  } = props
 
   if (method === 'email') {
     return (
@@ -513,6 +524,11 @@ function ChannelConfigFields(props: ChannelConfigFieldsProps) {
           onChange={(e) => onFieldChange('notification_email', e.target.value)}
           placeholder={t('Leave empty to use account email')}
         />
+        {notifyEmail ? (
+          <p className='text-muted-foreground text-xs'>
+            {t('Privacy email (LinuxDO)')}: {notifyEmail}
+          </p>
+        ) : null}
         {!smtpConfigured ? (
           <p className='text-xs text-amber-500'>
             {t(
