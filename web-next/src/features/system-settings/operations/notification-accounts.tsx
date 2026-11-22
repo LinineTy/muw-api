@@ -199,7 +199,7 @@ export function NotifyAccountsDialog(props: {
     <>
       <Dialog open={props.open} onOpenChange={props.onOpenChange}>
         <DialogContent className='flex max-h-[85vh] flex-col gap-0 overflow-hidden p-0 sm:max-w-5xl'>
-          <DialogHeader className='gap-1 border-b px-4 py-3 text-left'>
+          <DialogHeader className='gap-1 border-b py-3 ps-4 pe-12 text-left'>
             <div className='flex flex-wrap items-center justify-between gap-x-3 gap-y-1'>
               <DialogTitle>{t('By user')}</DialogTitle>
               {summary ? (
@@ -252,10 +252,14 @@ export function NotifyAccountsDialog(props: {
                 updateFilter(() => setActivated(value ?? '1'))
               }
             >
-              <SelectTrigger className='h-8 w-28'>
+              <SelectTrigger className='h-8'>
                 <SelectValue />
               </SelectTrigger>
-              <SelectContent>
+              <SelectContent
+                side='bottom'
+                align='start'
+                alignItemWithTrigger={false}
+              >
                 <SelectItem value='1'>{t('Activated')}</SelectItem>
                 <SelectItem value='0'>{t('Unactivated')}</SelectItem>
                 <SelectItem value='all'>{t('All')}</SelectItem>
@@ -268,10 +272,14 @@ export function NotifyAccountsDialog(props: {
                 updateFilter(() => setConfigured(value ?? 'all'))
               }
             >
-              <SelectTrigger className='h-8 w-28'>
+              <SelectTrigger className='h-8'>
                 <SelectValue />
               </SelectTrigger>
-              <SelectContent>
+              <SelectContent
+                side='bottom'
+                align='start'
+                alignItemWithTrigger={false}
+              >
                 <SelectItem value='all'>{t('All')}</SelectItem>
                 <SelectItem value='yes'>{t('Configured')}</SelectItem>
                 <SelectItem value='no'>{t('Not configured')}</SelectItem>
@@ -284,10 +292,14 @@ export function NotifyAccountsDialog(props: {
                 updateFilter(() => setChannel(value ?? 'all'))
               }
             >
-              <SelectTrigger className='h-8 w-32'>
+              <SelectTrigger className='h-8'>
                 <SelectValue />
               </SelectTrigger>
-              <SelectContent>
+              <SelectContent
+                side='bottom'
+                align='start'
+                alignItemWithTrigger={false}
+              >
                 <SelectItem value='all'>{t('Any channel')}</SelectItem>
                 {CHANNELS.map((key) => (
                   <SelectItem key={key} value={key}>
