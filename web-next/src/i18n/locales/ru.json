@@ -9557,6 +9557,8 @@
     "Any channel": "Любой канал",
     "Bark": "Bark",
     "By user": "По пользователю",
+    "Search and send": "Найти и отправить",
+    "Search users and send a notice to the people you select.": "Найдите пользователей и отправьте уведомление выбранным.",
     "Confirm send": "Подтвердить отправку",
     "Delivered {{delivered}}, skipped {{skipped}}": "Доставлено {{delivered}}, пропущено {{skipped}}",
     "Force delivery": "Принудительная доставка",

@@ -9557,6 +9557,8 @@
     "Any channel": "Kênh bất kỳ",
     "Bark": "Bark",
     "By user": "Theo người dùng",
+    "Search and send": "Tìm và gửi",
+    "Search users and send a notice to the people you select.": "Tìm người dùng và gửi thông báo đến những người bạn chọn.",
     "Confirm send": "Xác nhận gửi",
     "Delivered {{delivered}}, skipped {{skipped}}": "Đã gửi {{delivered}}, bỏ qua {{skipped}}",
     "Force delivery": "Gửi cưỡng bức",

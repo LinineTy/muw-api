@@ -9557,6 +9557,8 @@
     "Any channel": "任意通道",
     "Bark": "Bark",
     "By user": "按使用者",
+    "Search and send": "查詢並傳送",
+    "Search users and send a notice to the people you select.": "搜尋使用者，勾選後向他們投遞站內訊息或郵件。",
     "Confirm send": "確認傳送",
     "Delivered {{delivered}}, skipped {{skipped}}": "已投遞 {{delivered}} 人，跳過 {{skipped}} 人",
     "Force delivery": "強制投遞",

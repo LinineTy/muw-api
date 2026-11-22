@@ -9557,6 +9557,8 @@
     "Any channel": "N'importe quel canal",
     "Bark": "Bark",
     "By user": "Par utilisateur",
+    "Search and send": "Rechercher et envoyer",
+    "Search users and send a notice to the people you select.": "Recherchez des utilisateurs et envoyez une notification aux personnes sélectionnées.",
     "Confirm send": "Confirmer l'envoi",
     "Delivered {{delivered}}, skipped {{skipped}}": "{{delivered}} envoyés, {{skipped}} ignorés",
     "Force delivery": "Forcer l'envoi",

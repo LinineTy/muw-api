@@ -9557,6 +9557,8 @@
     "Any channel": "任意のチャンネル",
     "Bark": "Bark",
     "By user": "ユーザー別",
+    "Search and send": "検索して送信",
+    "Search users and send a notice to the people you select.": "ユーザーを検索し、選択した相手に通知を送信します。",
     "Confirm send": "送信を確定",
     "Delivered {{delivered}}, skipped {{skipped}}": "{{delivered}} 件送信、{{skipped}} 件スキップ",
     "Force delivery": "強制配信",

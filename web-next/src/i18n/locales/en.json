@@ -9557,6 +9557,8 @@
     "Any channel": "Any channel",
     "Bark": "Bark",
     "By user": "By user",
+    "Search and send": "Search and send",
+    "Search users and send a notice to the people you select.": "Search users and send a notice to the people you select.",
     "Confirm send": "Confirm send",
     "Delivered {{delivered}}, skipped {{skipped}}": "Delivered {{delivered}}, skipped {{skipped}}",
     "Force delivery": "Force delivery",

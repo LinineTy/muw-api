@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { api } from '@/lib/api'
 
-import { NotifyAccountsPanel } from '../notification-accounts'
+import { NotifyAccountsDialog } from '../notification-accounts'
 
 const accounts = {
   total: 2,
@@ -49,25 +49,25 @@ const accounts = {
   },
 }
 
-function renderPanel() {
+function renderDialog() {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   })
   return render(
     <QueryClientProvider client={client}>
-      <NotifyAccountsPanel />
+      <NotifyAccountsDialog open onOpenChange={() => {}} />
     </QueryClientProvider>
   )
 }
 
-describe('NotifyAccountsPanel', () => {
+describe('NotifyAccountsDialog', () => {
   beforeEach(() => {
     vi.restoreAllMocks()
     vi.spyOn(api, 'get').mockResolvedValue({ data: { data: accounts } } as never)
   })
 
   it('lists users with their channel state and keeps sending disabled until a selection', async () => {
-    renderPanel()
+    renderDialog()
 
     expect(await screen.findByText('alice')).toBeInTheDocument()
     expect(screen.getByText('bob')).toBeInTheDocument()
@@ -88,32 +88,33 @@ describe('NotifyAccountsPanel', () => {
         },
       },
     } as never)
-    renderPanel()
+    renderDialog()
 
     const row = (await screen.findByText('alice')).closest('tr')
     expect(row).not.toBeNull()
     await userEvent.click(within(row as HTMLElement).getByRole('checkbox'))
     await userEvent.click(screen.getByRole('button', { name: 'Send notice' }))
 
-    const dialog = await screen.findByRole('dialog')
-    const [titleInput, bodyInput] = within(dialog).getAllByRole('textbox')
+    const dialogs = await screen.findAllByRole('dialog')
+    const compose = dialogs[dialogs.length - 1]
+    const [titleInput, bodyInput] = within(compose).getAllByRole('textbox')
     await userEvent.type(titleInput, 'Maintenance')
     await userEvent.type(bodyInput, 'Tonight 23:00')
 
     await userEvent.click(
-      within(dialog).getByRole('button', { name: 'Send notice' })
+      within(compose).getByRole('button', { name: 'Send notice' })
     )
     expect(post).not.toHaveBeenCalled()
 
     await userEvent.click(
-      within(dialog).getByRole('button', { name: 'Confirm send' })
+      within(compose).getByRole('button', { name: 'Confirm send' })
     )
 
     expect(
-      await screen.findByText('Delivered 0, skipped 1')
+      await within(compose).findByText('Delivered 0, skipped 1')
     ).toBeInTheDocument()
-    expect(within(dialog).getByText('alice')).toBeInTheDocument()
-    expect(within(dialog).getByText('Unactivated')).toBeInTheDocument()
+    expect(within(compose).getByText('alice')).toBeInTheDocument()
+    expect(within(compose).getByText('Unactivated')).toBeInTheDocument()
     expect(post).toHaveBeenCalledWith(
       '/api/option/notification_deliver',
       expect.objectContaining({

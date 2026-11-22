@@ -1,5 +1,6 @@
 // @muw-owned
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Users } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
@@ -32,7 +33,7 @@ import { api } from '@/lib/api'
 
 import { SettingsSection } from '../components/settings-section'
 
-import { NotifyAccountsPanel } from './notification-accounts'
+import { NotifyAccountsDialog } from './notification-accounts'
 
 /**
  * 条目卡里的一条事实：小标签 + 值，条目之间用竖线分隔。
@@ -265,6 +266,7 @@ export function NotificationSection() {
   const [activeType, setActiveType] = useState<string | null>(null)
   const [channelUsers, setChannelUsers] = useState<string | null>(null)
   const [shellOpen, setShellOpen] = useState(false)
+  const [accountsOpen, setAccountsOpen] = useState(false)
 
   const { data, isLoading } = useQuery({
     queryKey: CATALOG_KEY,
@@ -562,7 +564,28 @@ export function NotificationSection() {
         </div>
       </div>
 
-      <NotifyAccountsPanel />
+      <div className='border-border/70 flex flex-wrap items-center justify-between gap-2 rounded-md border px-3 py-2'>
+        <div className='min-w-0'>
+          <div className='text-sm font-medium'>{t('By user')}</div>
+          <p className='text-muted-foreground text-xs'>
+            {t('Search users and send a notice to the people you select.')}
+          </p>
+        </div>
+        <Button
+          variant='outline'
+          size='sm'
+          className='h-8'
+          onClick={() => setAccountsOpen(true)}
+        >
+          <Users className='me-1 size-3.5' />
+          {t('Search and send')}
+        </Button>
+      </div>
+
+      <NotifyAccountsDialog
+        open={accountsOpen}
+        onOpenChange={setAccountsOpen}
+      />
 
       <ChannelUsersDialog
         channel={channelUsers}

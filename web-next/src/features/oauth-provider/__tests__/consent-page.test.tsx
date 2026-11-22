@@ -7,8 +7,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { useAuthStore } from '@/stores/auth-store'
 
-import type { OAuthConsentPreview } from '../api'
-import { getConsentPreview } from '../api'
+import { getConsentPreview, type OAuthConsentPreview } from '../api'
 import { OAuthConsentPage } from '../consent-page'
 
 vi.mock('../api', () => ({

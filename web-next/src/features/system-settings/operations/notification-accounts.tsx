@@ -6,7 +6,6 @@ import {
   Check,
   ChevronLeft,
   ChevronRight,
-  Minus,
   Search,
   Send,
 } from 'lucide-react'
@@ -14,7 +13,6 @@ import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import {
@@ -92,7 +90,10 @@ type DeliverResponse = {
 
 const ACCOUNTS_KEY = ['notify-accounts'] as const
 
-export function NotifyAccountsPanel() {
+export function NotifyAccountsDialog(props: {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+}) {
   const { t } = useTranslation()
   const queryClient = useQueryClient()
 
@@ -144,6 +145,7 @@ export function NotifyAccountsPanel() {
 
   const { data, isLoading } = useQuery({
     queryKey: [...ACCOUNTS_KEY, params],
+    enabled: props.open,
     queryFn: async () => {
       const response = await api.get<{ data: AccountsResponse }>(
         '/api/option/notification_accounts',
@@ -189,214 +191,267 @@ export function NotifyAccountsPanel() {
   }
 
   return (
-    <div className='space-y-3'>
-      <div className='flex flex-wrap items-center justify-between gap-2'>
-        <div className='text-sm font-medium'>{t('By user')}</div>
-        {summary ? (
-          <div className='text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1 text-xs'>
-            <span>
-              {t('Activated')} {summary.activated}
-            </span>
-            <span>
-              {t('Unactivated')} {summary.unactivated}
-            </span>
-            <span>
-              {t('Email')} {summary.email_ready}/{summary.email_ready + summary.email_missing}
-            </span>
+    <>
+      <Dialog open={props.open} onOpenChange={props.onOpenChange}>
+        <DialogContent className='flex max-h-[85vh] flex-col gap-0 overflow-hidden p-0 sm:max-w-5xl'>
+          <DialogHeader className='gap-1 border-b px-4 py-3 text-left'>
+            <div className='flex flex-wrap items-center justify-between gap-x-3 gap-y-1'>
+              <DialogTitle>{t('By user')}</DialogTitle>
+              {summary ? (
+                <div className='flex flex-wrap items-center gap-1.5 text-[11px]'>
+                  <span className='bg-muted/70 text-muted-foreground rounded px-1.5 py-0.5'>
+                    {t('Activated')} {summary.activated}
+                  </span>
+                  <span className='bg-muted/70 text-muted-foreground rounded px-1.5 py-0.5'>
+                    {t('Unactivated')} {summary.unactivated}
+                  </span>
+                  <span className='bg-muted/70 text-muted-foreground rounded px-1.5 py-0.5'>
+                    {t('Email')} {summary.email_ready}/
+                    {summary.email_ready + summary.email_missing}
+                  </span>
+                </div>
+              ) : null}
+            </div>
+            <DialogDescription>
+              {t('Search users and send a notice to the people you select.')}
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className='bg-muted/20 flex flex-wrap items-center gap-2 border-b px-4 py-2.5'>
+            <div className='relative w-full sm:w-60'>
+              <Search className='text-muted-foreground pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2' />
+              <Input
+                value={keyword}
+                onChange={(event) => setKeyword(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter') {
+                    updateFilter(() => setAppliedKeyword(keyword))
+                  }
+                }}
+                placeholder={t('Search users')}
+                className='h-8 pl-8'
+              />
+            </div>
+            <Button
+              variant='outline'
+              size='sm'
+              className='h-8'
+              onClick={() => updateFilter(() => setAppliedKeyword(keyword))}
+            >
+              {t('Search')}
+            </Button>
+            <Select
+              items={activatedOptions}
+              value={activated}
+              onValueChange={(value) =>
+                updateFilter(() => setActivated(value ?? '1'))
+              }
+            >
+              <SelectTrigger className='h-8 w-28'>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value='1'>{t('Activated')}</SelectItem>
+                <SelectItem value='0'>{t('Unactivated')}</SelectItem>
+                <SelectItem value='all'>{t('All')}</SelectItem>
+              </SelectContent>
+            </Select>
+            <Select
+              items={configuredOptions}
+              value={configured}
+              onValueChange={(value) =>
+                updateFilter(() => setConfigured(value ?? 'all'))
+              }
+            >
+              <SelectTrigger className='h-8 w-28'>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value='all'>{t('All')}</SelectItem>
+                <SelectItem value='yes'>{t('Configured')}</SelectItem>
+                <SelectItem value='no'>{t('Not configured')}</SelectItem>
+              </SelectContent>
+            </Select>
+            <Select
+              items={channelOptions}
+              value={channel}
+              onValueChange={(value) =>
+                updateFilter(() => setChannel(value ?? 'all'))
+              }
+            >
+              <SelectTrigger className='h-8 w-32'>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value='all'>{t('Any channel')}</SelectItem>
+                {CHANNELS.map((key) => (
+                  <SelectItem key={key} value={key}>
+                    {t(CHANNEL_LABEL_KEYS[key])}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Button
+              variant='ghost'
+              size='sm'
+              className='ms-auto h-8'
+              onClick={() =>
+                updateFilter(() => {
+                  setKeyword('')
+                  setAppliedKeyword('')
+                  setActivated('1')
+                  setChannel('all')
+                  setConfigured('all')
+                })
+              }
+            >
+              {t('Reset')}
+            </Button>
           </div>
-        ) : null}
-      </div>
 
-      <div className='flex flex-wrap items-center gap-2'>
-        <Input
-          value={keyword}
-          onChange={(event) => setKeyword(event.target.value)}
-          onKeyDown={(event) => {
-            if (event.key === 'Enter') updateFilter(() => setAppliedKeyword(keyword))
-          }}
-          placeholder={t('Search users')}
-          className='h-8 w-full sm:w-56'
-        />
-        <Button
-          variant='ghost'
-          size='sm'
-          className='h-8'
-          onClick={() => updateFilter(() => setAppliedKeyword(keyword))}
-        >
-          <Search className='me-1 h-3.5 w-3.5' />
-          {t('Search')}
-        </Button>
-        <Select
-          items={activatedOptions}
-          value={activated}
-          onValueChange={(value) => updateFilter(() => setActivated(value ?? '1'))}
-        >
-          <SelectTrigger className='h-8 w-fit'>
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value='1'>{t('Activated')}</SelectItem>
-            <SelectItem value='0'>{t('Unactivated')}</SelectItem>
-            <SelectItem value='all'>{t('All')}</SelectItem>
-          </SelectContent>
-        </Select>
-        <Select
-          items={configuredOptions}
-          value={configured}
-          onValueChange={(value) => updateFilter(() => setConfigured(value ?? 'all'))}
-        >
-          <SelectTrigger className='h-8 w-fit'>
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value='all'>{t('All')}</SelectItem>
-            <SelectItem value='yes'>{t('Configured')}</SelectItem>
-            <SelectItem value='no'>{t('Not configured')}</SelectItem>
-          </SelectContent>
-        </Select>
-        <Select
-          items={channelOptions}
-          value={channel}
-          onValueChange={(value) => updateFilter(() => setChannel(value ?? 'all'))}
-        >
-          <SelectTrigger className='h-8 w-fit'>
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value='all'>{t('Any channel')}</SelectItem>
-            {CHANNELS.map((key) => (
-              <SelectItem key={key} value={key}>
-                {t(CHANNEL_LABEL_KEYS[key])}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        <Button
-          variant='ghost'
-          size='sm'
-          className='h-8'
-          onClick={() =>
-            updateFilter(() => {
-              setKeyword('')
-              setAppliedKeyword('')
-              setActivated('1')
-              setChannel('all')
-              setConfigured('all')
-            })
-          }
-        >
-          {t('Reset')}
-        </Button>
-      </div>
-
-      <div className='rounded-md border'>
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead className='w-8'>
-                <Checkbox checked={allOnPageSelected} onCheckedChange={togglePage} />
-              </TableHead>
-              <TableHead>{t('User')}</TableHead>
-              <TableHead className='w-24'>{t('Status')}</TableHead>
-              {CHANNELS.map((key) => (
-                <TableHead key={key} className='w-24'>
-                  {t(CHANNEL_LABEL_KEYS[key])}
-                </TableHead>
-              ))}
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {isLoading ? (
-              <TableRow>
-                <TableCell colSpan={7} className='text-muted-foreground text-sm'>
-                  {t('Loading...')}
-                </TableCell>
-              </TableRow>
-            ) : items.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={7} className='text-muted-foreground text-sm'>
-                  {t('No results')}
-                </TableCell>
-              </TableRow>
-            ) : (
-              items.map((row) => (
-                <TableRow key={row.id}>
-                  <TableCell>
+          <div className='min-h-0 flex-1 overflow-auto'>
+            <Table>
+              <TableHeader>
+                <TableRow className='bg-muted/30 hover:bg-transparent'>
+                  <TableHead className='w-10 pl-4'>
                     <Checkbox
-                      checked={selected.has(row.id)}
-                      onCheckedChange={() => toggleOne(row)}
+                      checked={allOnPageSelected}
+                      onCheckedChange={togglePage}
                     />
-                  </TableCell>
-                  <TableCell className='max-w-48 truncate'>
-                    <span className='font-medium'>{row.username}</span>
-                    <span className='text-muted-foreground'> #{row.id}</span>
-                  </TableCell>
-                  <TableCell>
-                    {row.activated ? (
-                      <Badge variant='secondary'>{t('Activated')}</Badge>
-                    ) : (
-                      <Badge variant='outline'>{t('Unactivated')}</Badge>
-                    )}
-                  </TableCell>
-                  {CHANNELS.map((key) => {
-                    const state = row.channels[key]
-                    return (
-                      <TableCell key={key} className='text-muted-foreground text-xs'>
-                        {state?.configured ? (
-                          <span title={state.detail} className='inline-flex items-center gap-1'>
-                            <Check className='h-3.5 w-3.5 text-emerald-600' />
-                            <span className='max-w-28 truncate'>{state.detail}</span>
-                          </span>
-                        ) : (
-                          <Minus className='h-3.5 w-3.5 opacity-40' />
-                        )}
-                      </TableCell>
-                    )
-                  })}
+                  </TableHead>
+                  <TableHead className='text-xs'>{t('User')}</TableHead>
+                  <TableHead className='w-24 text-xs'>{t('Status')}</TableHead>
+                  {CHANNELS.map((key) => (
+                    <TableHead key={key} className='w-32 text-xs'>
+                      {t(CHANNEL_LABEL_KEYS[key])}
+                    </TableHead>
+                  ))}
                 </TableRow>
-              ))
-            )}
-          </TableBody>
-        </Table>
-      </div>
+              </TableHeader>
+              <TableBody>
+                {isLoading ? (
+                  <TableRow className='hover:bg-transparent'>
+                    <TableCell
+                      colSpan={7}
+                      className='text-muted-foreground py-10 text-center text-sm'
+                    >
+                      {t('Loading...')}
+                    </TableCell>
+                  </TableRow>
+                ) : items.length === 0 ? (
+                  <TableRow className='hover:bg-transparent'>
+                    <TableCell
+                      colSpan={7}
+                      className='text-muted-foreground py-10 text-center text-sm'
+                    >
+                      {t('No results')}
+                    </TableCell>
+                  </TableRow>
+                ) : (
+                  items.map((row) => (
+                    <TableRow key={row.id}>
+                      <TableCell className='pl-4'>
+                        <Checkbox
+                          checked={selected.has(row.id)}
+                          onCheckedChange={() => toggleOne(row)}
+                        />
+                      </TableCell>
+                      <TableCell className='max-w-56'>
+                        <span className='text-sm font-medium'>
+                          {row.username}
+                        </span>
+                        <span className='text-muted-foreground ms-1 text-xs'>
+                          #{row.id}
+                        </span>
+                      </TableCell>
+                      <TableCell>
+                        <span className='inline-flex items-center gap-1.5 text-xs'>
+                          <span
+                            className={
+                              row.activated
+                                ? 'size-1.5 rounded-full bg-emerald-500'
+                                : 'size-1.5 rounded-full bg-amber-500'
+                            }
+                          />
+                          <span
+                            className={
+                              row.activated ? '' : 'text-muted-foreground'
+                            }
+                          >
+                            {row.activated
+                              ? t('Activated')
+                              : t('Unactivated')}
+                          </span>
+                        </span>
+                      </TableCell>
+                      {CHANNELS.map((key) => {
+                        const state = row.channels[key]
+                        return (
+                          <TableCell key={key} className='text-xs'>
+                            {state?.configured ? (
+                              <span
+                                title={state.detail}
+                                className='inline-flex max-w-32 items-center gap-1.5'
+                              >
+                                <Check className='size-3.5 shrink-0 text-emerald-600' />
+                                <span className='truncate'>
+                                  {state.detail}
+                                </span>
+                              </span>
+                            ) : (
+                              <span className='text-muted-foreground/40'>
+                                —
+                              </span>
+                            )}
+                          </TableCell>
+                        )
+                      })}
+                    </TableRow>
+                  ))
+                )}
+              </TableBody>
+            </Table>
+          </div>
 
-      <div className='flex flex-wrap items-center justify-between gap-2'>
-        <div className='text-muted-foreground text-xs'>
-          {t('{{count}} selected', { count: selected.size })}
-        </div>
-        <div className='flex items-center gap-1'>
-          <Button
-            variant='ghost'
-            size='sm'
-            className='h-7 w-7 p-0'
-            disabled={page <= 1}
-            onClick={() => setPage(page - 1)}
-          >
-            <ChevronLeft className='h-4 w-4' />
-          </Button>
-          <span className='text-muted-foreground text-xs'>
-            {page} / {totalPages}
-          </span>
-          <Button
-            variant='ghost'
-            size='sm'
-            className='h-7 w-7 p-0'
-            disabled={page >= totalPages}
-            onClick={() => setPage(page + 1)}
-          >
-            <ChevronRight className='h-4 w-4' />
-          </Button>
-          <Button
-            size='sm'
-            className='ms-2 h-8'
-            disabled={selected.size === 0}
-            onClick={() => setComposeOpen(true)}
-          >
-            <Send className='me-1 h-3.5 w-3.5' />
-            {t('Send notice')}
-          </Button>
-        </div>
-      </div>
+          <DialogFooter className='flex-row items-center justify-between gap-2 border-t px-4 py-2.5 sm:justify-between'>
+            <span className='text-muted-foreground text-xs'>
+              {t('{{count}} selected', { count: selected.size })}
+            </span>
+            <div className='flex items-center gap-2'>
+              <Button
+                variant='ghost'
+                size='sm'
+                className='size-7 p-0'
+                disabled={page <= 1}
+                onClick={() => setPage(page - 1)}
+              >
+                <ChevronLeft className='size-4' />
+              </Button>
+              <span className='text-muted-foreground min-w-12 text-center text-xs tabular-nums'>
+                {page} / {totalPages}
+              </span>
+              <Button
+                variant='ghost'
+                size='sm'
+                className='size-7 p-0'
+                disabled={page >= totalPages}
+                onClick={() => setPage(page + 1)}
+              >
+                <ChevronRight className='size-4' />
+              </Button>
+              <Button
+                size='sm'
+                className='ms-1 h-8'
+                disabled={selected.size === 0}
+                onClick={() => setComposeOpen(true)}
+              >
+                <Send className='me-1 size-3.5' />
+                {t('Send notice')}
+              </Button>
+            </div>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <DeliverDialog
         open={composeOpen}
@@ -407,7 +462,7 @@ export function NotifyAccountsPanel() {
           queryClient.invalidateQueries({ queryKey: ACCOUNTS_KEY })
         }}
       />
-    </div>
+    </>
   )
 }
 
