@@ -264,6 +264,7 @@ func auditShortText(text string, limit int) string {
 type notifyEmailShellUpdateRequest struct {
 	Enabled bool   `json:"enabled"`
 	Accent  string `json:"accent"`
+	LogoURL string `json:"logo_url"`
 	Header  string `json:"header"`
 	Footer  string `json:"footer"`
 }
@@ -278,6 +279,7 @@ func UpdateNotifyEmailShell(c *gin.Context) {
 	shell := notification_setting.EmailShell{
 		Enabled: request.Enabled,
 		Accent:  request.Accent,
+		LogoURL: request.LogoURL,
 		Header:  request.Header,
 		Footer:  request.Footer,
 	}
