@@ -105,6 +105,30 @@ export function NotifyAccountsPanel() {
   const [configured, setConfigured] = useState('all')
   const [selected, setSelected] = useState<Map<number, string>>(new Map())
   const [composeOpen, setComposeOpen] = useState(false)
+  // Base UI 的 Select 只有拿到 items 才会把 value 渲染成文案，否则显示原始值（1 / all）。
+  const activatedOptions = useMemo(
+    () => [
+      { value: '1', label: t('Activated') },
+      { value: '0', label: t('Unactivated') },
+      { value: 'all', label: t('All') },
+    ],
+    [t]
+  )
+  const configuredOptions = useMemo(
+    () => [
+      { value: 'all', label: t('All') },
+      { value: 'yes', label: t('Configured') },
+      { value: 'no', label: t('Not configured') },
+    ],
+    [t]
+  )
+  const channelOptions = useMemo(
+    () => [
+      { value: 'all', label: t('Any channel') },
+      ...CHANNELS.map((key) => ({ value: key, label: t(CHANNEL_LABEL_KEYS[key]) })),
+    ],
+    [t]
+  )
 
   const params = useMemo(
     () => ({
@@ -203,6 +227,7 @@ export function NotifyAccountsPanel() {
           {t('Search')}
         </Button>
         <Select
+          items={activatedOptions}
           value={activated}
           onValueChange={(value) => updateFilter(() => setActivated(value ?? '1'))}
         >
@@ -216,6 +241,7 @@ export function NotifyAccountsPanel() {
           </SelectContent>
         </Select>
         <Select
+          items={configuredOptions}
           value={configured}
           onValueChange={(value) => updateFilter(() => setConfigured(value ?? 'all'))}
         >
@@ -229,6 +255,7 @@ export function NotifyAccountsPanel() {
           </SelectContent>
         </Select>
         <Select
+          items={channelOptions}
           value={channel}
           onValueChange={(value) => updateFilter(() => setChannel(value ?? 'all'))}
         >
