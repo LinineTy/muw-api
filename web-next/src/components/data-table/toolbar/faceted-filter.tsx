@@ -16,7 +16,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { type Column } from '@tanstack/react-table'
+import type { Column } from '@tanstack/react-table'
 import { Check as CheckIcon, PlusCircle as PlusCircledIcon } from 'lucide-react'
 import * as React from 'react'
 import { useTranslation } from 'react-i18next'
@@ -42,6 +42,8 @@ import { cn } from '@/lib/utils'
 
 type DataTableFacetedFilterProps<TData, TValue> = {
   column?: Column<TData, TValue>
+  /** 由表格状态传入：column 本身不触发重渲染，值必须走 prop。 */
+  selectedValues: string[]
   title?: string
   options: {
     label: string
@@ -56,14 +58,14 @@ type DataTableFacetedFilterProps<TData, TValue> = {
 
 function DataTableFacetedFilterInner<TData, TValue>({
   column,
+  selectedValues: selectedValueList,
   title,
   options,
   singleSelect = false,
 }: DataTableFacetedFilterProps<TData, TValue>) {
   const { t } = useTranslation()
   const facets = column?.getFacetedUniqueValues()
-  const filterValue = column?.getFilterValue() as string[] | undefined
-  const selectedValues = new Set(filterValue)
+  const selectedValues = new Set(selectedValueList)
 
   const handleOptionSelect = (optionValue: string) => {
     const nextSelectedValues = getNextSelectedValues(
@@ -135,7 +137,7 @@ function DataTableFacetedFilterInner<TData, TValue>({
                           : 'opacity-50 [&_svg]:invisible'
                       )}
                     >
-                      <CheckIcon className={cn('text-background h-4 w-4')} />
+                      <CheckIcon className='h-4 w-4' />
                     </div>
                     {option.iconNode ? (
                       <span className='text-muted-foreground flex size-4 items-center justify-center'>
