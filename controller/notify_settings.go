@@ -296,28 +296,6 @@ func UpdateNotifyEmailShell(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"success": true, "message": ""})
 }
 
-// GetNotifyChannelUsers 返回某条通道的用户名单（管理员用：这条通道开了几个人、是哪些人）。
-func GetNotifyChannelUsers(c *gin.Context) {
-	channel := strings.TrimSpace(c.Query("channel"))
-	if !notification_setting.IsChannel(channel) {
-		common.ApiErrorMsg(c, "未知的通知通道")
-		return
-	}
-	page, _ := strconv.Atoi(c.Query("page"))
-	size, _ := strconv.Atoi(c.Query("size"))
-	total, items := service.NotificationChannelUsers(channel, c.Query("keyword"), page, size)
-	c.JSON(http.StatusOK, gin.H{
-		"success": true,
-		"message": "",
-		"data": gin.H{
-			"total": total,
-			"page":  page,
-			"size":  size,
-			"items": items,
-		},
-	})
-}
-
 // GetUserNotifyProfile 供管理员查看单个用户配了哪些通道、哪些类型走哪些通道（只读）。
 func GetUserNotifyProfile(c *gin.Context) {
 	userId, err := strconv.Atoi(c.Param("id"))

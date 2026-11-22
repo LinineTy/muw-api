@@ -5,7 +5,6 @@
 package service
 
 import (
-	"sort"
 	"strings"
 
 	"github.com/QuantumNous/new-api/common"
@@ -13,17 +12,6 @@ import (
 	"github.com/QuantumNous/new-api/relaykit/dto"
 	"github.com/QuantumNous/new-api/setting/notification_setting"
 )
-
-// NotifyChannelUser 是「某条通道的用户名单」里的一行。
-type NotifyChannelUser struct {
-	Id          int    `json:"id"`
-	Username    string `json:"username"`
-	DisplayName string `json:"display_name"`
-	Email       string `json:"email"`
-	Role        int    `json:"role"`
-	// Configured 表示这条通道对该用户是否真的可用（邮件有地址、推送有 URL）
-	Configured bool `json:"configured"`
-}
 
 // NotifyChannelStat 是一条通道的覆盖情况。
 type NotifyChannelStat struct {
@@ -116,57 +104,6 @@ func NotificationMatrixStats() map[string]map[string]int {
 		out[descriptor.Type] = row
 	}
 	return out
-}
-
-// NotificationChannelUsers 返回某条通道的用户名单（可按用户名/邮箱/备注搜索，分页）。
-// scope=site 表示只按通道总闸算，不看具体类型。
-func NotificationChannelUsers(channel string, keyword string, page int, size int) (int, []NotifyChannelUser) {
-	if page < 1 {
-		page = 1
-	}
-	if size < 1 || size > 100 {
-		size = 20
-	}
-	keyword = strings.ToLower(strings.TrimSpace(keyword))
-	matched := make([]NotifyChannelUser, 0, 64)
-	for _, user := range loadNotifyUsers() {
-		setting := user.GetSetting()
-		enabled := false
-		for _, candidate := range setting.EffectiveNotifyTypes() {
-			if candidate == channel {
-				enabled = true
-				break
-			}
-		}
-		if !enabled {
-			continue
-		}
-		if keyword != "" {
-			haystack := strings.ToLower(user.Username + " " + user.DisplayName + " " + user.Email + " " + user.NotificationEmail() + " " + setting.NotificationEmail)
-			if !strings.Contains(haystack, keyword) {
-				continue
-			}
-		}
-		matched = append(matched, NotifyChannelUser{
-			Id:          user.Id,
-			Username:    user.Username,
-			DisplayName: user.DisplayName,
-			Email:       user.NotificationEmail(),
-			Role:        user.Role,
-			Configured:  channelConfigured(channel, user, setting),
-		})
-	}
-	sort.Slice(matched, func(i, j int) bool { return matched[i].Id < matched[j].Id })
-	total := len(matched)
-	start := (page - 1) * size
-	if start >= total {
-		return total, []NotifyChannelUser{}
-	}
-	end := start + size
-	if end > total {
-		end = total
-	}
-	return total, matched[start:end]
 }
 
 // UserNotifyProfile 是管理员看单个用户「配了什么」的只读视图。

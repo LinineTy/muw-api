@@ -324,7 +324,6 @@ func SetApiRouter(router *gin.Engine) {
 			// 整条通道的站点开关、邮件全局外壳、通道用户名单（）
 			optionRoute.PUT("/notification_channels", controller.UpdateNotifyChannels)
 			optionRoute.PUT("/notification_email_shell", controller.UpdateNotifyEmailShell)
-			optionRoute.GET("/notification_users", controller.GetNotifyChannelUsers)
 			optionRoute.GET("/notification_accounts", controller.GetNotifyAccounts)
 			optionRoute.POST("/notification_deliver", controller.DeliverNotifyNotice)
 			optionRoute.GET("/email_providers/usage", controller.GetEmailProviderUsage)
