@@ -1,3 +1,4 @@
+// @muw-owned
 package oauth
 
 import (

@@ -137,12 +137,16 @@ func CreateManagedAccessToken(userID int, clientID string, name string, scopes [
 	if err := token.SetScopes(scopes); err != nil {
 		return "", nil, err
 	}
-	// 删除与插入放在一个事务里：先释放旧令牌占的名额，签发失败则回滚、旧令牌仍可用。
+	// 删除与插入放在一个事务里，并先取用户行锁：两个并发换令牌请求会在这里串行化，
+	// 否则两边都可能先删（删到 0 行）再各插一把，同一应用留下两把永久令牌。
 	if err := DB.Transaction(func(tx *gorm.DB) error {
+		if err := lockUserRowForToken(tx, userID); err != nil {
+			return err
+		}
 		if err := tx.Where("user_id = ? AND client_id = ?", userID, clientID).Delete(&UserAccessToken{}).Error; err != nil {
 			return err
 		}
-		return createUserAccessTokenTx(tx, userID, token, limit)
+		return createUserAccessTokenLocked(tx, userID, token, limit)
 	}); err != nil {
 		return "", nil, err
 	}
@@ -178,10 +182,20 @@ func CreateUserAccessToken(userID int, token *UserAccessToken, limit int) error 
 
 // createUserAccessTokenTx 在给定事务里插入令牌并校验数量上限；调用方负责开事务。
 func createUserAccessTokenTx(tx *gorm.DB, userID int, token *UserAccessToken, limit int) error {
-	var user User
-	if err := lockForUpdate(tx).Select("id").First(&user, userID).Error; err != nil {
+	if err := lockUserRowForToken(tx, userID); err != nil {
 		return err
 	}
+	return createUserAccessTokenLocked(tx, userID, token, limit)
+}
+
+// lockUserRowForToken 取用户行锁，串行化同一用户的令牌写入。
+func lockUserRowForToken(tx *gorm.DB, userID int) error {
+	var user User
+	return lockForUpdate(tx).Select("id").First(&user, userID).Error
+}
+
+// createUserAccessTokenLocked 在已持有用户行锁的事务里插入令牌并校验数量上限。
+func createUserAccessTokenLocked(tx *gorm.DB, userID int, token *UserAccessToken, limit int) error {
 	// 上限只约束用户自己创建的令牌：OAuth 应用托管的令牌既不占名额，也不该在
 	// 手工令牌攒满后被拦住 —— 否则用户只是授权了个应用，换令牌却直接失败。
 	if token.ClientId == "" {
