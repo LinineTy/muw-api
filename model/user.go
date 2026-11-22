@@ -115,7 +115,7 @@ type User struct {
 	// 当前唯一来源是 LINUX DO Connect 下发的隐私邮箱（@privaterelay.linux.do），重新获取时覆盖。
 	NotifyEmail          string `json:"notify_email" gorm:"column:notify_email;type:varchar(255);default:''"`
 	NotifyEmailSource    string `json:"notify_email_source" gorm:"column:notify_email_source;type:varchar(32);default:''"`
-	NotifyEmailUpdatedAt int64  `json:"notify_email_updated_at" gorm:"column:notify_email_updated_at;bigint;default:0"`
+	NotifyEmailUpdatedAt int64  `json:"notify_email_updated_at" gorm:"column:notify_email_updated_at;type:bigint;default:0"`
 	// LinuxDO OAuth tokens, AES-256-GCM encrypted (base64). Never serialized.
 	// Used by the silent trust-level refresh; requires CRYPTO_SECRET to survive
 	// restarts. ExpiresAt is the unix second the access token expires.

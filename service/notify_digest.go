@@ -242,7 +242,7 @@ func saveModelSnapshot(snapshot map[string][]string) error {
 func notifyModelRemoval(userGroup string, removed []string) (int, error) {
 	var users []model.User
 	if err := model.DB.
-		Select("id", "email", "setting").
+		Select("id", "email", "notify_email", "setting").
 		Where("`group` = ? AND status = ?", userGroup, common.UserStatusEnabled).
 		Limit(modelChangeNotifyLimit).
 		Find(&users).Error; err != nil {

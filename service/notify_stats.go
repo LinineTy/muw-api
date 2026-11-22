@@ -34,7 +34,7 @@ type NotifyChannelStat struct {
 func loadNotifyUsers() []model.User {
 	var users []model.User
 	if err := model.DB.
-		Select("id", "username", "display_name", "email", "role", "setting").
+		Select("id", "username", "display_name", "email", "notify_email", "role", "setting").
 		Where("status = ?", common.UserStatusEnabled).
 		Order("id").
 		Find(&users).Error; err != nil {

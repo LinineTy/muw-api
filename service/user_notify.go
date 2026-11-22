@@ -17,8 +17,11 @@ import (
 
 // NotifyRootUser 给 root 用户发一条通知（：账户恢复探测告警在用）。
 func NotifyRootUser(t string, subject string, content string) {
-	user := model.GetRootUser().ToBaseUser()
-	err := NotifyUser(user.Id, user.Email, user.GetSetting(), dto.NewNotify(t, subject, content, nil))
+	user := model.GetRootUser()
+	if user == nil {
+		return
+	}
+	err := NotifyUser(user.Id, user.NotificationEmail(), user.GetSetting(), dto.NewNotify(t, subject, content, nil))
 	if err != nil {
 		common.SysLog(common.LogText("failed to notify root user: %s", err.Error()))
 	}
@@ -53,7 +56,7 @@ func NotifyUpstreamModelUpdateWatchers(render func(lang string) (subject string,
 func notifyAdmins(notifyType string, vars map[string]string, receives func(role int, setting dto.UserSetting) bool, render func(lang string) (subject string, content string)) int {
 	var users []model.User
 	if err := model.DB.
-		Select("id", "email", "role", "status", "setting").
+		Select("id", "email", "notify_email", "role", "status", "setting").
 		Where("status = ? AND role >= ?", common.UserStatusEnabled, common.RoleAdminUser).
 		Find(&users).Error; err != nil {
 		common.SysLog(common.LogText("failed to query administrators to notify: %s", err.Error()))
@@ -87,7 +90,7 @@ func NotifyAdmins(notifyType string, subject string, content string) int {
 func NotifyAdminsVars(notifyType string, vars map[string]string, subject string, content string) int {
 	var users []model.User
 	if err := model.DB.
-		Select("id", "email", "role", "status", "setting").
+		Select("id", "email", "notify_email", "role", "status", "setting").
 		Where("status = ? AND role >= ?", common.UserStatusEnabled, common.RoleAdminUser).
 		Find(&users).Error; err != nil {
 		common.SysLog(common.LogText("failed to query admin users for notification: %s", err.Error()))

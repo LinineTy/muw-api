@@ -64,6 +64,13 @@ func TestNotificationAccountsFilters(t *testing.T) {
 
 	total, _, _ = NotificationAccounts(NotifyAccountsQuery{Activated: "all", Keyword: "PENDING"})
 	assert.Equal(t, 1, total, "关键词大小写不敏感且能命中未激活用户")
+
+	// 只选通道、不选配置状态时，按该通道已配置过滤（不能是空操作）。
+	total, rows, _ = NotificationAccounts(NotifyAccountsQuery{Activated: "all", Channel: "email"})
+	assert.Equal(t, 2, total)
+	require.Len(t, rows, 2)
+	assert.Equal(t, 1, rows[0].Id)
+	assert.Equal(t, 3, rows[1].Id)
 }
 
 // 自定义投递：默认不含未激活、尊重用户通道设置；强制开关可覆盖。

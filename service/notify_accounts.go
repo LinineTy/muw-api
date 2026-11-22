@@ -143,13 +143,26 @@ func NotificationAccounts(q NotifyAccountsQuery) (int, []NotifyAccountRow, Notif
 			row.Channels[channel] = NotifyAccountChannel{Configured: configured, Detail: detail}
 		}
 
-		// 配置筛选：指定通道看那一条，未指定则看「有没有任意一条外发通道」。
-		if q.Configured == "yes" || q.Configured == "no" {
-			configured := anyReady
-			if q.Channel != "" {
-				configured = row.Channels[q.Channel].Configured
+		// 通道筛选：选了具体通道就按该通道的配置状态过滤（「全部 + 邮件」= 有邮件地址
+		// 的用户），否则单改通道筛选会变成空操作；没选通道时看「有没有任意一条外发通道」。
+		if q.Channel != "" {
+			configured := row.Channels[q.Channel].Configured
+			switch q.Configured {
+			case "yes":
+				if !configured {
+					continue
+				}
+			case "no":
+				if configured {
+					continue
+				}
+			default:
+				if !configured {
+					continue
+				}
 			}
-			if (q.Configured == "yes") != configured {
+		} else if q.Configured == "yes" || q.Configured == "no" {
+			if (q.Configured == "yes") != anyReady {
 				continue
 			}
 		}
