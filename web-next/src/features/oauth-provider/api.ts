@@ -11,6 +11,8 @@ export type OAuthConsentPreview = {
   owner_username: string
   redirect_host: string
   scopes: string[]
+  /** 应用申请了、但当前账号无权授予的 API scope（同意页要明确提示）。 */
+  denied_scopes?: string[]
   /** 客户端要求的 prompt（只认 none：不弹界面，需要交互就回 interaction_required）。 */
   prompt?: string
 }

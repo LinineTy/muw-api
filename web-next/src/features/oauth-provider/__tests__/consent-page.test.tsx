@@ -84,4 +84,23 @@ describe('OAuthConsentPage', () => {
     ).toBeInTheDocument()
     expect(await screen.findByText('Models · View')).toBeInTheDocument()
   })
+
+  it('blocks approval when every requested API scope is ungrantable', async () => {
+    vi.mocked(getConsentPreview).mockResolvedValue({
+      ...PREVIEW,
+      scopes: ['openid', 'profile'],
+      denied_scopes: ['option:read'],
+    })
+    mount()
+
+    expect(
+      await screen.findByText('Example app wants to sign you in')
+    ).toBeInTheDocument()
+    expect(
+      screen.getByText(
+        'This account cannot grant the API permissions this application requested. Sign in with another account or contact the application owner.'
+      )
+    ).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Allow' })).toBeDisabled()
+  })
 })

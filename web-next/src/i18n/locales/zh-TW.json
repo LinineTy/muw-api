@@ -9588,6 +9588,10 @@
     "The page runs in a sandboxed iframe. Listen for the new-api-theme message to follow the site palette:": "頁面執行在沙箱 iframe 中，監聽 new-api-theme 訊息即可跟隨站點配色：",
     "Managed by {{app}}": "由 {{app}} 管理",
     "API permissions (optional)": "API 權限（選填）",
-    "The app receives a permanent access token with these permissions once the user approves.": "使用者同意後，應用程式會取得一把帶這些權限的長期存取權杖。"
+    "The app receives a permanent access token with these permissions once the user approves.": "使用者同意後，應用程式會取得一把帶這些權限的長期存取權杖。",
+    "This account cannot grant the API permissions this application requested. Sign in with another account or contact the application owner.": "目前帳號無權授予此應用程式申請的 API 權限，請改用有權限的帳號或聯絡應用程式擁有者。",
+    "These API permissions will not be granted: {{scopes}}": "以下 API 權限不會授予：{{scopes}}",
+    "In-app message {{web}} · Email {{email}}": "站內訊息 {{web}} · 電子郵件 {{email}}",
+    "Failed: in-app {{web}}, email {{email}}": "傳送失敗：站內訊息 {{web}}，電子郵件 {{email}}"
   }
 }

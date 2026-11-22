@@ -4,6 +4,7 @@ package model
 import (
 	"testing"
 
+	"github.com/QuantumNous/new-api/common"
 	"github.com/glebarez/sqlite"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -55,4 +56,29 @@ func TestManagedAccessTokenLifecycle(t *testing.T) {
 	kept, err := FindUserAccessTokenByHash(other.TokenHash)
 	require.NoError(t, err)
 	assert.NotNil(t, kept, "别的用户不受影响")
+}
+
+// 手工令牌攒满 20 把后，OAuth 应用换令牌仍然要能签发：托管令牌不占这个名额。
+func TestManagedAccessTokenIgnoresManualLimit(t *testing.T) {
+	prevDB := DB
+	t.Cleanup(func() { DB = prevDB })
+	db, err := gorm.Open(sqlite.Open(":memory:"), &gorm.Config{})
+	require.NoError(t, err)
+	DB = db
+	require.NoError(t, db.AutoMigrate(&User{}, &UserAccessToken{}))
+	require.NoError(t, db.Create(&User{Username: "full", AffCode: "aff-full"}).Error)
+
+	for i := 0; i < 20; i++ {
+		suffix, err := common.GenerateRandomCharsKey(43)
+		require.NoError(t, err)
+		raw := AccessTokenPrefix + suffix
+		token := &UserAccessToken{
+			Name:      "manual",
+			TokenHash: AccessTokenFingerprint(raw),
+			TokenHint: AccessTokenHint(raw),
+		}
+		require.NoError(t, CreateUserAccessToken(1, token, 20))
+	}
+	_, _, err = CreateManagedAccessToken(1, "client-full", "Full app", []string{"profile:read"}, 20)
+	require.NoError(t, err, "手工令牌满额不应拦住 OAuth 托管令牌")
 }

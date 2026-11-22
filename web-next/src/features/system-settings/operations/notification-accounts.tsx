@@ -2,13 +2,7 @@
 // 「按用户」的通知配置视图：一行一个用户，带全部通道状态，支持按配置情况筛选，
 // 并可直接对选中用户投递自定义通知（站内消息 / 邮件，二次确认）。
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import {
-  Check,
-  ChevronLeft,
-  ChevronRight,
-  Search,
-  Send,
-} from 'lucide-react'
+import { Check, ChevronLeft, ChevronRight, Search, Send } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
@@ -84,6 +78,8 @@ type DeliverResponse = {
   delivered: number
   web: number
   email: number
+  web_failed?: number
+  email_failed?: number
   skipped_total: number
   skipped?: DeliverSkipped[]
 }
@@ -126,7 +122,10 @@ export function NotifyAccountsDialog(props: {
   const channelOptions = useMemo(
     () => [
       { value: 'all', label: t('Any channel') },
-      ...CHANNELS.map((key) => ({ value: key, label: t(CHANNEL_LABEL_KEYS[key]) })),
+      ...CHANNELS.map((key) => ({
+        value: key,
+        label: t(CHANNEL_LABEL_KEYS[key]),
+      })),
     ],
     [t]
   )
@@ -161,6 +160,11 @@ export function NotifyAccountsDialog(props: {
 
   const resetSelection = () => setSelected(new Map())
 
+  // 关闭弹窗就清空勾选，避免下次打开还带着上一次选的人。
+  useEffect(() => {
+    if (!props.open) setSelected(new Map())
+  }, [props.open])
+
   const updateFilter = (apply: () => void) => {
     apply()
     setPage(1)
@@ -176,7 +180,8 @@ export function NotifyAccountsDialog(props: {
     })
   }
 
-  const allOnPageSelected = items.length > 0 && items.every((row) => selected.has(row.id))
+  const allOnPageSelected =
+    items.length > 0 && items.every((row) => selected.has(row.id))
 
   const togglePage = () => {
     setSelected((current) => {
@@ -378,9 +383,7 @@ export function NotifyAccountsDialog(props: {
                               row.activated ? '' : 'text-muted-foreground'
                             }
                           >
-                            {row.activated
-                              ? t('Activated')
-                              : t('Unactivated')}
+                            {row.activated ? t('Activated') : t('Unactivated')}
                           </span>
                         </span>
                       </TableCell>
@@ -394,9 +397,7 @@ export function NotifyAccountsDialog(props: {
                                 className='inline-flex max-w-32 items-center gap-1.5'
                               >
                                 <Check className='size-3.5 shrink-0 text-emerald-600' />
-                                <span className='truncate'>
-                                  {state.detail}
-                                </span>
+                                <span className='truncate'>{state.detail}</span>
                               </span>
                             ) : (
                               <span className='text-muted-foreground/40'>
@@ -422,6 +423,7 @@ export function NotifyAccountsDialog(props: {
                 variant='ghost'
                 size='sm'
                 className='size-7 p-0'
+                aria-label={t('Previous page')}
                 disabled={page <= 1}
                 onClick={() => setPage(page - 1)}
               >
@@ -434,6 +436,7 @@ export function NotifyAccountsDialog(props: {
                 variant='ghost'
                 size='sm'
                 className='size-7 p-0'
+                aria-label={t('Next page')}
                 disabled={page >= totalPages}
                 onClick={() => setPage(page + 1)}
               >
@@ -573,7 +576,21 @@ function DeliverDialog(props: {
                 delivered: result.delivered,
                 skipped: result.skipped_total,
               })}
+              <p className='text-muted-foreground mt-1 text-xs'>
+                {t('In-app message {{web}} · Email {{email}}', {
+                  web: result.web,
+                  email: result.email,
+                })}
+              </p>
             </div>
+            {(result.web_failed ?? 0) + (result.email_failed ?? 0) > 0 ? (
+              <p className='text-warning text-xs'>
+                {t('Failed: in-app {{web}}, email {{email}}', {
+                  web: result.web_failed ?? 0,
+                  email: result.email_failed ?? 0,
+                })}
+              </p>
+            ) : null}
             {result.skipped?.length ? (
               <div className='space-y-1'>
                 <div className='text-muted-foreground text-xs'>

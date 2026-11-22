@@ -7,6 +7,7 @@ package service
 
 import (
 	"fmt"
+	"html"
 	"strings"
 	"unicode/utf8"
 
@@ -45,10 +46,14 @@ type AdminNoticeSkip struct {
 
 // AdminNoticeResult 汇总一次投递的结果；Skipped 只回前若干条，计数看 SkippedTotal。
 type AdminNoticeResult struct {
-	Requested    int               `json:"requested"`
-	Delivered    int               `json:"delivered"`
-	Web          int               `json:"web"`
-	Email        int               `json:"email"`
+	Requested   int `json:"requested"`
+	Delivered   int `json:"delivered"`
+	Web         int `json:"web"`
+	Email       int `json:"email"`
+	WebFailed   int `json:"web_failed"`
+	EmailFailed int `json:"email_failed"`
+	// Channels 是这次实际生效的通道（去重后），审计按它记录。
+	Channels     []string          `json:"channels"`
 	SkippedTotal int               `json:"skipped_total"`
 	Skipped      []AdminNoticeSkip `json:"skipped"`
 }
@@ -100,7 +105,11 @@ func DeliverAdminNotice(req AdminNoticeRequest) (*AdminNoticeResult, error) {
 		found[user.Id] = user
 	}
 
-	result := &AdminNoticeResult{Requested: len(ids), Skipped: make([]AdminNoticeSkip, 0, 4)}
+	result := &AdminNoticeResult{
+		Requested: len(ids),
+		Channels:  channels,
+		Skipped:   make([]AdminNoticeSkip, 0, 4),
+	}
 	skip := func(userId int, username string, reason string) {
 		result.SkippedTotal++
 		if len(result.Skipped) < adminNoticeMaxReported {
@@ -147,6 +156,7 @@ func DeliverAdminNotice(req AdminNoticeRequest) (*AdminNoticeResult, error) {
 		if containsChannel(channels, dto.NotifyTypeWeb) && allowed[dto.NotifyTypeWeb] {
 			if err := model.CreateUserNotification(user.Id, AdminNoticeType, title, body); err != nil {
 				common.SysError(fmt.Sprintf("[AdminNotice] failed to store in-app notice for user %d: %s", user.Id, err.Error()))
+				result.WebFailed++
 			} else {
 				result.Web++
 				delivered = true
@@ -163,8 +173,9 @@ func DeliverAdminNotice(req AdminNoticeRequest) (*AdminNoticeResult, error) {
 			case address == "":
 				markSkip("email_missing")
 			default:
-				if err := common.SendEmail(title, address, body); err != nil {
+				if err := common.SendEmail(title, address, adminNoticeBodyHTML(body)); err != nil {
 					common.SysError(fmt.Sprintf("[AdminNotice] failed to send email to user %d: %s", user.Id, err.Error()))
+					result.EmailFailed++
 					markSkip("email_failed")
 				} else {
 					result.Email++
@@ -182,6 +193,13 @@ func DeliverAdminNotice(req AdminNoticeRequest) (*AdminNoticeResult, error) {
 		skip(user.Id, user.Username, reason)
 	}
 	return result, nil
+}
+
+// adminNoticeBodyHTML 把纯文本正文转成邮件 HTML：先转义再保留换行，
+// 否则管理员写的多行通知在邮件里会挤成一段。
+func adminNoticeBodyHTML(body string) string {
+	escaped := html.EscapeString(strings.ReplaceAll(body, "\r\n", "\n"))
+	return "<p>" + strings.ReplaceAll(escaped, "\n", "<br>") + "</p>"
 }
 
 func normalizeAdminNoticeChannels(input []string) ([]string, error) {

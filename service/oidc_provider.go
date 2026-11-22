@@ -531,12 +531,15 @@ type oidcAccessClaims struct {
 
 // OIDCTokenResult 是 token 端点的响应载荷。
 type OIDCTokenResult struct {
-	AccessToken  string   `json:"access_token"`
-	TokenType    string   `json:"token_type"`
-	ExpiresIn    int64    `json:"expires_in,omitempty"`
-	RefreshToken string   `json:"refresh_token,omitempty"`
-	IdToken      string   `json:"id_token,omitempty"`
-	Scopes       []string `json:"-"`
+	AccessToken  string `json:"access_token"`
+	TokenType    string `json:"token_type"`
+	ExpiresIn    int64  `json:"expires_in,omitempty"`
+	RefreshToken string `json:"refresh_token,omitempty"`
+	IdToken      string `json:"id_token,omitempty"`
+	// Scope 是实际签发的 scope（空格分隔）。申请的管理员级 API 权限会按角色收窄，
+	// 与请求不一致时按 RFC 6749 §5.1 必须回传，应用才知道自己拿到了哪些权限。
+	Scope  string   `json:"scope,omitempty"`
+	Scopes []string `json:"-"`
 	// UserId 仅供调用方记审计/明细用，不进响应体。
 	UserId int `json:"-"`
 }
@@ -596,13 +599,15 @@ func oidcIssueTokenResult(client *model.OIDCClient, sessionId string, identity A
 		if err := model.RecordOIDCTokenIssued(client.ClientId, identity.UserID, common.GetTimestamp()); err != nil {
 			common.SysLog("oidc: record token usage failed: " + err.Error())
 		}
+		issuedScopes := append(slices.Clone(identityScopes), granted...)
 		// 永久令牌不需要 refresh：撤销靠删除令牌 / 解除授权。
 		return &OIDCTokenResult{
 			UserId:      identity.UserID,
 			AccessToken: raw,
 			TokenType:   "Bearer",
 			ExpiresIn:   0,
-			Scopes:      append(slices.Clone(identityScopes), granted...),
+			Scope:       strings.Join(issuedScopes, " "),
+			Scopes:      issuedScopes,
 			IdToken:     idToken,
 		}, nil
 	}
@@ -631,6 +636,7 @@ func oidcIssueTokenResult(client *model.OIDCClient, sessionId string, identity A
 		AccessToken: accessToken,
 		TokenType:   "Bearer",
 		ExpiresIn:   int64(OIDCAccessTokenTTL.Seconds()),
+		Scope:       strings.Join(scopes, " "),
 		Scopes:      scopes,
 	}
 	idToken, err := oidcBuildIDToken(issuer, client.ClientId, identity.UserID, nonce, scopes, user, client.GroupClaimEnabled)
@@ -682,8 +688,10 @@ func oidcFillProfileClaims(claims *oidcIDTokenClaims, user *model.User, scopes [
 		claims.Picture = user.Avatar
 	}
 	if slices.Contains(scopes, OIDCScopeEmail) {
-		claims.Email = user.Email
-		verified := user.Email != ""
+		// LinuxDO 账号的账户邮箱可能为空，隐私中继地址存在 NotifyEmail 上；
+		// email scope 要的是“能给这个账号发信的地址”，所以按通知地址回落。
+		claims.Email = user.NotificationEmail()
+		verified := claims.Email != ""
 		claims.EmailVerified = &verified
 	}
 	if groupClaimEnabled && slices.Contains(scopes, OIDCScopeGroup) {

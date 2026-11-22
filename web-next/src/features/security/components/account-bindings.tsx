@@ -521,8 +521,7 @@ export function AccountBindings({ profile, onUpdate }: AccountBindingsProps) {
         const level = profile.linux_do_trust_level
         const base = level ? `${linuxdoId} · L${level}` : linuxdoId
         // LinuxDO 隐私邮箱（站外通知地址）与账户邮箱并存，有就一并显示。
-        const notifyEmail = (profile as unknown as Record<string, unknown>)
-          .notify_email as string | undefined
+        const notifyEmail = profile.notify_email
         return notifyEmail ? `${base} · ${notifyEmail}` : base
       })(),
       isBound: Boolean(

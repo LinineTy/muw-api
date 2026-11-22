@@ -70,6 +70,7 @@ func OIDCConsentPreview(c *gin.Context) {
 		"owner_username":  owner,
 		"redirect_host":   oidcRedirectHost(claims.RedirectUri),
 		"scopes":          oidcGrantablePreviewScopes(identity.UserID, userStatus.Role, claims.Scopes),
+		"denied_scopes":   oidcDeniedAPIScopes(identity.UserID, userStatus.Role, claims.Scopes),
 		"scope_catalog":   oidcScopeSummaries,
 		// 同意页每次都弹；只有它带了 prompt=none 且确实需要交互时，页面不渲染界面、
 		// 直接把 interaction_required 回给应用。
@@ -88,6 +89,19 @@ func oidcGrantablePreviewScopes(userID, role int, scopes []string) []string {
 	}
 	granted, _ := service.FilterGrantableAccessTokenScopes(userID, role, scopes)
 	return append(out, granted...)
+}
+
+// oidcDeniedAPIScopes 返回应用申请了、但当前账号无权授予的 API scope：
+// 同意页要明确告诉用户哪些权限不会下发，一个都剩不下时不允许点同意。
+func oidcDeniedAPIScopes(userID, role int, scopes []string) []string {
+	_, dropped := service.FilterGrantableAccessTokenScopes(userID, role, scopes)
+	out := make([]string, 0, len(dropped))
+	for _, scope := range dropped {
+		if service.OIDCIsAPIScope(scope) {
+			out = append(out, scope)
+		}
+	}
+	return out
 }
 
 // oidcCountAPIScopes 统计一组 scope 里有多少个属于本站作用域令牌词表。

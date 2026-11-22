@@ -88,7 +88,10 @@ export function AccessTokensCard() {
       ),
     [catalog]
   )
-  const atLimit = !!list && !!catalog && list.items.length >= catalog.max_tokens
+  // 托管令牌（OAuth 应用）不占手工令牌名额，上限只按手工令牌算。
+  const manualTokenCount =
+    list?.items.filter((item) => !item.client_id).length ?? 0
+  const atLimit = !!list && !!catalog && manualTokenCount >= catalog.max_tokens
   const now = Date.now()
 
   const confirmRevoke = async () => {

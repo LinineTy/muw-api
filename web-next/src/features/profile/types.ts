@@ -87,6 +87,8 @@ export interface UserProfile {
   linux_do_id?: string
   /** LinuxDO trust level (L0-L4) */
   linux_do_trust_level?: number
+  /** Notification address (e.g. the LinuxDO privacy relay); falls back to the account email. */
+  notify_email?: string
   /** Avatar URL (local upload or OAuth) */
   avatar?: string
   /** Whether the avatar was uploaded by the user */

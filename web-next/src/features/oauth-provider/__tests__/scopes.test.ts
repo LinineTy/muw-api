@@ -35,6 +35,10 @@ describe('scopeLabel', () => {
     expect(scopeLabel('model:read', t)).toBe('model:read')
   })
 
+  it('does not treat a scope with extra colons as a resource action', () => {
+    expect(scopeLabel('model:read:extra', t, labels)).toBe('model:read:extra')
+  })
+
   it('keeps standard OIDC scopes readable without the dictionary', () => {
     expect(scopeLabel('profile', t)).toBe(
       'Read your username, display name and avatar'

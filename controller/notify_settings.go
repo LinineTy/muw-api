@@ -245,7 +245,7 @@ func DeliverNotifyNotice(c *gin.Context) {
 		"count":     result.Delivered,
 		"requested": result.Requested,
 		"skipped":   result.SkippedTotal,
-		"channels":  strings.Join(request.Channels, ","),
+		"channels":  strings.Join(result.Channels, ","),
 		"title":     auditShortText(request.Title, 80),
 	})
 	c.JSON(http.StatusOK, gin.H{"success": true, "message": "", "data": result})

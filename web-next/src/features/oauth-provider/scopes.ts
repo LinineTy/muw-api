@@ -42,6 +42,12 @@ export function scopeCatalogLabels(
   return { resources: resourceLabels, actions: actionLabels }
 }
 
+// isApiScope 报告 scope 是否属于本站作用域令牌（resource:action）。
+export function isApiScope(scope: string): boolean {
+  const parts = scope.split(':')
+  return parts.length === 2 && parts[0] !== '' && parts[1] !== ''
+}
+
 /** 单个 scope 的展示文案：标准 OIDC scope 用固定说明，resource:action 用「资源 · 动作」。 */
 export function scopeLabel(
   scope: string,
@@ -49,17 +55,11 @@ export function scopeLabel(
   labels?: ScopeCatalogLabels
 ): string {
   const [resource, action] = scope.split(':', 2)
-  if (action && labels?.resources[resource]) {
+  if (isApiScope(scope) && action && labels?.resources[resource]) {
     const actionLabel = labels.actions[action] ?? action
     return `${t(labels.resources[resource])} · ${t(actionLabel)}`
   }
   return t(SCOPE_LABELS[scope] ?? scope)
-}
-
-// isApiScope 报告 scope 是否属于本站作用域令牌（resource:action）。
-export function isApiScope(scope: string): boolean {
-  const parts = scope.split(':')
-  return parts.length === 2 && parts[0] !== '' && parts[1] !== ''
 }
 
 // scope 列表 → 展示文案（未知 scope 原样输出）。

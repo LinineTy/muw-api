@@ -162,6 +162,11 @@ export function OAuthConsentPage({ request }: { request: string }) {
     </div>
   )
 
+  const deniedApiScopes = preview.denied_scopes ?? []
+  // 一个 API 权限都授予不了时后端会拒绝决策：提前禁用同意，别让用户点了才报错。
+  const apiScopesBlocked =
+    deniedApiScopes.length > 0 && !preview.scopes.some(isApiScope)
+
   const permissionList = (
     <div className='space-y-2'>
       <ul className='surface-tint-40 space-y-2 rounded-xl p-3'>
@@ -179,6 +184,15 @@ export function OAuthConsentPage({ request }: { request: string }) {
           )}
         </p>
       ) : null}
+      {deniedApiScopes.length > 0 && !apiScopesBlocked ? (
+        <p className='text-warning text-xs'>
+          {t('These API permissions will not be granted: {{scopes}}', {
+            scopes: deniedApiScopes
+              .map((scope) => scopeLabel(scope, t, scopeLabels))
+              .join(' · '),
+          })}
+        </p>
+      ) : null}
     </div>
   )
 
@@ -192,7 +206,11 @@ export function OAuthConsentPage({ request }: { request: string }) {
       >
         {t('Deny')}
       </Button>
-      <Button size='sm' disabled={busy} onClick={() => decide(true)}>
+      <Button
+        size='sm'
+        disabled={busy || apiScopesBlocked}
+        onClick={() => decide(true)}
+      >
         {t('Allow')}
       </Button>
     </div>
@@ -237,6 +255,13 @@ export function OAuthConsentPage({ request }: { request: string }) {
             <CardContent className='grid gap-3.5 px-[22px] pt-6 pb-6'>
               {identity}
               {appInfo}
+              {apiScopesBlocked ? (
+                <p className='text-warning text-xs' role='status'>
+                  {t(
+                    'This account cannot grant the API permissions this application requested. Sign in with another account or contact the application owner.'
+                  )}
+                </p>
+              ) : null}
               <div className='flex items-center justify-between gap-3'>
                 <p className='text-muted-foreground text-xs'>
                   {t('{{count}} permissions requested', {

@@ -9588,6 +9588,10 @@
     "The page runs in a sandboxed iframe. Listen for the new-api-theme message to follow the site palette:": "The page runs in a sandboxed iframe. Listen for the new-api-theme message to follow the site palette:",
     "Managed by {{app}}": "Managed by {{app}}",
     "API permissions (optional)": "API permissions (optional)",
-    "The app receives a permanent access token with these permissions once the user approves.": "The app receives a permanent access token with these permissions once the user approves."
+    "The app receives a permanent access token with these permissions once the user approves.": "The app receives a permanent access token with these permissions once the user approves.",
+    "This account cannot grant the API permissions this application requested. Sign in with another account or contact the application owner.": "This account cannot grant the API permissions this application requested. Sign in with another account or contact the application owner.",
+    "These API permissions will not be granted: {{scopes}}": "These API permissions will not be granted: {{scopes}}",
+    "In-app message {{web}} · Email {{email}}": "In-app message {{web}} · Email {{email}}",
+    "Failed: in-app {{web}}, email {{email}}": "Failed: in-app {{web}}, email {{email}}"
   }
 }

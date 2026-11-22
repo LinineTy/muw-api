@@ -32,7 +32,11 @@ const BRIDGE_VARS = [
 
 export function readThemeTokens(): ThemeBridgeTokens {
   const root = document.documentElement
-  const style = getComputedStyle(root)
+  // 预设 / 字体 / 圆角这些主题轴写在 <body> 的 data-theme-* 上，配色变量也由
+  // `[data-theme-preset=…]`、`body[data-theme-radius=…]` 覆盖在 body 上；从 <html>
+  // 读只能拿到 :root 的默认色板（选了预设在 iframe 里仍是默认蓝）。
+  const themed = document.body ?? root
+  const style = getComputedStyle(themed)
   const vars: Record<string, string> = {}
   for (const name of BRIDGE_VARS) {
     const value = style.getPropertyValue(name).trim()
@@ -42,8 +46,8 @@ export function readThemeTokens(): ThemeBridgeTokens {
     type: 'new-api-theme',
     version: 1,
     mode: root.classList.contains('dark') ? 'dark' : 'light',
-    preset: root.dataset.themePreset ?? '',
-    font: root.dataset.themeFont ?? '',
+    preset: themed.dataset.themePreset ?? '',
+    font: themed.dataset.themeFont ?? '',
     radius: vars['--radius'] ?? '',
     vars,
   }
@@ -59,7 +63,14 @@ export function postThemeTokens(frame: HTMLIFrameElement | null) {
     try {
       targetOrigin = new URL(src).origin
     } catch {
-      targetOrigin = '*'
+      // 地址解析不了就别投递，别退回 '*' 把站点配色发给任意源。
+      return
+    }
+  } else if (/^\/\//.test(src)) {
+    try {
+      targetOrigin = new URL(`${window.location.protocol}${src}`).origin
+    } catch {
+      return
     }
   }
   try {
@@ -71,12 +82,13 @@ export function postThemeTokens(frame: HTMLIFrameElement | null) {
 
 /**
  * 监听主题变化（class/style/data-theme-* 属性）。
- * 主题切换只改 documentElement 的属性，不会通知任何组件，用 MutationObserver 兜住。
+ * 深浅色 class 写在 <html>，预设 / 字体 / 圆角 / 密度写在 <body>，两处都要听；
+ * 主题切换不通知任何组件，用 MutationObserver 兜住。
  */
 export function observeThemeChanges(onChange: () => void): () => void {
   if (typeof MutationObserver === 'undefined') return () => {}
   const observer = new MutationObserver(onChange)
-  observer.observe(document.documentElement, {
+  const options: MutationObserverInit = {
     attributes: true,
     attributeFilter: [
       'class',
@@ -84,7 +96,10 @@ export function observeThemeChanges(onChange: () => void): () => void {
       'data-theme-preset',
       'data-theme-font',
       'data-theme-radius',
+      'data-theme-scale',
     ],
-  })
+  }
+  observer.observe(document.documentElement, options)
+  if (document.body) observer.observe(document.body, options)
   return () => observer.disconnect()
 }
