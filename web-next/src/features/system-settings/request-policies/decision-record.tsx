@@ -190,7 +190,7 @@ export function PolicyDecisionRecord(props: {
             className='border-border overflow-hidden rounded-md border'
           >
             <Collapsible>
-              <CollapsibleTrigger className='bg-muted/40 hover:bg-muted/60 flex w-full flex-wrap items-center gap-x-2 gap-y-1 px-3 py-2 text-left transition-colors'>
+              <CollapsibleTrigger className='surface-tint-40 hover:surface-tint-60 flex w-full flex-wrap items-center gap-x-2 gap-y-1 px-3 py-2 text-left transition-colors'>
                 <ChevronRight className='text-muted-foreground size-3.5 shrink-0 transition-transform data-[panel-open]:rotate-90' />
                 <span className='text-muted-foreground text-xs'>
                   {group.attempt > 0

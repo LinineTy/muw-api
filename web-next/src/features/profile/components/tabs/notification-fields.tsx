@@ -522,7 +522,7 @@ function ChannelConfigFields(props: ChannelConfigFieldsProps) {
           className='h-9'
           value={settings.notification_email}
           onChange={(e) => onFieldChange('notification_email', e.target.value)}
-          placeholder={t('Leave empty to use account email')}
+          placeholder={t('Leave empty to use the notification address')}
         />
         {notifyEmail ? (
           <p className='text-muted-foreground text-xs'>

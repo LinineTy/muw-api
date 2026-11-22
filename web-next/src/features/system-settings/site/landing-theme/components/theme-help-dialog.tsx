@@ -109,7 +109,7 @@ export function ThemeHelpDialog({ open, onOpenChange }: ThemeHelpDialogProps) {
             <pre className='bg-muted overflow-x-auto rounded p-2 text-xs leading-relaxed'>
               {`window.addEventListener('message', function (event) {
   var data = event.data
-  if (!data || data.type !== 'new-api-theme') return
+  if (!data || data.type !== 'new-api-theme' || !data.vars) return
   Object.keys(data.vars).forEach(function (name) {
     document.documentElement.style.setProperty(name, data.vars[name])
   })
