@@ -73,10 +73,10 @@ import {
   getSystemTask,
   startLogCleanupTask,
 } from '../api'
-import { SettingsFormGrid } from '../components/settings-form-layout'
 import {
   SettingsControlGroup,
   SettingsForm,
+  SettingsFormGrid,
   SettingsSwitchContent,
   SettingsSwitchItem,
 } from '../components/settings-form-layout'

@@ -67,8 +67,11 @@ export const createEmailSchema = (t: (key: string) => string) =>
       }
 
       values.EmailProviders.forEach((entry, index) => {
+        // 换行和 NUL 都会破坏邮件头，逐项判断（正则里放控制字符会被 lint 拦）。
+        const hasHeaderBreak = (value: string) =>
+          /[\r\n]/.test(value) || value.includes('\0')
         const nameProblem =
-          /[\r\n\0]/.test(entry.name) || /[\r\n\0]/.test(entry.from)
+          hasHeaderBreak(entry.name) || hasHeaderBreak(entry.from)
         if (nameProblem) {
           context.addIssue({
             code: 'custom',

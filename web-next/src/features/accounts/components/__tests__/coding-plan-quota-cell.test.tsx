@@ -206,9 +206,21 @@ describe('CodingPlanQuotaCell 额度重置卡', () => {
     ...quota,
     resets: {
       five_hour: [
-        { id: '6', grant_type: 'GLOBAL', expires_at: '2026-12-22T23:59:59+08:00' },
-        { id: '7', grant_type: 'GLOBAL', expires_at: '2026-12-22T23:59:59+08:00' },
-        { id: '8', grant_type: 'GLOBAL', expires_at: '2026-12-22T23:59:59+08:00' },
+        {
+          id: '6',
+          grant_type: 'GLOBAL',
+          expires_at: '2026-12-22T23:59:59+08:00',
+        },
+        {
+          id: '7',
+          grant_type: 'GLOBAL',
+          expires_at: '2026-12-22T23:59:59+08:00',
+        },
+        {
+          id: '8',
+          grant_type: 'GLOBAL',
+          expires_at: '2026-12-22T23:59:59+08:00',
+        },
       ],
       week: [],
       last_five_hour_used_at: '2026-09-05T19:32:06+08:00',
@@ -218,7 +230,9 @@ describe('CodingPlanQuotaCell 额度重置卡', () => {
   async function openDetails() {
     const user = userEvent.setup()
     renderCell()
-    await user.click(await screen.findByRole('button', { name: /5h · Remaining 62%/ }))
+    await user.click(
+      await screen.findByRole('button', { name: /5h · Remaining 62%/ })
+    )
     const dialog = await screen.findByRole('dialog')
     return { user, dialog }
   }
@@ -245,7 +259,9 @@ describe('CodingPlanQuotaCell 额度重置卡', () => {
     expect(within(dialog).getAllByText('Weekly').length).toBeGreaterThan(0)
     expect(within(dialog).getByText('×0')).toBeInTheDocument()
     // 一张卡一行、一行一个「用一张」
-    expect(within(dialog).getAllByRole('button', { name: 'Use one' })).toHaveLength(3)
+    expect(
+      within(dialog).getAllByRole('button', { name: 'Use one' })
+    ).toHaveLength(3)
   })
 
   it('每张卡各自的到期时间都要显示，快到期的排最前并标「优先级」', async () => {
@@ -254,12 +270,28 @@ describe('CodingPlanQuotaCell 额度重置卡', () => {
       resets: {
         // 故意乱序给：有效期各不相同（官方持仓就是一张一条，不能合并成最近到期）
         five_hour: [
-          { id: '9', grant_type: 'GLOBAL', expires_at: '2027-01-15T23:59:59+08:00' },
-          { id: '7', grant_type: 'GLOBAL', expires_at: '2026-12-22T23:59:59+08:00' },
-          { id: '8', grant_type: 'GLOBAL', expires_at: '2027-01-02T12:00:00+08:00' },
+          {
+            id: '9',
+            grant_type: 'GLOBAL',
+            expires_at: '2027-01-15T23:59:59+08:00',
+          },
+          {
+            id: '7',
+            grant_type: 'GLOBAL',
+            expires_at: '2026-12-22T23:59:59+08:00',
+          },
+          {
+            id: '8',
+            grant_type: 'GLOBAL',
+            expires_at: '2027-01-02T12:00:00+08:00',
+          },
         ],
         week: [
-          { id: '20', grant_type: 'GLOBAL', expires_at: '2026-12-30T23:59:59+08:00' },
+          {
+            id: '20',
+            grant_type: 'GLOBAL',
+            expires_at: '2026-12-30T23:59:59+08:00',
+          },
         ],
       },
     })
@@ -285,7 +317,10 @@ describe('CodingPlanQuotaCell 额度重置卡', () => {
     await user.click(
       within(dialog).getAllByRole('button', { name: 'Use one' })[0]
     )
-    const confirm = (await screen.findAllByRole('dialog')).at(-1)!
+    const confirm = (await screen.findAllByRole('dialog')).at(-1)
+    if (!confirm) {
+      throw new Error('expected a confirmation dialog')
+    }
     expect(within(confirm).getByText('Use a reset card?')).toBeInTheDocument()
 
     await user.click(within(confirm).getByRole('button', { name: 'Cancel' }))
@@ -302,7 +337,10 @@ describe('CodingPlanQuotaCell 额度重置卡', () => {
     await user.click(
       within(dialog).getAllByRole('button', { name: 'Use one' })[0]
     )
-    const confirm = (await screen.findAllByRole('dialog')).at(-1)!
+    const confirm = (await screen.findAllByRole('dialog')).at(-1)
+    if (!confirm) {
+      throw new Error('expected a confirmation dialog')
+    }
     await user.click(within(confirm).getByRole('button', { name: 'Use one' }))
 
     expect(resetAccountCodingPlanCard).toHaveBeenCalledWith(7, 'five_hour', '6')
@@ -329,7 +367,9 @@ describe('CodingPlanQuotaCell 额度重置卡', () => {
     const header = within(dialog).getByRole('button', { name: /5h/ })
     // 5 张 ⇒ 默认收起：档头仍显示「最早到期」，但一行卡都不渲染
     expect(header).toHaveAttribute('aria-expanded', 'false')
-    expect(within(dialog).queryAllByRole('button', { name: 'Use one' })).toHaveLength(0)
+    expect(
+      within(dialog).queryAllByRole('button', { name: 'Use one' })
+    ).toHaveLength(0)
     expect(within(dialog).getByText(/Expires 2026-12-10/)).toBeInTheDocument()
 
     await user.click(header)
@@ -337,11 +377,15 @@ describe('CodingPlanQuotaCell 额度重置卡', () => {
       'aria-expanded',
       'true'
     )
-    expect(within(dialog).getAllByRole('button', { name: 'Use one' })).toHaveLength(5)
+    expect(
+      within(dialog).getAllByRole('button', { name: 'Use one' })
+    ).toHaveLength(5)
 
     // 再点一次收回去
     await user.click(within(dialog).getByRole('button', { name: /5h/ }))
-    expect(within(dialog).queryAllByRole('button', { name: 'Use one' })).toHaveLength(0)
+    expect(
+      within(dialog).queryAllByRole('button', { name: 'Use one' })
+    ).toHaveLength(0)
   })
 
   it('厂商没有重置卡概念时打开弹窗也没有这一块', async () => {

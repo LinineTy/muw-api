@@ -16,10 +16,18 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
+/* oxlint-disable react/only-export-components -- 列定义、单元格组件和 useAccountsColumns 同文件维护，拆开只会让调用点更难读 */
 import type { ColumnDef } from '@tanstack/react-table'
-import { KeyRound, Pencil, Trash2 } from 'lucide-react'
-import { AlertTriangle, Rocket, Zap } from 'lucide-react'
-import { CheckCircle2, XCircle } from 'lucide-react'
+import {
+  AlertTriangle,
+  CheckCircle2,
+  KeyRound,
+  Pencil,
+  Rocket,
+  Trash2,
+  XCircle,
+  Zap,
+} from 'lucide-react'
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 

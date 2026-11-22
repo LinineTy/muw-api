@@ -18,7 +18,7 @@ vi.mock('@/hooks/use-sidebar-view', () => ({
   }),
 }))
 
-vi.mock('@/context/search-provider', () => ({
+vi.mock('@/context/search-context', () => ({
   useSearch: () => ({ open: true, setOpen: () => {} }),
 }))
 

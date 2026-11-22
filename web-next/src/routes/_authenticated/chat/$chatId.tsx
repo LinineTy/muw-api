@@ -24,6 +24,10 @@ import { useTranslation } from 'react-i18next'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { useActiveChatKey } from '@/features/chat/hooks/use-active-chat-key'
+// 这里嵌的是完整的外部聊天客户端（NextChat / LobeChat 之类），需要 localStorage、
+// 剪贴板与弹窗；加 sandbox 会削掉这些能力，而 allow-scripts + allow-same-origin
+// 对同源预设又等于没隔离，所以保持裸 iframe，规则按文件关掉。
+/* oxlint-disable react/iframe-missing-sandbox */
 import { useChatPresets } from '@/features/chat/hooks/use-chat-presets'
 import {
   chatLinkRequiresApiKey,

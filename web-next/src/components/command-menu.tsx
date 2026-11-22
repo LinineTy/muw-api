@@ -32,7 +32,7 @@ import {
   CommandSeparator,
   CommandShortcut,
 } from '@/components/ui/command'
-import { useSearch } from '@/context/search-provider'
+import { useSearch } from '@/context/search-context'
 import { useTheme } from '@/context/theme-provider'
 import { SETTINGS_GROUPS } from '@/features/system-settings/groups'
 import { useSidebarView } from '@/hooks/use-sidebar-view'
@@ -90,7 +90,7 @@ export function CommandMenu() {
             {navGroups.map((group) => (
               <CommandGroup key={group.id || group.title} heading={group.title}>
                 {group.items.map((navItem, i) => {
-                  if (navItem.url)
+                  if (navItem.url) {
                     return (
                       <CommandItem
                         key={`${navItem.url}-${i}`}
@@ -105,6 +105,7 @@ export function CommandMenu() {
                         {navItem.title}
                       </CommandItem>
                     )
+                  }
 
                   return navItem.items?.map((subItem, i) => (
                     <CommandItem

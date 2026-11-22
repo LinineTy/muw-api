@@ -18,13 +18,13 @@ import {
   FAB_ICON_SM,
 } from '@/components/layout/components/shell/fab-style'
 import { useShellNavigate } from '@/components/layout/components/shell/open'
-import { useSearch } from '@/context/search-provider'
 import { PreferencesDialog } from '@/components/layout/components/shell/preferences-dialog'
 import { QuickLinksDialog } from '@/components/layout/components/shell/quick-links-dialog'
 import { ThirdPartyDialog } from '@/components/layout/components/shell/third-party-dialog'
 import { SystemBrand } from '@/components/layout/components/system-brand'
 import { ProfileDropdown } from '@/components/profile-dropdown'
 import { useDirection } from '@/context/direction-provider'
+import { useSearch } from '@/context/search-context'
 import { useChatPresets } from '@/features/chat/hooks/use-chat-presets'
 import {
   NotificationsDialog,

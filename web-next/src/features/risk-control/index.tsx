@@ -352,8 +352,9 @@ function parseConversationResponse(raw: string): {
     const contentVal = msg?.content ?? obj.content ?? obj.output_text
     let thinking =
       typeof msg?.reasoning_content === 'string' ? msg.reasoning_content : ''
-    if (typeof msg?.reasoning === 'string' && !thinking)
+    if (typeof msg?.reasoning === 'string' && !thinking) {
       thinking = msg.reasoning
+    }
     const usage =
       obj.usage && typeof obj.usage === 'object'
         ? (obj.usage as UsageStats)

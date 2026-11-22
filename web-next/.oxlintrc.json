@@ -133,8 +133,13 @@
           "getSiteSectionNavItems",
           "getSiteSectionContent",
           "getSiteSectionMeta",
+          "extractOpenDesignToken",
+          "formatAuthorizedSummary",
+          "formatSessionExpiry",
           "getUsageLogsSectionNavItems",
           "isUsageLogsSectionId",
+          "useAccountsColumns",
+          "usePreferencePolicy",
           "useSuppressSettingsSectionHeader"
         ]
       }

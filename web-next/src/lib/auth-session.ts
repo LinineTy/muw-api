@@ -413,10 +413,12 @@ export function installParentAuthBridge(): void {
             const bundle = currentValidAuthBundle()
             if (bundle) return { ok: true, bundle }
           }
-          if (outcome.kind === 'anonymous')
+          if (outcome.kind === 'anonymous') {
             return { ok: false, kind: 'anonymous' }
-          if (outcome.kind === 'out_of_sync')
+          }
+          if (outcome.kind === 'out_of_sync') {
             return { ok: false, kind: 'out_of_sync' }
+          }
           return { ok: false, kind: 'transient_error' }
         },
       }

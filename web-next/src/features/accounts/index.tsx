@@ -147,8 +147,9 @@ export function Accounts() {
               disabled={deleteMutation.isPending}
               onClick={(event) => {
                 event.preventDefault()
-                if (pendingDelete)
+                if (pendingDelete) {
                   deleteMutation.mutate(pendingDelete.account.id)
+                }
               }}
             >
               {t('Delete')}
