@@ -68,12 +68,19 @@ type AccountsResponse = {
   }
 }
 
+type DeliverSkipped = {
+  user_id: number
+  username: string
+  reason: string
+}
+
 type DeliverResponse = {
   requested: number
   delivered: number
   web: number
   email: number
   skipped_total: number
+  skipped?: DeliverSkipped[]
 }
 
 const ACCOUNTS_KEY = ['notify-accounts'] as const
@@ -352,14 +359,24 @@ export function NotifyAccountsPanel() {
         open={composeOpen}
         recipients={Array.from(selected.keys())}
         onClose={() => setComposeOpen(false)}
-        onSent={() => {
-          setComposeOpen(false)
+        onDelivered={() => {
           resetSelection()
           queryClient.invalidateQueries({ queryKey: ACCOUNTS_KEY })
         }}
       />
     </div>
   )
+}
+
+// 投递失败/跳过的原因，与 service/notify_deliver.go 里的 reason 常量一一对应。
+const SKIP_REASON_KEYS: Record<string, string> = {
+  not_found: 'User not found',
+  disabled: 'Account disabled',
+  unactivated: 'Unactivated',
+  channel_preference: 'The user turned this channel off',
+  email_missing: 'No email address',
+  email_failed: 'Email delivery failed',
+  site_email_disabled: 'Email is disabled site-wide',
 }
 
 const CHANNEL_LABEL_KEYS: Record<ChannelKey, string> = {
@@ -373,7 +390,7 @@ function DeliverDialog(props: {
   open: boolean
   recipients: number[]
   onClose: () => void
-  onSent: () => void
+  onDelivered: () => void
 }) {
   const { t } = useTranslation()
   const [title, setTitle] = useState('')
@@ -382,6 +399,7 @@ function DeliverDialog(props: {
   const [force, setForce] = useState(false)
   const [includeUnactivated, setIncludeUnactivated] = useState(false)
   const [confirming, setConfirming] = useState(false)
+  const [result, setResult] = useState<DeliverResponse | null>(null)
 
   // 关闭即清空：否则上次的正文与「强制投递 / 包含未激活」会跟到下一次投递。
   useEffect(() => {
@@ -392,6 +410,7 @@ function DeliverDialog(props: {
     setForce(false)
     setIncludeUnactivated(false)
     setConfirming(false)
+    setResult(null)
   }, [props.open])
 
   const send = useMutation({
@@ -409,17 +428,10 @@ function DeliverDialog(props: {
       )
       return response.data.data
     },
-    onSuccess: (result) => {
-      toast.success(
-        t('Delivered {{delivered}}, skipped {{skipped}}', {
-          delivered: result.delivered,
-          skipped: result.skipped_total,
-        })
-      )
-      setTitle('')
-      setBody('')
+    onSuccess: (delivered) => {
+      setResult(delivered)
       setConfirming(false)
-      props.onSent()
+      props.onDelivered()
     },
     onError: (error: unknown) => {
       const message =
@@ -454,81 +466,127 @@ function DeliverDialog(props: {
           </DialogDescription>
         </DialogHeader>
 
-        <div className='space-y-3'>
-          <div className='space-y-1'>
-            <Label>{t('Notice title')}</Label>
-            <Input
-              value={title}
-              maxLength={120}
-              onChange={(event) => setTitle(event.target.value)}
-            />
-          </div>
-          <div className='space-y-1'>
-            <Label>{t('Content')}</Label>
-            <Textarea
-              value={body}
-              rows={6}
-              maxLength={5000}
-              onChange={(event) => setBody(event.target.value)}
-            />
-          </div>
-          <div className='flex flex-wrap items-center gap-4'>
-            {(['web', 'email'] as const).map((key) => (
-              <label key={key} className='flex items-center gap-2 text-sm'>
-                <Checkbox
-                  checked={channels.includes(key)}
-                  onCheckedChange={() => toggleChannel(key)}
-                />
-                {key === 'web' ? t('In-app message') : t('Email')}
-              </label>
-            ))}
-          </div>
-          <div className='flex items-center justify-between gap-2 rounded-md border px-3 py-2'>
-            <div>
-              <div className='text-sm'>{t('Force delivery')}</div>
-              <div className='text-muted-foreground text-xs'>
-                {t("Force delivery ignores each user's channel preferences.")}
-              </div>
-            </div>
-            <Switch checked={force} onCheckedChange={setForce} />
-          </div>
-          <div className='flex items-center justify-between gap-2 rounded-md border px-3 py-2'>
-            <div className='text-sm'>{t('Include unactivated users')}</div>
-            <Switch
-              checked={includeUnactivated}
-              onCheckedChange={setIncludeUnactivated}
-            />
-          </div>
-          {props.recipients.length > 100 ? (
-            <p className='text-sm text-amber-600'>
-              {t('You can send to at most {{count}} users at a time.', {
-                count: 100,
+        {result ? (
+          <div className='space-y-3'>
+            <div className='rounded-md border px-3 py-2 text-sm'>
+              {t('Delivered {{delivered}}, skipped {{skipped}}', {
+                delivered: result.delivered,
+                skipped: result.skipped_total,
               })}
-            </p>
-          ) : null}
-          {confirming ? (
-            <p className='text-sm text-amber-600'>
-              {t('This sends immediately and cannot be undone.')}
-            </p>
-          ) : null}
-        </div>
+            </div>
+            {result.skipped?.length ? (
+              <div className='space-y-1'>
+                <div className='text-muted-foreground text-xs'>
+                  {t('Skipped users')}
+                </div>
+                <ul className='max-h-48 space-y-1 overflow-y-auto rounded-md border px-3 py-2 text-xs'>
+                  {result.skipped.map((row) => (
+                    <li
+                      key={row.user_id}
+                      className='flex items-center justify-between gap-2'
+                    >
+                      <span className='truncate'>
+                        {row.username || `#${row.user_id}`}
+                      </span>
+                      <span className='text-muted-foreground shrink-0'>
+                        {t(SKIP_REASON_KEYS[row.reason] ?? row.reason)}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+                {result.skipped_total > result.skipped.length ? (
+                  <p className='text-muted-foreground text-xs'>
+                    {t('…and {{count}} more', {
+                      count: result.skipped_total - result.skipped.length,
+                    })}
+                  </p>
+                ) : null}
+              </div>
+            ) : null}
+          </div>
+        ) : (
+          <div className='space-y-3'>
+            <div className='space-y-1'>
+              <Label>{t('Notice title')}</Label>
+              <Input
+                value={title}
+                maxLength={120}
+                onChange={(event) => setTitle(event.target.value)}
+              />
+            </div>
+            <div className='space-y-1'>
+              <Label>{t('Content')}</Label>
+              <Textarea
+                value={body}
+                rows={6}
+                maxLength={5000}
+                onChange={(event) => setBody(event.target.value)}
+              />
+            </div>
+            <div className='flex flex-wrap items-center gap-4'>
+              {(['web', 'email'] as const).map((key) => (
+                <label key={key} className='flex items-center gap-2 text-sm'>
+                  <Checkbox
+                    checked={channels.includes(key)}
+                    onCheckedChange={() => toggleChannel(key)}
+                  />
+                  {key === 'web' ? t('In-app message') : t('Email')}
+                </label>
+              ))}
+            </div>
+            <div className='flex items-center justify-between gap-2 rounded-md border px-3 py-2'>
+              <div>
+                <div className='text-sm'>{t('Force delivery')}</div>
+                <div className='text-muted-foreground text-xs'>
+                  {t("Force delivery ignores each user's channel preferences.")}
+                </div>
+              </div>
+              <Switch checked={force} onCheckedChange={setForce} />
+            </div>
+            <div className='flex items-center justify-between gap-2 rounded-md border px-3 py-2'>
+              <div className='text-sm'>{t('Include unactivated users')}</div>
+              <Switch
+                checked={includeUnactivated}
+                onCheckedChange={setIncludeUnactivated}
+              />
+            </div>
+            {props.recipients.length > 100 ? (
+              <p className='text-sm text-amber-600'>
+                {t('You can send to at most {{count}} users at a time.', {
+                  count: 100,
+                })}
+              </p>
+            ) : null}
+            {confirming ? (
+              <p className='text-sm text-amber-600'>
+                {t('This sends immediately and cannot be undone.')}
+              </p>
+            ) : null}
+          </div>
+        )}
 
         <DialogFooter>
-          <Button variant='ghost' onClick={props.onClose}>
-            {t('Cancel')}
-          </Button>
-          {confirming ? (
-            <Button
-              variant='destructive'
-              disabled={!ready || send.isPending}
-              onClick={() => send.mutate()}
-            >
-              {t('Confirm send')}
-            </Button>
+          {result ? (
+            <Button onClick={props.onClose}>{t('Close')}</Button>
           ) : (
-            <Button disabled={!ready} onClick={() => setConfirming(true)}>
-              {t('Send notice')}
-            </Button>
+            <>
+              <Button variant='ghost' onClick={props.onClose}>
+                {t('Cancel')}
+              </Button>
+              {confirming ? (
+                <Button
+                  variant='destructive'
+                  disabled={!ready || send.isPending}
+                  onClick={() => send.mutate()}
+                >
+                  {t('Confirm send')}
+                </Button>
+              ) : (
+                <Button disabled={!ready} onClick={() => setConfirming(true)}>
+                  {t('Send notice')}
+                </Button>
+              )}
+            </>
           )}
         </DialogFooter>
       </DialogContent>
