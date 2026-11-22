@@ -69,12 +69,36 @@ func OIDCConsentPreview(c *gin.Context) {
 		"description":     client.Description,
 		"owner_username":  owner,
 		"redirect_host":   oidcRedirectHost(claims.RedirectUri),
-		"scopes":          claims.Scopes,
+		"scopes":          oidcGrantablePreviewScopes(identity.UserID, userStatus.Role, claims.Scopes),
 		"scope_catalog":   oidcScopeSummaries,
 		// 同意页每次都弹；只有它带了 prompt=none 且确实需要交互时，页面不渲染界面、
 		// 直接把 interaction_required 回给应用。
 		"prompt": claims.Prompt,
 	})
+}
+
+// oidcGrantablePreviewScopes 只展示当前账号真能授予的 scope：同意页列出的就是
+// 换令牌时会被签进托管令牌的那几项，普通用户不会看到注定拿不到的管理员权限。
+func oidcGrantablePreviewScopes(userID, role int, scopes []string) []string {
+	out := make([]string, 0, len(scopes))
+	for _, scope := range scopes {
+		if !service.OIDCIsAPIScope(scope) {
+			out = append(out, scope)
+		}
+	}
+	granted, _ := service.FilterGrantableAccessTokenScopes(userID, role, scopes)
+	return append(out, granted...)
+}
+
+// oidcCountAPIScopes 统计一组 scope 里有多少个属于本站作用域令牌词表。
+func oidcCountAPIScopes(scopes []string) int {
+	count := 0
+	for _, scope := range scopes {
+		if service.OIDCIsAPIScope(scope) {
+			count++
+		}
+	}
+	return count
 }
 
 func oidcRedirectHost(raw string) string {
@@ -139,11 +163,18 @@ func OIDCConsentDecision(c *gin.Context) {
 		common.ApiSuccess(c, gin.H{"redirect_url": oidcAuthorizationRedirect(claims.RedirectUri, claims.State, errCode, errDescription, "")})
 		return
 	}
-	if err := model.UpsertOIDCConsent(identity.UserID, client.ClientId, strings.Join(claims.Scopes, " ")); err != nil {
+	// 同意页只列当前账号能授予的 scope，落库的授权与授权码也按同一口径收窄；
+	// 若应用申请的 API 权限一个都授予不了，直接说清楚，而不是悄悄换成只含身份的令牌。
+	grantedScopes := oidcGrantablePreviewScopes(identity.UserID, userStatus.Role, claims.Scopes)
+	if oidcCountAPIScopes(claims.Scopes) > 0 && oidcCountAPIScopes(grantedScopes) == 0 {
+		common.ApiErrorMsg(c, "当前账号无权授予该应用申请的 API 权限，请更换有权限的账号或联系应用管理员")
+		return
+	}
+	if err := model.UpsertOIDCConsent(identity.UserID, client.ClientId, strings.Join(grantedScopes, " ")); err != nil {
 		common.ApiError(c, err)
 		return
 	}
-	code, err := service.OIDCIssueAuthCode(client, identity.UserID, identity.SessionID, claims.RedirectUri, claims.Scopes, claims.Nonce, service.OIDCAuthorizeRequest{
+	code, err := service.OIDCIssueAuthCode(client, identity.UserID, identity.SessionID, claims.RedirectUri, grantedScopes, claims.Nonce, service.OIDCAuthorizeRequest{
 		CodeChallenge:       claims.CodeChallenge,
 		CodeChallengeMethod: claims.CodeChallengeMethod,
 	})
@@ -151,7 +182,7 @@ func OIDCConsentDecision(c *gin.Context) {
 		common.ApiError(c, err)
 		return
 	}
-	oidcRecordConsentAudit(c, identity.UserID, client.ClientId, true, strings.Join(claims.Scopes, " "))
+	oidcRecordConsentAudit(c, identity.UserID, client.ClientId, true, strings.Join(grantedScopes, " "))
 	common.ApiSuccess(c, gin.H{"redirect_url": oidcAuthorizationRedirect(claims.RedirectUri, claims.State, "", "", code)})
 }
 

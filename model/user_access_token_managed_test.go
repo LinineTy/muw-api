@@ -30,6 +30,17 @@ func TestManagedAccessTokenLifecycle(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, token.Id, found.Id)
 
+	// 同一用户同一应用重新授权：旧令牌被替换，不能越积越多。
+	raw2, token2, err := CreateManagedAccessToken(1, "client-abc", "由 Demo 管理", []string{"profile:read"}, 20)
+	require.NoError(t, err)
+	replaced, err := FindUserAccessTokenByHash(AccessTokenFingerprint(raw))
+	require.NoError(t, err)
+	assert.Nil(t, replaced, "重新授权应替换同一应用的旧令牌")
+	raw, token = raw2, token2
+	var managed int64
+	require.NoError(t, db.Model(&UserAccessToken{}).Where("user_id = ? AND client_id = ?", 1, "client-abc").Count(&managed).Error)
+	assert.Equal(t, int64(1), managed)
+
 	// 只删该用户的：先给同应用另一个用户造一把
 	require.NoError(t, db.Create(&User{Username: "other", AffCode: "aff-other"}).Error)
 	_, other, err := CreateManagedAccessToken(2, "client-abc", "由 Demo 管理", []string{"profile:read"}, 20)

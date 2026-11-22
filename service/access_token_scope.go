@@ -176,14 +176,7 @@ func NormalizeAccessTokenScopes(userID, role int, scopes []string) ([]string, er
 	if !ok {
 		return nil, ErrAccessTokenScopeInvalid
 	}
-	grantable := make(map[string]bool)
-	for _, group := range AccessTokenCatalog(userID, role) {
-		for _, resource := range group.Resources {
-			for _, action := range resource.Actions {
-				grantable[resource.Resource+accessTokenScopeSeparator+action.Action] = true
-			}
-		}
-	}
+	grantable := grantableAccessTokenScopes(userID, role)
 	for _, scope := range normalized {
 		if grantable[scope] {
 			continue
@@ -194,6 +187,38 @@ func NormalizeAccessTokenScopes(userID, role int, scopes []string) ([]string, er
 		return nil, ErrAccessTokenScopeForbidden
 	}
 	return normalized, nil
+}
+
+// grantableAccessTokenScopes 返回当前用户在给定角色下可授予的 scope 集合。
+func grantableAccessTokenScopes(userID, role int) map[string]bool {
+	grantable := make(map[string]bool)
+	for _, group := range AccessTokenCatalog(userID, role) {
+		for _, resource := range group.Resources {
+			for _, action := range resource.Actions {
+				grantable[resource.Resource+accessTokenScopeSeparator+action.Action] = true
+			}
+		}
+	}
+	return grantable
+}
+
+// FilterGrantableAccessTokenScopes 把请求的 scope 拆成「当前角色可授予」与「不可授予」
+// 两部分。OAuth 换令牌时按它收窄：应用可以申请管理员级 scope，但普通用户只拿到自己
+// 真能授予的那部分，而不是整次授权失败。
+func FilterGrantableAccessTokenScopes(userID, role int, scopes []string) (granted []string, dropped []string) {
+	normalized, ok := NormalizeAccessTokenScopeList(scopes)
+	if !ok {
+		return nil, scopes
+	}
+	grantable := grantableAccessTokenScopes(userID, role)
+	for _, scope := range normalized {
+		if grantable[scope] {
+			granted = append(granted, scope)
+			continue
+		}
+		dropped = append(dropped, scope)
+	}
+	return granted, dropped
 }
 
 func knownAccessTokenScope(scope string) bool {

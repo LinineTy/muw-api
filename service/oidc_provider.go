@@ -533,7 +533,7 @@ type oidcAccessClaims struct {
 type OIDCTokenResult struct {
 	AccessToken  string   `json:"access_token"`
 	TokenType    string   `json:"token_type"`
-	ExpiresIn    int64    `json:"expires_in"`
+	ExpiresIn    int64    `json:"expires_in,omitempty"`
 	RefreshToken string   `json:"refresh_token,omitempty"`
 	IdToken      string   `json:"id_token,omitempty"`
 	Scopes       []string `json:"-"`
@@ -568,7 +568,17 @@ func oidcIssueTokenResult(client *model.OIDCClient, sessionId string, identity A
 		identityScopes = append(identityScopes, scope)
 	}
 	if len(apiScopes) > 0 {
-		normalized, err := NormalizeAccessTokenScopes(identity.UserID, user.Role, apiScopes)
+		// 按当前账号的角色收窄：应用可以申请管理员级 scope，但普通用户只拿到自己
+		// 真能授予的那部分；一个都授予不了才报错，不能因为一个 scope 把整次登录拖死。
+		granted, dropped := FilterGrantableAccessTokenScopes(identity.UserID, user.Role, apiScopes)
+		if len(dropped) > 0 {
+			common.SysLog(common.LogText("oidc: user %d cannot grant %d of the requested API scopes: %s",
+				identity.UserID, len(dropped), strings.Join(dropped, " ")))
+		}
+		if len(granted) == 0 {
+			return nil, ErrAccessTokenScopeForbidden
+		}
+		normalized, err := NormalizeAccessTokenScopes(identity.UserID, user.Role, granted)
 		if err != nil {
 			return nil, err
 		}
@@ -592,7 +602,7 @@ func oidcIssueTokenResult(client *model.OIDCClient, sessionId string, identity A
 			AccessToken: raw,
 			TokenType:   "Bearer",
 			ExpiresIn:   0,
-			Scopes:      scopes,
+			Scopes:      append(slices.Clone(identityScopes), granted...),
 			IdToken:     idToken,
 		}, nil
 	}
@@ -798,6 +808,9 @@ func OIDCParseAccessToken(raw string) (*oidcAccessClaims, error) {
 	}
 	return claims, nil
 }
+
+// OIDCIsAPIScope 报告 scope 是否属于本站作用域令牌词表（resource:action）。
+func OIDCIsAPIScope(scope string) bool { return oidcIsAPIScope(scope) }
 
 // oidcIsAPIScope 判断一个 scope 是否是本站作用域令牌的词表（resource:action）。
 func oidcIsAPIScope(scope string) bool {

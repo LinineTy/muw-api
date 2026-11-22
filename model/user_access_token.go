@@ -120,6 +120,7 @@ func ListUserAccessTokens(userID int) ([]UserAccessToken, error) {
 
 // CreateManagedAccessToken 签发一把由 OAuth 客户端托管的长期令牌（不过期）。
 // 明文只返回给调用方一次；落库只存哈希，与用户手工创建的令牌同一套校验。
+// 同一用户同一应用只保留最新一把：重新授权即替换旧令牌，避免永久令牌越积越多。
 func CreateManagedAccessToken(userID int, clientID string, name string, scopes []string, limit int) (string, *UserAccessToken, error) {
 	suffix, err := common.GenerateRandomCharsKey(43)
 	if err != nil {
@@ -136,7 +137,13 @@ func CreateManagedAccessToken(userID int, clientID string, name string, scopes [
 	if err := token.SetScopes(scopes); err != nil {
 		return "", nil, err
 	}
-	if err := CreateUserAccessToken(userID, token, limit); err != nil {
+	// 删除与插入放在一个事务里：先释放旧令牌占的名额，签发失败则回滚、旧令牌仍可用。
+	if err := DB.Transaction(func(tx *gorm.DB) error {
+		if err := tx.Where("user_id = ? AND client_id = ?", userID, clientID).Delete(&UserAccessToken{}).Error; err != nil {
+			return err
+		}
+		return createUserAccessTokenTx(tx, userID, token, limit)
+	}); err != nil {
 		return "", nil, err
 	}
 	return raw, token, nil
@@ -165,24 +172,29 @@ func CreateUserAccessToken(userID int, token *UserAccessToken, limit int) error 
 		return ErrAccessTokenNotFound
 	}
 	return DB.Transaction(func(tx *gorm.DB) error {
-		var user User
-		if err := lockForUpdate(tx).Select("id").First(&user, userID).Error; err != nil {
-			return err
-		}
-		var count int64
-		if err := tx.Model(&UserAccessToken{}).Where("user_id = ?", userID).Count(&count).Error; err != nil {
-			return err
-		}
-		if count >= int64(limit) {
-			return ErrAccessTokenLimit
-		}
-		token.Id = 0
-		token.UserId = userID
-		if token.CreatedAt == 0 {
-			token.CreatedAt = common.GetTimestamp()
-		}
-		return tx.Create(token).Error
+		return createUserAccessTokenTx(tx, userID, token, limit)
 	})
+}
+
+// createUserAccessTokenTx 在给定事务里插入令牌并校验数量上限；调用方负责开事务。
+func createUserAccessTokenTx(tx *gorm.DB, userID int, token *UserAccessToken, limit int) error {
+	var user User
+	if err := lockForUpdate(tx).Select("id").First(&user, userID).Error; err != nil {
+		return err
+	}
+	var count int64
+	if err := tx.Model(&UserAccessToken{}).Where("user_id = ?", userID).Count(&count).Error; err != nil {
+		return err
+	}
+	if count >= int64(limit) {
+		return ErrAccessTokenLimit
+	}
+	token.Id = 0
+	token.UserId = userID
+	if token.CreatedAt == 0 {
+		token.CreatedAt = common.GetTimestamp()
+	}
+	return tx.Create(token).Error
 }
 
 // UpdateUserAccessToken renames one token owned by userID and, when scopes is

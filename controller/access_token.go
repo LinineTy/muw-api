@@ -317,6 +317,11 @@ func DeleteAccessToken(c *gin.Context) {
 	// 托管令牌是 OAuth 授权的产物：删令牌等于收回这个应用的访问权，
 	// 连同授权记录与刷新令牌一起清掉，避免下次授权被静默放行。
 	if token.ClientId != "" {
+		// 同一应用可能还有更早签发的托管令牌：删一把就应当收回这个应用的访问权，
+		// 全部删掉（新签发的令牌已按「一次授权一把」替换旧令牌，这里兜存量数据）。
+		if _, err := model.DeleteManagedAccessTokens(identity.UserID, token.ClientId); err != nil {
+			common.SysError("failed to delete managed access tokens after revoking one: " + err.Error())
+		}
 		if err := model.DeleteOIDCConsent(identity.UserID, token.ClientId); err != nil {
 			common.SysError("failed to revoke OIDC consent after deleting managed token: " + err.Error())
 		}

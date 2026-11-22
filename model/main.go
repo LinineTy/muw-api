@@ -1659,9 +1659,6 @@ func ensureUserNotifyEmailColumns(db *gorm.DB) error {
 	return nil
 }
 
-// ensureUserAccessTokenTable 幂等建 user_access_tokens 表（上游的作用域访问令牌）。
-// 理由同 ensureUserNotificationTable：已是最新 schema 版本的存量库走"跳过 AutoMigrate"
-// 路径，必须在这里显式补表，否则令牌接口与过期清理报 no such table。
 // ensureUserAccessTokenClientColumn 幂等补齐托管令牌的来源应用列。
 func ensureUserAccessTokenClientColumn(db *gorm.DB) error {
 	migrator := db.Migrator()
@@ -1671,6 +1668,9 @@ func ensureUserAccessTokenClientColumn(db *gorm.DB) error {
 	return migrator.AddColumn(&UserAccessToken{}, "ClientId")
 }
 
+// ensureUserAccessTokenTable 幂等建 user_access_tokens 表（上游的作用域访问令牌）。
+// 理由同 ensureUserNotificationTable：已是最新 schema 版本的存量库走"跳过 AutoMigrate"
+// 路径，必须在这里显式补表，否则令牌接口与过期清理报 no such table。
 func ensureUserAccessTokenTable(db *gorm.DB) error {
 	if db.Migrator().HasTable(&UserAccessToken{}) {
 		return nil
