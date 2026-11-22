@@ -24,6 +24,7 @@ import {
   splitBillingExprAndRequestRules,
   type ParsedTier,
 } from '@/features/pricing/lib/billing-expr'
+import { NOTIFY_CHANNEL_LABEL_KEYS } from '@/lib/notify-channels'
 
 import type { UsageLog } from '../data/schema'
 import type { LogOtherData } from '../types'
@@ -485,6 +486,8 @@ const AUDIT_TEMPLATE_TABLE: Record<
     'Updated model groups assigned to user groups',
   'option.model_pricing_preview': 'Previewed model pricing changes',
   'option.notifications_test': 'Sent a test notification',
+  'option.notification_deliver':
+    'Sent a custom notice to {{count}} of {{requested}} user(s) via {{channels}}: {{title}} (skipped {{skipped}})',
   'account.coding_plan_reset': 'Reset the coding plan usage of account {{id}}',
   'subscription.reset_window': 'Reset the usage window of subscription {{id}}',
   'channel.priority_reorder': 'Reordered the channel priority',
@@ -776,6 +779,16 @@ export function renderAuditContent(
   if (op.action === 'option.update' && typeof params.key === 'string') {
     const labelKey = OPTION_KEY_LABELS[params.key]
     params.key = labelKey ? t(labelKey) : params.key
+  }
+  // 自定义通知的 channels 记的是通道 key（web,email）；渲染成界面上的叫法再套模板。
+  if (
+    op.action === 'option.notification_deliver' &&
+    typeof params.channels === 'string'
+  ) {
+    params.channels = params.channels
+      .split(',')
+      .map((key) => (key ? t(NOTIFY_CHANNEL_LABEL_KEYS[key] ?? key) : key))
+      .join(' · ')
   }
   // 失败兜底审计（handler 手动埋点未触发的 generic/命名记录）没有业务参数；模板引用的
   // 占位符缺失时回退原始 content，避免渲染出空占位的句子。

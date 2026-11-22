@@ -82,6 +82,7 @@ export type BackendAuditAction =
   | 'option.clear_affinity_cache'
   | 'option.model_pricing_convert'
   | 'option.model_pricing_preview'
+  | 'option.notification_deliver'
   | 'option.notifications_test'
   | 'option.passkey_domains'
   | 'option.passkey_domains_blocked'
@@ -264,6 +265,7 @@ export const BACKEND_AUDIT_ACTIONS: BackendAuditAction[] = [
   'option.clear_affinity_cache',
   'option.model_pricing_convert',
   'option.model_pricing_preview',
+  'option.notification_deliver',
   'option.notifications_test',
   'option.passkey_domains',
   'option.passkey_domains_blocked',

@@ -99,6 +99,32 @@ describe('audit labels', () => {
     ).toBe('修改系统设置 some_dynamic_setting_group.field')
   })
 
+  // 自定义通知的 channels 存的是通道 key，展示时换成本地化名字；
+  // 模板占位符少一个就会被 hasMissingTemplateParams 拦掉，这里一并钉住。
+  test('renders a custom notice with localized channel names', async () => {
+    const zhI18n = await buildI18n('zh')
+    const enI18n = await buildI18n('en')
+    const entry = {
+      op: {
+        action: 'option.notification_deliver',
+        params: {
+          count: 2,
+          requested: 3,
+          skipped: 1,
+          channels: 'web,email',
+          title: '维护通知',
+        },
+      },
+    }
+
+    expect(renderAuditContent(entry, zhI18n.t)).toBe(
+      '已向 3 位用户中的 2 位发送自定义通知（站内消息 · 邮箱）：维护通知（跳过 1 位）'
+    )
+    expect(renderAuditContent(entry, enI18n.t)).toBe(
+      'Sent a custom notice to 2 of 3 user(s) via In-app · Email: 维护通知 (skipped 1)'
+    )
+  })
+
   test('renders the newer fallback actions in both languages', async () => {
     const zhI18n = await buildI18n('zh')
     const enI18n = await buildI18n('en')
