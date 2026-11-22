@@ -98,6 +98,9 @@ export function OAuthConsentPage({ request }: { request: string }) {
     }
   }
 
+  // Hook 必须在早返回之前调用：preview 到达时若 Hook 数量变化，React 会直接抛错。
+  const scopeLabels = useScopeCatalogLabels()
+
   if (!preview) {
     return (
       <AuthLayout>
@@ -158,8 +161,6 @@ export function OAuthConsentPage({ request }: { request: string }) {
       ) : null}
     </div>
   )
-
-  const scopeLabels = useScopeCatalogLabels()
 
   const permissionList = (
     <div className='space-y-2'>
