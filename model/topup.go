@@ -238,7 +238,7 @@ func RechargeEpay(tradeNo string, actualPaymentMethod string, callerIp string) (
 	syncCreditUserQuotaCache(topUp.UserId, quotaToAdd, "epay topup")
 
 	common.SysLog(fmt.Sprintf("易支付充值成功 trade_no=%s user_id=%d quota_to_add=%d money=%.2f", topUp.TradeNo, topUp.UserId, quotaToAdd, topUp.Money))
-	RecordTopupLog(topUp.UserId, common.NewMessage("使用在线充值成功，充值金额: {{quota}}，支付金额：{{amount}}", map[string]any{"quota": logger.FormatUserQuota(quotaToAdd), "amount": fmt.Sprintf("%.2f", topUp.Money)}), callerIp, topUp.PaymentMethod, PaymentProviderEpay)
+	RecordTopupLog(topUp.UserId, common.NewMessage("Online top-up succeeded: quota {{quota}}, paid {{amount}}", map[string]any{"quota": logger.FormatUserQuota(quotaToAdd), "amount": fmt.Sprintf("%.2f", topUp.Money)}), callerIp, topUp.PaymentMethod, PaymentProviderEpay)
 	return false, nil
 }
 
@@ -498,6 +498,6 @@ func ManualCompleteTopUp(tradeNo string, callerIp string) error {
 
 	// 事务外记录日志，避免阻塞
 	syncCreditUserQuotaCache(userId, quotaToAdd, "manual topup")
-	RecordTopupLog(userId, common.NewMessage("管理员补单成功，充值金额: {{quota}}，支付金额：{{amount}}", map[string]any{"quota": logger.FormatUserQuota(quotaToAdd), "amount": fmt.Sprintf("%.2f", payMoney)}), callerIp, paymentMethod, "admin")
+	RecordTopupLog(userId, common.NewMessage("Order completed by admin: quota {{quota}}, paid {{amount}}", map[string]any{"quota": logger.FormatUserQuota(quotaToAdd), "amount": fmt.Sprintf("%.2f", payMoney)}), callerIp, paymentMethod, "admin")
 	return nil
 }

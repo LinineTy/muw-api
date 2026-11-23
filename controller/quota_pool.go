@@ -179,7 +179,7 @@ func QuotaCheckIn(c *gin.Context) {
 		common.ApiErrorMsg(c, quotaPoolErrMessage(err))
 		return
 	}
-	model.RecordLog(userId, model.LogTypeSystem, common.NewMessage("额度池领取成功"))
+	model.RecordLog(userId, model.LogTypeSystem, common.NewMessage("Quota pool claim succeeded"))
 	common.ApiSuccess(c, gin.H{
 		"checked_in_at": record.ClaimedAt,
 	})

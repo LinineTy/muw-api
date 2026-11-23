@@ -220,13 +220,13 @@ var webMessagesZH = map[string]string{
 	"test settle":                                                                                              "测试结算",
 	"zero actual":                                                                                              "实扣为 0",
 	"{{name}} called {{count}} times, cost {{quota}}":                                                          "{{name}} 调用 {{count}} 次，消耗 {{quota}}",
-	"使用在线充值成功，充值金额: {{quota}}，支付金额：{{amount}}": "使用在线充值成功，充值金额：{{quota}}，支付金额：{{amount}}",
-	"使用邀请码激活成功": "使用邀请码激活成功",
-	"管理员补单成功，充值金额: {{quota}}，支付金额：{{amount}}": "管理员补单成功，充值金额：{{quota}}，支付金额：{{amount}}",
-	"蜜罐命中，账号已停用":                              "蜜罐命中，账号已停用",
-	"钓鱼码命中":                                   "钓鱼码命中",
-	"钓鱼码宽限期已过，账号已停用":                          "钓鱼码宽限期已过，账号已停用",
-	"额度池领取成功":                                 "额度池领取成功",
+	"Online top-up succeeded: quota {{quota}}, paid {{amount}}":                                                "在线充值成功：充值金额 {{quota}}，支付金额 {{amount}}",
+	"Invite code activated":                                                                                    "使用邀请码激活成功",
+	"Order completed by admin: quota {{quota}}, paid {{amount}}":                                               "管理员补单成功：充值金额 {{quota}}，支付金额 {{amount}}",
+	"Honeypot triggered, account disabled":                                                                     "蜜罐命中，账号已停用",
+	"Trap invite code hit":                                                                                     "钓鱼码命中",
+	"Trap invite code grace period expired, account disabled":                                                  "钓鱼码宽限期已过，账号已停用",
+	"Quota pool claim succeeded":                                                                               "额度池领取成功",
 }
 
 // WebMessageLanguage 判定 web 控制台消息该用哪种语言：请求头 Accept-Language 含 zh 时

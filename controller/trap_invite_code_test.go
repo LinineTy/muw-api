@@ -82,7 +82,7 @@ func TestActivateInviteCodeTrapStartsGraceWithoutDisabling(t *testing.T) {
 	var logs []model.Log
 	require.NoError(t, db.Where("user_id = ? AND type = ?", user.Id, model.LogTypeSystem).Find(&logs).Error)
 	require.Len(t, logs, 1)
-	assert.Equal(t, "钓鱼码命中", logs[0].Content)
+	assert.Equal(t, "Trap invite code hit", logs[0].Content)
 
 	// 审计独立落一条（category=security，action=invite.trap_hit），params 带截止时间。
 	var audits []model.AuditLog
@@ -154,7 +154,7 @@ func TestInviteTrapGraceExpiryDisablesUserAfterWindow(t *testing.T) {
 	assert.Equal(t, model.InviteTrapGraceReasonExpired, grace.ResolvedReason)
 
 	var logs []model.Log
-	require.NoError(t, db.Where("user_id = ? AND content = ?", user.Id, "钓鱼码宽限期已过，账号已停用").
+	require.NoError(t, db.Where("user_id = ? AND content = ?", user.Id, "Trap invite code grace period expired, account disabled").
 		Find(&logs).Error)
 	assert.Len(t, logs, 1)
 	var expiredAudits int64
@@ -341,7 +341,7 @@ func TestActivateInviteCodeNormalInviteStillActivates(t *testing.T) {
 	var systemLogs []model.Log
 	require.NoError(t, db.Where("user_id = ? AND type = ?", user.Id, model.LogTypeSystem).Find(&systemLogs).Error)
 	require.Len(t, systemLogs, 1, "普通邀请码激活应留一条系统日志")
-	assert.Equal(t, "使用邀请码激活成功", systemLogs[0].Content)
+	assert.Equal(t, "Invite code activated", systemLogs[0].Content)
 
 	var securityAudits int64
 	require.NoError(t, db.Model(&model.AuditLog{}).
@@ -480,7 +480,7 @@ func TestActivateInviteCodeHoneypotDisablesUser(t *testing.T) {
 	var logs []model.Log
 	require.NoError(t, db.Where("user_id = ? AND type = ?", user.Id, model.LogTypeSystem).Find(&logs).Error)
 	require.Len(t, logs, 1)
-	assert.Equal(t, "蜜罐命中，账号已停用", logs[0].Content)
+	assert.Equal(t, "Honeypot triggered, account disabled", logs[0].Content)
 }
 
 // 人机校验开启时，没带挑战的提交拿不到结果，且不消费名额（脚本必须为每次尝试算一遍）。

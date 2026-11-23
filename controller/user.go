@@ -432,7 +432,7 @@ func ActivateInviteCode(c *gin.Context) {
 			return
 		}
 		common.SysLog(fmt.Sprintf("蜜罐命中: user_id=%d, ip=%s", id, c.ClientIP()))
-		model.RecordLog(id, model.LogTypeSystem, common.NewMessage("蜜罐命中，账号已停用"))
+		model.RecordLog(id, model.LogTypeSystem, common.NewMessage("Honeypot triggered, account disabled"))
 		model.RecordOperationAuditLog(id, c.GetInt("role"), "蜜罐命中，账号已停用", c.ClientIP(),
 			"invite.honeypot_hit", map[string]any{
 				"field":  "website",
@@ -510,7 +510,7 @@ func ActivateInviteCode(c *gin.Context) {
 		}
 		common.SysLog(fmt.Sprintf("钓鱼码命中: user_id=%d, code_id=%d, ip=%s, hit_count=%d, expire_at=%d, pow_passed=%v",
 			id, codeId, c.ClientIP(), grace.HitCount, grace.ExpireAt, powPassed))
-		model.RecordLog(id, model.LogTypeSystem, common.NewMessage("钓鱼码命中"))
+		model.RecordLog(id, model.LogTypeSystem, common.NewMessage("Trap invite code hit"))
 		// 审计独立落一条（category=security）：RecordAuditLog 自动补 IP/UA/路由/请求号，
 		// 便于在「使用日志 → 审计」按事件取证；action 机器可读，content 为展示文案。
 		model.RecordOperationAuditLog(id, c.GetInt("role"), "钓鱼码命中", c.ClientIP(),
@@ -539,7 +539,7 @@ func ActivateInviteCode(c *gin.Context) {
 	}
 	// 激活也留一条通用日志（系统类型）：此前邀请码链路一条日志都不写，运营无从按
 	// 「系统」类型回溯激活记录；与兑换码充值、订阅等路径保持一致。
-	model.RecordLog(id, model.LogTypeSystem, common.NewMessage("使用邀请码激活成功"))
+	model.RecordLog(id, model.LogTypeSystem, common.NewMessage("Invite code activated"))
 	updatedUser, err := model.GetUserById(id, false)
 	if err != nil {
 		common.ApiErrorI18n(c, i18n.MsgDatabaseError)
