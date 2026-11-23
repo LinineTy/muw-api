@@ -9329,7 +9329,7 @@
     "Honeypot triggered, account disabled": "蜜罐命中，帳號已停用",
     "Trap invite code hit": "釣魚碼命中",
     "Trap invite code grace period expired, account disabled": "釣魚碼寬限期已過，帳號已停用",
-    "Quota pool claim succeeded": "額度池領取成功",
+    "Quota pool check-in succeeded": "額度池簽到成功",
     "Reset cards": "重置卡",
     "Use one": "使用一張",
     "Use a reset card?": "使用一張重置卡？",

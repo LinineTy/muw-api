@@ -21,6 +21,7 @@ import { describe, expect, test } from 'vitest'
 
 import type { UsageLog } from '../../data/schema'
 import { getLogCsvHeader, getLogCsvRow, toCsvLine } from '../export'
+import { renderLogContent } from '../format'
 
 const consumeLog: UsageLog = {
   id: 1,
@@ -64,6 +65,7 @@ async function chineseTranslator() {
           'Top-up': '充值',
           Yes: '是',
           'Recharged {{amount}}': '充值 {{amount}}',
+          'Quota pool check-in succeeded': '额度池签到成功',
         },
       },
     },
@@ -135,6 +137,15 @@ describe('usage log CSV export', () => {
     expect(row.slice(5, 12)).toEqual(['', '', '', '', '', '', ''])
     expect(row[12]).toBe('203.0.113.9')
     expect(row.at(-1)).toBe('充值 $5')
+  })
+
+  test('logs written with the retired Chinese keys still follow the viewer language', async () => {
+    const t = await chineseTranslator()
+    const other = {
+      content_parts: [{ key: '额度池打卡成功' }],
+    } as unknown as Parameters<typeof renderLogContent>[0]
+
+    expect(renderLogContent(other, t)).toBe('额度池签到成功')
   })
 
   test('cells are quoted and text that starts a formula stays text', () => {

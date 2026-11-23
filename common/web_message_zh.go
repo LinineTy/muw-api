@@ -226,7 +226,7 @@ var webMessagesZH = map[string]string{
 	"Honeypot triggered, account disabled":                                                                     "蜜罐命中，账号已停用",
 	"Trap invite code hit":                                                                                     "钓鱼码命中",
 	"Trap invite code grace period expired, account disabled":                                                  "钓鱼码宽限期已过，账号已停用",
-	"Quota pool claim succeeded":                                                                               "额度池领取成功",
+	"Quota pool check-in succeeded":                                                                            "额度池签到成功",
 }
 
 // WebMessageLanguage 判定 web 控制台消息该用哪种语言：请求头 Accept-Language 含 zh 时

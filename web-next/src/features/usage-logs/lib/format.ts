@@ -821,6 +821,27 @@ export function logTokenName(
 }
 
 /**
+ * These system messages used to carry a Chinese sentence as their source key.
+ * Logs written back then still hold that key in `content_parts`, and the locale
+ * files no longer contain it, so a non-Chinese viewer would see the raw Chinese
+ * text. Map the old keys onto the current English ones.
+ */
+const LEGACY_LOG_CONTENT_KEYS: Record<string, string> = {
+  '额度池打卡成功': 'Quota pool check-in succeeded',
+  '额度池领取成功': 'Quota pool check-in succeeded',
+  '钓到一条鱼': 'Trap invite code hit',
+  '钓鱼码命中': 'Trap invite code hit',
+  '使用邀请码激活成功': 'Invite code activated',
+  '蜜罐命中，账号已停用': 'Honeypot triggered, account disabled',
+  '钓鱼码宽限期已过，账号已停用':
+    'Trap invite code grace period expired, account disabled',
+  '使用在线充值成功，充值金额: {{quota}}，支付金额：{{amount}}':
+    'Online top-up succeeded: quota {{quota}}, paid {{amount}}',
+  '管理员补单成功，充值金额: {{quota}}，支付金额：{{amount}}':
+    'Order completed by admin: quota {{quota}}, paid {{amount}}',
+}
+
+/**
  * Render a log's `other.content_parts`, which the backend stores as English
  * source keys plus params so the text follows the viewer's language. Returns
  * null for logs written before structured content, letting callers fall back
@@ -832,5 +853,7 @@ export function renderLogContent(
 ): string | null {
   const parts = other?.content_parts
   if (!Array.isArray(parts) || parts.length === 0) return null
-  return parts.map((part) => t(part.key, part.params)).join(', ')
+  return parts
+    .map((part) => t(LEGACY_LOG_CONTENT_KEYS[part.key] ?? part.key, part.params))
+    .join(', ')
 }

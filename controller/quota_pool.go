@@ -20,7 +20,6 @@ package controller
 
 import (
 	"errors"
-	"fmt"
 	"sort"
 	"time"
 
@@ -62,7 +61,7 @@ func GetQuotaPoolStatus(c *gin.Context) {
 	})
 }
 
-// GetQuotaPoolRecords 获取用户某月按天聚合的领取/打卡记录（日历视图用）
+// GetQuotaPoolRecords 获取用户某月按天聚合的领取/签到记录（日历视图用）
 func GetQuotaPoolRecords(c *gin.Context) {
 	if !operation_setting.IsQuotaPoolEnabled() {
 		common.ApiErrorMsg(c, "额度池功能未启用")
@@ -91,7 +90,7 @@ func GetQuotaPoolRecords(c *gin.Context) {
 	})
 }
 
-// quotaDayAgg 一天的聚合：领取（count / quota）、打卡、补签各自计数。
+// quotaDayAgg 一天的聚合：领取（count / quota）、签到、补签各自计数。
 type quotaDayAgg struct {
 	Count        int
 	Quota        int
@@ -99,7 +98,7 @@ type quotaDayAgg struct {
 	MakeupCount  int
 }
 
-// aggregateQuotaDays 按天聚合领取/打卡/补签。补签记在它补的那一天（for_date）且不算领取：
+// aggregateQuotaDays 按天聚合领取/签到/补签。补签记在它补的那一天（for_date）且不算领取：
 // 否则补签当天会被前端当成"今天已领取"，当天还没领的额度领不到（按钮置灰）。
 // 补的是本窗口之外（如上个月）时归到操作日，日历里仍能看到那天有记录。
 func aggregateQuotaDays(records []model.QuotaClaimRecord, startTs, endTs int64) []gin.H {
@@ -159,7 +158,8 @@ func ClaimQuotaPool(c *gin.Context) {
 		common.ApiErrorMsg(c, quotaPoolErrMessage(err))
 		return
 	}
-	model.RecordLog(userId, model.LogTypeSystem, common.NewMessage(fmt.Sprintf("从额度池领取 %s", logger.FormatUserQuota(record.Quota))))
+	model.RecordLog(userId, model.LogTypeSystem, common.NewMessage("Claimed {{quota}} from the quota pool",
+		map[string]any{"quota": logger.FormatUserQuota(record.Quota)}))
 	common.ApiSuccess(c, gin.H{
 		"quota":      record.Quota,
 		"base_quota": record.BaseQuota,
@@ -167,7 +167,7 @@ func ClaimQuotaPool(c *gin.Context) {
 	})
 }
 
-// QuotaCheckIn 用户打卡（不发额度，只记录）
+// QuotaCheckIn 用户签到（不发额度，只记录）
 func QuotaCheckIn(c *gin.Context) {
 	if !operation_setting.IsQuotaPoolEnabled() {
 		common.ApiErrorMsg(c, "额度池功能未启用")
@@ -179,7 +179,7 @@ func QuotaCheckIn(c *gin.Context) {
 		common.ApiErrorMsg(c, quotaPoolErrMessage(err))
 		return
 	}
-	model.RecordLog(userId, model.LogTypeSystem, common.NewMessage("Quota pool claim succeeded"))
+	model.RecordLog(userId, model.LogTypeSystem, common.NewMessage("Quota pool check-in succeeded"))
 	common.ApiSuccess(c, gin.H{
 		"checked_in_at": record.ClaimedAt,
 	})
@@ -193,7 +193,8 @@ func ClaimQuotaMakeup(c *gin.Context) {
 		common.ApiErrorMsg(c, quotaPoolErrMessage(err))
 		return
 	}
-	model.RecordLog(userId, model.LogTypeSystem, common.NewMessage(fmt.Sprintf("补签成功：%s", record.ForDate)))
+	model.RecordLog(userId, model.LogTypeSystem, common.NewMessage("Made up the check-in for {{date}}",
+		map[string]any{"date": record.ForDate}))
 	common.ApiSuccess(c, gin.H{"for_date": record.ForDate})
 }
 
@@ -212,7 +213,7 @@ func quotaPoolErrMessage(err error) string {
 	case errors.Is(err, model.ErrQuotaPoolCountLimitReached):
 		return "已达本周期领取次数上限"
 	case errors.Is(err, model.ErrQuotaCheckinAlreadyToday):
-		return "今天已打卡"
+		return "今天已签到"
 	case errors.Is(err, model.ErrMakeupDisabled):
 		return "补签功能未启用"
 	case errors.Is(err, model.ErrMakeupNoStreak):
