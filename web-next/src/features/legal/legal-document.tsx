@@ -27,6 +27,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { ThemeSrcdocFrame } from '@/components/theme-srcdoc-frame'
+import { useTheme } from '@/context/theme-provider'
 import { isFullHtmlDocument, isHttpUrl, isLikelyHtml } from '@/lib/content-format'
 
 import type { LegalDocumentResponse } from './types'
@@ -44,7 +45,8 @@ export function LegalDocument({
   fetchDocument,
   emptyMessage,
 }: LegalDocumentProps) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
+  const { resolvedTheme } = useTheme()
   const { data, isLoading } = useQuery({
     queryKey: [queryKey],
     queryFn: fetchDocument,
@@ -133,6 +135,7 @@ export function LegalDocument({
           content={rawContent}
           title={title}
           onScrolledChange={setThemeScrolled}
+          preferences={{ themeMode: resolvedTheme, lang: i18n.language }}
         />
       </PublicLayout>
     )

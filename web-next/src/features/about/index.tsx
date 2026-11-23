@@ -24,6 +24,7 @@ import { useTranslation } from 'react-i18next'
 import { PublicLayout } from '@/components/layout'
 import { RichContent } from '@/components/rich-content'
 import { Skeleton } from '@/components/ui/skeleton'
+import { useTheme } from '@/context/theme-provider'
 import { ThemeSrcdocFrame } from '@/components/theme-srcdoc-frame'
 import { isFullHtmlDocument, isHttpUrl, isLikelyHtml } from '@/lib/content-format'
 import { requireServerSuccess } from '@/lib/server-error-message'
@@ -116,7 +117,8 @@ function EmptyAboutState() {
 }
 
 export function About() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
+  const { resolvedTheme } = useTheme()
   const { data, isLoading } = useQuery({
     queryKey: ['about-content'],
     queryFn: async () => requireServerSuccess(await getAboutContent()),
@@ -170,6 +172,7 @@ export function About() {
           content={rawContent}
           title={t('About')}
           onScrolledChange={setThemeScrolled}
+          preferences={{ themeMode: resolvedTheme, lang: i18n.language }}
         />
       </PublicLayout>
     )
