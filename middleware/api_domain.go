@@ -2,12 +2,14 @@
 package middleware
 
 import (
+	"crypto/subtle"
 	"errors"
 	"net/http"
 	"strings"
 
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/model"
+	"github.com/QuantumNous/new-api/setting/operation_setting"
 
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
@@ -131,14 +133,40 @@ func ApiDomainBindingGuard(c *gin.Context, userId int) bool {
 	return true
 }
 
+// isInternalRelayRequest 判断请求是否为风控中心的「本站套娃」内部调用。
+//
+// 标记词分析从 http://127.0.0.1:3000/v1 回调本站，Host 是回环地址，不在 ApiDomains
+// 体系内；若不放行，配置了 API 母域后所有分析请求都会被这条守卫 403。放行依据只看
+// Authorization 是否等于内部分析 token（constant-time 比较）：该 token 挂在 root 名下，
+// 且 token 自身的 allow_ips 只允许 127.0.0.1/::1，外部持 token 也过不了 TokenAuth，
+// 因此这里不会给域限制留缺口。
+func isInternalRelayRequest(c *gin.Context) bool {
+	internalToken := operation_setting.GetCreditScoreSetting().MarkerAnalysisInternalToken
+	if internalToken == "" {
+		return false
+	}
+	auth := c.GetHeader("Authorization")
+	const prefix = "Bearer "
+	if len(auth) <= len(prefix) || !strings.EqualFold(auth[:len(prefix)], prefix) {
+		return false
+	}
+	presented := strings.TrimSpace(auth[len(prefix):])
+	return subtle.ConstantTimeCompare([]byte(presented), []byte(internalToken)) == 1
+}
+
 // ApiDomainHostGuard 只允许「配置过的 API 母域」提供模型调用入口。
 //
 // 未配置 ApiDomains（功能未启用）时完全放行。一旦配置，面板域名、裸 IP、以及任何
 // 指向源站的其它域名都不再提供 /v1、/v1beta、/mj、任务与插件等模型接口：想调用只能
 // 走 API 母域。母域本身是否放行由 ApiDomainEnforce 决定，子域还要求密钥与账号同属。
+// 风控「本站套娃」的内部调用（见 isInternalRelayRequest）是唯一例外。
 func ApiDomainHostGuard() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		if len(common.ApiDomains) == 0 {
+			c.Next()
+			return
+		}
+		if isInternalRelayRequest(c) {
 			c.Next()
 			return
 		}

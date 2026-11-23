@@ -8,6 +8,7 @@ import (
 
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/model"
+	"github.com/QuantumNous/new-api/setting/operation_setting"
 
 	"github.com/gin-gonic/gin"
 	"github.com/glebarez/sqlite"
@@ -93,6 +94,38 @@ func TestApiDomainHostGuard(t *testing.T) {
 	// 功能关掉后又恢复放行。
 	common.ApiDomains = nil
 	assert.Equal(t, http.StatusOK, guardRequest(engine, "panel.example.com", "/v1/models").Code)
+}
+
+// 风控「本站套娃」：回环 Host + 内部分析 token 必须放行，否则配了 API 母域后
+// 标记词分析全部 403（生产实测 marker analysis http 403: API_DOMAIN_REQUIRED）。
+func TestApiDomainHostGuardExemptsInternalRelay(t *testing.T) {
+	setupApiDomainGuardTest(t, []string{"api.example.com"}, true)
+	setting := operation_setting.GetCreditScoreSetting()
+	previous := *setting
+	t.Cleanup(func() { *setting = previous })
+	setting.MarkerAnalysisInternalToken = "internal-relay-token"
+
+	engine := relayRouteEngine(ApiDomainHostGuard())
+	request := func(host, auth string) int {
+		req := httptest.NewRequest(http.MethodGet, "/v1/models", nil)
+		req.Host = host
+		if auth != "" {
+			req.Header.Set("Authorization", auth)
+		}
+		recorder := httptest.NewRecorder()
+		engine.ServeHTTP(recorder, req)
+		return recorder.Code
+	}
+
+	assert.Equal(t, http.StatusOK, request("127.0.0.1:3000", "Bearer internal-relay-token"), "回环 Host")
+	assert.Equal(t, http.StatusOK, request("[::1]:3000", "Bearer internal-relay-token"), "回环 IPv6 Host")
+	assert.Equal(t, http.StatusOK, request("panel.example.com", "Bearer internal-relay-token"), "内部 token 不看域（来源 IP 由 TokenAuth 兜底）")
+	assert.Equal(t, http.StatusForbidden, request("127.0.0.1:3000", "Bearer other-token"), "token 不对照旧拒绝")
+	assert.Equal(t, http.StatusForbidden, request("127.0.0.1:3000", ""), "没带 token 照旧拒绝")
+
+	// 没有配置内部 token 时不放行：功能没开就不存在这条例外。
+	setting.MarkerAnalysisInternalToken = ""
+	assert.Equal(t, http.StatusForbidden, request("127.0.0.1:3000", "Bearer internal-relay-token"))
 }
 
 func TestApiDomainBindingGuardMatchesKeyOwner(t *testing.T) {
