@@ -21,6 +21,8 @@ export type ThemeBridgeTokens = {
 export type ThemeBridgeSite = {
   name: string
   logo: string
+  /** 站点页脚文本（系统设置 → 页脚），主题可以直接拿来渲染。 */
+  footer: string
 }
 
 /** 站点名/图标取自已缓存的站点状态；没有缓存时给空串，主题自己兜底。 */
@@ -28,7 +30,10 @@ function readSiteInfo(): ThemeBridgeSite {
   const status = readCachedStatus()
   const name = typeof status?.system_name === 'string' ? status.system_name.trim() : ''
   const logo = typeof status?.logo === 'string' ? status.logo.trim() : ''
-  return { name, logo }
+  // 缓存里存的是 /api/status 原始响应（snake_case），不是映射后的配置对象。
+  const footer =
+    typeof status?.footer_html === 'string' ? status.footer_html.trim() : ''
+  return { name, logo, footer }
 }
 
 /** 与主题系统共用同一批变量名（见 styles/theme-presets.css 与 theme.css）。 */

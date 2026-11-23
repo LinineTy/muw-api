@@ -119,8 +119,8 @@ The vars object contains --primary, --primary-foreground, --background, --foregr
 --accent-foreground and --radius. The mode field is light or dark; preset and font are the
 selected theme names. Values may be oklch(), so use them as CSS values instead of parsing them.
 
-The site object carries the real site name and logo (site.name, site.logo), so a theme can
-print the configured name instead of hardcoding one.
+The site object carries the real site name, logo and footer text (site.name, site.logo,
+site.footer), so a theme can print what the admin configured instead of hardcoding it.
 
 ## Limits
 
@@ -158,7 +158,7 @@ print the configured name instead of hardcoding one.
 
 ## 限制
 
-- 站点名与图标随 \`new-api-theme\` 消息的 \`site\` 字段下发（\`site.name\` / \`site.logo\`），主题可直接显示真实站点名。
+- 站点名、图标与页脚文本随 \`new-api-theme\` 消息的 \`site\` 字段下发（\`site.name\` / \`site.logo\` / \`site.footer\`），主题可直接显示设置页里填的内容。
 - ZIP ≤ 2MB,每页 ≤ 500KB,预览图 ≤ 200KB,version.txt ≤ 200 字节。
 - logo ≤ 512KB,分享图 ≤ 1MB,描述 ≤ 300 字。
 `
