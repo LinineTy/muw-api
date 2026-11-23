@@ -508,12 +508,12 @@ func ActivateInviteCode(c *gin.Context) {
 					"pow_bits":  common.ActivationPoWBitsEffective(),
 				}, nil, nil, c)
 		}
-		common.SysLog(fmt.Sprintf("钓到一条鱼: user_id=%d, code_id=%d, ip=%s, hit_count=%d, expire_at=%d, pow_passed=%v",
+		common.SysLog(fmt.Sprintf("钓鱼码命中: user_id=%d, code_id=%d, ip=%s, hit_count=%d, expire_at=%d, pow_passed=%v",
 			id, codeId, c.ClientIP(), grace.HitCount, grace.ExpireAt, powPassed))
-		model.RecordLog(id, model.LogTypeSystem, common.NewMessage("钓到一条鱼"))
+		model.RecordLog(id, model.LogTypeSystem, common.NewMessage("钓鱼码命中"))
 		// 审计独立落一条（category=security）：RecordAuditLog 自动补 IP/UA/路由/请求号，
 		// 便于在「使用日志 → 审计」按事件取证；action 机器可读，content 为展示文案。
-		model.RecordOperationAuditLog(id, c.GetInt("role"), "钓到一条鱼", c.ClientIP(),
+		model.RecordOperationAuditLog(id, c.GetInt("role"), "钓鱼码命中", c.ClientIP(),
 			"invite.trap_hit", map[string]any{
 				"code_id":   codeId,
 				"hit_count": grace.HitCount,

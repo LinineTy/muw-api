@@ -78,11 +78,11 @@ func TestActivateInviteCodeTrapStartsGraceWithoutDisabling(t *testing.T) {
 		Where("redemption_id = ? AND user_id = ?", code.Id, user.Id).Count(&useCount).Error)
 	assert.Equal(t, int64(1), useCount)
 
-	// 系统日志文案：钓到一条鱼。
+	// 系统日志文案：钓鱼码命中。
 	var logs []model.Log
 	require.NoError(t, db.Where("user_id = ? AND type = ?", user.Id, model.LogTypeSystem).Find(&logs).Error)
 	require.Len(t, logs, 1)
-	assert.Equal(t, "钓到一条鱼", logs[0].Content)
+	assert.Equal(t, "钓鱼码命中", logs[0].Content)
 
 	// 审计独立落一条（category=security，action=invite.trap_hit），params 带截止时间。
 	var audits []model.AuditLog
@@ -90,7 +90,7 @@ func TestActivateInviteCodeTrapStartsGraceWithoutDisabling(t *testing.T) {
 		Find(&audits).Error)
 	require.Len(t, audits, 1)
 	assert.Equal(t, "invite.trap_hit", audits[0].Action)
-	assert.Equal(t, "钓到一条鱼", audits[0].Content)
+	assert.Equal(t, "钓鱼码命中", audits[0].Content)
 	assert.Contains(t, audits[0].Other.Op.Params, "code_id")
 	assert.Contains(t, audits[0].Other.Op.Params, "expire_at")
 
