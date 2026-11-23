@@ -381,8 +381,8 @@ export function RiskControlSection({ defaultValues }: RiskControlSectionProps) {
     })
   }, [repeatTiersField.fields.length])
 
-  // 接入方式预设：本站套娃（自动内部 base_url + 分组/模型联动 + 内部 token）vs 自定义端点。
-  // 初始按已配置 base_url 判断：空/回环地址视为套娃预设，其它视为自定义。
+  // 接入方式预设：内部回环（自动内部 base_url + 分组/模型联动 + 内部 token）vs 自定义端点。
+  // 初始按已配置 base_url 判断：空/回环地址视为内部回环预设，其它视为自定义。
   const [mode, setMode] = useState<'site' | 'custom'>(() => {
     const b =
       defaultValues['credit_score_setting.marker_analysis_base_url'] ?? ''
@@ -391,7 +391,7 @@ export function RiskControlSection({ defaultValues }: RiskControlSectionProps) {
       : 'custom'
   })
 
-  // 套娃内部 token：状态（已配置尾号/分组 + 内部 base_url 自动推断）、全量分组、本站模型。
+  // 内部回环 token：状态（已配置尾号/分组 + 内部 base_url 自动推断）、全量分组、本站模型。
   const { data: tokenStatus, refetch: refetchTokenStatus } = useQuery({
     queryKey: ['marker-analysis-token-status'],
     queryFn: getMarkerAnalysisTokenStatus,
@@ -1166,7 +1166,7 @@ export function RiskControlSection({ defaultValues }: RiskControlSectionProps) {
                   <SelectValue>
                     {() =>
                       mode === 'site'
-                        ? t('Use this site (local models, free)')
+                        ? t('Internal loopback (local models, free)')
                         : t('Custom OpenAI-compatible endpoint')
                     }
                   </SelectValue>
@@ -1176,7 +1176,7 @@ export function RiskControlSection({ defaultValues }: RiskControlSectionProps) {
                   alignItemWithTrigger={false}
                 >
                   <SelectItem value='site'>
-                    {t('Use this site (local models, free)')}
+                    {t('Internal loopback (local models, free)')}
                   </SelectItem>
                   <SelectItem value='custom'>
                     {t('Custom OpenAI-compatible endpoint')}
@@ -1492,7 +1492,7 @@ export function RiskControlSection({ defaultValues }: RiskControlSectionProps) {
                   </div>
                   <p className='text-muted-foreground text-xs'>
                     {t(
-                      'When the analysis base URL points at this site itself (nested), the analysis request authenticates with this token. It is bound to the root user, only reachable from local loopback (127.0.0.1/::1), never expires and has unlimited quota; your own relay recognizes it and skips sensitive-word checks, conversation retention and credit deductions. Regenerating immediately disables the previous token. Changing the analysis group requires regenerating the token.'
+                      'When the analysis base URL points at this site itself (internal loopback), the analysis request authenticates with this token. It is bound to the root user, only reachable from local loopback (127.0.0.1/::1), never expires and has unlimited quota; your own relay recognizes it and skips sensitive-word checks, conversation retention and credit deductions. Regenerating immediately disables the previous token. Changing the analysis group requires regenerating the token.'
                     )}
                   </p>
                 </div>
