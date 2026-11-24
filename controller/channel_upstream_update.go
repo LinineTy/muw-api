@@ -413,12 +413,14 @@ func fetchChannelUpstreamModelIDs(channel *model.Channel) ([]string, error) {
 	}
 
 	if channel.Type == constant.ChannelTypeGemini {
-		key, _, apiErr := channel.GetNextEnabledKey()
+		key, _, account, apiErr := channel.GetNextEnabledKeyWithAccount()
 		if apiErr != nil {
 			return nil, fmt.Errorf("获取渠道密钥失败: %w", apiErr)
 		}
 		key = strings.TrimSpace(key)
-		models, err := gemini.FetchGeminiModels(baseURL, key, channel.GetSetting())
+		setting := channel.GetSetting()
+		setting.Keyless = channel.IsKeylessFor(account)
+		models, err := gemini.FetchGeminiModels(baseURL, key, setting)
 		if err != nil {
 			return nil, err
 		}
@@ -474,19 +476,20 @@ func fetchChannelUpstreamModelIDs(channel *model.Channel) ([]string, error) {
 		}
 	}
 
-	key, _, apiErr := channel.GetNextEnabledKey()
+	key, _, account, apiErr := channel.GetNextEnabledKeyWithAccount()
 	if apiErr != nil {
 		return nil, fmt.Errorf("获取渠道密钥失败: %w", apiErr)
 	}
 	key = strings.TrimSpace(key)
+	keyless := channel.IsKeylessFor(account)
 
-	headers, err := buildFetchModelsHeaders(channel, key)
+	headers, err := buildFetchModelsHeaders(channel, key, keyless)
 	if err != nil {
 		return nil, sanitizeFetchModelsError(err, key)
 	}
 
 	body, err := getFetchModelsResponseBody(http.MethodGet, url, channel, headers)
-	if err != nil && channel.Type == constant.ChannelTypeAnthropic && isFetchModelsAuthFailure(err) {
+	if err != nil && !keyless && channel.Type == constant.ChannelTypeAnthropic && isFetchModelsAuthFailure(err) {
 		// Anthropic 协议兼容网关（如 OpenDesign 的 amr-link）：只认 Authorization: Bearer，
 		// 用 x-api-key 打 /v1/models 会 401。换 Bearer 再试一次，两次都失败才报错。
 		bearerHeaders := GetAuthHeader(key)

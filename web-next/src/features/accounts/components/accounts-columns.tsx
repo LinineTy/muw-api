@@ -47,7 +47,7 @@ import { CHANNEL_TYPE_OPTIONS } from '@/features/channels/constants'
 import { formatCurrencyUSD } from '@/lib/format'
 
 import { isCodingPlanMonitored } from '../constants'
-import { accountHasProxy } from '../setting'
+import { accountHasProxy, readAccountKeyless } from '../setting'
 import { ACCOUNT_STATUS, type AccountListItem } from '../types'
 import { BalanceRefreshButton } from './balance-refresh-button'
 import { CodingPlanQuotaCell } from './coding-plan-quota-cell'
@@ -208,6 +208,11 @@ export function useAccountsColumns(options: {
             {row.original.account.auto_generated && (
               <Badge variant='secondary' className='text-[10px]'>
                 {t('Auto')}
+              </Badge>
+            )}
+            {readAccountKeyless(row.original.account.setting) && (
+              <Badge variant='secondary' className='text-[10px]'>
+                {t('Keyless')}
               </Badge>
             )}
             {row.original.account.channel_info?.is_multi_key && (

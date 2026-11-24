@@ -495,9 +495,9 @@ func (channel *Channel) getNextKeyAcrossAccountsExcept(exclude func(*Account) bo
 			// 多 key 失败计数/套餐自动启停逻辑处置）。
 			continue
 		}
-		// 空 key 对"允许空密钥"的渠道（如 OpenCode Zen 免费套餐）是合法凭证，
-		// 不能当"没可用 key"跳过，否则这类渠道挂上账户后必然报 no available account keys。
-		if strings.TrimSpace(key) == "" && !constant.ChannelTypeAllowsEmptyKey(channel.Type) {
+		// 空 key 对"允许空密钥"的渠道（如 OpenCode Zen 免费套餐）或显式免密的账户
+		// 是合法凭证，不能当"没可用 key"跳过。
+		if strings.TrimSpace(key) == "" && !account.IsKeyless() && !constant.ChannelTypeAllowsEmptyKey(channel.Type) {
 			continue
 		}
 		return key, keyIndex, account, nil

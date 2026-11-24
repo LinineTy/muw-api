@@ -351,6 +351,20 @@ func Relay(c *gin.Context, relayFormat types.RelayFormat) {
 				logger.LogInfo(c, fmt.Sprintf("换渠道重试（限速）：%s", channelErr.Error()))
 				continue
 			}
+			// 选中的渠道给不出凭证（账户全停用 / 无可用 key）：这是一次渠道级
+			// 选路失败，换下一条渠道继续，别让整条请求停在半路。
+			if channelErr.GetErrorCode() == types.ErrorCodeChannelNoAvailableKey &&
+				retryParam.GetRetry() < retryCeiling {
+				channelID := common.GetContextKeyInt(c, constant.ContextKeyChannelId)
+				if channelID > 0 {
+					service.AppendUsedChannel(c, channelID)
+					service.RecordChannelRoutingSkip(c, channelID, common.GetContextKeyString(c, constant.ContextKeyChannelName), "no_available_key")
+				}
+				logger.LogInfo(c, fmt.Sprintf("换渠道重试（无可用凭证）：%s", channelErr.Error()))
+				newAPIError = channelErr
+				lastAttemptChannel = nil
+				continue
+			}
 			logger.LogError(c, channelErr.Error())
 			newAPIError = channelErr
 			// 这次没打到任何渠道：别让上一轮留下的渠道被当成本次失败的归属。

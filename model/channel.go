@@ -602,6 +602,16 @@ func (channel *Channel) GetNextEnabledKeyWithAccount() (string, int, *Account, *
 	return channel.GetNextEnabledKeyWithAccountExcept(nil)
 }
 
+// IsKeylessFor reports whether the credential selected for this attempt needs no
+// upstream secret. Bound accounts carry the flag per credential; legacy channels
+// carry it in their own settings.
+func (channel *Channel) IsKeylessFor(account *Account) bool {
+	if account != nil {
+		return account.IsKeyless()
+	}
+	return channel.GetSetting().Keyless
+}
+
 // GetNextEnabledKeyWithAccountExcept 同 GetNextEnabledKeyWithAccount，但允许调用方按账户
 // 排除：模型自动禁用的余量规则据此让某个账户暂时不服务某些模型（渠道还有别的账户就照常
 // 服务）。exclude 为 nil 时与不带排除完全一致。
@@ -627,6 +637,9 @@ func (channel *Channel) GetNextEnabledKeyWithAccountExcept(exclude func(*Account
 
 // getNextKeyFromOwnKeys 渠道自身 key 列的选路：只在渠道没有绑定账户时走到。
 func (channel *Channel) getNextKeyFromOwnKeys() (string, int, *types.NewAPIError) {
+	if channel.GetSetting().Keyless {
+		return "", 0, nil
+	}
 	// If not in multi-key mode, return the original key string directly.
 	if !channel.ChannelInfo.IsMultiKey {
 		return channel.Key, 0, nil
@@ -1721,6 +1734,9 @@ func (channel *Channel) ValidateSettings() error {
 	}
 	if _, err := common.ParseProxyURLStrict(channelParams.Proxy); err != nil {
 		return fmt.Errorf("invalid channel proxy: %w", err)
+	}
+	if channelParams.Keyless && channel.ChannelInfo.IsMultiKey {
+		return fmt.Errorf("keyless mode cannot be combined with multi-key mode")
 	}
 	if err := channelParams.ValidateHTTPTransport(); err != nil {
 		return err

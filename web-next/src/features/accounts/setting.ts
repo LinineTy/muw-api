@@ -103,6 +103,24 @@ export function accountHasProxy(setting?: string | null): boolean {
   return readAccountProxyId(setting) > 0 || readAccountProxy(setting) !== ''
 }
 
+/** 免密访问：选路接受空 key，出站不发送鉴权头。 */
+export function readAccountKeyless(setting?: string | null): boolean {
+  return parseSetting(setting).keyless === true
+}
+
+export function writeAccountKeyless(
+  setting: string | null | undefined,
+  keyless: boolean
+): string {
+  const parsed = parseSetting(setting)
+  if (keyless) {
+    parsed.keyless = true
+  } else {
+    delete parsed.keyless
+  }
+  return stringify(parsed)
+}
+
 /** 被「停用规则」停用后的自动恢复探测间隔（分钟）；空 = 走全局默认。 */
 export function readAccountProbeInterval(setting?: string | null): string {
   return readNumber(parseSetting(setting), 'probe_interval_min')

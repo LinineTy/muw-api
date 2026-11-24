@@ -153,6 +153,21 @@ func RecordAccountRoutingSkip(c *gin.Context, channelID int, channelName string,
 	RequestPolicy(c).AddEvent(event)
 }
 
+// RecordChannelRoutingSkip records a channel-level selection skip that is not
+// attributed to an upstream response (for example a channel with no usable
+// credential). The event keeps the reason visible in the request log.
+func RecordChannelRoutingSkip(c *gin.Context, channelID int, channelName, reason string) {
+	if c == nil || channelID <= 0 {
+		return
+	}
+	event := PolicyEvent{
+		ChannelID:   channelID,
+		ChannelName: channelName,
+		Decision:    PolicyDecision{Action: "skip", Reason: reason, Source: "routing"},
+	}
+	RequestPolicy(c).AddEvent(event)
+}
+
 // NoteBackoff 给最近一条决策事件补上"随后的退避等待"：这次重试等了多久，日志里直接可读。
 func (s *RequestPolicyState) NoteBackoff(wait time.Duration) {
 	if s == nil || wait <= 0 {

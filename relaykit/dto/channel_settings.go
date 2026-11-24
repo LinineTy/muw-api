@@ -47,6 +47,10 @@ type ChannelSettings struct {
 	RetryRemoveStatusCodes string `json:"retry_remove_status_codes,omitempty"`
 	// RetryTimes 渠道级重试次数上限（）。留空 = 跟随全局 RetryTimes。
 	RetryTimes *int `json:"retry_times,omitempty"`
+	// Keyless marks a credential that needs no upstream secret (self-hosted
+	// addition). Selection accepts an empty key and outbound requests carry no
+	// auth header. Ignored when multi-key mode is on.
+	Keyless bool `json:"keyless,omitempty"`
 	// TLSInsecureSkipVerify accepts upstream certificates that fail
 	// verification, such as self-signed ones, for this channel only.
 	TLSInsecureSkipVerify bool `json:"tls_insecure_skip_verify,omitempty"`

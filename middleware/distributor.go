@@ -144,7 +144,7 @@ func Distribute() func(c *gin.Context) {
 		}
 		common.SetContextKey(c, constant.ContextKeyRequestStartTime, time.Now())
 		// 这一行的返回值上游是丢掉的：任务取结果那条路 channel 本来就是 nil，不选渠道。
-		// 限速是这里新加的、必须当场拦住，别的错误照旧不管。
+		// 限速与“渠道给不出凭证”是这里要当场处理的，别的错误照旧不管。
 		//
 		// 渠道桶（渠道 / 渠道×模型 / 渠道×模型组 / 用户×渠道…）超限只说明这一条渠道满了：
 		// 换下一条渠道（下一个优先级档）继续选，不把整次请求否掉；用户侧桶对所有渠道一致，
@@ -156,12 +156,13 @@ func Distribute() func(c *gin.Context) {
 			if setupErr == nil {
 				break
 			}
-			if setupErr.GetErrorCode() != types.ErrorCodeRateLimitExceeded ||
-				types.IsSkipRetryError(setupErr) || hop >= common.RetryTimes {
+			retryableSetup := setupErr.GetErrorCode() == types.ErrorCodeRateLimitExceeded ||
+				setupErr.GetErrorCode() == types.ErrorCodeChannelNoAvailableKey
+			if !retryableSetup || types.IsSkipRetryError(setupErr) || hop >= common.RetryTimes {
 				break
 			}
 			service.AppendUsedChannel(c, channel.Id)
-			logger.LogInfo(c, fmt.Sprintf("换渠道重试（限速）：%s", setupErr.Error()))
+			logger.LogInfo(c, fmt.Sprintf("换渠道重试：%s", setupErr.Error()))
 			next, _, selectErr := service.SelectChannelForRequest(c, modelRequest.Model, &service.RetryParam{
 				Ctx:         c,
 				ModelName:   modelRequest.Model,
@@ -176,10 +177,14 @@ func Distribute() func(c *gin.Context) {
 			channel = next
 			blockedChannel = next
 		}
-		if setupErr != nil && setupErr.GetErrorCode() == types.ErrorCodeRateLimitExceeded {
+		if setupErr != nil {
 			// 换过渠道也都被拒：Relay 还没进入，健康度不会记，日志在这里补一条，
-			// 归属到真正被拒的那条渠道。
-			service.RecordSystemRejectLog(c, nil, setupErr, modelRequest.Model, blockedChannel.Id)
+			// 归属到真正被拒的那条渠道。除限速外，渠道给不出凭证也走这里。
+			channelID := 0
+			if blockedChannel != nil {
+				channelID = blockedChannel.Id
+			}
+			service.RecordSystemRejectLog(c, nil, setupErr, modelRequest.Model, channelID)
 			abortWithOpenAiMessage(c, setupErr.StatusCode, setupErr.Error())
 			return
 		}
@@ -736,6 +741,7 @@ func SetupContextForSelectedChannel(c *gin.Context, channel *model.Channel, mode
 	}
 	if newAPIError != nil {
 		// 本次尝试没拿到凭证：清掉上一次尝试残留的账户，日志才不会把这次失败记到别的账户上。
+		common.SetContextKey(c, constant.ContextKeyBlockedChannelId, channel.Id)
 		common.SetContextKey(c, constant.ContextKeyChannelAccountId, 0)
 		common.SetContextKey(c, constant.ContextKeyChannelAccountName, "")
 		if accountRateLimited != nil {
@@ -744,6 +750,14 @@ func SetupContextForSelectedChannel(c *gin.Context, channel *model.Channel, mode
 			return accountRateLimited
 		}
 		return newAPIError
+	}
+	// Keyless follows the account selected for this attempt: a channel may rotate
+	// across accounts, and the channel's primary account setting is not the one
+	// that produced this credential.
+	keyless := channel.IsKeylessFor(account)
+	if setting, ok := common.GetContextKeyType[dto.ChannelSettings](c, constant.ContextKeyChannelSetting); ok {
+		setting.Keyless = keyless
+		common.SetContextKey(c, constant.ContextKeyChannelSetting, setting)
 	}
 	// 审计用：这次实际打到第几把。凭证可能来自渠道自己的 key 列，也可能来自被绑定的
 	// 多 key 账户 —— 两者都要写明，否则挂多秘钥账户的请求在日志里只剩账户名。

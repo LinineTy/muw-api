@@ -291,6 +291,7 @@ export const channelFormSchema = z
     retry_remove_status_codes: z.string().nullish(),
     retry_times: z.number().int().optional(),
     pass_through_body_enabled: z.boolean().optional(),
+    keyless: z.boolean().optional(),
     responses_websocket_enabled: z.boolean().optional(),
     system_prompt: z.string().optional(),
     system_prompt_override: z.boolean().optional(),
@@ -508,6 +509,7 @@ export const CHANNEL_FORM_DEFAULT_VALUES: ChannelFormValues = {
   retry_remove_status_codes: '',
   retry_times: undefined,
   pass_through_body_enabled: false,
+  keyless: false,
   responses_websocket_enabled: false,
   system_prompt: '',
   system_prompt_override: false,
@@ -561,6 +563,7 @@ export function transformChannelToFormDefaults(
     ip_family: '' as IpFamilyValue,
     tls_insecure_skip_verify: false,
     pass_through_body_enabled: false,
+    keyless: false,
     responses_websocket_enabled: false,
     system_prompt: '',
     system_prompt_override: false,
@@ -588,6 +591,7 @@ export function transformChannelToFormDefaults(
         ip_family: normalizeIpFamily(parsed.ip_family),
         tls_insecure_skip_verify: parsed.tls_insecure_skip_verify === true,
         pass_through_body_enabled: parsed.pass_through_body_enabled || false,
+        keyless: parsed.keyless === true,
         responses_websocket_enabled:
           parsed.responses_websocket_enabled === true,
         system_prompt: parsed.system_prompt || '',
@@ -777,6 +781,7 @@ export function buildSettingJSON(formData: ChannelFormValues): string {
     thinking_to_content: formData.thinking_to_content || false,
     proxy: formData.proxy?.trim() || '',
     pass_through_body_enabled: formData.pass_through_body_enabled === true,
+    keyless: formData.keyless === true ? true : undefined,
     responses_websocket_enabled:
       supportsResponsesWebSocket(formData.type) &&
       formData.responses_websocket_enabled === true,

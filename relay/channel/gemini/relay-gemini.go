@@ -620,7 +620,9 @@ func FetchGeminiModels(baseURL, apiKey string, setting dto.ChannelSettings) ([]s
 			return nil, fmt.Errorf("failed to create request: %v", err)
 		}
 
-		request.Header.Set("x-goog-api-key", apiKey)
+		if !setting.Keyless {
+			request.Header.Set("x-goog-api-key", apiKey)
+		}
 
 		response, err := client.Do(request)
 		if err != nil {

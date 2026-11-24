@@ -324,20 +324,24 @@ func GetAllChannels(c *gin.Context) {
 	return
 }
 
-func buildFetchModelsHeaders(channel *model.Channel, key string) (http.Header, error) {
+func buildFetchModelsHeaders(channel *model.Channel, key string, keyless bool) (http.Header, error) {
 	var headers http.Header
-	switch channel.Type {
-	case constant.ChannelTypeAnthropic:
-		headers = GetClaudeAuthHeader(key)
-	case constant.ChannelTypeOpenCodeZen:
-		// OpenCode Zen 未填密钥时用 public 匿名访问免费套餐
-		if strings.TrimSpace(key) == "" {
-			headers = GetAuthHeader(opencodezen.PublicApiKey)
-		} else {
+	if keyless && channel.Type != constant.ChannelTypeOpenCodeZen {
+		headers = http.Header{}
+	} else {
+		switch channel.Type {
+		case constant.ChannelTypeAnthropic:
+			headers = GetClaudeAuthHeader(key)
+		case constant.ChannelTypeOpenCodeZen:
+			// OpenCode Zen 未填密钥时用 public 匿名访问免费套餐
+			if strings.TrimSpace(key) == "" {
+				headers = GetAuthHeader(opencodezen.PublicApiKey)
+			} else {
+				headers = GetAuthHeader(key)
+			}
+		default:
 			headers = GetAuthHeader(key)
 		}
-	default:
-		headers = GetAuthHeader(key)
 	}
 
 	if err := applyFetchModelsHeaderOverrides(channel, key, headers); err != nil {

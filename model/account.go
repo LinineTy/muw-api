@@ -123,10 +123,19 @@ func parseKeyJSONArray(raw string) ([]string, bool) {
 	return res, true
 }
 
+// IsKeyless reports whether the account uses keyless upstream access. The stored
+// key is ignored in that mode, including any multi-key state.
+func (account *Account) IsKeyless() bool {
+	return account != nil && account.GetSetting().Keyless
+}
+
 // GetNextEnabledKey 按 ChannelInfo.MultiKeyMode 返回一个可用 key。
 // 多渠道共享同一账户（缓存路径共享 *Account 指针 / DB 路径每次新查），轮询索引与
 // key 启停状态都在 account.ChannelInfo 上，锁按账户 id——共享账户的并发轮询安全。
 func (account *Account) GetNextEnabledKey() (string, int, *types.NewAPIError) {
+	if account.IsKeyless() {
+		return "", 0, nil
+	}
 	if !account.ChannelInfo.IsMultiKey {
 		return account.Key, 0, nil
 	}

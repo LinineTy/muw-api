@@ -347,6 +347,7 @@ func DoApiRequest(a Adaptor, c *gin.Context, info *common.RelayInfo, requestBody
 	if err != nil {
 		return nil, fmt.Errorf("setup request header failed: %w", err)
 	}
+	ApplyKeylessAuthPolicy(info, &headers)
 	// 在 SetupRequestHeader 之后应用 Header Override，确保用户设置优先级最高
 	// 这样可以覆盖默认的 Authorization header 设置
 	if err = ApplyHeaderOverride(info, c, req); err != nil {
@@ -391,6 +392,7 @@ func DoFormRequest(a Adaptor, c *gin.Context, info *common.RelayInfo, requestBod
 	if err != nil {
 		return nil, fmt.Errorf("setup request header failed: %w", err)
 	}
+	ApplyKeylessAuthPolicy(info, &headers)
 	// 在 SetupRequestHeader 之后应用 Header Override，确保用户设置优先级最高
 	// 这样可以覆盖默认的 Authorization header 设置
 	if err = ApplyHeaderOverride(info, c, req); err != nil {
@@ -421,6 +423,7 @@ func DoWssRequest(a Adaptor, c *gin.Context, info *common.RelayInfo, requestBody
 	if err != nil {
 		return nil, fmt.Errorf("setup request header failed: %w", err)
 	}
+	ApplyKeylessAuthPolicy(info, &targetHeader)
 	// 在 SetupRequestHeader 之后应用 Header Override，确保用户设置优先级最高
 	// 这样可以覆盖默认的 Authorization header 设置
 	headerOverride, err := processHeaderOverride(info, c)
@@ -467,6 +470,34 @@ func toWebSocketURL(raw string) string {
 	default:
 		return raw
 	}
+}
+
+// ApplyKeylessAuthPolicy removes credential headers that adaptors set for a
+// keyless credential. It runs after SetupRequestHeader and before header
+// overrides, so an explicit override can still add authentication back.
+func ApplyKeylessAuthPolicy(info *common.RelayInfo, header *http.Header) {
+	if info == nil || info.ChannelMeta == nil || header == nil || !info.ChannelSetting.Keyless {
+		return
+	}
+	// OpenCode Zen supplies its own public credential for the free tier; keep it.
+	if info.ChannelType == appconstant.ChannelTypeOpenCodeZen {
+		return
+	}
+	for _, name := range []string{"Authorization", "X-Api-Key", "Api-Key", "X-Goog-Api-Key"} {
+		header.Del(name)
+	}
+	protocol := header.Get("Sec-WebSocket-Protocol")
+	if protocol == "" {
+		return
+	}
+	parts := strings.Split(protocol, ",")
+	kept := parts[:0]
+	for _, part := range parts {
+		if !strings.HasPrefix(strings.TrimSpace(part), "openai-insecure-api-key.") {
+			kept = append(kept, part)
+		}
+	}
+	header.Set("Sec-WebSocket-Protocol", strings.Join(kept, ","))
 }
 
 func DoRequest(c *gin.Context, req *http.Request, info *common.RelayInfo) (*http.Response, error) {

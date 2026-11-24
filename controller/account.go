@@ -226,6 +226,10 @@ func validateAccount(account *model.Account, isAdd bool) error {
 		// 账户允许空密钥吗？渠道侧 OpenCode Zen 允许；账户是凭证载体，允许空密钥
 		//（由绑定渠道的类型决定是否可用），不做强校验。
 	}
+	keyless := account.GetSetting().Keyless
+	if keyless && account.ChannelInfo.IsMultiKey {
+		return fmt.Errorf("免密账户不支持多密钥模式")
+	}
 	// 编码套餐自动启停阈值校验（与渠道侧同规则）。
 	if account.CodingPlanDisableThreshold != nil {
 		d := *account.CodingPlanDisableThreshold
@@ -252,6 +256,9 @@ func validateAccount(account *model.Account, isAdd bool) error {
 	ruleOn := strings.TrimSpace(account.DisableStatusCodes) != ""
 	if planOn && ruleOn {
 		return fmt.Errorf("编码套餐监控与手动停用规则只能开一个")
+	}
+	if keyless && planOn {
+		return fmt.Errorf("免密账户不支持编码套餐监控")
 	}
 	return nil
 }
@@ -677,6 +684,10 @@ func UpdateAccountBalance(c *gin.Context) {
 	}
 	if account.ChannelInfo.IsMultiKey {
 		common.ApiErrorMsg(c, "多密钥账户不支持余额查询")
+		return
+	}
+	if account.IsKeyless() {
+		common.ApiErrorMsg(c, "免密账户不支持余额查询")
 		return
 	}
 	balance, err := updateAccountBalanceFromUpstream(account)

@@ -64,9 +64,11 @@ import {
   updateAccount,
 } from '../api'
 import {
+  readAccountKeyless,
   readAccountProbeInterval,
   readAccountProxy,
   readAccountProxyId,
+  writeAccountKeyless,
   writeAccountProbeInterval,
   writeAccountProxy,
   writeAccountProxyId,
@@ -99,6 +101,7 @@ export function AccountMutateDrawer({
   const [type, setType] = useState(1)
   const [key, setKey] = useState('')
   const [keyTouched, setKeyTouched] = useState(false)
+  const [keyless, setKeyless] = useState(false)
   const [baseURL, setBaseURL] = useState('')
   const [remark, setRemark] = useState('')
   const [accountSetting, setAccountSetting] = useState('')
@@ -151,18 +154,25 @@ export function AccountMutateDrawer({
         setBaseURL(account.base_url ?? '')
         setRemark(account.remark ?? '')
         setAccountSetting(account.setting ?? '')
+        setKeyless(readAccountKeyless(account.setting))
         const boundProxyId = readAccountProxyId(account.setting)
         const rawProxy = readAccountProxy(account.setting)
         setProxyId(boundProxyId)
         setProxy(rawProxy)
         setProxyMode(boundProxyId > 0 ? 'select' : rawProxy ? 'manual' : 'none')
         setProbeInterval(readAccountProbeInterval(account.setting))
-        setIsMultiKey(Boolean(account.channel_info?.is_multi_key))
+        setIsMultiKey(
+          readAccountKeyless(account.setting)
+            ? false
+            : Boolean(account.channel_info?.is_multi_key)
+        )
         setMultiKeyMode(account.channel_info?.multi_key_mode ?? 'polling')
         setStatus(account.status)
         const provider = account.coding_plan_provider ?? ''
         setPlanEnabled(
-          provider !== '' && provider !== CODING_PLAN_PROVIDER_DISABLED
+          !readAccountKeyless(account.setting) &&
+            provider !== '' &&
+            provider !== CODING_PLAN_PROVIDER_DISABLED
         )
         if (provider && provider !== CODING_PLAN_PROVIDER_DISABLED) {
           setPlanProvider(provider)
@@ -205,7 +215,7 @@ export function AccountMutateDrawer({
 
   // 空密钥对「允许空密钥」的类型（OpenCode Zen 免费档）是合法凭证，账户侧不该拦：
   // 后端 validateAccount 同样放行，判据同 constant.ChannelTypeAllowsEmptyKey。
-  const emptyKeyAllowed = type === CHANNEL_TYPE_OPENCODE_ZEN
+  const emptyKeyAllowed = keyless || type === CHANNEL_TYPE_OPENCODE_ZEN
 
   // 解析本次保存要落库的代理引用：手填就先建好（同址复用后端会返回既有 id），
   // 再把 proxy_id 写进 setting；老 proxy 字符串在走实体引用后清掉，避免两份真相。
@@ -237,9 +247,12 @@ export function AccountMutateDrawer({
           name,
           base_url: baseURL,
           remark,
-          setting: writeAccountProbeInterval(
-            await resolveProxySetting(accountSetting),
-            probeInterval
+          setting: writeAccountKeyless(
+            writeAccountProbeInterval(
+              await resolveProxySetting(accountSetting),
+              probeInterval
+            ),
+            keyless
           ),
           status,
           multi_key_mode: isMultiKey ? multiKeyMode : undefined,
@@ -272,9 +285,12 @@ export function AccountMutateDrawer({
           key,
           base_url: baseURL,
           remark,
-          setting: writeAccountProbeInterval(
-            await resolveProxySetting(null),
-            probeInterval
+          setting: writeAccountKeyless(
+            writeAccountProbeInterval(
+              await resolveProxySetting(null),
+              probeInterval
+            ),
+            keyless
           ),
           is_multi_key: isMultiKey,
           multi_key_mode: multiKeyMode,
@@ -373,7 +389,28 @@ export function AccountMutateDrawer({
                 </SelectContent>
               </Select>
             </div>
-            <div className='space-y-1.5'>
+            <div className='flex items-center justify-between rounded-lg border p-3'>
+              <div className='space-y-0.5'>
+                <p className='text-sm font-medium'>{t('Keyless access')}</p>
+                <p className='text-muted-foreground text-xs'>
+                  {t(
+                    'Send no Authorization or API key header. The upstream must allow anonymous access.'
+                  )}
+                </p>
+              </div>
+              <Switch
+                aria-label={t('Keyless access')}
+                checked={keyless}
+                onCheckedChange={(v) => {
+                  setKeyless(v)
+                  if (v) {
+                    setIsMultiKey(false)
+                    setPlanEnabled(false)
+                  }
+                }}
+              />
+            </div>
+            <div className={keyless ? 'hidden space-y-1.5' : 'space-y-1.5'}>
               <Label>{t('Key')}</Label>
               <Textarea
                 value={key}
@@ -404,7 +441,13 @@ export function AccountMutateDrawer({
                 </p>
               )}
             </div>
-            <div className='flex items-center justify-between rounded-lg border p-3'>
+            <div
+              className={
+                keyless
+                  ? 'hidden items-center justify-between rounded-lg border p-3'
+                  : 'flex items-center justify-between rounded-lg border p-3'
+              }
+            >
               <div className='space-y-0.5'>
                 <p className='text-sm font-medium'>{t('Multi-key mode')}</p>
                 <p className='text-muted-foreground text-xs'>
@@ -439,7 +482,7 @@ export function AccountMutateDrawer({
                 />
               </div>
             </div>
-            {isEdit && accountId !== null && (
+            {!keyless && isEdit && accountId !== null && (
               <AccountMultiKeyManager
                 accountId={accountId}
                 onKeysChanged={(total) => setIsMultiKey(total > 1)}
@@ -625,6 +668,7 @@ export function AccountMutateDrawer({
                 </div>
                 <Switch
                   aria-label={t('Coding plan quota monitoring')}
+                  disabled={keyless}
                   checked={planEnabled}
                   onCheckedChange={(v) => {
                     setPlanEnabled(v)

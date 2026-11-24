@@ -1388,6 +1388,7 @@ export function ChannelMutateDrawer({
       !isEditing &&
       type !== CHANNEL_TYPE_ADVANCED_CUSTOM &&
       !hasAccountCredential &&
+      !form.getValues('keyless') &&
       !form.getValues('key')?.trim()
     ) {
       form.setError('key', {
@@ -1744,6 +1745,7 @@ export function ChannelMutateDrawer({
       if (
         !isEditing &&
         !data.key?.trim() &&
+        !data.keyless &&
         data.type !== CHANNEL_TYPE_OPENCODE_ZEN &&
         !data.account_bindings?.length &&
         !data.account_id
@@ -4812,8 +4814,34 @@ export function ChannelMutateDrawer({
 
               {currentType === CHANNEL_TYPE_ADVANCED_CUSTOM && advancedCustomField}
 
+              {!addressFromAccount && currentType !== CHANNEL_TYPE_OPENCODE_ZEN && (
+                <FormField
+                  control={form.control}
+                  name='keyless'
+                  render={({ field }) => (
+                    <FormItem className='flex items-center justify-between rounded-lg border p-3'>
+                      <div className='space-y-0.5'>
+                        <FormLabel>{t('Keyless access')}</FormLabel>
+                        <FormDescription>
+                          {t(
+                            'Send no Authorization or API key header. The upstream must allow anonymous access.'
+                          )}
+                        </FormDescription>
+                      </div>
+                      <FormControl>
+                        <Switch
+                          disabled={sensitiveLocked}
+                          checked={field.value === true}
+                          onCheckedChange={field.onChange}
+                        />
+                      </FormControl>
+                    </FormItem>
+                  )}
+                />
+              )}
+
               {/* 凭证真相源在账户时，密钥输入区/Add Mode 整体收敛（对齐 main 的三元互斥） */}
-              {!addressFromAccount && (
+              {!addressFromAccount && !formValues.keyless && (
                 <ChannelAuthSection>
                   {!isEditing && (
                     <FormField
