@@ -612,6 +612,21 @@ func (channel *Channel) IsKeylessFor(account *Account) bool {
 	return channel.GetSetting().Keyless
 }
 
+// SettingForAccount returns the channel settings that belong to the credential
+// selected for this attempt. Account-bound channels rotate across accounts; the
+// proxy and keyless flag are credential-scoped and must follow the selected
+// account instead of staying on the channel's primary account.
+func (channel *Channel) SettingForAccount(account *Account) dto.ChannelSettings {
+	setting := channel.GetSetting()
+	if account != nil {
+		accountSetting := account.GetSetting()
+		setting.Keyless = accountSetting.Keyless
+		setting.Proxy = accountSetting.Proxy
+		setting.ProxyId = accountSetting.ProxyId
+	}
+	return setting
+}
+
 // GetNextEnabledKeyWithAccountExcept 同 GetNextEnabledKeyWithAccount，但允许调用方按账户
 // 排除：模型自动禁用的余量规则据此让某个账户暂时不服务某些模型（渠道还有别的账户就照常
 // 服务）。exclude 为 nil 时与不带排除完全一致。

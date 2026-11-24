@@ -359,7 +359,7 @@ func isUpstreamModelsEndpointUnsupported(err error) bool {
 	return false
 }
 
-func getFetchModelsResponseBody(method string, requestURL string, channel *model.Channel, headers http.Header) ([]byte, error) {
+func getFetchModelsResponseBody(method string, requestURL string, setting dto.ChannelSettings, headers http.Header) ([]byte, error) {
 	request, err := http.NewRequest(method, requestURL, nil)
 	if err != nil {
 		return nil, err
@@ -372,7 +372,6 @@ func getFetchModelsResponseBody(method string, requestURL string, channel *model
 			request.Host = headers.Get(name)
 		}
 	}
-	setting := channel.GetSetting()
 	client, err := service.GetHttpClientWithProxySettings(setting.Proxy, setting)
 	if err != nil {
 		return nil, err
@@ -418,9 +417,7 @@ func fetchChannelUpstreamModelIDs(channel *model.Channel) ([]string, error) {
 			return nil, fmt.Errorf("获取渠道密钥失败: %w", apiErr)
 		}
 		key = strings.TrimSpace(key)
-		setting := channel.GetSetting()
-		setting.Keyless = channel.IsKeylessFor(account)
-		models, err := gemini.FetchGeminiModels(baseURL, key, setting)
+		models, err := gemini.FetchGeminiModels(baseURL, key, channel.SettingForAccount(account))
 		if err != nil {
 			return nil, err
 		}
@@ -488,13 +485,14 @@ func fetchChannelUpstreamModelIDs(channel *model.Channel) ([]string, error) {
 		return nil, sanitizeFetchModelsError(err, key)
 	}
 
-	body, err := getFetchModelsResponseBody(http.MethodGet, url, channel, headers)
+	fetchSetting := channel.SettingForAccount(account)
+	body, err := getFetchModelsResponseBody(http.MethodGet, url, fetchSetting, headers)
 	if err != nil && !keyless && channel.Type == constant.ChannelTypeAnthropic && isFetchModelsAuthFailure(err) {
 		// Anthropic 协议兼容网关（如 OpenDesign 的 amr-link）：只认 Authorization: Bearer，
 		// 用 x-api-key 打 /v1/models 会 401。换 Bearer 再试一次，两次都失败才报错。
 		bearerHeaders := GetAuthHeader(key)
 		if overrideErr := applyFetchModelsHeaderOverrides(channel, key, bearerHeaders); overrideErr == nil {
-			if retryBody, retryErr := getFetchModelsResponseBody(http.MethodGet, url, channel, bearerHeaders); retryErr == nil {
+			if retryBody, retryErr := getFetchModelsResponseBody(http.MethodGet, url, fetchSetting, bearerHeaders); retryErr == nil {
 				body, err = retryBody, nil
 			}
 		}
@@ -544,7 +542,7 @@ func fetchAdvancedCustomUpstreamModelIDs(channel *model.Channel, baseURL string)
 		return nil, sanitizeFetchModelsError(err, key)
 	}
 
-	body, err := getFetchModelsResponseBody(http.MethodGet, url, channel, headers)
+	body, err := getFetchModelsResponseBody(http.MethodGet, url, channel.GetSetting(), headers)
 	if err != nil {
 		return nil, sanitizeFetchModelsError(err, key)
 	}

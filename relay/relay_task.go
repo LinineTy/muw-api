@@ -103,9 +103,7 @@ func ResolveOriginTask(c *gin.Context, info *relaycommon.RelayInfo) *dto.TaskErr
 		if newAPIError != nil {
 			return service.TaskErrorWrapper(newAPIError, "channel_no_available_key", newAPIError.StatusCode, common.UpstreamAddresses(c)...)
 		}
-		setting := ch.GetSetting()
-		setting.Keyless = ch.IsKeylessFor(account)
-		common.SetContextKey(c, constant.ContextKeyChannelSetting, setting)
+		common.SetContextKey(c, constant.ContextKeyChannelSetting, ch.SettingForAccount(account))
 		common.SetContextKey(c, constant.ContextKeyChannelKey, key)
 		common.SetContextKey(c, constant.ContextKeyChannelType, ch.Type)
 		common.SetContextKey(c, constant.ContextKeyChannelBaseUrl, ch.GetBaseURL())

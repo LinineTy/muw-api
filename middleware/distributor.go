@@ -751,14 +751,10 @@ func SetupContextForSelectedChannel(c *gin.Context, channel *model.Channel, mode
 		}
 		return newAPIError
 	}
-	// Keyless follows the account selected for this attempt: a channel may rotate
-	// across accounts, and the channel's primary account setting is not the one
-	// that produced this credential.
-	keyless := channel.IsKeylessFor(account)
-	if setting, ok := common.GetContextKeyType[dto.ChannelSettings](c, constant.ContextKeyChannelSetting); ok {
-		setting.Keyless = keyless
-		common.SetContextKey(c, constant.ContextKeyChannelSetting, setting)
-	}
+	// Proxy and keyless follow the account selected for this attempt: a channel
+	// may rotate across accounts, and the channel's primary account setting is
+	// not the one that produced this credential.
+	common.SetContextKey(c, constant.ContextKeyChannelSetting, channel.SettingForAccount(account))
 	// 审计用：这次实际打到第几把。凭证可能来自渠道自己的 key 列，也可能来自被绑定的
 	// 多 key 账户 —— 两者都要写明，否则挂多秘钥账户的请求在日志里只剩账户名。
 	keySlot := 0

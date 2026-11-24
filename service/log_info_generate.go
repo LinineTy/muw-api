@@ -4,6 +4,7 @@ import (
 	"encoding/base64"
 	"fmt"
 	"math"
+	"net/url"
 	"strings"
 
 	"github.com/QuantumNous/new-api/common"
@@ -66,6 +67,24 @@ func appendRequestPath(ctx *gin.Context, relayInfo *relaycommon.RelayInfo, other
 	}
 }
 
+// sanitizeProxyForAudit keeps the proxy identity useful for operators without
+// exposing credentials: scheme, host and port only.
+func sanitizeProxyForAudit(raw string) string {
+	raw = strings.TrimSpace(raw)
+	if raw == "" {
+		return ""
+	}
+	parsed, err := url.Parse(raw)
+	if err != nil || parsed.Host == "" {
+		return "***"
+	}
+	parsed.User = nil
+	parsed.Path = ""
+	parsed.RawQuery = ""
+	parsed.Fragment = ""
+	return parsed.String()
+}
+
 // AppendRelayLogAdminInfo records relay routing and conversion diagnostics in
 // the admin-only scope shared by successful and failed request logs.
 func AppendRelayLogAdminInfo(ctx *gin.Context, relayInfo *relaycommon.RelayInfo, other *model.LogOther) {
@@ -94,6 +113,19 @@ func AppendRelayLogAdminInfo(ctx *gin.Context, relayInfo *relaycommon.RelayInfo,
 	if relayInfo != nil && relayInfo.ChannelMeta != nil && relayInfo.ChannelSetting.Keyless {
 		other.SetAdmin("keyless", true)
 	}
+	setting, _ := common.GetContextKeyType[dto.ChannelSettings](ctx, constant.ContextKeyChannelSetting)
+	if relayInfo != nil && relayInfo.ChannelMeta != nil {
+		setting = relayInfo.ChannelSetting
+	}
+	proxy := strings.TrimSpace(setting.Proxy)
+	proxyInfo := map[string]any{"used": proxy != ""}
+	if setting.ProxyId > 0 {
+		proxyInfo["id"] = setting.ProxyId
+	}
+	if proxy != "" {
+		proxyInfo["url"] = sanitizeProxyForAudit(proxy)
+	}
+	other.SetAdmin("proxy", proxyInfo)
 
 	AppendChannelAffinityAdminInfo(ctx, other)
 	if events := RequestPolicy(ctx).Events(); len(events) > 0 {
