@@ -196,6 +196,7 @@ export function SpaceOrdersTab() {
       {
         id: 'actions',
         header: t('Actions'),
+        meta: { pinned: 'right' as const },
         cell: ({ row }) => {
           if (!isAdmin || row.original.status !== 'pending') return null
           const tradeNo = row.original.trade_no

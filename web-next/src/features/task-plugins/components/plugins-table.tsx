@@ -281,6 +281,7 @@ export function PluginsTable(props: PluginsTableProps) {
       },
       {
         id: 'actions',
+        meta: { pinned: 'right' as const },
         cell: ({ row }) => (
           <DropdownMenu>
             <DropdownMenuTrigger

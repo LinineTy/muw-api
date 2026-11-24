@@ -17,6 +17,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { useQuery } from '@tanstack/react-query'
+import { Pencil, Trash2 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
@@ -44,6 +45,12 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from '@/components/ui/tooltip'
 import { COMMON_TIMEZONES } from '@/features/pricing/lib/billing-expr'
 import { api } from '@/lib/api'
 
@@ -373,26 +380,45 @@ export function ModelGuardSection() {
                     </span>
                   ) : null}
                 </div>
-                <div className='flex shrink-0 items-center gap-1'>
-                  <Switch
-                    checked={rule.enabled}
-                    onCheckedChange={() => void toggleRule(rule)}
-                  />
-                  <Button
-                    variant='ghost'
-                    size='sm'
-                    onClick={() => setDraft(rule)}
-                  >
-                    {t('Edit')}
-                  </Button>
-                  <Button
-                    variant='ghost'
-                    size='sm'
-                    onClick={() => setPendingDelete(rule)}
-                  >
-                    {t('Delete')}
-                  </Button>
-                </div>
+                <TooltipProvider delay={100}>
+                  <div className='flex shrink-0 items-center gap-1'>
+                    <Switch
+                      checked={rule.enabled}
+                      onCheckedChange={() => void toggleRule(rule)}
+                    />
+                    <Tooltip>
+                      <TooltipTrigger
+                        render={
+                          <Button
+                            variant='ghost'
+                            size='icon-sm'
+                            aria-label={t('Edit')}
+                            onClick={() => setDraft(rule)}
+                          />
+                        }
+                      >
+                        <Pencil className='size-3.5' />
+                      </TooltipTrigger>
+                      <TooltipContent>{t('Edit')}</TooltipContent>
+                    </Tooltip>
+                    <Tooltip>
+                      <TooltipTrigger
+                        render={
+                          <Button
+                            variant='ghost'
+                            size='icon-sm'
+                            aria-label={t('Delete')}
+                            onClick={() => setPendingDelete(rule)}
+                            className='text-destructive hover:text-destructive'
+                          />
+                        }
+                      >
+                        <Trash2 className='size-3.5' />
+                      </TooltipTrigger>
+                      <TooltipContent>{t('Delete')}</TooltipContent>
+                    </Tooltip>
+                  </div>
+                </TooltipProvider>
               </div>
             )
           })

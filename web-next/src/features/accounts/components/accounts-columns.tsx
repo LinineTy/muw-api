@@ -18,13 +18,17 @@ For commercial licensing, please contact support@quantumnous.com
 */
 /* oxlint-disable react/only-export-components -- 列定义、单元格组件和 useAccountsColumns 同文件维护，拆开只会让调用点更难读 */
 import type { ColumnDef } from '@tanstack/react-table'
+import type { LucideIcon } from 'lucide-react'
 import {
   AlertTriangle,
   CheckCircle2,
   KeyRound,
+  Layers2,
   Pencil,
   Rocket,
+  Sparkles,
   Trash2,
+  UnlockKeyhole,
   XCircle,
   Zap,
 } from 'lucide-react'
@@ -51,6 +55,30 @@ import { accountHasProxy, readAccountKeyless } from '../setting'
 import { ACCOUNT_STATUS, type AccountListItem } from '../types'
 import { BalanceRefreshButton } from './balance-refresh-button'
 import { CodingPlanQuotaCell } from './coding-plan-quota-cell'
+
+function AccountAttributeBadge({
+  icon: Icon,
+  label,
+  count,
+}: {
+  icon: LucideIcon
+  label: string
+  count?: number
+}) {
+  return (
+    <Tooltip>
+      <TooltipTrigger
+        render={<span className='inline-flex' aria-label={label} />}
+      >
+        <Badge variant='secondary' className='gap-0.5 px-1 text-[10px]'>
+          <Icon className='size-3' />
+          {count ? <span className='tabular-nums'>{count}</span> : null}
+        </Badge>
+      </TooltipTrigger>
+      <TooltipContent>{label}</TooltipContent>
+    </Tooltip>
+  )
+}
 
 function typeLabel(type: number): string {
   const option = CHANNEL_TYPE_OPTIONS.find((o) => o.value === type)
@@ -203,39 +231,33 @@ export function useAccountsColumns(options: {
         // 会退化成列 id（英文 name/type）；这里补上，与表头同一份译文。
         meta: { label: t('Name') },
         cell: ({ row }) => (
-          <div className='flex items-center gap-1.5'>
-            <span className='font-medium'>{row.original.account.name}</span>
-            {row.original.account.auto_generated && (
-              <Badge variant='secondary' className='text-[10px]'>
-                {t('Auto')}
-              </Badge>
-            )}
-            {readAccountKeyless(row.original.account.setting) && (
-              <Badge variant='secondary' className='text-[10px]'>
-                {t('Keyless')}
-              </Badge>
-            )}
-            {row.original.account.channel_info?.is_multi_key && (
-              <Badge variant='secondary' className='text-[10px]'>
-                {t('Multi')}{' '}
-                {row.original.account.channel_info?.multi_key_size ?? ''}
-              </Badge>
-            )}
-            {accountHasProxy(row.original.account.setting) && (
-              <TooltipProvider delay={150}>
-                <Tooltip>
-                  <TooltipTrigger render={<span className='inline-flex' />}>
-                    <Badge variant='secondary' className='px-1 text-[10px]'>
-                      <Rocket className='size-3' />
-                    </Badge>
-                  </TooltipTrigger>
-                  <TooltipContent>
-                    {t('This account’s requests go through a proxy')}
-                  </TooltipContent>
-                </Tooltip>
-              </TooltipProvider>
-            )}
-          </div>
+          <TooltipProvider delay={150}>
+            <div className='flex items-center gap-1.5'>
+              <span className='font-medium'>{row.original.account.name}</span>
+              {row.original.account.auto_generated && (
+                <AccountAttributeBadge icon={Sparkles} label={t('Auto')} />
+              )}
+              {readAccountKeyless(row.original.account.setting) && (
+                <AccountAttributeBadge
+                  icon={UnlockKeyhole}
+                  label={t('Keyless access')}
+                />
+              )}
+              {row.original.account.channel_info?.is_multi_key && (
+                <AccountAttributeBadge
+                  icon={Layers2}
+                  label={t('Multi-key mode')}
+                  count={row.original.account.channel_info?.multi_key_size}
+                />
+              )}
+              {accountHasProxy(row.original.account.setting) && (
+                <AccountAttributeBadge
+                  icon={Rocket}
+                  label={t('This account’s requests go through a proxy')}
+                />
+              )}
+            </div>
+          </TooltipProvider>
         ),
       },
       {

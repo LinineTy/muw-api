@@ -645,6 +645,7 @@ function LowScoreUsersTab() {
       {
         id: 'actions',
         header: t('Actions'),
+        meta: { pinned: 'right' as const },
         cell: ({ row }) => (
           <Tooltip>
             <TooltipTrigger
@@ -1058,6 +1059,7 @@ function CreditLogsTab({ batchMode }: { batchMode: boolean }) {
       {
         id: 'actions',
         header: t('Actions'),
+        meta: { pinned: 'right' as const },
         cell: ({ row }) => {
           const log = row.original
           return (
@@ -1560,6 +1562,7 @@ function ConversationsTab() {
       {
         id: 'actions',
         header: t('Actions'),
+        meta: { pinned: 'right' as const },
         cell: ({ row }) => (
           <Tooltip>
             <TooltipTrigger

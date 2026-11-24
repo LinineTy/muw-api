@@ -284,6 +284,7 @@ function UserIpTable(props: {
       {
         id: 'actions',
         header: t('Actions'),
+        meta: { pinned: 'right' as const },
         cell: ({ row }: { row: { original: IpUserRankRow } }) => (
           <div className='-ml-1.5 flex items-center gap-1'>
             <Tooltip>
@@ -450,6 +451,7 @@ function IpUserTable(props: {
       {
         id: 'actions',
         header: t('Actions'),
+        meta: { pinned: 'right' as const },
         cell: ({ row }: { row: { original: IpRankRow } }) => (
           <div className='-ml-1.5 flex items-center gap-1'>
             <Tooltip>

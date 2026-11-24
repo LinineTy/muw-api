@@ -273,6 +273,7 @@ export function BillingTab() {
       {
         id: 'actions',
         header: t('Actions'),
+        meta: { pinned: 'right' as const },
         cell: ({ row }) => {
           const record = row.original
           if (!isAdmin || record.status !== 'pending') return null
