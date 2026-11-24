@@ -8,6 +8,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/model"
 )
 
@@ -199,7 +200,7 @@ func buildRankingsSnapshot(config rankingPeriodConfig, now time.Time) (*Rankings
 		}
 	}
 
-	meta := buildRankingModelMeta()
+	meta := buildRankingModelMeta(rankingModelNames(currentTotals, previousTotals, currentBuckets))
 	totalTokens := sumRankingTokens(currentTotals)
 	previousRankByModel := rankingRankMap(previousTotals)
 	previousTokensByModel := rankingTokenMap(previousTotals)
@@ -234,14 +235,63 @@ func previousRankingTimeRange(config rankingPeriodConfig, currentStart int64) (i
 	return previousStart, previousEnd
 }
 
-func buildRankingModelMeta() map[string]rankingModelMeta {
+func rankingModelNames(currentTotals, previousTotals []model.RankingQuotaTotal, buckets []model.RankingQuotaBucket) []string {
+	seen := make(map[string]struct{}, len(currentTotals)+len(previousTotals)+len(buckets))
+	names := make([]string, 0, len(currentTotals)+len(previousTotals)+len(buckets))
+	add := func(name string) {
+		if name == "" {
+			return
+		}
+		if _, ok := seen[name]; ok {
+			return
+		}
+		seen[name] = struct{}{}
+		names = append(names, name)
+	}
+	for _, item := range currentTotals {
+		add(item.ModelName)
+	}
+	for _, item := range previousTotals {
+		add(item.ModelName)
+	}
+	for _, item := range buckets {
+		add(item.ModelName)
+	}
+	return names
+}
+
+// buildRankingModelMeta resolves vendor metadata from the full model catalog,
+// not only from GetPricing(). Ranking traffic can outlive a model's enabled
+// channel (or its catalog status), and those rows would otherwise be labelled
+// Unknown with no icon.
+func buildRankingModelMeta(names []string) map[string]rankingModelMeta {
 	vendorByID := make(map[int]model.PricingVendor)
 	for _, vendor := range model.GetVendors() {
 		vendorByID[vendor.ID] = vendor
 	}
 
 	meta := make(map[string]rankingModelMeta)
+	resolved, err := model.ResolveModelMetadataForNames(names)
+	if err != nil {
+		common.SysLog(fmt.Sprintf("resolve ranking model metadata: %v", err))
+	}
+	for name, record := range resolved {
+		if record == nil {
+			continue
+		}
+		item := rankingModelMeta{vendor: rankingUnknownVendor}
+		if vendor, ok := vendorByID[record.VendorID]; ok {
+			item.vendor = vendor.Name
+			item.vendorIcon = vendor.Icon
+		}
+		if item.vendor != rankingUnknownVendor {
+			meta[name] = item
+		}
+	}
 	for _, pricing := range model.GetPricing() {
+		if _, ok := meta[pricing.ModelName]; ok {
+			continue
+		}
 		item := rankingModelMeta{vendor: rankingUnknownVendor}
 		if vendor, ok := vendorByID[pricing.VendorID]; ok {
 			item.vendor = vendor.Name

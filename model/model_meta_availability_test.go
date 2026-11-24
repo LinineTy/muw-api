@@ -54,3 +54,22 @@ func TestModelAvailabilityMirrorsSquareState(t *testing.T) {
 	require.NoError(t, FillModelSquareStates(rows, configured, nil))
 	require.Contains(t, row.Availability.Blocking, "no_enabled_channel")
 }
+
+// 排行榜的 vendor 元数据必须覆盖已停用/已下架模型：流量可能比模型的展示状态活得更久。
+func TestResolveModelMetadataForNamesIncludesDisabledRows(t *testing.T) {
+	db := setupModelGroupDB(t, false)
+	require.NoError(t, db.AutoMigrate(&Model{}, &Vendor{}))
+
+	vendor := Vendor{Name: "Retired Vendor", Icon: "Retired"}
+	require.NoError(t, db.Create(&vendor).Error)
+	retired := Model{ModelName: "retired-model", VendorID: vendor.Id, NameRule: NameRuleExact}
+	require.NoError(t, db.Create(&retired).Error)
+	// status 带 default:1，Create 时的 0 会被省略，必须显式回写。
+	require.NoError(t, db.Model(&Model{}).Where("id = ?", retired.Id).Update("status", 0).Error)
+
+	resolved, err := ResolveModelMetadataForNames([]string{"retired-model", "missing-model"})
+	require.NoError(t, err)
+	require.Contains(t, resolved, "retired-model")
+	require.Equal(t, vendor.Id, resolved["retired-model"].VendorID)
+	require.NotContains(t, resolved, "missing-model")
+}

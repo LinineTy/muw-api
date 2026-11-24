@@ -124,6 +124,18 @@ func resolveModelMetadata(records []Model, names []string) map[string]*Model {
 	return resolved
 }
 
+// ResolveModelMetadataForNames returns the metadata row that applies to each
+// concrete model name, including rows whose catalog entry is disabled or has no
+// enabled channel. Exact rules win, then prefix, suffix and contains; names
+// without a match are omitted.
+func ResolveModelMetadataForNames(names []string) (map[string]*Model, error) {
+	var records []Model
+	if err := DB.Find(&records).Error; err != nil {
+		return nil, err
+	}
+	return resolveModelMetadata(records, names), nil
+}
+
 // normalizeAvailability 保证 JSON 里是 [] 而不是 null（前端会直接 .length/.join）。
 func normalizeAvailability(av *ModelAvailability) {
 	if av.MountedGroups == nil {
