@@ -43,6 +43,8 @@ const createPaymentMethodDialogSchema = (t: (key: string) => string) =>
     type: z.string().min(1, t('Payment type key is required')),
     icon: z.string().optional(),
     min_topup: z.string().optional(),
+    provider: z.string().optional(),
+    mode: z.string().optional(),
   })
 
 type PaymentMethodDialogFormValues = z.infer<
@@ -57,6 +59,10 @@ export type PaymentMethodData = {
   icon?: string
   min_topup?: string
   color?: string
+  /** Gateway behind this method: epay (default) or alipay. */
+  provider?: string
+  /** Alipay only: page / wap / qr. */
+  mode?: string
 }
 
 type PaymentMethodDialogProps = {
@@ -106,6 +112,8 @@ export function PaymentMethodDialog({
       type: '',
       icon: '',
       min_topup: '',
+      provider: '',
+      mode: '',
     },
   })
 
@@ -118,6 +126,8 @@ export function PaymentMethodDialog({
         type: editData.type,
         icon: editData.icon ?? getDefaultIconName(editData.type),
         min_topup: editData.min_topup ?? '',
+        provider: editData.provider ?? '',
+        mode: editData.mode ?? '',
       })
     } else {
       form.reset({
@@ -125,6 +135,8 @@ export function PaymentMethodDialog({
         type: '',
         icon: '',
         min_topup: '',
+        provider: '',
+        mode: '',
       })
     }
   }, [editData, form, open])
@@ -139,6 +151,14 @@ export function PaymentMethodDialog({
     }
     if (values.min_topup && values.min_topup.trim() !== '') {
       data.min_topup = values.min_topup
+    }
+    const provider = values.provider?.trim().toLowerCase()
+    if (provider && provider !== 'epay') {
+      data.provider = provider
+    }
+    const mode = values.mode?.trim().toLowerCase()
+    if (mode) {
+      data.mode = mode
     }
     onSave(data)
     form.reset()
@@ -236,6 +256,71 @@ export function PaymentMethodDialog({
                 <FormDescription className='leading-relaxed'>
                   {t(
                     'Used to decide the payment flow. The value is sent to Epay as the type parameter.'
+                  )}
+                </FormDescription>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
+          <FormField
+            control={form.control}
+            name='provider'
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>{t('Payment gateway')}</FormLabel>
+                <FormControl>
+                  <Combobox
+                    options={[
+                      { label: 'epay', value: 'epay' },
+                      { label: 'alipay', value: 'alipay' },
+                    ]}
+                    value={field.value ?? ''}
+                    onValueChange={(value) => {
+                      if (value === null) return
+                      field.onChange(value)
+                    }}
+                    placeholder={t('epay (default)')}
+                    searchPlaceholder={t('Search gateways...')}
+                    allowCustomValue
+                  />
+                </FormControl>
+                <FormDescription>
+                  {t(
+                    'Choose alipay to send this method to the official Alipay gateway instead of Epay.'
+                  )}
+                </FormDescription>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
+          <FormField
+            control={form.control}
+            name='mode'
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>{t('Alipay flow (optional)')}</FormLabel>
+                <FormControl>
+                  <Combobox
+                    options={[
+                      { label: 'page', value: 'page' },
+                      { label: 'wap', value: 'wap' },
+                      { label: 'qr', value: 'qr' },
+                    ]}
+                    value={field.value ?? ''}
+                    onValueChange={(value) => {
+                      if (value === null) return
+                      field.onChange(value)
+                    }}
+                    placeholder={t('page / wap / qr')}
+                    searchPlaceholder={t('Search flows...')}
+                    allowCustomValue
+                  />
+                </FormControl>
+                <FormDescription>
+                  {t(
+                    'Alipay only. page and wap redirect to the cashier, qr shows a QR code on this site. Blank picks page or wap from the device.'
                   )}
                 </FormDescription>
                 <FormMessage />

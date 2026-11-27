@@ -28,6 +28,7 @@ import { getSelf } from '@/lib/api'
 import { MySubscriptionsProvider } from '@/features/my-subscriptions/components/my-subscriptions-provider'
 
 import { AffiliateRewardsCard } from './components/affiliate-rewards-card'
+import { AlipayQrDialog } from './components/dialogs/alipay-qr-dialog'
 import { ClaimConfirmDialog } from './components/dialogs/claim-confirm-dialog'
 import { PaymentConfirmDialog } from './components/dialogs/payment-confirm-dialog'
 import { RedemptionDialog } from './components/dialogs/redemption-dialog'
@@ -96,6 +97,9 @@ export function Wallet(props: WalletProps) {
     processing,
     calculatePaymentAmount,
     processPayment,
+    qrPayment,
+    closeQrPayment,
+    checkQrPaymentStatus,
   } = usePayment()
   const {
     affiliateLink,
@@ -306,6 +310,21 @@ export function Wallet(props: WalletProps) {
         processing={processing}
         discountRate={getDiscountRate()}
         usdExchangeRate={effectiveUsdExchangeRate}
+      />
+
+      <AlipayQrDialog
+        open={qrPayment !== null}
+        onOpenChange={(open) => {
+          if (!open) {
+            closeQrPayment()
+          }
+        }}
+        qrPayment={qrPayment}
+        onCheckStatus={checkQrPaymentStatus}
+        onPaid={() => {
+          closeQrPayment()
+          void fetchUser()
+        }}
       />
 
       <TransferDialog

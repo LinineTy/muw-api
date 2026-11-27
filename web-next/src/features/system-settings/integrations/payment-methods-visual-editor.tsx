@@ -110,7 +110,9 @@ export function PaymentMethodsVisualEditor({
         typeof item.type === 'string' &&
         (!('icon' in item) || typeof item.icon === 'string') &&
         (!('min_topup' in item) || typeof item.min_topup === 'string') &&
-        (!('color' in item) || typeof item.color === 'string')
+        (!('color' in item) || typeof item.color === 'string') &&
+        (!('provider' in item) || typeof item.provider === 'string') &&
+        (!('mode' in item) || typeof item.mode === 'string')
     )
   }, [value])
 

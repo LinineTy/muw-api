@@ -114,6 +114,18 @@ export async function requestPayment(
 }
 
 /**
+ * Poll one of the current user's top-up orders (Alipay QR flow).
+ */
+export async function getTopUpStatus(
+  tradeNo: string
+): Promise<ApiResponse<{ trade_no: string; status: string }>> {
+  const res = await api.get('/api/user/pay/status', {
+    params: { trade_no: tradeNo },
+  })
+  return res.data
+}
+
+/**
  * Get affiliate code
  */
 export async function getAffiliateCode(): Promise<AffiliateCodeResponse> {

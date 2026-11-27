@@ -38,6 +38,14 @@ export type AmountResponse = ApiResponse<string>
 export type PaymentResponse = ApiResponse<Record<string, unknown>> & {
   url?: string
 }
+
+/** Payment launch metadata returned by `/api/user/pay`. */
+export interface PaymentLaunchResult {
+  mode?: 'redirect' | 'qrcode'
+  trade_no?: string
+  qr_code?: string
+  expires_in?: number
+}
 export type AffiliateCodeResponse = ApiResponse<string>
 export type AffiliateTransferResponse = ApiResponse
 
@@ -77,6 +85,17 @@ export interface PaymentMethod {
   min_topup?: number
   /** Optional react-icons component name or safe icon URL */
   icon?: string
+  /** Gateway behind this method: `epay` (default) or `alipay`. */
+  provider?: string
+  /** Alipay only: `page`, `wap` or `qr`. Blank picks page/wap from the device. */
+  mode?: string
+}
+
+/** Order handed to the wallet after an Alipay QR code was created. */
+export interface AlipayQrPayment {
+  tradeNo: string
+  qrCode: string
+  expiresIn: number
 }
 
 /**

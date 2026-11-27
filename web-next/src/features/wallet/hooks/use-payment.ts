@@ -24,11 +24,17 @@ import { handleServerError } from '@/lib/handle-server-error'
 
 import {
   calculateAmount,
+  getTopUpStatus,
   requestPayment,
   isApiSuccess,
 } from '../api'
-import { submitPaymentForm } from '../lib'
-import type { AmountRequest, AmountResponse } from '../types'
+import { openPaymentUrl, submitPaymentForm } from '../lib'
+import type {
+  AlipayQrPayment,
+  AmountRequest,
+  AmountResponse,
+  PaymentLaunchResult,
+} from '../types'
 
 // ============================================================================
 // Payment Hook
@@ -63,6 +69,9 @@ export function usePayment() {
   const [amount, setAmount] = useState<number>(0)
   const [calculating, setCalculating] = useState(false)
   const [processing, setProcessing] = useState(false)
+  // Alipay QR orders stay on this page: the wallet renders the code and polls
+  // the order status instead of navigating away.
+  const [qrPayment, setQrPayment] = useState<AlipayQrPayment | null>(null)
 
   // Calculate payment amount
   const calculatePaymentAmount = useCallback(
@@ -85,6 +94,17 @@ export function usePayment() {
     []
   )
 
+  const closeQrPayment = useCallback(() => {
+    setQrPayment(null)
+  }, [])
+
+  // Poll our own order; the Alipay webhook is what actually credits the quota.
+  const checkQrPaymentStatus = useCallback(async (tradeNo: string) => {
+    const response = await getTopUpStatus(tradeNo)
+    const status = (response.data as { status?: string } | undefined)?.status
+    return status === 'success'
+  }, [])
+
   // Process payment
   const processPayment = useCallback(
     async (topupAmount: number, paymentType: string) => {
@@ -103,11 +123,29 @@ export function usePayment() {
           return false
         }
 
-        // Handle the Epay payment form submission
+        const launch = response.data as PaymentLaunchResult | undefined
+
+        if (
+          launch?.mode === 'qrcode' &&
+          launch.qr_code &&
+          launch.trade_no
+        ) {
+          setQrPayment({
+            tradeNo: launch.trade_no,
+            qrCode: launch.qr_code,
+            expiresIn: launch.expires_in ?? 1800,
+          })
+          return true
+        }
+
         if (response.data) {
           const url = (response as unknown as { url?: string }).url
           if (url) {
-            submitPaymentForm(url, response.data)
+            if (launch?.mode === 'redirect') {
+              openPaymentUrl(url)
+            } else {
+              submitPaymentForm(url, response.data)
+            }
             toast.success(i18next.t('Redirecting to payment page...'))
             return true
           }
@@ -130,6 +168,9 @@ export function usePayment() {
     processing,
     calculatePaymentAmount,
     processPayment,
+    qrPayment,
+    closeQrPayment,
+    checkQrPaymentStatus,
     setAmount,
   }
 }

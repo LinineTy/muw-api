@@ -50,6 +50,7 @@ import { SettingsPageFormActions } from '../components/settings-page-context'
 import { SettingsSection } from '../components/settings-section'
 import { useUpdateOption } from '../hooks/use-update-option'
 import { safeNumberFieldProps } from '../utils/numeric-field'
+import { AlipayDirectSettings } from './alipay-direct-settings'
 import { AmountDiscountVisualEditor } from './amount-discount-visual-editor'
 import { AmountOptionsVisualEditor } from './amount-options-visual-editor'
 import { PaymentMethodsVisualEditor } from './payment-methods-visual-editor'
@@ -284,9 +285,10 @@ export function PaymentSettingsSection({
           />
           <Tabs defaultValue='general' className='min-w-0'>
             <div className='overflow-x-auto pb-1'>
-              <TabsList className='grid min-w-[22rem] grid-cols-2'>
+              <TabsList className='grid min-w-[24rem] grid-cols-3'>
                 <TabsTrigger value='general'>{t('General')}</TabsTrigger>
                 <TabsTrigger value='epay'>Epay</TabsTrigger>
+                <TabsTrigger value='alipay'>{t('Alipay direct')}</TabsTrigger>
               </TabsList>
             </div>
 
@@ -654,6 +656,10 @@ export function PaymentSettingsSection({
                   />
                 </div>
               </div>
+            </TabsContent>
+
+            <TabsContent value='alipay' className={paymentTabContentClassName}>
+              <AlipayDirectSettings />
             </TabsContent>
           </Tabs>
         </SettingsForm>

@@ -318,6 +318,17 @@ export const OPTION_KEY_LABELS: Record<string, string> = {
   CustomCallbackAddress: 'Callback address',
   EpayId: 'Epay merchant ID',
   EpayKey: 'Epay secret key',
+  'alipay_setting.enabled': 'Enable Alipay direct payment',
+  'alipay_setting.sandbox': 'Sandbox mode',
+  'alipay_setting.app_id': 'Alipay App ID',
+  'alipay_setting.private_key': 'App private key',
+  'alipay_setting.alipay_public_key': 'Alipay public key (public key mode)',
+  'alipay_setting.app_cert_public_key': 'App public key certificate',
+  'alipay_setting.alipay_cert_public_key': 'Alipay public key certificate',
+  'alipay_setting.alipay_root_cert': 'Alipay root certificate',
+  'alipay_setting.seller_id': 'Alipay seller ID (PID)',
+  'alipay_setting.subject': 'Order subject',
+  'alipay_setting.timeout_express': 'Payment timeout',
 
   // ---- 集成 · Worker（integrations/worker-settings-section.tsx）----
   WorkerUrl: 'Worker URL',

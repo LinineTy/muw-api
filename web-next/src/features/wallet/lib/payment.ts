@@ -67,6 +67,18 @@ export function submitPaymentForm(
   document.body.removeChild(form)
 }
 
+/**
+ * Open an Alipay cashier URL. Alipay's page/wap pay endpoints are plain GET
+ * links, so a form POST (the Epay path) would lose the signature.
+ */
+export function openPaymentUrl(url: string): void {
+  if (isSafariBrowser()) {
+    window.location.href = url
+    return
+  }
+  window.open(url, '_blank', 'noopener')
+}
+
 export interface PaymentProcessors {
   regular: (topupAmount: number, paymentType: string) => Promise<boolean>
 }
