@@ -82,6 +82,8 @@ func SetApiRouter(router *gin.Engine) {
 			//userRoute.POST("/tokenlog", middleware.CriticalRateLimit(), controller.TokenLog)
 			userRoute.POST("/epay/notify", anonymousRequestBodyLimit, controller.EpayNotify)
 			userRoute.GET("/epay/notify", controller.EpayNotify)
+			userRoute.POST("/alipay/notify", anonymousRequestBodyLimit, controller.AlipayNotify)
+			userRoute.GET("/alipay/notify", controller.AlipayNotify)
 			userRoute.GET("/groups", controller.GetUserGroups)
 			// 激活页用接口：UserAuthPending 放行未激活（待激活）账号。
 			userRoute.GET("/self", middleware.UserAuthPending(), controller.GetSelf)
@@ -133,6 +135,7 @@ func SetApiRouter(router *gin.Engine) {
 				selfRoute.GET("/credit", controller.GetUserCreditStatus)
 				selfRoute.POST("/credit/pledge", middleware.CriticalRateLimit(), controller.CreditScorePledge)
 				selfRoute.POST("/pay", middleware.CriticalRateLimit(), controller.RequestEpay)
+				selfRoute.GET("/pay/status", controller.GetTopUpStatus)
 				selfRoute.POST("/amount", controller.RequestAmount)
 				selfRoute.POST("/aff_transfer", middleware.UserCriticalRateLimit("aff-transfer"), controller.TransferAffQuota)
 				selfRoute.PUT("/setting", controller.UpdateUserSetting)

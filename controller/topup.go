@@ -109,6 +109,15 @@ func getTopUpQuota(amount int64) (int, error) {
 	return common.WalletQuotaFromDecimalStrict(quota)
 }
 
+// topUpStoredAmount 订单里落库的额度：展示类型为 tokens 时把 tokens 折回金额单位。
+func topUpStoredAmount(amount int64) int64 {
+	if operation_setting.GetQuotaDisplayType() != operation_setting.QuotaDisplayTypeTokens {
+		return amount
+	}
+	dQuotaPerUnit := decimal.NewFromFloat(common.QuotaPerUnit)
+	return decimal.NewFromInt(amount).Div(dQuotaPerUnit).IntPart()
+}
+
 func getMaxTopUpAmount() int64 {
 	if common.QuotaPerUnit <= 0 {
 		return 0
@@ -218,6 +227,12 @@ func RequestEpay(c *gin.Context) {
 		return
 	}
 
+	if method, ok := operation_setting.GetPayMethodByType(req.PaymentMethod); ok &&
+		operation_setting.PayMethodProvider(method) == operation_setting.PayProviderAlipay {
+		requestAlipayPayment(c, req, payMoney, method)
+		return
+	}
+
 	callBackAddress := service.GetCallbackAddress()
 	returnUrl, _ := url.Parse(paymentReturnPath("/usage-logs"))
 	notifyUrl, _ := url.Parse(callBackAddress + "/api/user/epay/notify")
@@ -242,12 +257,7 @@ func RequestEpay(c *gin.Context) {
 		paymentError(c, common.NewMessage("Failed to start payment"))
 		return
 	}
-	amount := req.Amount
-	if operation_setting.GetQuotaDisplayType() == operation_setting.QuotaDisplayTypeTokens {
-		dAmount := decimal.NewFromInt(int64(amount))
-		dQuotaPerUnit := decimal.NewFromFloat(common.QuotaPerUnit)
-		amount = dAmount.Div(dQuotaPerUnit).IntPart()
-	}
+	amount := topUpStoredAmount(req.Amount)
 	topUp := &model.TopUp{
 		UserId:          id,
 		Amount:          amount,

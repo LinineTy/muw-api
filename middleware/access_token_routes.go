@@ -87,6 +87,7 @@ var accessTokenRouteRules = map[string]accessTokenRouteRule{
 	"POST /api/user/redemptions/challenge":         accessTokenScopeRule("wallet:write"),
 	"POST /api/user/redemptions/:id/claim":         accessTokenScopeRule("wallet:write"),
 	"POST /api/user/pay":                           accessTokenScopeRule("wallet:write"),
+	"GET /api/user/pay/status":                     accessTokenScopeRule("wallet:write"),
 	"POST /api/user/amount":                        accessTokenScopeRule("wallet:read"),
 	"POST /api/user/aff_transfer":                  accessTokenScopeRule("wallet:write"),
 	"PUT /api/user/setting":                        accessTokenScopeRule("profile:write"),
