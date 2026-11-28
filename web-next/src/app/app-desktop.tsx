@@ -63,6 +63,9 @@ type DesktopItem =
 
 export function AppDesktop() {
   const { t } = useTranslation()
+  // 首帧先不出入场：等桌面真正画出来一帧后再挂动画类，避免刷新/登录跳转时
+  // 动画在首帧之前就跑完，看起来"有时候有、有时候没有"
+  const [entered, setEntered] = useState(false)
   const ids = useDesktopIconsStore((state) => state.ids)
   const removeIcon = useDesktopIconsStore((state) => state.remove)
   const hiddenWidgets = useWidgetStore((state) => state.hidden)
@@ -94,6 +97,17 @@ export function AppDesktop() {
     const observer = new ResizeObserver(update)
     observer.observe(node)
     return () => observer.disconnect()
+  }, [])
+
+  useEffect(() => {
+    let inner = 0
+    const outer = requestAnimationFrame(() => {
+      inner = requestAnimationFrame(() => setEntered(true))
+    })
+    return () => {
+      cancelAnimationFrame(outer)
+      cancelAnimationFrame(inner)
+    }
   }, [])
 
   const metrics: DesktopMetrics = measureGrid(size.w, size.h, rootFont)
@@ -219,7 +233,8 @@ export function AppDesktop() {
                   >
                     <div
                       className={cn(
-                        'desktop-item-enter h-full w-full',
+                        'h-full w-full',
+                        entered && 'desktop-item-enter',
                         item.kind === 'widget' && 'grid',
                         editing && 'pointer-events-none'
                       )}
@@ -234,7 +249,7 @@ export function AppDesktop() {
                                 gap: WIDGET_INNER_GAP,
                               }
                             : {}),
-                          '--desktop-item-delay': `${250 + Math.min(index, 10) * 40}ms`,
+                          '--desktop-item-delay': `${120 + Math.min(index, 10) * 70}ms`,
                         } as CSSProperties
                       }
                     >
