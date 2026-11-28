@@ -19,7 +19,7 @@ For commercial licensing, please contact support@quantumnous.com
 import { Outlet, useRouterState } from '@tanstack/react-router'
 import { useInAppInstance } from '@/app/instance-context'
 import { motion, useReducedMotion, type Variants } from 'motion/react'
-import type { ReactNode } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 
 import {
   CARD_ITEM_VARIANTS,
@@ -65,16 +65,22 @@ export function AnimatedOutlet() {
     select: (s) => s.matches.at(-1)?.routeId ?? s.location.pathname,
   })
 
-  // 壳内实例（桌面壳里每个应用窗口都是独立 router）不再叠一层入场：
-  // 外层认证壳已经动过，套两层只会让淡入变长一倍。
+  // 壳内实例（桌面壳里每个应用窗口都是独立 router）：窗口刚打开时外层壳已经动过，
+  // 内层再套一层会让淡入变长一倍，所以只在首帧跳过；之后在窗口里切换路由照常入场，
+  // 否则点菜单永远没有页面过渡，看起来就像动画没生效。
   const inAppInstance = useInAppInstance()
+  const firstRender = useRef(true)
+  useEffect(() => {
+    firstRender.current = false
+  }, [])
+  const skipEnter = inAppInstance && firstRender.current
 
   // 动效交给 CSS（styles/index.css 的 [data-page-enter]）：key 变化即重新挂载即重播，
   // 减少动效由媒体查询统一兜住，不必在这里再判一次。
   return (
     <div
       key={routeKey}
-      data-page-enter={inAppInstance ? undefined : ''}
+      data-page-enter={skipEnter ? undefined : ''}
       className='flex min-h-0 flex-1 flex-col'
     >
       <Outlet />
