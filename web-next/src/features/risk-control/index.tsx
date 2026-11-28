@@ -3048,7 +3048,7 @@ export function RiskControlPage() {
   }
 
   return (
-    <SectionPageLayout>
+    <SectionPageLayout fixedContent>
       <SectionPageLayout.Title>
         <span className='inline-flex min-w-0 items-center gap-2'>
           <ShieldAlert className='size-4' aria-hidden='true' />
@@ -3096,38 +3096,42 @@ export function RiskControlPage() {
         </MobileToggleMenu>
       </SectionPageLayout.Actions>
       <SectionPageLayout.Content>
-        <div className='space-y-4'>
-          <Tabs value={activeTab} onValueChange={handleTabChange}>
-            <TabsList>
-              <TabsTrigger value='overview'>{t('Overview')}</TabsTrigger>
-              <TabsTrigger value='users'>{t('Low Score Users')}</TabsTrigger>
-              <TabsTrigger value='logs'>{t('Credit Logs')}</TabsTrigger>
-              <TabsTrigger value='conversations'>
-                {t('Conversations')}
-              </TabsTrigger>
-              <TabsTrigger value='stats'>{t('Statistics')}</TabsTrigger>
-              <TabsTrigger value='markers'>{t('Markers')}</TabsTrigger>
-            </TabsList>
-            <TabsContent value='overview'>
-              <OverviewTab />
-            </TabsContent>
-            <TabsContent value='users'>
-              <LowScoreUsersTab />
-            </TabsContent>
-            <TabsContent value='logs'>
-              <CreditLogsTab batchMode={batchMode} />
-            </TabsContent>
-            <TabsContent value='conversations'>
-              <ConversationsTab />
-            </TabsContent>
-            <TabsContent value='stats'>
-              <StatsTab />
-            </TabsContent>
-            <TabsContent value='markers'>
-              <MarkersTab />
-            </TabsContent>
-          </Tabs>
-        </div>
+        {/* 页面高度固定：表格 tab 的表头与工具栏要留在原位，只有行区域滚动。
+            文档型 tab（概览/统计/标记词）自己滚动，不再带着整页滚。 */}
+        <Tabs
+          value={activeTab}
+          onValueChange={handleTabChange}
+          className='h-full min-h-0'
+        >
+          <TabsList className='shrink-0'>
+            <TabsTrigger value='overview'>{t('Overview')}</TabsTrigger>
+            <TabsTrigger value='users'>{t('Low Score Users')}</TabsTrigger>
+            <TabsTrigger value='logs'>{t('Credit Logs')}</TabsTrigger>
+            <TabsTrigger value='conversations'>
+              {t('Conversations')}
+            </TabsTrigger>
+            <TabsTrigger value='stats'>{t('Statistics')}</TabsTrigger>
+            <TabsTrigger value='markers'>{t('Markers')}</TabsTrigger>
+          </TabsList>
+          <TabsContent value='overview' className='min-h-0 flex-1 overflow-y-auto'>
+            <OverviewTab />
+          </TabsContent>
+          <TabsContent value='users' className='min-h-0 flex-1'>
+            <LowScoreUsersTab />
+          </TabsContent>
+          <TabsContent value='logs' className='min-h-0 flex-1'>
+            <CreditLogsTab batchMode={batchMode} />
+          </TabsContent>
+          <TabsContent value='conversations' className='min-h-0 flex-1'>
+            <ConversationsTab />
+          </TabsContent>
+          <TabsContent value='stats' className='min-h-0 flex-1 overflow-y-auto'>
+            <StatsTab />
+          </TabsContent>
+          <TabsContent value='markers' className='min-h-0 flex-1 overflow-y-auto'>
+            <MarkersTab />
+          </TabsContent>
+        </Tabs>
       </SectionPageLayout.Content>
     </SectionPageLayout>
   )
