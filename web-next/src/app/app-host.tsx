@@ -17,6 +17,7 @@ import {
 } from 'react'
 
 import { LoadingState } from '@/components/loading-state'
+import { schedulePageBlockReveal } from '@/components/page-block-reveal'
 
 import { ContentCompactContainer } from './content-compact'
 import { AppInstanceProvider } from './instance-context'
@@ -104,10 +105,20 @@ export function AppHost(props: { instance: HostInstance }) {
  */
 function DirectView(props: { instance: HostInstance }) {
   const app = getApp(props.instance.appId)
+  // hooks 必须在 early return 之前：appId 变化时 this 组件的 hook 数量不能变
+  const rootRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!app || !rootRef.current) return
+    return schedulePageBlockReveal(rootRef.current)
+  }, [app])
   if (!app) return null
   const Component = app.component
   return (
-    <div data-page-enter='app' className='flex min-h-0 flex-1 flex-col'>
+    <div
+      ref={rootRef}
+      data-page-enter='app'
+      className='flex min-h-0 flex-1 flex-col'
+    >
       <Component
         instanceId={props.instance.id}
         params={props.instance.params}

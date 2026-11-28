@@ -1,3 +1,7 @@
+import { Outlet, useRouterState } from '@tanstack/react-router'
+import { motion, useReducedMotion, type Variants } from 'motion/react'
+import { useEffect, useRef, type ReactNode } from 'react'
+
 /*
 Copyright (C) 2023-2026 QuantumNous
 
@@ -17,10 +21,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { useInAppInstance } from '@/app/instance-context'
-import { Outlet, useRouterState } from '@tanstack/react-router'
-import { motion, useReducedMotion, type Variants } from 'motion/react'
-import { useEffect, useRef, type ReactNode } from 'react'
-
+import { schedulePageBlockReveal } from '@/components/page-block-reveal'
 import {
   CARD_ITEM_VARIANTS,
   CARD_STAGGER_VARIANTS,
@@ -68,18 +69,25 @@ export function AnimatedOutlet() {
   // 动效交给 CSS（styles/index.css 的 [data-page-enter]）：key 变化即重新挂载即重播，
   // 减少动效由媒体查询统一兜住，不必在这里再判一次。
   //
-  // 壳内实例首帧用 'app' 变体：窗体的缩放/淡入先落（~200ms），内容延后 140ms 再抬。
-  // 两边同时起会叠成一段，看不出来；窗口内后续切路由仍用普通档，不能等。
+  // 壳内实例首帧用 'app' 变体：窗体先落，标题与面板再逐块入场（见 index.css）。
+  // 窗口内后续切路由仍用普通档，不能等。
   const inAppInstance = useInAppInstance()
   const firstRender = useRef(true)
   useEffect(() => {
     firstRender.current = false
   }, [])
   const enterVariant = inAppInstance && firstRender.current ? 'app' : ''
+  const rootRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (enterVariant !== 'app' || !rootRef.current) return
+    return schedulePageBlockReveal(rootRef.current)
+  }, [enterVariant])
 
   return (
     <div
       key={routeKey}
+      ref={rootRef}
       data-page-enter={enterVariant}
       className='flex min-h-0 flex-1 flex-col'
     >

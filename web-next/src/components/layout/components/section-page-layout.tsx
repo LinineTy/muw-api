@@ -87,6 +87,7 @@ export function SectionPageLayout(props: SectionPageLayoutProps) {
     <PageFooterProvider container={footerContainer}>
       <Main>
         <div
+          data-page-header=''
           className={cn(
             'shrink-0',
             compact
