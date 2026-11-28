@@ -234,7 +234,7 @@ export function AppDesktop() {
                                 gap: WIDGET_INNER_GAP,
                               }
                             : {}),
-                          '--desktop-item-delay': `${Math.min(index, 10) * 30}ms`,
+                          '--desktop-item-delay': `${250 + Math.min(index, 10) * 40}ms`,
                         } as CSSProperties
                       }
                     >

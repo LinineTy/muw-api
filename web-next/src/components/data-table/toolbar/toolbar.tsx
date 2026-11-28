@@ -381,7 +381,7 @@ export function DataTableToolbar<TData>(props: DataTableToolbarProps<TData>) {
   if (hasLeftActions) {
     return (
       <div
-        data-page-block=''
+        data-page-block='toolbar'
         className={cn('flex flex-col gap-2', props.className)}
       >
         <div className='flex flex-wrap items-center gap-2 @md/content:gap-3'>
@@ -415,7 +415,7 @@ export function DataTableToolbar<TData>(props: DataTableToolbarProps<TData>) {
 
   return (
     <div
-      data-page-block=''
+      data-page-block='toolbar'
       className={cn(
         'flex flex-wrap items-center gap-2 @md/content:gap-3',
         props.className

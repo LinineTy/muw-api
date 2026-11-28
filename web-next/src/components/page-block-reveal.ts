@@ -15,7 +15,7 @@ const SELECTOR = '[data-page-block]'
 
 const MIN_COVERAGE = 0.55
 
-const STEP = 40
+const STEP = 50
 
 const MAX_STAGGER = 10
 
@@ -97,15 +97,19 @@ export function schedulePageBlockReveal(root: HTMLElement): () => void {
     // 表格页的分页/合计在窗口 footer（不在内容树里），延迟入场会让它先孤零零出现；
     // 这类页面从 0ms 起，跟 footer 同一拍。
     const baseDelay = root.querySelector("[data-page-block='table']") ? 0 : 220
+    // 第一个块（工具栏/标题下的第一行）先出，后面的块从 90ms 之后才起，
+    // 不要跟它挤在同一拍
     let nextIndex = 0
 
     const assign = (node: HTMLElement) => {
       if (node.getAttribute('data-page-block') === 'header') return
       if (node.style.getPropertyValue('--page-block-delay')) return
-      node.style.setProperty(
-        '--page-block-delay',
-        `${baseDelay + Math.min(nextIndex++, MAX_STAGGER) * STEP}ms`
-      )
+      const index = nextIndex++
+      const delay =
+        index === 0
+          ? baseDelay
+          : baseDelay + 90 + Math.min(index - 1, MAX_STAGGER) * STEP
+      node.style.setProperty('--page-block-delay', `${delay}ms`)
       lastAssignAt = performance.now()
     }
 

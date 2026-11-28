@@ -1138,15 +1138,16 @@ html.os-in-window [data-slot='sidebar-gap'] {
 @media (prefers-reduced-motion: no-preference) {
   /* 桌面首屏：图标与小组件依次浮上来（间隔由 app-desktop.tsx 写在 --desktop-item-delay） */
   .desktop-item-enter {
-    animation: desktop-item-in 320ms cubic-bezier(0.16, 1, 0.3, 1)
+    animation: desktop-item-in 420ms cubic-bezier(0.16, 1, 0.3, 1)
       var(--desktop-item-delay, 0ms) backwards;
   }
 }
 
 @keyframes desktop-item-in {
   from {
-    opacity: 0;
-    transform: translateY(8px) scale(0.98);
+    /* 不用全透明：登录跳转结束时动画可能已经跑了一半，留一点底不显得桌面空着 */
+    opacity: 0.35;
+    transform: translateY(14px) scale(0.98);
   }
   to {
     opacity: 1;
