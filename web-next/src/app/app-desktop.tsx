@@ -1,6 +1,6 @@
 // @muw-owned
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { WIDGETS } from '@/components/layout/components/shell/widget-registry'
@@ -191,7 +191,7 @@ export function AppDesktop() {
                   'surface-tint-15 rounded-xl outline-1 outline-dashed outline-border'
               )}
             >
-              {items.map((item) => {
+              {items.map((item, index) => {
                 const cell = layout[item.key] ?? { col: 0, row: 0 }
                 const box = cellBox(cell, item.span, metrics)
                 const dragging = drag?.key === item.key
@@ -219,20 +219,23 @@ export function AppDesktop() {
                   >
                     <div
                       className={cn(
-                        'h-full w-full',
+                        'desktop-item-enter h-full w-full',
                         item.kind === 'widget' && 'grid',
                         editing && 'pointer-events-none'
                       )}
                       style={
-                        item.kind === 'widget'
-                          ? {
-                              gridTemplateColumns: `repeat(${item.span.col}, 1fr)`,
-                              gridTemplateRows: `repeat(${item.span.row}, 1fr)`,
-                              // 多格组件内部的格子之间要有缝：2x1 的 system-load 是
-                              // 两个 1x1（CPU/内存），没 gap 时两张卡严丝合缝贴一起。
-                              gap: WIDGET_INNER_GAP,
-                            }
-                          : undefined
+                        {
+                          ...(item.kind === 'widget'
+                            ? {
+                                gridTemplateColumns: `repeat(${item.span.col}, 1fr)`,
+                                gridTemplateRows: `repeat(${item.span.row}, 1fr)`,
+                                // 多格组件内部的格子之间要有缝：2x1 的 system-load 是
+                                // 两个 1x1（CPU/内存），没 gap 时两张卡严丝合缝贴一起。
+                                gap: WIDGET_INNER_GAP,
+                              }
+                            : {}),
+                          '--desktop-item-delay': `${Math.min(index, 10) * 30}ms`,
+                        } as CSSProperties
                       }
                     >
                       {item.kind === 'widget' ? (

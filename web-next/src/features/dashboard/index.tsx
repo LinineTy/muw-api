@@ -22,7 +22,6 @@ import { useTranslation } from 'react-i18next'
 
 import type { AppViewProps } from '@/app/types'
 import { SectionPageLayout } from '@/components/layout'
-import { FadeIn } from '@/components/page-transition'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
@@ -275,7 +274,10 @@ export function Dashboard(props: Partial<AppViewProps>) {
       <SectionPageLayout.Title>{t(meta.titleKey)}</SectionPageLayout.Title>
       <SectionPageLayout.Content>
         <div className='space-y-3 @md/content:space-y-4'>
-          <div className='flex flex-wrap items-center justify-between gap-1.5 @md/content:gap-2'>
+          <div
+            data-page-block=''
+            className='flex flex-wrap items-center justify-between gap-1.5 @md/content:gap-2'
+          >
             {showSectionTabs ? (
               <Tabs value={activeSection} onValueChange={handleSectionChange}>
                 <TabsList className='max-w-full flex-wrap justify-start group-data-horizontal/tabs:h-auto'>
@@ -297,61 +299,51 @@ export function Dashboard(props: Partial<AppViewProps>) {
           </div>
           {activeSection === 'models' && (
             <>
-              <FadeIn>
-                <Suspense fallback={<LogStatCardsFallback />}>
-                  <LazyLogStatCards
-                    filters={modelFilters}
-                    onDataUpdate={handleDataUpdate}
-                  />
-                </Suspense>
-              </FadeIn>
-              <FadeIn delay={0.1}>
-                <Suspense fallback={<ModelChartsFallback />}>
-                  <LazyConsumptionDistributionChart
-                    data={modelData}
-                    loading={dataLoading}
-                    defaultChartType={
-                      chartPreferences.consumptionDistributionChart
-                    }
-                    timeGranularity={
-                      modelFilters.time_granularity || DEFAULT_TIME_GRANULARITY
-                    }
-                  />
-                </Suspense>
-              </FadeIn>
-              <FadeIn delay={0.15}>
-                <Suspense fallback={<ModelChartsFallback />}>
-                  <LazyModelCharts
-                    data={modelData}
-                    loading={dataLoading}
-                    defaultChartTab={chartPreferences.modelAnalyticsChart}
-                    timeGranularity={
-                      modelFilters.time_granularity || DEFAULT_TIME_GRANULARITY
-                    }
-                  />
-                </Suspense>
-              </FadeIn>
+              <Suspense fallback={<LogStatCardsFallback />}>
+                <LazyLogStatCards
+                  filters={modelFilters}
+                  onDataUpdate={handleDataUpdate}
+                />
+              </Suspense>
+              <Suspense fallback={<ModelChartsFallback />}>
+                <LazyConsumptionDistributionChart
+                  data={modelData}
+                  loading={dataLoading}
+                  defaultChartType={
+                    chartPreferences.consumptionDistributionChart
+                  }
+                  timeGranularity={
+                    modelFilters.time_granularity || DEFAULT_TIME_GRANULARITY
+                  }
+                />
+              </Suspense>
+              <Suspense fallback={<ModelChartsFallback />}>
+                <LazyModelCharts
+                  data={modelData}
+                  loading={dataLoading}
+                  defaultChartTab={chartPreferences.modelAnalyticsChart}
+                  timeGranularity={
+                    modelFilters.time_granularity || DEFAULT_TIME_GRANULARITY
+                  }
+                />
+              </Suspense>
             </>
           )}
           {activeSection === 'users' && (
-            <FadeIn>
-              <Suspense fallback={<ModelChartsFallback />}>
-                <LazyUserCharts
-                  filters={userChartsFilters}
-                  onFiltersChange={setUserChartsFilters}
-                />
-              </Suspense>
-            </FadeIn>
+            <Suspense fallback={<ModelChartsFallback />}>
+              <LazyUserCharts
+                filters={userChartsFilters}
+                onFiltersChange={setUserChartsFilters}
+              />
+            </Suspense>
           )}
           {activeSection === 'flow' && (
-            <FadeIn>
-              <Suspense fallback={<ModelChartsFallback />}>
-                <LazyFlowCharts
-                  filters={modelFilters}
-                  sensitiveVisible={flowSensitiveVisible}
-                />
-              </Suspense>
-            </FadeIn>
+            <Suspense fallback={<ModelChartsFallback />}>
+              <LazyFlowCharts
+                filters={modelFilters}
+                sensitiveVisible={flowSensitiveVisible}
+              />
+            </Suspense>
           )}
         </div>
       </SectionPageLayout.Content>

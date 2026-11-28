@@ -182,6 +182,7 @@ export function DataTableCardGrid<TData>(props: DataTableCardGridProps<TData>) {
         return (
           <div
             key={key}
+            data-page-block=''
             data-slot='data-table-card'
             data-sortable-id={row.id}
             data-state={isSelected ? 'selected' : undefined}
