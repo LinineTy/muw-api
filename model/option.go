@@ -436,34 +436,20 @@ func UpdateOptionsBulk(values map[string]string) error {
 	if len(values) == 0 {
 		return nil
 	}
+	// 批量保存只放开「一组配置必须同时生效」的键（目前是支付宝直连）。
+	// 其它键必须走单条保存，否则会绕过各自的校验与副作用（密钥合并、
+	// 背景图本地化、OAuth 开启前置检查、公告派发等）。
 	for key := range values {
-		if IsPasskeyDomainOption(key) {
-			_, err := UpdatePasskeyDomainOptions(values, false, "")
-			return err
+		if !operation_setting.IsBulkUpdatableKey(key) {
+			return fmt.Errorf("option %s cannot be saved in a batch", key)
 		}
+	}
+	if err := operation_setting.ValidateBulkUpdate(values); err != nil {
+		return err
 	}
 	for key, value := range values {
 		if err := validateOptionValue(key, value); err != nil {
 			return err
-		}
-	}
-	var policySnapshot *RequestPolicySnapshot
-	for key := range values {
-		if IsRequestPolicyOption(key) {
-			requestPolicyOptionMutex.Lock()
-			defer requestPolicyOptionMutex.Unlock()
-			options := maps.Clone(CurrentRequestPolicy().Options)
-			for key, value := range values {
-				if IsRequestPolicyOption(key) {
-					options[key] = value
-				}
-			}
-			var err error
-			policySnapshot, err = BuildRequestPolicy(options)
-			if err != nil {
-				return err
-			}
-			break
 		}
 	}
 
@@ -487,9 +473,6 @@ func UpdateOptionsBulk(values map[string]string) error {
 		if err := updateOptionMap(k, v); err != nil {
 			return err
 		}
-	}
-	if policySnapshot != nil {
-		requestPolicySnapshot.Store(policySnapshot)
 	}
 	return nil
 }

@@ -163,7 +163,13 @@ func AlipayNotify(c *gin.Context) {
 			case errors.Is(err, model.ErrTopUpAmountMismatch):
 				logger.LogError(ctx, common.LogText("Alipay webhook amount mismatch trade_no=%s paid=%s", notification.OutTradeNo, notification.TotalAmount))
 			case errors.Is(err, model.ErrTopUpStatusInvalid):
-				logger.LogWarn(ctx, common.LogText("Alipay webhook order status invalid trade_no=%s status=%q", notification.OutTradeNo, notification.TradeStatus))
+				// 钱已付但本地订单不是待支付（被置失败/过期，或回调改过状态）：
+				// 仍回 fail 让支付宝继续重试，同时把本地状态打出来，人工补单时一眼能看到。
+				localStatus := ""
+				if topUp := model.GetTopUpByTradeNo(notification.OutTradeNo); topUp != nil {
+					localStatus = topUp.Status
+				}
+				logger.LogError(ctx, common.LogText("Alipay webhook paid but order is not pending trade_no=%s trade_status=%s local_status=%s", notification.OutTradeNo, notification.TradeStatus, localStatus))
 			default:
 				logger.LogError(ctx, common.LogText("Alipay webhook recharge failed trade_no=%s error=%q", notification.OutTradeNo, err.Error()))
 			}
@@ -177,13 +183,15 @@ func AlipayNotify(c *gin.Context) {
 		}
 	case alipay.TradeStatusClosed:
 		// 交易关闭 = 未付款超时/用户取消，也可能是「付款后又全额退款」。
-		// 只收尾仍在待支付的单；已成功的单不会被改写，但要留一条 warn 供人工核对。
+		// 只收尾仍在待支付的单；已成功的单不会被改写，只留错误日志供人工核对。
 		err := model.UpdatePendingTopUpStatus(notification.OutTradeNo, model.PaymentProviderAlipay, common.TopUpStatusFailed)
 		switch {
 		case err == nil:
 			logger.LogInfo(ctx, common.LogText("Alipay closed order marked failed trade_no=%s", notification.OutTradeNo))
 		case errors.Is(err, model.ErrTopUpStatusInvalid):
-			logger.LogWarn(ctx, common.LogText("Alipay closed order already settled trade_no=%s", notification.OutTradeNo))
+			// 交易关闭落在已成功订单上，说明发生过全额退款：额度不会自动回收，
+			// 用错误级别留痕，交由人工核对。
+			logger.LogError(ctx, common.LogText("Alipay refund detected on a settled order trade_no=%s trade_status=%s", notification.OutTradeNo, notification.TradeStatus))
 		case errors.Is(err, model.ErrTopUpNotFound), errors.Is(err, model.ErrPaymentMethodMismatch):
 			logger.LogWarn(ctx, common.LogText("Alipay closed order not matched trade_no=%s error=%q", notification.OutTradeNo, err.Error()))
 		default:

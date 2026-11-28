@@ -31,6 +31,9 @@ const OPTION_KEYS = {
   timeoutExpress: 'alipay_setting.timeout_express',
 } as const
 
+// 私钥不回传：设置接口只给「配没配」，页面留空即保持原值。
+const ALIPAY_KEY_CONFIGURED_OPTION = 'AlipayKeyConfigured'
+
 type DraftKey = keyof typeof OPTION_KEYS
 
 interface AlipayDraft {
@@ -74,6 +77,15 @@ export function AlipayDirectSettings() {
     () =>
       Array.isArray(systemOptions.data?.data) ? systemOptions.data.data : [],
     [systemOptions.data]
+  )
+
+  const privateKeyConfigured = useMemo(
+    () =>
+      options.some(
+        (item) =>
+          item.key === ALIPAY_KEY_CONFIGURED_OPTION && item.value === 'true'
+      ),
+    [options]
   )
 
   const initial = useMemo(() => readOptions(options), [options])
@@ -233,6 +245,13 @@ export function AlipayDirectSettings() {
           className='font-mono text-xs'
           placeholder={t('Paste the PEM private key or the raw base64 content')}
         />
+        {privateKeyConfigured && (
+          <p className='text-muted-foreground text-xs'>
+            {t(
+              'A private key is already saved. Leave this blank to keep it, or paste a new key to replace it.'
+            )}
+          </p>
+        )}
       </div>
 
       <div className='space-y-2'>

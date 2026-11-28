@@ -763,6 +763,7 @@
     "Airy": "Airy",
     "Ali": "Alibaba Bailian",
     "Alibaba Cloud Model Studio workspace endpoint, e.g. https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com (copy the API Host from the workspace page in the console). Leave empty to keep using the shared domain dashscope.aliyuncs.com, which no longer receives new features since 2026-09-30.": "Point de terminaison dédié à l'espace de travail Alibaba Cloud Model Studio, par ex. https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com (copiez l'API Host depuis la page de gestion des espaces de travail de la console). Laissez vide pour continuer à utiliser le domaine partagé dashscope.aliyuncs.com, qui ne reçoit plus de nouvelles fonctionnalités depuis le 2026-09-30.",
+    "A private key is already saved. Leave this blank to keep it, or paste a new key to replace it.": "A private key is already saved. Leave this blank to keep it, or paste a new key to replace it.",
     "Alipay": "Alipay",
     "All": "All",
     "All Accounts": "Tous les comptes",
