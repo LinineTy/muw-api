@@ -97,7 +97,7 @@ func requestAlipayPayment(c *gin.Context, req EpayRequest, payMoney float64, met
 				"mode":       "qrcode",
 				"trade_no":   tradeNo,
 				"qr_code":    qrCode,
-				"expires_in": 1800,
+				"expires_in": service.AlipayTimeoutSeconds(),
 			},
 		})
 		return
@@ -174,6 +174,20 @@ func AlipayNotify(c *gin.Context) {
 			logger.LogInfo(ctx, common.LogText("Alipay duplicate webhook ignored trade_no=%s", notification.OutTradeNo))
 		} else {
 			notifyTopUpCredited(notification.OutTradeNo)
+		}
+	case alipay.TradeStatusClosed:
+		// 交易关闭 = 未付款超时/用户取消，也可能是「付款后又全额退款」。
+		// 只收尾仍在待支付的单；已成功的单不会被改写，但要留一条 warn 供人工核对。
+		err := model.UpdatePendingTopUpStatus(notification.OutTradeNo, model.PaymentProviderAlipay, common.TopUpStatusFailed)
+		switch {
+		case err == nil:
+			logger.LogInfo(ctx, common.LogText("Alipay closed order marked failed trade_no=%s", notification.OutTradeNo))
+		case errors.Is(err, model.ErrTopUpStatusInvalid):
+			logger.LogWarn(ctx, common.LogText("Alipay closed order already settled trade_no=%s", notification.OutTradeNo))
+		case errors.Is(err, model.ErrTopUpNotFound), errors.Is(err, model.ErrPaymentMethodMismatch):
+			logger.LogWarn(ctx, common.LogText("Alipay closed order not matched trade_no=%s error=%q", notification.OutTradeNo, err.Error()))
+		default:
+			logger.LogError(ctx, common.LogText("Alipay failed to close order trade_no=%s error=%q", notification.OutTradeNo, err.Error()))
 		}
 	default:
 		logger.LogInfo(ctx, common.LogText("Alipay webhook ignored status trade_no=%s trade_status=%s", notification.OutTradeNo, notification.TradeStatus))

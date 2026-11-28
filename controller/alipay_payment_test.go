@@ -253,3 +253,39 @@ func TestRequestAlipayPaymentRejectsUnconfiguredGateway(t *testing.T) {
 	require.NoError(t, model.DB.Model(&model.TopUp{}).Count(&count).Error)
 	require.Zero(t, count)
 }
+
+// 关闭通知：待支付订单收尾成失败，不再一直挂着。
+func TestAlipayNotifyClosedMarksPendingOrderFailed(t *testing.T) {
+	setupAlipayTestEnv(t)
+	user := createAlipayTestUser(t, 0)
+	createAlipayTestOrder(t, user.Id, "USR6NOabc128", 1.00, model.PaymentProviderAlipay)
+
+	form := newAlipayNotifyForm("USR6NOabc128", "1.00")
+	form.Set("trade_status", "TRADE_CLOSED")
+	recorder := postAlipayNotify(t, signAlipayForm(t, form))
+	require.Equal(t, "success", recorder.Body.String())
+
+	require.Equal(t, common.TopUpStatusFailed, model.GetTopUpByTradeNo("USR6NOabc128").Status)
+	reloaded, err := model.GetUserById(user.Id, false)
+	require.NoError(t, err)
+	require.Equal(t, 0, reloaded.Quota)
+}
+
+// 已成功的单收到关闭通知（付款后全额退款）：状态与额度都不能被改写，但仍回 success 停止重试。
+func TestAlipayNotifyClosedLeavesSettledOrder(t *testing.T) {
+	setupAlipayTestEnv(t)
+	user := createAlipayTestUser(t, 0)
+	createAlipayTestOrder(t, user.Id, "USR7NOabc129", 1.00, model.PaymentProviderAlipay)
+
+	paid := signAlipayForm(t, newAlipayNotifyForm("USR7NOabc129", "1.00"))
+	require.Equal(t, "success", postAlipayNotify(t, paid).Body.String())
+
+	closed := newAlipayNotifyForm("USR7NOabc129", "1.00")
+	closed.Set("trade_status", "TRADE_CLOSED")
+	require.Equal(t, "success", postAlipayNotify(t, signAlipayForm(t, closed)).Body.String())
+
+	require.Equal(t, common.TopUpStatusSuccess, model.GetTopUpByTradeNo("USR7NOabc129").Status)
+	reloaded, err := model.GetUserById(user.Id, false)
+	require.NoError(t, err)
+	require.Equal(t, int(common.QuotaPerUnit), reloaded.Quota)
+}

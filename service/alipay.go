@@ -7,8 +7,10 @@ import (
 	"encoding/hex"
 	"errors"
 	"net/url"
+	"strconv"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/QuantumNous/new-api/setting/operation_setting"
 	"github.com/shopspring/decimal"
@@ -99,6 +101,35 @@ func alipayTimeoutExpress() string {
 		return express
 	}
 	return "30m"
+}
+
+// AlipayTimeoutSeconds 把 timeout_express 折算成秒，供前端倒计时。
+// 支付宝口径是「数字 + m/h/d/c」；解析不了（或没配）时按默认 30 分钟。
+func AlipayTimeoutSeconds() int {
+	express := strings.ToLower(alipayTimeoutExpress())
+	if len(express) < 2 {
+		return 1800
+	}
+	value, err := strconv.Atoi(express[:len(express)-1])
+	if err != nil || value <= 0 {
+		return 1800
+	}
+	unit := express[len(express)-1]
+	switch unit {
+	case 'm':
+		return value * 60
+	case 'h':
+		return value * 3600
+	case 'd':
+		return value * 86400
+	case 'c':
+		// 官方口径里 1c 表示「当天 0 点关闭」（不是 24 小时），这里按截止到次日 0 点折算。
+		now := time.Now()
+		midnight := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, now.Location()).AddDate(0, 0, value)
+		return int(time.Until(midnight).Seconds())
+	default:
+		return 1800
+	}
 }
 
 // AlipayPagePayURL 电脑网站支付 / 手机网站支付的下单跳转地址。

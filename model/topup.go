@@ -192,7 +192,9 @@ func RechargeAlipay(tradeNo string, paidAmount string, callerIp string) (already
 	if err != nil || amount.LessThanOrEqual(decimal.Zero) {
 		return false, ErrTopUpAmountMismatch
 	}
-	return rechargeTopUp(tradeNo, PaymentProviderAlipay, "alipay", callerIp, amount)
+	// 支付宝回调不带用户实际点的支付方式，传空串保留下单时记录的值
+	// （管理员可能配成 alipay_qr / alipay_wap 等多个方式）。
+	return rechargeTopUp(tradeNo, PaymentProviderAlipay, "", callerIp, amount)
 }
 
 // rechargeTopUp 原子完成支付订单：订单行锁、状态校验、成功更新与用户额度增加
