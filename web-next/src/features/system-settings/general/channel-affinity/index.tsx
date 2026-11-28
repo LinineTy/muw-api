@@ -206,6 +206,7 @@ export function ChannelAffinitySection(props: Props) {
   return (
     <>
       <section
+        data-page-block=''
         aria-label={t('Session rules')}
         className='bg-card min-w-0 overflow-hidden rounded-xl border'
       >

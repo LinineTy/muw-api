@@ -78,7 +78,10 @@ export function WalletStatsCard(props: WalletStatsCardProps) {
     formatQuotaWithCurrency(v, { abbreviate: false, showSymbol: false })
 
   return (
-    <div className='bg-card overflow-hidden rounded-xl border shadow-xs'>
+    <div
+      data-page-block=''
+      className='bg-card overflow-hidden rounded-xl border shadow-xs'
+    >
       <div className='p-4 @md/content:p-5'>
         {/* 标题行：与充值卡「Add Funds」同款轻量小标题，右上角消费偏好 + 兑换码按钮 */}
         <div className='flex flex-wrap items-center justify-between gap-3'>
@@ -112,7 +115,9 @@ export function WalletStatsCard(props: WalletStatsCardProps) {
           {/* 本月消费 / 订阅抵扣：与余额同行，靠右 */}
           <div className='text-muted-foreground flex items-end gap-6 text-xs'>
             <div className='min-w-0 text-right'>
-              <span className='block text-[11px]'>{t("This Month's Usage")}</span>
+              <span className='block text-[11px]'>
+                {t("This Month's Usage")}
+              </span>
               {props.loading ? (
                 <Skeleton className='mt-1 h-4 w-16' />
               ) : (
@@ -122,7 +127,9 @@ export function WalletStatsCard(props: WalletStatsCardProps) {
               )}
             </div>
             <div className='min-w-0 text-right'>
-              <span className='block text-[11px]'>{t('Subscription Offset')}</span>
+              <span className='block text-[11px]'>
+                {t('Subscription Offset')}
+              </span>
               {props.loading ? (
                 <Skeleton className='mt-1 h-4 w-16' />
               ) : (

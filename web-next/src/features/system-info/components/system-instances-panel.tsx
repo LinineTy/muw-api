@@ -283,7 +283,10 @@ function SystemInstancesList(props: SystemInstancesTableProps) {
               props.isDeletingInstance &&
               props.deletingNodeName === instance.node_name
             return (
-              <TableRow key={instance.node_name} className='hover:surface-tint-30'>
+              <TableRow
+                key={instance.node_name}
+                className='hover:surface-tint-30'
+              >
                 <TableCell className='px-4 py-2.5 align-middle'>
                   <div className='flex min-w-0 items-center gap-2'>
                     <span
@@ -627,7 +630,10 @@ export function SystemInstancesPanel() {
 
   return (
     <>
-      <section className='bg-card overflow-hidden rounded-lg border shadow-xs'>
+      <section
+        data-page-block=''
+        className='bg-card overflow-hidden rounded-lg border shadow-xs'
+      >
         <div className='flex flex-col gap-3 border-b px-4 py-3 @md/content:flex-row @md/content:items-center @md/content:justify-between @md/content:px-5'>
           <div className='min-w-0'>
             <div className='flex items-center gap-2'>

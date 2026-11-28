@@ -177,7 +177,10 @@ export function SubscriptionSummaryCard() {
 
   if (loading) {
     return (
-      <div className='bg-card overflow-hidden rounded-xl border shadow-xs'>
+      <div
+        data-page-block=''
+        className='bg-card overflow-hidden rounded-xl border shadow-xs'
+      >
         <div className='space-y-3 px-4 py-4'>
           <Skeleton className='h-4 w-40' />
           <Skeleton className='h-1.5 w-full' />
@@ -190,7 +193,10 @@ export function SubscriptionSummaryCard() {
 
   if (!primary) {
     return (
-      <div className='bg-card overflow-hidden rounded-xl border shadow-xs'>
+      <div
+        data-page-block=''
+        className='bg-card overflow-hidden rounded-xl border shadow-xs'
+      >
         <div className='flex items-center justify-between gap-3 px-4 py-4'>
           <div className='text-muted-foreground text-sm'>{t('No Active')}</div>
           <Button
@@ -208,7 +214,10 @@ export function SubscriptionSummaryCard() {
   return (
     <TooltipProvider delay={100}>
       {/* 封闭卡片：四边全边框，无卡内分割线，与左右列卡片一致 */}
-      <div className='bg-card overflow-hidden rounded-xl border shadow-xs'>
+      <div
+        data-page-block=''
+        className='bg-card overflow-hidden rounded-xl border shadow-xs'
+      >
         <div className='flex flex-wrap items-center justify-between gap-2 px-4 pt-4 pb-2 @md/content:px-5 @md/content:pt-5 @md/content:pb-2'>
           {/* 标题 + 套餐下拉 + 状态一行，右侧剩余天数 pill（hover 显示到期时间） */}
           <div className='flex min-w-0 flex-wrap items-center gap-2'>
