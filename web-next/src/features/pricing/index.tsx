@@ -16,7 +16,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 
 import { PublicLayout } from '@/components/layout'
 import { PageTransition } from '@/components/page-transition'
@@ -96,6 +96,15 @@ export function Pricing() {
         : null,
     [models, selectedModelName]
   )
+
+  // 关闭时 selectedModel 立即变 null；保留最后一次选中的模型，抽屉留在树上跑完退场再消失。
+  const [lastModel, setLastModel] = useState<
+    NonNullable<typeof selectedModel> | null
+  >(null)
+  useEffect(() => {
+    if (selectedModel) setLastModel(selectedModel)
+  }, [selectedModel])
+  const drawerModel = selectedModel ?? lastModel
 
   const availableGroups = useMemo(
     () =>
@@ -196,13 +205,13 @@ export function Pricing() {
             </main>
           </div>
 
-          {selectedModel && (
+          {drawerModel && (
             <ModelDetailsDrawer
               open={Boolean(selectedModel)}
               onOpenChange={(open) => {
                 if (!open) setSelectedModelName(null)
               }}
-              model={selectedModel}
+              model={drawerModel}
               groupRatio={groupRatio || {}}
               usableGroup={usableGroup || {}}
               endpointMap={

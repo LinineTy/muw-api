@@ -18,7 +18,7 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import { useNavigate, useParams, useSearch } from '@tanstack/react-router'
 import { ArrowLeft, Code2, Info } from 'lucide-react'
-import { useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { CopyButton } from '@/components/copy-button'
@@ -650,6 +650,18 @@ export function ModelDetailsDrawer(props: ModelDetailsDrawerProps) {
   const { t } = useTranslation()
   const { open, onOpenChange, ...contentProps } = props
 
+  // 首帧只画空面板：详情内容较重，和入场动画同一帧渲染会把首帧吃满，
+  // 动画还没画出来就已经跑完了（刷新后第一次打开看着像没动画）。
+  const [contentReady, setContentReady] = useState(false)
+  useEffect(() => {
+    if (!open) {
+      setContentReady(false)
+      return
+    }
+    const frame = requestAnimationFrame(() => setContentReady(true))
+    return () => cancelAnimationFrame(frame)
+  }, [open])
+
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
@@ -665,7 +677,7 @@ export function ModelDetailsDrawer(props: ModelDetailsDrawerProps) {
           <SheetDescription>{t('Model details')}</SheetDescription>
         </SheetHeader>
         <div className='min-h-0 flex-1 overflow-y-auto px-4 pt-4 pb-6 sm:px-5 sm:pt-5 sm:pb-6'>
-          <ModelDetailsContent {...contentProps} />
+          {contentReady && <ModelDetailsContent {...contentProps} />}
         </div>
       </SheetContent>
     </Sheet>
