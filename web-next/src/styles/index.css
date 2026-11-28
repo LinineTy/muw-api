@@ -1124,6 +1124,17 @@ html.os-in-window [data-slot='sidebar-gap'] {
   }
 }
 
+/* 窗口退场期间一律不播页面入场：内容重挂载/重渲染时不要把块动画再放一遍，
+   否则窗体在缩小、里面的标题又往上跳一下，看着就是"抽搐" */
+.shell-window-out [data-page-enter],
+.shell-window-out [data-page-block],
+.os-window-minimize [data-page-enter],
+.os-window-minimize [data-page-block],
+.os-window-out [data-page-enter],
+.os-window-out [data-page-block] {
+  animation: none !important;
+}
+
 @media (prefers-reduced-motion: no-preference) {
   [data-page-enter] {
     animation: page-enter 340ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
