@@ -23,8 +23,16 @@ import { toast } from 'sonner'
 import { handleServerError } from '@/lib/handle-server-error'
 import { requireServerSuccess } from '@/lib/server-error-message'
 
-import { updatePasskeyDomains, updateSystemOption } from '../api'
-import type { UpdateOptionRequest, UpdatePasskeyDomainsRequest } from '../types'
+import {
+  updatePasskeyDomains,
+  updateSystemOption,
+  updateSystemOptionsBulk,
+} from '../api'
+import type {
+  UpdateOptionRequest,
+  UpdateOptionsBulkRequest,
+  UpdatePasskeyDomainsRequest,
+} from '../types'
 
 // Configuration keys that require status refresh
 const STATUS_RELATED_KEYS = new Set([
@@ -83,6 +91,33 @@ export function useUpdateOption() {
       } else {
         handleServerError(data, i18next.t('Failed to update setting'))
       }
+    },
+    onError: (error: Error) => {
+      handleServerError(error, i18next.t('Failed to update setting'))
+    },
+  })
+}
+
+export function useUpdateOptionsBulk() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: async (request: UpdateOptionsBulkRequest) =>
+      requireServerSuccess(await updateSystemOptionsBulk(request)),
+    onSuccess: (data) => {
+      if (!data.success) {
+        handleServerError(data, i18next.t('Failed to update setting'))
+        return
+      }
+      queryClient.invalidateQueries({ queryKey: ['system-options'] })
+      // 在线充值入口（enable_online_topup）由这批配置决定，状态也要一起刷新。
+      queryClient.invalidateQueries({ queryKey: ['status'] })
+      try {
+        window.localStorage.removeItem('status')
+      } catch {
+        /* empty */
+      }
+      toast.success(i18next.t('Setting updated successfully'))
     },
     onError: (error: Error) => {
       handleServerError(error, i18next.t('Failed to update setting'))

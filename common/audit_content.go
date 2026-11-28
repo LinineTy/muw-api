@@ -32,6 +32,7 @@ var auditContentTemplates = map[string]string{
 	"user.channel_block_batch": "Removed ${added} of ${count} channels from routing for user #${id}: ${channel_ids}",
 	"user.channel_unblock":     "Restored channel ${channel_id} to routing for user #${id}",
 	"option.update":            "Updated system setting ${key}",
+	"option.update_bulk":       "Updated system settings ${keys}",
 	// 通知页的「发送测试通知」：不写配置，只验证通道是否通畅。
 	"option.notifications_test":   "Sent a test notification",
 	"option.notification_deliver": "Sent a custom notice to ${count} of ${requested} user(s) via ${channels}: ${title} (skipped ${skipped})",

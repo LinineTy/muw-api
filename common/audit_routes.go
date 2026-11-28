@@ -19,6 +19,7 @@ var AuditRouteActions = map[string]string{
 	"POST /api/option/rest_model_ratio":         "option.reset_ratio",
 	"DELETE /api/option/channel_affinity_cache": "option.clear_affinity_cache",
 	"PUT /api/option/":                          "option.update",
+	"PUT /api/option/bulk":                      "option.update_bulk",
 
 	// 通知 / 邮件通道 / 模型自动禁用：这几个 handler 只把选项键写进
 	// audit_option_key，action 由这里登记；不登记就退化成 "PUT /api/option/xxx"。

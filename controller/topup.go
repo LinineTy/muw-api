@@ -24,7 +24,7 @@ import (
 
 func GetTopUpInfo(c *gin.Context) {
 	data := gin.H{
-		"enable_online_topup": isEpayTopUpEnabled(),
+		"enable_online_topup": isOnlineTopUpEnabled(),
 		"enable_redemption":   true,
 		"pay_methods":         operation_setting.PayMethods,
 		"min_topup":           operation_setting.MinTopUp,
@@ -211,6 +211,21 @@ func RequestEpay(c *gin.Context) {
 		return
 	}
 
+	if !operation_setting.ContainsPayMethod(req.PaymentMethod) {
+		paymentError(c, common.NewMessage("Payment method does not exist"))
+		return
+	}
+	// 先认网关再算钱：未知网关不能静默降级成易支付，否则配置写错时会拿着易支付的凭据去下单。
+	method, methodFound := operation_setting.GetPayMethodByType(req.PaymentMethod)
+	provider := operation_setting.PayProviderEpay
+	if methodFound {
+		provider = operation_setting.PayMethodProvider(method)
+		if provider != operation_setting.PayProviderEpay && provider != operation_setting.PayProviderAlipay {
+			paymentError(c, common.NewMessage("Payment method is misconfigured"))
+			return
+		}
+	}
+
 	group, err := model.GetUserGroup(id, true)
 	if err != nil {
 		paymentError(c, common.NewMessage("Failed to get the user group"))
@@ -222,13 +237,7 @@ func RequestEpay(c *gin.Context) {
 		return
 	}
 
-	if !operation_setting.ContainsPayMethod(req.PaymentMethod) {
-		paymentError(c, common.NewMessage("Payment method does not exist"))
-		return
-	}
-
-	if method, ok := operation_setting.GetPayMethodByType(req.PaymentMethod); ok &&
-		operation_setting.PayMethodProvider(method) == operation_setting.PayProviderAlipay {
+	if provider == operation_setting.PayProviderAlipay {
 		requestAlipayPayment(c, req, payMoney, method)
 		return
 	}

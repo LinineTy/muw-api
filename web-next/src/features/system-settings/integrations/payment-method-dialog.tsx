@@ -152,11 +152,24 @@ export function PaymentMethodDialog({
     if (values.min_topup && values.min_topup.trim() !== '') {
       data.min_topup = values.min_topup
     }
-    const provider = values.provider?.trim().toLowerCase()
-    if (provider && provider !== 'epay') {
+    // 网关与流程都只认白名单：写错的值会走易支付分支下单（静默降级），不如当场拦下。
+    const provider = values.provider?.trim().toLowerCase() ?? ''
+    if (provider && provider !== 'epay' && provider !== 'alipay') {
+      form.setError('provider', {
+        message: t('Only epay and alipay are supported'),
+      })
+      return
+    }
+    if (provider === 'alipay') {
       data.provider = provider
     }
-    const mode = values.mode?.trim().toLowerCase()
+    const mode = values.mode?.trim().toLowerCase() ?? ''
+    if (mode && mode !== 'page' && mode !== 'wap' && mode !== 'qr') {
+      form.setError('mode', {
+        message: t('Only page, wap and qr are supported'),
+      })
+      return
+    }
     if (mode) {
       data.mode = mode
     }
@@ -282,7 +295,6 @@ export function PaymentMethodDialog({
                     }}
                     placeholder={t('epay (default)')}
                     searchPlaceholder={t('Search gateways...')}
-                    allowCustomValue
                   />
                 </FormControl>
                 <FormDescription>
@@ -315,7 +327,6 @@ export function PaymentMethodDialog({
                     }}
                     placeholder={t('page / wap / qr')}
                     searchPlaceholder={t('Search flows...')}
-                    allowCustomValue
                   />
                 </FormControl>
                 <FormDescription>

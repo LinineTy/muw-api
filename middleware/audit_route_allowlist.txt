@@ -98,6 +98,7 @@ POST /api/user/auth/refresh
 POST /api/user/avatar
 POST /api/user/credit/pledge
 POST /api/user/epay/notify
+POST /api/user/alipay/notify
 POST /api/user/login
 POST /api/user/login/2fa
 POST /api/user/login/passkey/begin

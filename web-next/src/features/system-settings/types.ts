@@ -39,6 +39,10 @@ export type UpdateOptionResponse = {
   message: string
 }
 
+export type UpdateOptionsBulkRequest = {
+  options: UpdateOptionRequest[]
+}
+
 export interface PasskeyDomainChange {
   rp_id: string
   legacy_rp_ids: string

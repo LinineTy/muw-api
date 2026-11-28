@@ -189,16 +189,7 @@ func UpdateOption(c *gin.Context) {
 	c.Set("audit_option_key", option.Key)
 	// 背景图落本地时算出的主色相（-1 = 没算/取不到），保存成功后单独写进 option。
 	backgroundHue := -1
-	switch option.Value.(type) {
-	case bool:
-		option.Value = common.Interface2String(option.Value.(bool))
-	case float64:
-		option.Value = common.Interface2String(option.Value.(float64))
-	case int:
-		option.Value = common.Interface2String(option.Value.(int))
-	default:
-		option.Value = fmt.Sprintf("%v", option.Value)
-	}
+	option.Value = optionValueString(option.Value)
 	if option.Key == "TaskPublicAddress" && option.Value.(string) != "" {
 		if err := service.ValidateTaskArtifactBaseURL(option.Value.(string)); err != nil {
 			common.ApiErrorMsg(c, err.Error())
@@ -538,4 +529,55 @@ func UpdateOption(c *gin.Context) {
 		"success": true,
 		"message": "",
 	})
+}
+
+// optionValueString 把 JSON 解出来的标量统一成落库用的字符串，单条与批量保存共用。
+func optionValueString(value any) string {
+	switch v := value.(type) {
+	case bool:
+		return common.Interface2String(v)
+	case float64:
+		return common.Interface2String(v)
+	case int:
+		return common.Interface2String(v)
+	default:
+		return fmt.Sprintf("%v", value)
+	}
+}
+
+// OptionBulkUpdateRequest 一批要保存的配置项。
+type OptionBulkUpdateRequest struct {
+	Options []OptionUpdateRequest `json:"options"`
+}
+
+// UpdateOptionsBulk 原子保存一批配置：任一条校验或写库失败就整批回滚。
+// 支付网关这类「一组密钥必须同时生效」的配置用它，避免逐条保存只写进去一半。
+// 与单条保存一致：审计只记录键名，不记录值。
+func UpdateOptionsBulk(c *gin.Context) {
+	var request OptionBulkUpdateRequest
+	if err := common.DecodeJson(c.Request.Body, &request); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"success": false, "message": "无效的参数"})
+		return
+	}
+	if len(request.Options) == 0 {
+		common.ApiErrorMsg(c, "No options to update")
+		return
+	}
+	values := make(map[string]string, len(request.Options))
+	keys := make([]string, 0, len(request.Options))
+	for _, option := range request.Options {
+		key := strings.TrimSpace(option.Key)
+		if key == "" {
+			common.ApiErrorMsg(c, "Option key is required")
+			return
+		}
+		values[key] = optionValueString(option.Value)
+		keys = append(keys, key)
+	}
+	if err := model.UpdateOptionsBulk(values); err != nil {
+		common.ApiError(c, err)
+		return
+	}
+	recordManageAudit(c, "option.update_bulk", map[string]any{"keys": strings.Join(keys, ", ")})
+	common.ApiSuccess(c, nil)
 }

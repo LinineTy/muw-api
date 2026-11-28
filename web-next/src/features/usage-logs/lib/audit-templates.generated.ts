@@ -91,6 +91,7 @@ export type BackendAuditAction =
   | 'option.request_policy'
   | 'option.reset_ratio'
   | 'option.update'
+  | 'option.update_bulk'
   | 'performance.clear_disk_cache'
   | 'performance.clear_logs'
   | 'performance.gc'
@@ -274,6 +275,7 @@ export const BACKEND_AUDIT_ACTIONS: BackendAuditAction[] = [
   'option.request_policy',
   'option.reset_ratio',
   'option.update',
+  'option.update_bulk',
   'performance.clear_disk_cache',
   'performance.clear_logs',
   'performance.gc',

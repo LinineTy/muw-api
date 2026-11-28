@@ -54,9 +54,13 @@ func setupAlipayTestEnv(t *testing.T) *gorm.DB {
 	model.DB, model.LOG_DB = db, db
 	previousRedisEnabled := common.RedisEnabled
 	common.RedisEnabled = false
+	// updateOptionMap 会写 OptionMap，测试进程里它默认是 nil。
+	previousOptionMap := common.OptionMap
+	common.OptionMap = map[string]string{}
 	t.Cleanup(func() {
 		model.DB, model.LOG_DB = previousDB, previousLogDB
 		common.RedisEnabled = previousRedisEnabled
+		common.OptionMap = previousOptionMap
 	})
 
 	setting := operation_setting.GetAlipaySetting()
@@ -288,4 +292,49 @@ func TestAlipayNotifyClosedLeavesSettledOrder(t *testing.T) {
 	reloaded, err := model.GetUserById(user.Id, false)
 	require.NoError(t, err)
 	require.Equal(t, int(common.QuotaPerUnit), reloaded.Quota)
+}
+
+// 未知网关不能被静默当成易支付下单。
+func TestRequestEpayRejectsUnknownProvider(t *testing.T) {
+	setupAlipayTestEnv(t)
+	user := createAlipayTestUser(t, 0)
+
+	previousMethods := operation_setting.PayMethods
+	operation_setting.PayMethods = []map[string]string{
+		{"type": "wechat", "name": "WeChat", "provider": "wechatpay"},
+	}
+	t.Cleanup(func() { operation_setting.PayMethods = previousMethods })
+
+	recorder := httptest.NewRecorder()
+	ctx, _ := gin.CreateTestContext(recorder)
+	ctx.Set("id", user.Id)
+	ctx.Request = httptest.NewRequest(http.MethodPost, "/api/user/pay", strings.NewReader(`{"amount":10,"payment_method":"wechat"}`))
+	ctx.Request.Header.Set("Content-Type", "application/json")
+	RequestEpay(ctx)
+
+	require.Contains(t, recorder.Body.String(), "misconfigured")
+	var count int64
+	require.NoError(t, model.DB.Model(&model.TopUp{}).Count(&count).Error)
+	require.Zero(t, count)
+}
+
+// 批量保存：一次请求写入整组配置，并立即热更新到运行时。
+func TestUpdateOptionsBulkSavesAndAppliesAll(t *testing.T) {
+	setupAlipayTestEnv(t)
+	require.NoError(t, model.DB.AutoMigrate(&model.Option{}))
+	setting := operation_setting.GetAlipaySetting()
+	setting.AppId = ""
+	setting.Enabled = false
+
+	recorder := httptest.NewRecorder()
+	ctx, _ := gin.CreateTestContext(recorder)
+	ctx.Request = httptest.NewRequest(http.MethodPut, "/api/option/bulk", strings.NewReader(
+		`{"options":[{"key":"alipay_setting.app_id","value":"2026000000000001"},{"key":"alipay_setting.enabled","value":true}]}`,
+	))
+	ctx.Request.Header.Set("Content-Type", "application/json")
+	UpdateOptionsBulk(ctx)
+
+	require.Contains(t, recorder.Body.String(), `"success":true`)
+	require.Equal(t, "2026000000000001", setting.AppId)
+	require.True(t, setting.Enabled)
 }

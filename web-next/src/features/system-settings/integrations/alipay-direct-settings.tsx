@@ -14,7 +14,7 @@ import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
 
 import { useSystemOptions } from '../hooks/use-system-options'
-import { useUpdateOption } from '../hooks/use-update-option'
+import { useUpdateOptionsBulk } from '../hooks/use-update-option'
 
 // 支付宝直连的选项键；后端注册名是 alipay_setting，键名取 json 标签。
 const OPTION_KEYS = {
@@ -68,7 +68,7 @@ function readOptions(options: Array<{ key: string; value: string }>): AlipayDraf
 
 export function AlipayDirectSettings() {
   const { t } = useTranslation()
-  const updateOption = useUpdateOption()
+  const updateOptions = useUpdateOptionsBulk()
   const systemOptions = useSystemOptions()
   const options = useMemo(
     () =>
@@ -103,12 +103,16 @@ export function AlipayDirectSettings() {
   }, [draft, initial])
 
   const handleSave = async () => {
-    for (const change of changes) {
-      await updateOption.mutateAsync(change)
+    if (changes.length === 0) return
+    try {
+      // 一次请求整批落库：私钥/公钥/证书必须同时生效，逐条保存失败会留下半套配置。
+      await updateOptions.mutateAsync({ options: changes })
+    } catch {
+      // hook 已提示失败原因；草稿保留在表单里，可以直接重试。
     }
   }
 
-  const saving = updateOption.isPending
+  const saving = updateOptions.isPending
 
   return (
     <div className='space-y-6'>

@@ -586,6 +586,7 @@ const AUDIT_TEMPLATE_TABLE: Record<
     'Restored channel {{channel_id}} to routing for user #{{id}}',
   // System settings
   'option.update': 'Updated system setting {{key}}',
+  'option.update_bulk': 'Updated system settings {{keys}}',
   'option.passkey_domains':
     'Updated Passkey domains: removed {{domains}}; affected {{known}}; unknown {{unknown}}',
   'option.passkey_domains_confirmed':
@@ -779,6 +780,17 @@ export function renderAuditContent(
   if (op.action === 'option.update' && typeof params.key === 'string') {
     const labelKey = OPTION_KEY_LABELS[params.key]
     params.key = labelKey ? t(labelKey) : params.key
+  }
+  // 批量保存记的是逗号分隔的键名，逐个换成设置页的可读标签。
+  if (op.action === 'option.update_bulk' && typeof params.keys === 'string') {
+    params.keys = params.keys
+      .split(',')
+      .map((key) => {
+        const trimmed = key.trim()
+        const labelKey = OPTION_KEY_LABELS[trimmed]
+        return labelKey ? t(labelKey) : trimmed
+      })
+      .join(', ')
   }
   // 自定义通知的 channels 记的是通道 key（web,email）；渲染成界面上的叫法再套模板。
   if (
