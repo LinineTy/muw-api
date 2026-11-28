@@ -10,6 +10,7 @@ import {
   Component,
   Suspense,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -107,7 +108,8 @@ function DirectView(props: { instance: HostInstance }) {
   const app = getApp(props.instance.appId)
   // hooks 必须在 early return 之前：appId 变化时 this 组件的 hook 数量不能变
   const rootRef = useRef<HTMLDivElement>(null)
-  useEffect(() => {
+  // layout effect：块的延迟必须在首帧样式计算之前写好（见 schedulePageBlockReveal 说明）
+  useLayoutEffect(() => {
     if (!app || !rootRef.current) return
     return schedulePageBlockReveal(rootRef.current)
   }, [app])

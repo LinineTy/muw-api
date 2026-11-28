@@ -30,11 +30,11 @@ import { useEffect } from 'react'
 
 import { useInAppInstance } from '@/app/instance-context'
 import type { AppInstanceRouting } from '@/app/instance-navigation'
+import { PageEnter } from '@/components/page-enter'
 import { Toaster } from '@/components/ui/sonner'
 import { ThemeCustomizationProvider } from '@/context/theme-customization-provider'
 import { saveAffiliateCode } from '@/features/auth/lib/storage'
 import { GeneralError } from '@/features/errors/general-error'
-import { PageEnter } from '@/components/page-enter'
 import { NotFoundError } from '@/features/errors/not-found-error'
 import { getSetupStatus } from '@/features/setup/api'
 import { useSystemConfig } from '@/hooks/use-system-config'
@@ -44,6 +44,7 @@ import {
   msUntilRoundGone,
   readSplashRound,
 } from '@/lib/app-loading'
+import { markAppVisible } from '@/lib/app-visible'
 import {
   bootstrapAuthentication,
   clearAuthenticatedClientState,
@@ -66,6 +67,7 @@ function RootNotFound() {
 function RootErrorComponent(props: { error?: unknown }) {
   useEffect(() => {
     document.querySelector('#app-loading')?.remove()
+    markAppVisible()
   }, [])
   return (
     <PageEnter>
@@ -103,7 +105,11 @@ function HostRootComponent() {
   useEffect(() => {
     if (routerStatus !== 'idle') return
     const splash = document.querySelector<HTMLElement>('#app-loading')
-    if (!splash) return
+    // 没有占位（已撤过占位 / 内嵌形态）：屏上没有东西挡着，立刻放行入场
+    if (!splash) {
+      markAppVisible()
+      return
+    }
 
     // ⚠️ 锚点必须用内联占位量到的「首帧 + 末字落定」,不能拿 performance.now() 直接减一轮:
     // 动画的时钟从浏览器首次渲染起算、performance.now() 从导航起算,冷加载时两者差上百
@@ -125,6 +131,9 @@ function HostRootComponent() {
       // 占位底色不透明、壁纸一直画在它底下（见 index.css 的 .app-loading-backdrop 说明）：
       // 这里只负责淡出，不再临时开关背景层 —— 中途开关会让壁纸晚一帧才画出来，看着像「跳」。
       el.classList.add('app-loading-leave')
+      // 入场动画与占位淡出同时开始：此刻屏上已无字、底色正透出去，
+      // 底下内容正好浮上来。早一刻会被占位挡住，晚一刻就是空屏一拍。
+      markAppVisible()
       removeTimer = window.setTimeout(() => {
         document.querySelector('#app-loading')?.remove()
       }, APP_LOADING_TIMING.fadeMs)

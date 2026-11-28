@@ -4,10 +4,6 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { WIDGETS } from '@/components/layout/components/shell/widget-registry'
-
-/** 多格组件内部格子之间的缝：取 4px，与组件之间的间距一致（原来无缝会贴死，
- *  给到 12px 又比外侧间距还宽、不协调）。 */
-const WIDGET_INNER_GAP = '0.25rem'
 import { useWidgetStore } from '@/components/layout/components/shell/widget-store'
 import {
   ContextMenu,
@@ -31,6 +27,10 @@ import {
 import { getApp } from './manifest'
 import { useOpenApp } from './open-app'
 import type { AppEntry } from './types'
+
+/** 多格组件内部格子之间的缝：取 4px，与组件之间的间距一致（原来无缝会贴死，
+ *  给到 12px 又比外侧间距还宽、不协调）。 */
+const WIDGET_INNER_GAP = '0.25rem'
 
 /**
  * 桌面：**整张桌面一块网格** —— 图标（1×1）与小组件（2×1 / 3×2…）混排在同一张
@@ -63,9 +63,6 @@ type DesktopItem =
 
 export function AppDesktop() {
   const { t } = useTranslation()
-  // 首帧先不出入场：等桌面真正画出来一帧后再挂动画类，避免刷新/登录跳转时
-  // 动画在首帧之前就跑完，看起来"有时候有、有时候没有"
-  const [entered, setEntered] = useState(false)
   const ids = useDesktopIconsStore((state) => state.ids)
   const removeIcon = useDesktopIconsStore((state) => state.remove)
   const hiddenWidgets = useWidgetStore((state) => state.hidden)
@@ -97,17 +94,6 @@ export function AppDesktop() {
     const observer = new ResizeObserver(update)
     observer.observe(node)
     return () => observer.disconnect()
-  }, [])
-
-  useEffect(() => {
-    let inner = 0
-    const outer = requestAnimationFrame(() => {
-      inner = requestAnimationFrame(() => setEntered(true))
-    })
-    return () => {
-      cancelAnimationFrame(outer)
-      cancelAnimationFrame(inner)
-    }
   }, [])
 
   const metrics: DesktopMetrics = measureGrid(size.w, size.h, rootFont)
@@ -233,8 +219,7 @@ export function AppDesktop() {
                   >
                     <div
                       className={cn(
-                        'h-full w-full',
-                        entered && 'desktop-item-enter',
+                        'desktop-item-enter h-full w-full',
                         item.kind === 'widget' && 'grid',
                         editing && 'pointer-events-none'
                       )}
@@ -249,7 +234,9 @@ export function AppDesktop() {
                                 gap: WIDGET_INNER_GAP,
                               }
                             : {}),
-                          '--desktop-item-delay': `${120 + Math.min(index, 10) * 70}ms`,
+                          // 入场起跑点由 html[data-app-visible] 决定（见
+                          // lib/app-visible.ts）：这里只排各条目的先后
+                          '--desktop-item-delay': `${Math.min(index, 8) * 60}ms`,
                         } as CSSProperties
                       }
                     >

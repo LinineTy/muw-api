@@ -1,6 +1,6 @@
 import { Outlet, useRouterState } from '@tanstack/react-router'
 import { motion, useReducedMotion, type Variants } from 'motion/react'
-import { useEffect, useRef, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react'
 
 /*
 Copyright (C) 2023-2026 QuantumNous
@@ -79,7 +79,8 @@ export function AnimatedOutlet() {
   const enterVariant = inAppInstance && firstRender.current ? 'app' : ''
   const rootRef = useRef<HTMLDivElement>(null)
 
-  useEffect(() => {
+  // layout effect：块的延迟必须在首帧样式计算之前写好（见 schedulePageBlockReveal 说明）
+  useLayoutEffect(() => {
     if (enterVariant !== 'app' || !rootRef.current) return
     return schedulePageBlockReveal(rootRef.current)
   }, [enterVariant])

@@ -1098,22 +1098,24 @@ html.os-in-window [data-slot='sidebar-gap'] {
 }
 /* SURFACE-UTILS-END */
 
-/* ── 路由级统一入场 ──
- * 公共页（PublicLayout 的 main）与后台页（AnimatedOutlet）共用这一套 keyframes：
- * 只做透明度 + 4px 上移，动画结束后不残留 transform，避免给 fixed 子元素造包含块。
- * 系统开启「减少动效」时整段不生效。 */
-@keyframes page-enter {
-  from {
-    opacity: 0;
-    transform: translateY(12px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
+/* ── 入场动效 ────────────────────────────────────────────────────────────────
+ * 一条节奏统管三处入场：整页（路由切换）、窗口内的块、桌面图标 / 小组件。
+ * 只动 opacity 与 transform（合成器直接处理），动画结束后不残留 transform，
+ * 不会给 fixed 子元素造包含块。系统开启「减少动效」时整段不生效。
+ *
+ * ⚠️ 起跑点是 `html[data-app-visible]`（见 src/lib/app-visible.ts）：首屏占位
+ * 撤场时才放行。挂在元素挂载上会整段演在不透明的占位背后，而占位撤场时机随
+ * 加载快慢浮动 —— 看到的就是「有时候有、有时候没有」。
+ */
+:root {
+  --motion-ease-entrance: cubic-bezier(0.16, 1, 0.3, 1);
+  --motion-dur-page: 300ms;
+  /* 与 page-block-reveal.ts 的 BLOCK_DURATION 对齐 */
+  --motion-dur-block: 320ms;
+  --motion-dur-item: 600ms;
 }
 
-@keyframes page-block-in {
+@keyframes page-enter {
   from {
     opacity: 0;
     transform: translateY(10px);
@@ -1124,8 +1126,31 @@ html.os-in-window [data-slot='sidebar-gap'] {
   }
 }
 
-/* 窗口退场期间一律不播页面入场：内容重挂载/重渲染时不要把块动画再放一遍，
-   否则窗体在缩小、里面的标题又往上跳一下，看着就是"抽搐" */
+@keyframes page-block-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes desktop-item-in {
+  from {
+    /* 不用全透明：占位淡出与入场同时进行，留一点底不至于整块空着 */
+    opacity: 0.35;
+    transform: translateY(16px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* 窗口退场期间一律不播画面入场：内容重挂载/重渲染时不要把块动画再放一遍，
+   否则窗体在缩小、里面的标题又往上跳一下，看着就是「抽搐」 */
 .shell-window-out [data-page-enter],
 .shell-window-out [data-page-block],
 .os-window-minimize [data-page-enter],
@@ -1136,43 +1161,36 @@ html.os-in-window [data-slot='sidebar-gap'] {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  /* 桌面首屏：图标与小组件依次浮上来（间隔由 app-desktop.tsx 写在 --desktop-item-delay） */
-  .desktop-item-enter {
-    animation: desktop-item-in 600ms cubic-bezier(0.16, 1, 0.3, 1)
-      var(--desktop-item-delay, 0ms) backwards;
-  }
-}
-
-@keyframes desktop-item-in {
-  from {
-    /* 不用全透明：登录跳转结束时动画可能已经跑了一半，留一点底不显得桌面空着 */
-    opacity: 0.35;
-    transform: translateY(18px) scale(0.97);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  [data-page-enter] {
-    animation: page-enter 340ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
-  }
-  /* 壳内窗口首帧：窗体自己已经动过，整页再抬一块像贴纸；
-     改成标题先落、面板逐块浮上来（窗口内切路由仍走整页那档）。
-     块只认 data-page-block（Card / 数据表格 / 标题 / 手写面板根节点自带），
-     延迟与覆盖判断见 page-block-reveal.ts；done 之前才生效，之后挂载不重播。 */
-  [data-page-enter='app'] {
-    animation: none;
-  }
-  [data-page-enter='app']:not([data-page-blocks='done'])
-    [data-page-block]:not(:where([data-page-block] [data-page-block])) {
-    animation: page-block-in 320ms ease-out var(--page-block-delay, 220ms)
+  /* 整页：公共页（PublicLayout main）、后台页（AnimatedOutlet）、独立整页
+     （PageEnter）共用一条，切路由时 key 变化即重播 */
+  html[data-app-visible] [data-page-enter] {
+    animation: page-enter var(--motion-dur-page) var(--motion-ease-entrance)
       backwards;
   }
-  [data-page-enter='app']:not([data-page-blocks='done'])
-    [data-page-block='header'] {
-    animation: page-block-in 300ms ease-out 160ms backwards;
+
+  /* 壳内窗口首帧：窗体自己已经动过，整页再抬一块像贴纸；
+     改成面板逐块浮上来（窗口内切路由仍走上面那条整页规则）。
+     块只认 data-page-block，延迟与队列见 page-block-reveal.ts；
+     done 之前才生效，之后挂载的块不重播。 */
+  html[data-app-visible] [data-page-enter='app'] {
+    animation: none;
+  }
+  html[data-app-visible]
+    [data-page-enter='app']:not([data-page-blocks='done'])
+    [data-page-block]:not(:where([data-page-block] [data-page-block])) {
+    animation: page-block-in var(--motion-dur-block) var(--motion-ease-entrance)
+      var(--page-block-delay, 0ms) backwards;
+  }
+
+  /* 桌面首屏：图标与小组件依次浮上来（间隔由 app-desktop.tsx 写在
+     --desktop-item-delay）。它们在占位底下就已经挂载好了，所以起跑点同样是
+     data-app-visible。
+     +180ms：占位淡出要 420ms，紧贴着放行就动，前半段仍被遮住；稍等一下，
+     让动起来的那几帧落在淡出快结束、已经看得清的时候。等的时候不是干站着 ——
+     backwards 填充已经把条目放在起始状态（略低、略小），随淡出一起显形。 */
+  html[data-app-visible] .desktop-item-enter {
+    animation: desktop-item-in var(--motion-dur-item)
+      var(--motion-ease-entrance) calc(var(--desktop-item-delay, 0ms) + 180ms)
+      backwards;
   }
 }

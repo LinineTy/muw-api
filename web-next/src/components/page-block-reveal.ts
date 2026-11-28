@@ -1,25 +1,45 @@
 // @muw-owned
 
 /**
- * 壳内窗口首帧的"面板逐块入场"。
+ * 壳内内容的「逐块入场」。
  *
  * 块的唯一契约是 `data-page-block`（Card / 数据表格 / 卡片视图的卡 / 页面标题 /
- * 工具栏 / 手写面板根节点）。按 DOM 顺序给块写 40ms 递增的 `--page-block-delay`，
- * 动画由 styles/index.css 提供；入场窗口内新挂载的块（懒加载、卡片视图切换）接着排队。
+ * 工具栏 / 手写面板根节点）。这里只负责按 DOM 顺序给顶层块写 `--page-block-delay`，
+ * 动画本身在 styles/index.css（`page-block-in`）。
  *
- * 页面还在出加载占位（`[data-slot=skeleton]`）时不急着入场：占位的淡入会把真正的
- * 入场动画盖掉，所以等占位退场后再排。没有块的页面取第一层子元素；块覆盖不到一半
- * 内容时整页作为一个块，避免"只动一半"。
+ * 三条边界：
+ * - 只给顶层块排队：嵌套块跟着外层一起动，不再多演一遍；
+ * - 队列跑完（最后一块动画结束）立刻打 `data-page-blocks='done'`，之后挂载的块
+ *   不再重播 —— 切 tab、翻页、补数据都不闪；
+ * - 页面还在出加载占位（`[data-slot=skeleton]`）且一个块都没有时，最多等 2s 再排队，
+ *   别把占位本身当成内容演一遍。等不到就什么都不做（内容直接出现，不硬编一段动画）。
+ *
+ * ⚠️ 调用点必须在 paint 之前（useLayoutEffect）：动画在元素插入的那一帧就开始，
+ * 延迟晚一帧写进去，前几块会先按 0ms 起跑再被拽回去，看着就是抖一下。
+ * ⚠️ 起跑点由 `html[data-app-visible]` 决定（见 lib/app-visible.ts），不是这里：
+ * 首屏占位还盖着屏幕时动画不该开始。
  */
 const SELECTOR = '[data-page-block]'
 
-const MIN_COVERAGE = 0.55
+/** 相邻块的间隔：越小越像一起淡入，越大越像排队 */
+const STEP = 45
 
-const STEP = 50
+/**
+ * 首块延迟：窗口自己有 200ms 的缩放 + 450ms 的淡入。紧贴着 0ms 起跑，块的
+ * 上移会被窗口放大时的位移抵消（看起来什么都没动）；让窗框先落，内容再逐块进场。
+ */
+const BASE_DELAY = 180
 
-const MAX_STAGGER = 10
+/** 错峰档数上限：块再多也只在这么多档内排完 */
+const MAX_STAGGER = 8
 
-/** 只在页面内容内部判断嵌套：窗口外壳也可能命中 surface，不能算进去 */
+/** 单块动画时长，与 index.css 的 --motion-dur-block 对齐 */
+const BLOCK_DURATION = 320
+
+/** 等页面从加载占位切到真实内容的上限 */
+const CONTENT_WAIT = 2000
+
+/** 只在页面内容内部判断嵌套：窗口外壳也可能命中，不能算进去 */
 function isNested(node: HTMLElement, root: HTMLElement): boolean {
   let parent = node.parentElement
   while (parent && parent !== root) {
@@ -35,121 +55,82 @@ function topLevelBlocks(root: HTMLElement): HTMLElement[] {
   )
 }
 
-/** 单链 wrapper 一路下钻，找到真正并排的那一层 */
-function pickFallbackBlocks(root: HTMLElement): HTMLElement[] {
-  let container = root.firstElementChild as HTMLElement | null
-  while (container && container.children.length === 1) {
-    container = container.children[0] as HTMLElement
-  }
-  if (!container) return []
-  const children = Array.from(container.children).filter(
-    (node): node is HTMLElement => node instanceof HTMLElement
+/** 是否还有本规则装上的动画在跑（撤规则会掐断动画、元素跳一下） */
+function entranceRunning(blocks: HTMLElement[]): boolean {
+  return blocks.some((node) =>
+    (node.getAnimations?.() ?? []).some(
+      (animation) =>
+        animation instanceof CSSAnimation &&
+        animation.animationName === 'page-block-in' &&
+        animation.playState === 'running'
+    )
   )
-  return children.length > 0 ? children : [container]
 }
 
-function hasSkeleton(root: HTMLElement): boolean {
-  return Boolean(root.querySelector("[data-slot='skeleton']"))
-}
-
-/** 页面内容可能是懒加载的，挂载后最多追 ~2s 等面板出现 */
 export function schedulePageBlockReveal(root: HTMLElement): () => void {
   let frame = 0
-  let attempts = 0
   let doneTimer = 0
   let observer: MutationObserver | null = null
+  let disposed = false
   const startedAt = performance.now()
-  let lastAssignAt = startedAt
 
-  const tick = () => {
-    let blocks = topLevelBlocks(root).filter(
-      (node) => node.getAttribute('data-page-block') !== 'header'
+  /** 已排过的块跳过（重排/补挂载都不重播） */
+  const assign = (node: HTMLElement, index: number) => {
+    if (node.style.getPropertyValue('--page-block-delay')) return
+    node.style.setProperty(
+      '--page-block-delay',
+      `${BASE_DELAY + Math.min(index, MAX_STAGGER) * STEP}ms`
     )
+  }
 
-    // 还在出加载占位：等它退场，别给占位排入场动画
-    const waitingForContent =
-      blocks.length === 0 && hasSkeleton(root) && attempts < 120
-    if ((blocks.length === 0 && attempts++ < 40) || waitingForContent) {
-      if (waitingForContent) attempts++
-      frame = requestAnimationFrame(tick)
-      return
-    }
-
-    if (blocks.length === 0) {
-      blocks = pickFallbackBlocks(root)
-    }
-
-    const contentHeight = root.clientHeight || 1
-    const covered = blocks.reduce(
-      (sum, node) => sum + node.getBoundingClientRect().height,
-      0
-    )
-
-    // 覆盖不足时整页作为一个块（落在页面第一层子元素上）
-    const wholeBlock =
-      blocks.length > 1 && covered / contentHeight < MIN_COVERAGE
-        ? root.firstElementChild
-        : null
-    if (wholeBlock instanceof HTMLElement) {
-      wholeBlock.setAttribute('data-page-block', '')
-    }
-
-    // 表格页的分页/合计在窗口 footer（不在内容树里），延迟入场会让它先孤零零出现；
-    // 这类页面从 0ms 起，跟 footer 同一拍。
-    const baseDelay = root.querySelector("[data-page-block='table']") ? 0 : 220
-    // 第一个块（工具栏/标题下的第一行）先出，后面的块从 90ms 之后才起，
-    // 不要跟它挤在同一拍
-    let nextIndex = 0
-
-    const assign = (node: HTMLElement) => {
-      if (node.getAttribute('data-page-block') === 'header') return
-      if (node.style.getPropertyValue('--page-block-delay')) return
-      const index = nextIndex++
-      const delay =
-        index === 0
-          ? baseDelay
-          : baseDelay + 90 + Math.min(index - 1, MAX_STAGGER) * STEP
-      node.style.setProperty('--page-block-delay', `${delay}ms`)
-      lastAssignAt = performance.now()
-    }
-
+  const settle = (blocks: HTMLElement[]) => {
     blocks.forEach(assign)
 
     // 入场窗口内新挂载的块接着排队（懒加载的卡片、切换卡片视图）
     observer = new MutationObserver(() => {
-      for (const node of topLevelBlocks(root)) {
-        assign(node)
-      }
+      topLevelBlocks(root).forEach(assign)
     })
     observer.observe(root, { childList: true, subtree: true })
 
-    // 入场窗口结束后打标：之后再挂载的块不再重播（切 tab、翻页、补数据都不闪）。
-    // 必须等最后一块的动画跑完再打标，否则规则一撤动画会被掐断、元素跳一下。
-    let finished = false
-    const finish = () => {
-      if (finished) return
-      finished = true
+    const lastDelay =
+      BASE_DELAY + Math.min(blocks.length - 1, MAX_STAGGER) * STEP
+    const markDone = (extra = 0) => {
+      if (disposed) return
+      if (entranceRunning(blocks) && extra < 1200) {
+        doneTimer = window.setTimeout(() => markDone(extra + 80), 80)
+        return
+      }
       observer?.disconnect()
       observer = null
       root.setAttribute('data-page-blocks', 'done')
     }
-    const maybeFinish = () => {
-      if (finished) return
-      const elapsed = performance.now() - startedAt
-      const busy = performance.now() - lastAssignAt < 700
-      if ((hasSkeleton(root) || busy) && elapsed < 4000) {
-        doneTimer = window.setTimeout(maybeFinish, 250)
-        return
-      }
-      finish()
-    }
-    doneTimer = window.setTimeout(maybeFinish, 700)
+    doneTimer = window.setTimeout(markDone, lastDelay + BLOCK_DURATION + 80)
   }
 
-  frame = requestAnimationFrame(tick)
+  const tick = () => {
+    if (disposed) return
+    const blocks = topLevelBlocks(root)
+    const waitingForContent =
+      blocks.length === 0 &&
+      Boolean(root.querySelector("[data-slot='skeleton']")) &&
+      performance.now() - startedAt < CONTENT_WAIT
+    if (waitingForContent) {
+      frame = requestAnimationFrame(tick)
+      return
+    }
+    if (blocks.length > 0) settle(blocks)
+  }
+
+  // 已经在的内容立刻排队（paint 之前写入延迟）；还没有内容才需要等下一帧
+  const initial = topLevelBlocks(root)
+  if (initial.length > 0) settle(initial)
+  else frame = requestAnimationFrame(tick)
+
   return () => {
+    disposed = true
     cancelAnimationFrame(frame)
     observer?.disconnect()
+    observer = null
     window.clearTimeout(doneTimer)
   }
 }
