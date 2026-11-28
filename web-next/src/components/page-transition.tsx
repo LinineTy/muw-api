@@ -17,6 +17,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { Outlet, useRouterState } from '@tanstack/react-router'
+import { useInAppInstance } from '@/app/instance-context'
 import { motion, useReducedMotion, type Variants } from 'motion/react'
 import type { ReactNode } from 'react'
 
@@ -56,7 +57,6 @@ export function PageTransition(props: PageTransitionProps) {
 }
 
 export function AnimatedOutlet() {
-  const shouldReduce = useReducedMotion()
   // Key the page transition by the matched route id, not the resolved pathname.
   // Navigating between params of the same route (e.g. dashboard tabs served by
   // /dashboard/$section) then re-renders in place instead of remounting the
@@ -65,24 +65,20 @@ export function AnimatedOutlet() {
     select: (s) => s.matches.at(-1)?.routeId ?? s.location.pathname,
   })
 
-  if (shouldReduce) {
-    return (
-      <div className='flex min-h-0 flex-1 flex-col'>
-        <Outlet />
-      </div>
-    )
-  }
+  // 壳内实例（桌面壳里每个应用窗口都是独立 router）不再叠一层入场：
+  // 外层认证壳已经动过，套两层只会让淡入变长一倍。
+  const inAppInstance = useInAppInstance()
 
+  // 动效交给 CSS（styles/index.css 的 [data-page-enter]）：key 变化即重新挂载即重播，
+  // 减少动效由媒体查询统一兜住，不必在这里再判一次。
   return (
-    <motion.div
+    <div
       key={routeKey}
-      initial={MOTION_VARIANTS.pageEnter.initial}
-      animate={MOTION_VARIANTS.pageEnter.animate}
-      transition={MOTION_TRANSITION.fast}
+      data-page-enter={inAppInstance ? undefined : ''}
       className='flex min-h-0 flex-1 flex-col'
     >
       <Outlet />
-    </motion.div>
+    </div>
   )
 }
 
