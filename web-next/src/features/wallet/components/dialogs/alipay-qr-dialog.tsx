@@ -40,20 +40,30 @@ export function AlipayQrDialog({
 
   useEffect(() => {
     if (!open || !tradeNo) return
-    setRemaining(expiresIn)
+    // 倒计时与轮询共用同一个截止时刻：二维码失效后不再发请求。
+    const lifetime = expiresIn > 0 ? expiresIn : 1800
+    const deadline = Date.now() + lifetime * 1000
+    setRemaining(lifetime)
     let done = false
+    let pollTimer = 0
 
-    const timer = window.setInterval(() => {
-      setRemaining((value) => (value > 0 ? value - 1 : 0))
-    }, 1000)
+    const stopPolling = () => {
+      if (pollTimer !== 0) {
+        window.clearInterval(pollTimer)
+        pollTimer = 0
+      }
+    }
 
     const poll = async () => {
-      if (done) return
+      if (done || Date.now() >= deadline) {
+        stopPolling()
+        return
+      }
       try {
         const paid = await onCheckStatusRef.current(tradeNo)
         if (paid && !done) {
           done = true
-          window.clearInterval(pollTimer)
+          stopPolling()
           onPaidRef.current()
         }
       } catch {
@@ -61,13 +71,18 @@ export function AlipayQrDialog({
       }
     }
 
-    const pollTimer = window.setInterval(poll, POLL_INTERVAL_MS)
+    pollTimer = window.setInterval(poll, POLL_INTERVAL_MS)
+    const countdownTimer = window.setInterval(() => {
+      const left = Math.max(0, Math.ceil((deadline - Date.now()) / 1000))
+      setRemaining(left)
+      if (left <= 0) stopPolling()
+    }, 1000)
     const firstPoll = window.setTimeout(poll, 1500)
 
     return () => {
       done = true
-      window.clearInterval(timer)
-      window.clearInterval(pollTimer)
+      window.clearInterval(countdownTimer)
+      stopPolling()
       window.clearTimeout(firstPoll)
     }
   }, [open, tradeNo, expiresIn])

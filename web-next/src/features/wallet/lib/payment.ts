@@ -76,7 +76,15 @@ export function openPaymentUrl(url: string): void {
     window.location.href = url
     return
   }
-  window.open(url, '_blank', 'noopener')
+  // 调用前刚 await 过接口，Chrome 可能把这段当成非用户手势并拦截弹窗。
+  // 注意不能带 'noopener'：那个特性会让 window.open 即使在成功时也返回 null，
+  // 无法区分「被拦截」与「已打开」。
+  const opened = window.open(url, '_blank')
+  if (opened) {
+    opened.opener = null
+    return
+  }
+  window.location.href = url
 }
 
 export interface PaymentProcessors {
