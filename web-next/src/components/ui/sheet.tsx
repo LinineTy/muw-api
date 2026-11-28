@@ -48,7 +48,7 @@ function SheetOverlay({ className, ...props }: SheetPrimitive.Backdrop.Props) {
       data-slot='sheet-overlay'
       data-shell-surface='overlay'
       className={cn(
-        'fixed inset-0 layer-panel bg-black/10 data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0 duration-150',
+        'fixed inset-0 layer-panel bg-black/10 transition-opacity duration-150 data-open:animate-in data-open:fade-in-0 data-ending-style:opacity-0',
         className
       )}
       {...props}
@@ -84,15 +84,15 @@ function SheetContent({
         className={cn(
           // 入场/退场走 keyframes（与 dialog 一致）：Base UI 的 data-starting-style
           // 在首次样式计算前就被清掉，transition 版本面板会直接出现。
-          'bg-[var(--surface-drawer)] text-foreground fixed layer-panel flex flex-col gap-4 overflow-hidden bg-clip-padding text-sm shadow-none data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0 duration-200 ease-in-out',
+          'bg-[var(--surface-drawer)] text-foreground fixed layer-panel flex flex-col gap-4 overflow-hidden bg-clip-padding text-sm shadow-none transition-[opacity,translate] duration-200 ease-in-out data-open:animate-in data-open:fade-in-0 data-ending-style:opacity-0',
           side === 'right' &&
-            'top-3 right-3 bottom-3 w-[calc(100%-1.5rem)] rounded-2xl border shadow-xl data-open:slide-in-from-right-10 data-closed:slide-out-to-right-10 sm:max-w-sm',
+            'top-3 right-3 bottom-3 w-[calc(100%-1.5rem)] rounded-2xl border shadow-xl data-open:slide-in-from-right-10 data-ending-style:translate-x-[2.5rem] sm:max-w-sm',
           side === 'left' &&
-            'top-3 left-3 bottom-3 w-[calc(100%-1.5rem)] rounded-2xl border shadow-xl data-open:slide-in-from-left-10 data-closed:slide-out-to-left-10 sm:max-w-sm',
+            'top-3 left-3 bottom-3 w-[calc(100%-1.5rem)] rounded-2xl border shadow-xl data-open:slide-in-from-left-10 data-ending-style:translate-x-[-2.5rem] sm:max-w-sm',
           side === 'top' &&
-            'inset-x-0 top-0 h-auto border-b data-open:slide-in-from-top-10 data-closed:slide-out-to-top-10',
+            'inset-x-0 top-0 h-auto border-b data-open:slide-in-from-top-10 data-ending-style:translate-y-[-2.5rem]',
           side === 'bottom' &&
-            'inset-x-0 bottom-0 h-auto border-t data-open:slide-in-from-bottom-10 data-closed:slide-out-to-bottom-10',
+            'inset-x-0 bottom-0 h-auto border-t data-open:slide-in-from-bottom-10 data-ending-style:translate-y-[2.5rem]',
           className
         )}
         {...props}
