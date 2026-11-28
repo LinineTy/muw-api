@@ -1131,26 +1131,17 @@ html.os-in-window [data-slot='sidebar-gap'] {
   /* 壳内窗口首帧：窗体自己已经动过，整页再抬一块像贴纸；
      改成标题先落、面板逐块浮上来（窗口内切路由仍走整页那档）。
      块只认 data-page-block（Card / 数据表格 / 标题 / 手写面板根节点自带），
-     识别与覆盖判断见 page-block-reveal.ts。 */
+     延迟与覆盖判断见 page-block-reveal.ts；done 之前才生效，之后挂载不重播。 */
   [data-page-enter='app'] {
     animation: none;
   }
-  [data-page-enter='app'] [data-page-block] {
+  [data-page-enter='app']:not([data-page-blocks='done'])
+    [data-page-block]:not(:where([data-page-block] [data-page-block])) {
     animation: page-block-in 320ms ease-out var(--page-block-delay, 220ms)
       backwards;
   }
-  [data-page-enter='app'] [data-page-block='header'] {
+  [data-page-enter='app']:not([data-page-blocks='done'])
+    [data-page-block='header'] {
     animation: page-block-in 300ms ease-out 160ms backwards;
-  }
-  [data-page-enter='app'][data-page-reveal='whole'] [data-page-block] {
-    animation: none;
-  }
-  [data-page-enter='app'][data-page-reveal='whole'] > * > * {
-    animation: page-block-in 340ms ease-out 200ms backwards;
-  }
-  /* 入场窗口结束后（helper 打标）停掉这套规则：之后挂载的卡片不再重播 */
-  [data-page-enter='app'][data-page-blocks='done'] [data-page-block],
-  [data-page-enter='app'][data-page-blocks='done'] > * > * {
-    animation: none;
   }
 }
