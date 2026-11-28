@@ -43,6 +43,7 @@ const OPERATIONS_SECTIONS = [
           SelfUseModeEnabled: settings.SelfUseModeEnabled,
           AffiliateProgramEnabled: settings.AffiliateProgramEnabled,
           DefaultUserGroup: settings.DefaultUserGroup ?? 'default',
+          UpstreamUserAgent: settings['general_setting.upstream_user_agent'],
         }}
       />
     ),

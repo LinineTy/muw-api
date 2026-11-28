@@ -30,6 +30,7 @@ import {
   FormLabel,
 } from '@/components/ui/form'
 import { ComboboxInput } from '@/components/ui/combobox-input'
+import { Input } from '@/components/ui/input'
 import { Switch } from '@/components/ui/switch'
 
 import {
@@ -49,6 +50,7 @@ const behaviorSchema = z.object({
   SelfUseModeEnabled: z.boolean(),
   AffiliateProgramEnabled: z.boolean(),
   DefaultUserGroup: z.string(),
+  UpstreamUserAgent: z.string(),
 })
 
 type BehaviorFormValues = z.infer<typeof behaviorSchema>
@@ -77,7 +79,12 @@ export function SystemBehaviorSection({
       ([key, value]) => value !== defaultValues[key as keyof BehaviorFormValues]
     )
 
-    for (const [key, value] of updates) {
+    for (const [field, value] of updates) {
+      // 表单字段名不能带点（react-hook-form 会当成嵌套路径），提交时还原成选项键
+      const key =
+        field === 'UpstreamUserAgent'
+          ? 'general_setting.upstream_user_agent'
+          : field
       await updateOption.mutateAsync({ key, value })
     }
   }
@@ -192,6 +199,31 @@ export function SystemBehaviorSection({
                 <FormDescription>
                   {t(
                     'Group assigned to new registered users (including OAuth). LinuxDO trust levels without a mapping also fall back to this group.'
+                  )}
+                </FormDescription>
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name='UpstreamUserAgent'
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>{t('Default upstream User-Agent')}</FormLabel>
+                <FormControl>
+                  <Input
+                    placeholder='muw-api/{version}'
+                    autoComplete='off'
+                    name={field.name}
+                    ref={field.ref}
+                    value={field.value ?? ''}
+                    onBlur={field.onBlur}
+                    onChange={(event) => field.onChange(event.target.value)}
+                  />
+                </FormControl>
+                <FormDescription>
+                  {t(
+                    'Sent to upstream only when the request carries no User-Agent; channel header overrides and client passthrough take precedence. {version} is replaced with the site version. Leave blank to keep the Go default.'
                   )}
                 </FormDescription>
               </FormItem>

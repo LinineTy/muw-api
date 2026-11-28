@@ -323,6 +323,25 @@ func applyHeaderOverrideToRequest(req *http.Request, headerOverride map[string]s
 	}
 }
 
+// applyDefaultUpstreamUserAgent 给出站请求兜底 UA：只有当 adaptor 自己、渠道 Header
+// Override 和客户端透传都没有写 User-Agent 时才生效。配置为空表示不设置，沿用 Go 默认。
+func applyDefaultUpstreamUserAgent(header http.Header) {
+	if header.Get("User-Agent") != "" {
+		return
+	}
+	template := strings.TrimSpace(operation_setting.GetGeneralSetting().UpstreamUserAgent)
+	if template == "" {
+		return
+	}
+	ua := strings.ReplaceAll(template, "{version}", common2.Version)
+	// 头值里不允许出现换行，避免配置被当成额外请求头。
+	ua = strings.NewReplacer("\r", "", "\n", "").Replace(ua)
+	if ua == "" {
+		return
+	}
+	header.Set("User-Agent", ua)
+}
+
 func DoApiRequest(a Adaptor, c *gin.Context, info *common.RelayInfo, requestBody io.Reader) (*http.Response, error) {
 	fullRequestURL, err := a.GetRequestURL(info)
 	if err != nil {
@@ -353,6 +372,7 @@ func DoApiRequest(a Adaptor, c *gin.Context, info *common.RelayInfo, requestBody
 	if err = ApplyHeaderOverride(info, c, req); err != nil {
 		return nil, err
 	}
+	applyDefaultUpstreamUserAgent(req.Header)
 	// 诊断开关：最终头 + 传输形态（这两项在 adaptor 层看不到）。
 	if common.WireDumpChannelAllowed(info.ChannelId) {
 		masked := make([]string, 0, len(req.Header))
@@ -398,6 +418,7 @@ func DoFormRequest(a Adaptor, c *gin.Context, info *common.RelayInfo, requestBod
 	if err = ApplyHeaderOverride(info, c, req); err != nil {
 		return nil, err
 	}
+	applyDefaultUpstreamUserAgent(req.Header)
 	resp, err := doRequest(c, req, info)
 	if err != nil {
 		return nil, fmt.Errorf("do request failed: %w", err)
@@ -433,6 +454,7 @@ func DoWssRequest(a Adaptor, c *gin.Context, info *common.RelayInfo, requestBody
 	for key, value := range headerOverride {
 		targetHeader.Set(key, value)
 	}
+	applyDefaultUpstreamUserAgent(targetHeader)
 	targetHeader.Set("Content-Type", c.Request.Header.Get("Content-Type"))
 	dialer := *websocket.DefaultDialer
 	if info.ChannelSetting.Proxy != "" {
@@ -595,6 +617,7 @@ func DoTaskApiRequest(a TaskAdaptor, c *gin.Context, info *common.RelayInfo, req
 	if err = ApplyHeaderOverride(info, c, req); err != nil {
 		return nil, err
 	}
+	applyDefaultUpstreamUserAgent(req.Header)
 	resp, err := doRequest(c, req, info)
 	if err != nil {
 		return nil, fmt.Errorf("do request failed: %w", err)

@@ -9632,6 +9632,8 @@
     "Search flows...": "Search flows...",
     "Alipay only. page and wap redirect to the cashier, qr shows a QR code on this site. Blank picks page or wap from the device.": "Alipay only. page and wap redirect to the cashier, qr shows a QR code on this site. Blank picks page or wap from the device.",
     "epay (default)": "epay (default)",
-    "Search gateways...": "Search gateways..."
+    "Search gateways...": "Search gateways...",
+    "Default upstream User-Agent": "User-Agent mặc định khi gửi lên upstream",
+    "Sent to upstream only when the request carries no User-Agent; channel header overrides and client passthrough take precedence. {version} is replaced with the site version. Leave blank to keep the Go default.": "Chỉ gửi khi yêu cầu lên upstream không có User-Agent; phần ghi đè header của kênh và chuyển tiếp từ client được ưu tiên. {version} sẽ được thay bằng phiên bản của trang; để trống sẽ dùng mặc định của Go."
   }
 }

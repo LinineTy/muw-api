@@ -9632,6 +9632,8 @@
     "Search flows...": "搜尋支付方式...",
     "Alipay only. page and wap redirect to the cashier, qr shows a QR code on this site. Blank picks page or wap from the device.": "僅支付寶直連使用。page / wap 跳轉收銀台，qr 在站內顯示二維碼；留空則按裝置自動選 page 或 wap。",
     "epay (default)": "epay（預設）",
-    "Search gateways...": "搜尋閘道..."
+    "Search gateways...": "搜尋閘道...",
+    "Default upstream User-Agent": "上游預設 User-Agent",
+    "Sent to upstream only when the request carries no User-Agent; channel header overrides and client passthrough take precedence. {version} is replaced with the site version. Leave blank to keep the Go default.": "僅在轉發到上游的請求沒有 User-Agent 時使用；渠道請求標頭覆寫與用戶端透傳優先。{version} 會替換為站點版本號，留空則沿用 Go 預設。"
   }
 }
