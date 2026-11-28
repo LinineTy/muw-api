@@ -230,7 +230,7 @@ export function Home() {
       {splashVisible && (
         <div
           className={cn(
-            'app-loading-backdrop pointer-events-none fixed inset-0 z-50 flex items-center justify-center px-6 transition-opacity duration-300 ease-out',
+            'app-loading-backdrop pointer-events-none fixed inset-0 layer-panel flex items-center justify-center px-6 transition-opacity duration-300 ease-out',
             entered && !splashLeaving ? 'opacity-100' : 'opacity-0'
           )}
         >

@@ -133,7 +133,7 @@ export function SecurityCheckWindow({
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUp}
       onPointerCancel={handlePointerUp}
-      className='bg-popover text-popover-foreground ring-foreground/10 fixed z-[70] flex min-h-14 w-[190px] cursor-grab touch-none items-center gap-3 rounded-xl px-3.5 py-2.5 shadow-xl ring-1 backdrop-blur-md select-none active:cursor-grabbing'
+      className='bg-popover text-popover-foreground ring-foreground/10 fixed layer-dock flex min-h-14 w-[190px] cursor-grab touch-none items-center gap-3 rounded-xl px-3.5 py-2.5 shadow-xl ring-1 backdrop-blur-md select-none active:cursor-grabbing'
     >
       <button
         type='button'

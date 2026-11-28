@@ -64,7 +64,7 @@ function ContextMenuContent({
     <ContextMenuPrimitive.Portal>
       {/* 浮层压在最上层:右键菜单挂在 Dock 窗口球上,也要压过抽屉面板 */}
       <ContextMenuPrimitive.Positioner
-        className='isolate z-100 outline-none'
+        className='isolate layer-popup outline-none'
         align={align}
         alignOffset={alignOffset}
         side={side}
@@ -75,7 +75,7 @@ function ContextMenuContent({
           className={cn(
             /* 无 dark 类:跟随主题 token(琉璃下 popover 半透明+面板磨砂配方),
              * 与 DropdownMenuContent 同观感;上游写死 dark 强制黑底,muw 移除 */
-            'bg-[var(--surface-dialog)] text-popover-foreground ring-foreground/10 data-[side=bottom]:slide-in-from-top-2 data-[side=inline-end]:slide-in-from-left-2 data-[side=inline-start]:slide-in-from-right-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95 z-50 max-h-(--available-height) w-fit min-w-36 max-w-(--available-width) origin-(--transform-origin) overflow-x-hidden overflow-y-auto rounded-lg p-1 shadow-md ring-1 duration-100 outline-none',
+            'bg-[var(--surface-dialog)] text-popover-foreground ring-foreground/10 data-[side=bottom]:slide-in-from-top-2 data-[side=inline-end]:slide-in-from-left-2 data-[side=inline-start]:slide-in-from-right-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95 layer-1 max-h-(--available-height) w-fit min-w-36 max-w-(--available-width) origin-(--transform-origin) overflow-x-hidden overflow-y-auto rounded-lg p-1 shadow-md ring-1 duration-100 outline-none',
             className
           )}
           {...props}

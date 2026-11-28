@@ -204,7 +204,7 @@ export function NotificationPopover({
         align={contentAlign}
         side={contentSide}
         sideOffset={8}
-        className='z-[80] w-[min(26rem,calc(100vw-1rem))] gap-3 p-3'
+        className='layer-popover w-[min(26rem,calc(100vw-1rem))] gap-3 p-3'
       >
         <PopoverHeader className='gap-1 px-1'>
           <PopoverTitle>{t('System Announcements')}</PopoverTitle>

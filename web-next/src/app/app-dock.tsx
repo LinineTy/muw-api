@@ -71,7 +71,7 @@ export function AppDock() {
       aria-label='Dock Windows'
       data-testid='dock'
       data-shell-surface='dock'
-      className='border-border/60 fixed bottom-2 left-1/2 z-[60] flex -translate-x-1/2 items-end gap-0.5 rounded-xl border bg-[var(--surface-panel)] px-1.5 py-1 shadow-[0_12px_40px_rgba(0,0,0,0.16)]'
+      className='border-border/60 fixed bottom-2 left-1/2 layer-sidebar flex -translate-x-1/2 items-end gap-0.5 rounded-xl border bg-[var(--surface-panel)] px-1.5 py-1 shadow-[0_12px_40px_rgba(0,0,0,0.16)]'
     >
       {instances.map((instance) => {
         const Icon = getApp(instance.appId)?.icon

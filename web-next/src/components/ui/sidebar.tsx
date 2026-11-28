@@ -205,7 +205,7 @@ function Sidebar({
     // FAB 弹卡模式(参考 cdk-tools):移动端不再用 Sheet 全高抽屉,改为右下角
     // 悬浮球(MobileNavFab,见 authenticated-layout)触发的弹出导航卡。
     // 菜单 children 原样复用;ESC 关闭,遮罩点击关闭。
-    // z-[59] 遮罩 / z-60 弹卡(与原 Sheet 层级一致) / FAB z-[70] 常驻可点。
+    // layer-sidebar-mask 遮罩 / layer-sidebar 弹卡(与原 Sheet 层级一致) / FAB layer-dock 常驻可点。
     return (
       <div
         dir={dir}
@@ -219,7 +219,7 @@ function Sidebar({
           aria-hidden='true'
           onClick={() => setOpenMobile(false)}
           className={cn(
-            'bg-black/40 fixed inset-0 z-[59] backdrop-blur-[2px] transition-opacity duration-300',
+            'bg-black/40 fixed inset-0 layer-sidebar-mask backdrop-blur-[2px] transition-opacity duration-300',
             openMobile
               ? 'pointer-events-auto opacity-100'
               : 'pointer-events-none opacity-0'
@@ -230,7 +230,7 @@ function Sidebar({
           aria-modal={openMobile || undefined}
           aria-label='Sidebar'
           className={cn(
-            'bg-sidebar text-sidebar-foreground border-border/70 fixed right-4 bottom-[5.25rem] z-60 flex max-h-[70svh] w-[min(calc(100vw-2rem),20rem)] origin-bottom-right flex-col overflow-hidden rounded-2xl border shadow-[0_20px_60px_rgba(0,0,0,0.2),0_8px_20px_rgba(0,0,0,0.1)] backdrop-blur-md transition-[opacity,scale,translate] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]',
+            'bg-sidebar text-sidebar-foreground border-border/70 fixed right-4 bottom-[5.25rem] layer-sidebar flex max-h-[70svh] w-[min(calc(100vw-2rem),20rem)] origin-bottom-right flex-col overflow-hidden rounded-2xl border shadow-[0_20px_60px_rgba(0,0,0,0.2),0_8px_20px_rgba(0,0,0,0.1)] backdrop-blur-md transition-[opacity,scale,translate] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]',
             openMobile
               ? 'pointer-events-auto scale-100 opacity-100'
               : 'pointer-events-none scale-[0.3] opacity-0'
@@ -270,7 +270,7 @@ function Sidebar({
         data-slot='sidebar-container'
         data-side={side}
         className={cn(
-          'fixed top-[var(--app-header-height,0px)] bottom-0 z-10 hidden h-[calc(100svh-var(--app-header-height,0px))] w-(--sidebar-width) transition-[left,right,width] duration-200 ease-linear data-[side=left]:left-0 data-[side=left]:group-data-[collapsible=offcanvas]:left-[calc(var(--sidebar-width)*-1)] data-[side=right]:right-0 data-[side=right]:group-data-[collapsible=offcanvas]:right-[calc(var(--sidebar-width)*-1)] md:flex',
+          'fixed top-[var(--app-header-height,0px)] bottom-0 layer-1 hidden h-[calc(100svh-var(--app-header-height,0px))] w-(--sidebar-width) transition-[left,right,width] duration-200 ease-linear data-[side=left]:left-0 data-[side=left]:group-data-[collapsible=offcanvas]:left-[calc(var(--sidebar-width)*-1)] data-[side=right]:right-0 data-[side=right]:group-data-[collapsible=offcanvas]:right-[calc(var(--sidebar-width)*-1)] md:flex',
           // Adjust the padding for floating and inset variants.
           variant === 'floating' || variant === 'inset'
             ? 'p-2 group-data-[collapsible=icon]:w-[calc(var(--sidebar-width-icon)+(--spacing(4))+2px)]'
@@ -329,7 +329,7 @@ function SidebarRail({ className, ...props }: React.ComponentProps<'button'>) {
       onClick={toggleSidebar}
       title='Toggle Sidebar'
       className={cn(
-        'hover:after:bg-sidebar-border absolute inset-y-0 z-20 hidden w-4 transition-all ease-linear group-data-[side=left]:-right-4 group-data-[side=right]:left-0 after:absolute after:inset-y-0 after:start-1/2 after:w-[2px] sm:flex ltr:-translate-x-1/2 rtl:-translate-x-1/2',
+        'hover:after:bg-sidebar-border absolute inset-y-0 layer-2 hidden w-4 transition-all ease-linear group-data-[side=left]:-right-4 group-data-[side=right]:left-0 after:absolute after:inset-y-0 after:start-1/2 after:w-[2px] sm:flex ltr:-translate-x-1/2 rtl:-translate-x-1/2',
         'in-data-[side=left]:cursor-w-resize in-data-[side=right]:cursor-e-resize',
         '[[data-side=left][data-state=collapsed]_&]:cursor-e-resize [[data-side=right][data-state=collapsed]_&]:cursor-w-resize',
         'hover:group-data-[collapsible=offcanvas]:bg-sidebar group-data-[collapsible=offcanvas]:translate-x-0 group-data-[collapsible=offcanvas]:after:left-full',

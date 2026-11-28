@@ -444,14 +444,14 @@ export function Whale() {
       // ⚠️ 层级 = **桌面装饰层**，和磁贴/小组件同级（2026-09-15：「鲸鱼应该是和
       //   小组件一个等级的」）：
       //     桌面磁贴/小组件（流内元素，无 z）→ 鲸鱼 z-0 → 窗口 zIndex 10~45
-      //     （os-windows-store.ts 的 Z_BASE=10 / Z_CAP=45）→ 遮罩 z-50
-      //     → Dock z-70 / 竖条球弹层 z-80 / 抽屉面板 z-80
-      //     → 对话框 z-90 → 浮层（下拉 / 菜单 / 提示）z-100。
+      //     （os-windows-store.ts 的 Z_BASE=10 / Z_CAP=45）→ 遮罩 layer-panel
+      //     → Dock layer-dock / 竖条球弹层 layer-popover / 抽屉面板 layer-popover
+      //     → 对话框 layer-dialog → 浮层（下拉 / 菜单 / 提示）layer-popup。
       // ⚠️ 浮层 portal 到 body，跟面板不在同一个盒子里比大小：面板抬到浮层之上时
-      //   （编辑渠道抽屉 z-80），抽屉里的下拉与对话框会被盖住 ⇒ 抬面板要连浮层一起看
+      //   （编辑渠道抽屉 layer-popover），抽屉里的下拉与对话框会被盖住 ⇒ 抬面板要连浮层一起看
       //   （components/ui 里各 Positioner 与 dialog-content / alert-dialog-content 的取值）。
       //   z-0 就够：窗口最低也从 10 起，必然把鲸鱼盖住；桌面内容是流内元素，鲸鱼照旧压在它上面。
-      // 沿革：z-[60]（浮在弹窗和遮罩上，2026-09-14 review 抓到）→ z-40（压在窗口上，
+      // 沿革：layer-sidebar（浮在弹窗和遮罩上，2026-09-14 review 抓到）→ layer-overlay（压在窗口上，
       //   挡住窗口内容的点击）→ z-0（跟随桌面层，被窗口盖住）。
       // ⚠️ 动这个值时**必须同步看命中判定**：挂件靠 document 级坐标命中吞点击，
       //   被更高层盖住时必须放行（`whaleIsExposed`），否则被盖住的地方会幽灵吞点击。

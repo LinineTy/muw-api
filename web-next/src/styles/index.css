@@ -988,14 +988,14 @@ html.os-in-window [data-slot='sidebar-gap'] {
 /* 接续首屏那一轮:站点名此刻**已经在屏上**(首屏那份占位正在显它),
    所以这里必须直接就位——再淡入一次会让名字"淡出又淡入",看着就是闪。 */
 /* ── 表格层级：局部层，不外溢 ────────────────────────────────────────────────
- * 固定列与吸顶表头只需要互相比较，不需要跟页面上的 z-50 / z-100 抢数字。
+ * 固定列与吸顶表头只需要互相比较，不需要跟页面上的 layer-panel / layer-popup 抢数字。
  * 做法：表格的滚动/裁剪容器自己 isolate（层叠上下文）⇒ 表内的 z-index 只在本表内
  * 生效，表外多高都影响不到里面的相对顺序；表内只留两档：
  *   1 = 固定列单元格（压住普通单元格）
  *   2 = 吸顶表头（压住固定列单元格）
- * 历史教训：两者同为 z-10 时，DOM 靠后的行会盖住表头；而写在「表头内部」的 z-30
+ * 历史教训：两者同为 layer-1 时，DOM 靠后的行会盖住表头；而写在「表头内部」的 layer-3
  * 逃不出 thead 自己的层叠上下文，等于没设。
- * 规则：组件内部不要再写 z-10 / z-20 这类绝对值；跨组件的浮层、弹窗、壳才用站点级层级。 */
+ * 规则：组件内部不要再写 layer-1 / layer-2 这类绝对值；跨组件的浮层、弹窗、壳才用站点级层级。 */
 [data-slot='table-container'],
 [data-slot='table-scroll'] {
   isolation: isolate;
@@ -1006,6 +1006,30 @@ html.os-in-window [data-slot='sidebar-gap'] {
 .data-table-pinned {
   z-index: 1;
 }
+
+/* ── 层级：只写名字，不写数字 ────────────────────────────────────────────────
+ * 站点级（从下到上）——跨组件比较只允许用这几档，数字只在这里改：
+ *   layer-overlay       页面浮层/遮罩（移动端导航、浮动窗口、批量条）
+ *   layer-panel         固定面板与模态遮罩（公开页头、sheet/drawer、弹窗遮罩）
+ *   layer-sidebar-mask  侧栏遮罩（压在面板之上）
+ *   layer-sidebar       侧栏面板与侧栏弹卡、OS 壳的状态条/Dock
+ *   layer-dock          侧栏常驻件（FAB、安全校验浮窗）
+ *   layer-popover       下拉/通知/语言切换/抽屉面板
+ *   layer-dialog        弹窗内容
+ *   layer-popup         弹出定位器（永远最上）
+ * 容器内相对层（容器负责 isolate，只在本容器里比大小）：layer-1 / layer-2 / layer-3
+ * 规则：组件里不再写 z-数字；加新层先问「它属于哪一档」，不要靠调大数字去赢。 */
+@utility layer-overlay { z-index: 40; }
+@utility layer-panel { z-index: 50; }
+@utility layer-sidebar-mask { z-index: 59; }
+@utility layer-sidebar { z-index: 60; }
+@utility layer-dock { z-index: 70; }
+@utility layer-popover { z-index: 80; }
+@utility layer-dialog { z-index: 90; }
+@utility layer-popup { z-index: 100; }
+@utility layer-1 { z-index: 1; }
+@utility layer-2 { z-index: 2; }
+@utility layer-3 { z-index: 3; }
 
 /* SURFACE-UTILS-BEGIN (generated) */
 /* 语义表面工具类:数值与原来的 bg-muted/N、border-border/N 逐一等价。

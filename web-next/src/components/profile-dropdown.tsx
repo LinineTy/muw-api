@@ -97,7 +97,7 @@ export function ProfileDropdown({
           align={contentAlign}
           side={contentSide}
           sideOffset={8}
-          className='z-[80] min-w-56'
+          className='layer-popover min-w-56'
         >
           <div className='flex items-center gap-2 px-1.5 py-1.5'>
             <Avatar className='size-8'>

@@ -121,7 +121,7 @@ export function MobileShell() {
         data-slot='app-status-bar'
         className='border-border/60 relative flex h-11 shrink-0 items-center gap-1 border-b px-2'
       >
-        <div className='z-10 flex items-center gap-1'>
+        <div className='layer-1 flex items-center gap-1'>
           {!atHome && (
             <button
               type='button'
@@ -163,7 +163,7 @@ export function MobileShell() {
         >
           {title}
         </span>
-        <div className='z-10 ml-auto flex items-center gap-1'>
+        <div className='layer-1 ml-auto flex items-center gap-1'>
           <ModelHealthPill />
         </div>
       </header>

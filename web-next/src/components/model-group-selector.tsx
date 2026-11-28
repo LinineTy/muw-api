@@ -350,7 +350,7 @@ export const ModelSelector: React.FC<ModelSelectorProps> = React.memo(
           }
         />
         <PopoverContent
-          className='z-40 w-[90vw] max-w-[20em] p-0 sm:w-[20em]'
+          className='layer-overlay w-[90vw] max-w-[20em] p-0 sm:w-[20em]'
           align='start'
           side='bottom'
           sideOffset={4}
@@ -540,7 +540,7 @@ export const GroupSelector: React.FC<GroupSelectorProps> = React.memo(
           }
         />
         <PopoverContent
-          className='z-50 w-[90vw] max-w-[14em] p-0 sm:w-[14em]'
+          className='layer-panel w-[90vw] max-w-[14em] p-0 sm:w-[14em]'
           align='start'
           side='bottom'
           sideOffset={4}
@@ -838,7 +838,7 @@ export const ModelGroupSelector: React.FC<ModelGroupSelectorProps> = ({
       <PopoverContent
         align='end'
         className={cn(
-          'z-50 w-[34rem] max-w-[calc(100vw-2rem)] p-0',
+          'layer-panel w-[34rem] max-w-[calc(100vw-2rem)] p-0',
           modelGroupSelectorLayoutClasses.desktopPanel
         )}
         collisionPadding={8}

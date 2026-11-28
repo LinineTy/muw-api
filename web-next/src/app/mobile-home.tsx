@@ -180,7 +180,7 @@ export function MobileHome(props: {
                       event.stopPropagation()
                       remove(app.id)
                     }}
-                    className='border-border bg-background text-muted-foreground absolute -top-1 -left-1 z-10 flex size-5 items-center justify-center rounded-full border text-xs leading-none shadow-sm'
+                    className='border-border bg-background text-muted-foreground absolute -top-1 -left-1 layer-1 flex size-5 items-center justify-center rounded-full border text-xs leading-none shadow-sm'
                   >
                     ×
                   </button>
@@ -246,7 +246,7 @@ export function MobileHome(props: {
       {/* 长按菜单：和桌面右键里的那一项同一个开关 */}
       {menu && (
         <div
-          className='fixed inset-0 z-50'
+          className='fixed inset-0 layer-panel'
           data-testid='home-menu-overlay'
           onClick={() => setMenu(null)}
           onPointerDown={(event) => event.stopPropagation()}

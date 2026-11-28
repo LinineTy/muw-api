@@ -76,7 +76,7 @@ export function LanguageSwitcher({
         align={contentAlign}
         side={contentSide}
         sideOffset={8}
-        className='z-[80]'
+        className='layer-popover'
       >
         {INTERFACE_LANGUAGE_OPTIONS.map((lang) => (
           <DropdownMenuItem

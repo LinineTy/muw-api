@@ -105,7 +105,7 @@ export function ConfigDrawer({ trigger }: { trigger?: React.ReactElement }) {
       >
         <Palette className='size-[1.2rem]' aria-hidden='true' />
       </SheetTrigger>
-      <SheetContent className={cn(sideDrawerContentClassName('sm:max-w-md'), 'z-[80]')}>
+      <SheetContent className={cn(sideDrawerContentClassName('sm:max-w-md'), 'layer-popover')}>
         <SheetHeader className={sideDrawerHeaderClassName()}>
           <SheetTitle>{t('Theme Settings')}</SheetTitle>
           <SheetDescription id='config-drawer-description'>
@@ -342,7 +342,7 @@ function PresetConfig() {
               />
               <CircleCheck
                 className={cn(
-                  'fill-primary absolute top-0 right-0 z-10 size-5 translate-x-1/2 -translate-y-1/2 stroke-white',
+                  'fill-primary absolute top-0 right-0 layer-1 size-5 translate-x-1/2 -translate-y-1/2 stroke-white',
                   'group-data-unchecked:hidden'
                 )}
                 aria-hidden='true'
@@ -416,7 +416,7 @@ function FontConfig() {
             >
               <CircleCheck
                 className={cn(
-                  'fill-primary absolute top-0 right-0 z-10 size-5 translate-x-1/2 -translate-y-1/2 stroke-white',
+                  'fill-primary absolute top-0 right-0 layer-1 size-5 translate-x-1/2 -translate-y-1/2 stroke-white',
                   'group-data-unchecked:hidden'
                 )}
                 aria-hidden='true'
@@ -495,7 +495,7 @@ function RadiusConfig() {
             >
               <CircleCheck
                 className={cn(
-                  'fill-primary absolute top-0 right-0 z-10 size-5 translate-x-1/2 -translate-y-1/2 stroke-white',
+                  'fill-primary absolute top-0 right-0 layer-1 size-5 translate-x-1/2 -translate-y-1/2 stroke-white',
                   'group-data-unchecked:hidden'
                 )}
                 aria-hidden='true'
@@ -582,7 +582,7 @@ function ScaleConfig() {
             >
               <CircleCheck
                 className={cn(
-                  'fill-primary absolute top-0 right-0 z-10 size-5 translate-x-1/2 -translate-y-1/2 stroke-white',
+                  'fill-primary absolute top-0 right-0 layer-1 size-5 translate-x-1/2 -translate-y-1/2 stroke-white',
                   'group-data-unchecked:hidden'
                 )}
                 aria-hidden='true'
@@ -723,7 +723,7 @@ function ContentLayoutConfig() {
             >
               <CircleCheck
                 className={cn(
-                  'fill-primary absolute top-0 right-0 z-10 size-5 translate-x-1/2 -translate-y-1/2 stroke-white',
+                  'fill-primary absolute top-0 right-0 layer-1 size-5 translate-x-1/2 -translate-y-1/2 stroke-white',
                   'group-data-unchecked:hidden'
                 )}
                 aria-hidden='true'

@@ -374,7 +374,7 @@ export function FloatingWindow(props: FloatingWindowProps) {
         {...dragHandleProps}
         style={style}
         className={cn(
-          'bg-background border-border z-50 flex cursor-move touch-none items-center gap-2 rounded-full border py-1 pr-1 pl-3 shadow-lg select-none',
+          'bg-background border-border layer-panel flex cursor-move touch-none items-center gap-2 rounded-full border py-1 pr-1 pl-3 shadow-lg select-none',
           props.className
         )}
       >
@@ -420,7 +420,7 @@ export function FloatingWindow(props: FloatingWindowProps) {
         maxHeight: `calc(100vh - ${VIEWPORT_MARGIN * 2}px)`,
       }}
       className={cn(
-        'bg-background border-border z-50 flex flex-col overflow-hidden rounded-xl border shadow-xl',
+        'bg-background border-border layer-panel flex flex-col overflow-hidden rounded-xl border shadow-xl',
         props.className
       )}
     >
@@ -478,7 +478,7 @@ export function FloatingWindow(props: FloatingWindowProps) {
           title={t('Drag to resize')}
           aria-hidden='true'
           className={cn(
-            'absolute z-10 touch-none',
+            'absolute layer-1 touch-none',
             RESIZE_HANDLE_CLASS[direction],
             direction === 'se' &&
               'text-muted-foreground hover:bg-accent hover:text-accent-foreground flex items-center justify-center rounded-tl-md'

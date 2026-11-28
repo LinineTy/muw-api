@@ -125,7 +125,7 @@ export function ChannelPriorityDemo(props: {
               role='presentation'
               animate={{ y: pointerY }}
               transition={{ duration: reduced ? 0 : 0.6 }}
-              className='absolute top-3 left-6 z-30'
+              className='absolute top-3 left-6 layer-3'
             >
               <MousePointer2 className='fill-primary text-primary-foreground size-5 drop-shadow' />
             </motion.li>
@@ -136,7 +136,7 @@ export function ChannelPriorityDemo(props: {
             aria-hidden
             role='presentation'
             className={cn(
-              'absolute z-20 rounded-full bg-amber-500',
+              'absolute layer-2 rounded-full bg-amber-500',
               card
                 ? 'top-3 left-1/2 h-24 w-0.5'
                 : 'inset-x-3 top-[4.5rem] h-0.5'
@@ -183,7 +183,7 @@ export function ChannelPriorityDemo(props: {
                 peer && 'border-primary bg-primary/5',
                 target && same && 'border-primary',
                 target && !same && 'border-amber-500',
-                lifted && 'bg-background z-10 shadow-lg',
+                lifted && 'bg-background layer-1 shadow-lg',
                 lifted && same && 'border-primary',
                 name === 'C' &&
                   !same &&

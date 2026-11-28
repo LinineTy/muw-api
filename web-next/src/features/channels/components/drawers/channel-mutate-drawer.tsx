@@ -5343,10 +5343,10 @@ export function ChannelMutateDrawer({
   return (
     <>
       <Sheet open={open} onOpenChange={handleOpenChange}>
-        {/* 左侧竖条是 z-70，高过弹层默认的 z-50：左开时抬到 z-80 */}
+        {/* 左侧竖条是 layer-dock，高过弹层默认的 layer-panel：左开时抬到 layer-popover */}
         <SheetContent
           side={drawerSide}
-          className={sideDrawerContentClassName('z-[80] sm:max-w-7xl')}
+          className={sideDrawerContentClassName('layer-popover sm:max-w-7xl')}
         >
           <SheetHeader className={sideDrawerHeaderClassName('pr-12 sm:pr-14')}>
             <div className='flex flex-col gap-2'>
