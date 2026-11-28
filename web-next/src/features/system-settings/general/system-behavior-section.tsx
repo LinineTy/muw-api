@@ -208,7 +208,7 @@ export function SystemBehaviorSection({
             control={form.control}
             name='UpstreamUserAgent'
             render={({ field }) => (
-              <FormItem>
+              <FormItem data-settings-form-span='full'>
                 <FormLabel>{t('Default upstream User-Agent')}</FormLabel>
                 <FormControl>
                   <Input
