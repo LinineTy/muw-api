@@ -18,8 +18,13 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import { createFileRoute } from '@tanstack/react-router'
 
+import { PageEnter } from '@/components/page-enter'
 import { MaintenanceError } from '@/features/errors/maintenance-error'
 
 export const Route = createFileRoute('/(errors)/503')({
-  component: MaintenanceError,
+  component: () => (
+    <PageEnter>
+      <MaintenanceError />
+    </PageEnter>
+  ),
 })

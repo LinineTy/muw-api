@@ -18,8 +18,13 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import { createFileRoute } from '@tanstack/react-router'
 
+import { PageEnter } from '@/components/page-enter'
 import { NotFoundError } from '@/features/errors/not-found-error'
 
 export const Route = createFileRoute('/(errors)/404')({
-  component: NotFoundError,
+  component: () => (
+    <PageEnter>
+      <NotFoundError />
+    </PageEnter>
+  ),
 })

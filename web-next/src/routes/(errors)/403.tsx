@@ -18,8 +18,13 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import { createFileRoute } from '@tanstack/react-router'
 
+import { PageEnter } from '@/components/page-enter'
 import { ForbiddenError } from '@/features/errors/forbidden'
 
 export const Route = createFileRoute('/(errors)/403')({
-  component: ForbiddenError,
+  component: () => (
+    <PageEnter>
+      <ForbiddenError />
+    </PageEnter>
+  ),
 })

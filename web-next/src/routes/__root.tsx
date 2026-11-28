@@ -34,6 +34,7 @@ import { Toaster } from '@/components/ui/sonner'
 import { ThemeCustomizationProvider } from '@/context/theme-customization-provider'
 import { saveAffiliateCode } from '@/features/auth/lib/storage'
 import { GeneralError } from '@/features/errors/general-error'
+import { PageEnter } from '@/components/page-enter'
 import { NotFoundError } from '@/features/errors/not-found-error'
 import { getSetupStatus } from '@/features/setup/api'
 import { useSystemConfig } from '@/hooks/use-system-config'
@@ -53,12 +54,24 @@ import { resolveLegacyRoute } from '@/lib/legacy-route'
 import { useAppBackground } from '@/lib/use-app-background'
 import { useAuthStore } from '@/stores/auth-store'
 
+/** 未匹配路由的整页 404：与 /(errors)/404 同一套入场 */
+function RootNotFound() {
+  return (
+    <PageEnter>
+      <NotFoundError />
+    </PageEnter>
+  )
+}
 /** 错误页不需要首屏占位:进来立刻撤掉,别让它靠 10s 兜底才消失 */
 function RootErrorComponent(props: { error?: unknown }) {
   useEffect(() => {
     document.querySelector('#app-loading')?.remove()
   }, [])
-  return <GeneralError error={props.error} />
+  return (
+    <PageEnter>
+      <GeneralError error={props.error} />
+    </PageEnter>
+  )
 }
 
 /**
@@ -236,6 +249,6 @@ export const Route = createRootRouteWithContext<{
     }
   },
   component: RootComponent,
-  notFoundComponent: NotFoundError,
+  notFoundComponent: RootNotFound,
   errorComponent: RootErrorComponent,
 })
