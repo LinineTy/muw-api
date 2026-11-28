@@ -154,6 +154,7 @@ function SplitHeaderTableView<TData>({
     >
       <div
         ref={virtual.scrollRef}
+        data-slot='table-scroll'
         className={cn(
           'min-h-0 flex-1 overflow-auto',
           props.splitHeaderScrollClassName,
@@ -169,9 +170,9 @@ function SplitHeaderTableView<TData>({
           <DataTableHeader
             table={props.table}
             applyHeaderSize={props.applyHeaderSize}
-            // z-20: 吸顶表头必须压住固定列（固定列单元格是 z-10，同层时后出现的
-            // 表格行会盖到表头上）。
-            className={cn('sticky top-0 z-20', props.tableHeaderClassName)}
+            // 层级由 styles/index.css 的「表格层级」块统一给（表内只比较 1/2 两档，
+            // 且被滚动容器的 isolate 关在表内），组件里不再写 z 数字。
+            className={cn('sticky top-0', props.tableHeaderClassName)}
             // 吸顶表头要真正遮住滚到下面的行：琉璃下 --table-header 是半透明的，
             // 换成主题给的实色遮罩 token（其它预设等于 --table-header，行为不变）。
             style={{ backgroundColor: 'var(--table-sticky-header-bg)' }}

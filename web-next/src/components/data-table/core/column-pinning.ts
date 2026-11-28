@@ -64,12 +64,12 @@ function getPinnedColumnClassName(
       : 'shadow-[-8px_0_10px_-10px_hsl(var(--foreground))]'
 
   return cn(
-    'sticky whitespace-nowrap',
+    'sticky whitespace-nowrap data-table-pinned',
     pinnedColumn.side === 'left' ? 'left-0' : 'right-0',
     edgeClassName,
     kind === 'header'
-      ? '[background-color:var(--table-pinned-header-bg)] group-hover:[background-color:var(--table-pinned-header-hover-bg)] z-30'
-      : 'data-table-pinned-cell bg-[var(--table-pinned-bg)] z-10 group-hover:[background-color:var(--table-pinned-hover-bg)] group-data-[state=selected]:[background-color:var(--table-pinned-selected-bg)]',
+      ? '[background-color:var(--table-pinned-header-bg)] group-hover:[background-color:var(--table-pinned-header-hover-bg)]'
+      : 'data-table-pinned-cell bg-[var(--table-pinned-bg)] group-hover:[background-color:var(--table-pinned-hover-bg)] group-data-[state=selected]:[background-color:var(--table-pinned-selected-bg)]',
     pinnedColumn.className,
     kind === 'header'
       ? pinnedColumn.headerClassName
