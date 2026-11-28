@@ -1130,28 +1130,12 @@ html.os-in-window [data-slot='sidebar-gap'] {
   }
   /* 壳内窗口首帧：窗体自己已经动过，整页再抬一块像贴纸；
      改成标题先落、面板逐块浮上来（窗口内切路由仍走整页那档）。
-     面板没有统一标记，按视觉表面识别：Card 原语，以及手写面板
-     （bg-card / bg-[var(--surface-panel)] + rounded-*）；嵌在 Card 里的不重复入场。 */
+     块：data-page-block（Card / 数据表格 / 标题）+ 手写面板的视觉特征兜底；
+     识别逻辑见 page-block-reveal.ts，两边 selector 必须一致。 */
   [data-page-enter='app'] {
     animation: none;
   }
-  [data-page-enter='app'] [data-page-header] {
-    animation: page-block-in 300ms ease-out 160ms backwards;
-  }
-
-  /* 带表格的页面：表格是内容主体，只给面板加延迟会变成「表格先到、面板后到」；
-     这类页面退回「标题 + 内容」两段整体入场。 */
-  [data-page-enter='app']:has([data-slot='table']) > * > * {
-    animation: page-block-in 340ms ease-out 200ms backwards;
-  }
-  [data-page-enter='app']:has([data-slot='table'])
-    :is(
-      [data-slot='card'],
-      [class*='bg-card'][class*='rounded-'],
-      [class*='surface-panel'][class*='rounded-']
-    ) {
-    animation: none;
-  }
+  [data-page-enter='app'] [data-page-block],
   [data-page-enter='app']
     :is(
       [data-slot='card'],
@@ -1161,53 +1145,11 @@ html.os-in-window [data-slot='sidebar-gap'] {
     animation: page-block-in 320ms ease-out var(--page-block-delay, 220ms)
       backwards;
   }
-  [data-page-enter='app']
-    :is(
-      [data-slot='card'],
-      [class*='bg-card'][class*='rounded-'],
-      [class*='surface-panel'][class*='rounded-']
-    ):nth-child(2) {
-    --page-block-delay: 265ms;
+  [data-page-enter='app'] [data-page-block='header'] {
+    animation: page-block-in 300ms ease-out 160ms backwards;
   }
-  [data-page-enter='app']
-    :is(
-      [data-slot='card'],
-      [class*='bg-card'][class*='rounded-'],
-      [class*='surface-panel'][class*='rounded-']
-    ):nth-child(3) {
-    --page-block-delay: 310ms;
-  }
-  [data-page-enter='app']
-    :is(
-      [data-slot='card'],
-      [class*='bg-card'][class*='rounded-'],
-      [class*='surface-panel'][class*='rounded-']
-    ):nth-child(4) {
-    --page-block-delay: 355ms;
-  }
-  [data-page-enter='app']
-    :is(
-      [data-slot='card'],
-      [class*='bg-card'][class*='rounded-'],
-      [class*='surface-panel'][class*='rounded-']
-    ):nth-child(n + 5) {
-    --page-block-delay: 400ms;
-  }
-  /* 没有面板的页面（聊天、表单等）兜底：按一级块错开 */
-  [data-page-enter='app']:not(
-      :has(
-        [data-slot='card'],
-        [class*='bg-card'][class*='rounded-'],
-        [class*='surface-panel'][class*='rounded-']
-      )
-    )
-    > *
-    > * {
-    animation: page-block-in 340ms ease-out 200ms backwards;
-  }
-  /* 入场窗口结束后（helper 打标）停掉这套规则：之后挂载的卡片不再重播 */
-  [data-page-enter='app'][data-page-blocks='done'] [data-page-header],
-  [data-page-enter='app'][data-page-blocks='done']
+  [data-page-enter='app'][data-page-reveal='whole'] [data-page-block],
+  [data-page-enter='app'][data-page-reveal='whole']
     :is(
       [data-slot='card'],
       [class*='bg-card'][class*='rounded-'],
@@ -1215,6 +1157,17 @@ html.os-in-window [data-slot='sidebar-gap'] {
     ) {
     animation: none;
   }
+  [data-page-enter='app'][data-page-reveal='whole'] > * > * {
+    animation: page-block-in 340ms ease-out 200ms backwards;
+  }
+  /* 入场窗口结束后（helper 打标）停掉这套规则：之后挂载的卡片不再重播 */
+  [data-page-enter='app'][data-page-blocks='done'] [data-page-block],
+  [data-page-enter='app'][data-page-blocks='done']
+    :is(
+      [data-slot='card'],
+      [class*='bg-card'][class*='rounded-'],
+      [class*='surface-panel'][class*='rounded-']
+    ),
   [data-page-enter='app'][data-page-blocks='done'] > * > * {
     animation: none;
   }

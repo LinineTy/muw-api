@@ -29,6 +29,7 @@ function Card({
     <div
       data-slot='card'
       data-size={size}
+      data-page-block=''
       className={cn(
         'group/card bg-[var(--surface-panel)] text-card-foreground ring-foreground/10 flex flex-col gap-4 overflow-hidden rounded-xl py-4 text-sm ring-1 has-data-[slot=card-footer]:pb-0 has-[>img:first-child]:pt-0 data-[size=sm]:gap-3 data-[size=sm]:py-3 data-[size=sm]:has-data-[slot=card-footer]:pb-0 *:[img:first-child]:rounded-t-xl *:[img:last-child]:rounded-b-xl',
         className
