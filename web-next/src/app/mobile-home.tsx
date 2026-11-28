@@ -254,7 +254,7 @@ export function MobileHome(props: {
           <div
             data-testid='home-menu'
             role='menu'
-            className='bg-popover/95 text-popover-foreground border-border absolute min-w-36 rounded-lg border p-1 shadow-lg backdrop-blur-md'
+            className='bg-popover/95 text-popover-foreground border-border animate-in fade-in-0 zoom-in-95 absolute min-w-36 rounded-lg border p-1 shadow-lg backdrop-blur-md duration-150'
             style={{ left: menu.x, top: menu.y, width: MENU_WIDTH }}
             onClick={(event) => event.stopPropagation()}
           >
