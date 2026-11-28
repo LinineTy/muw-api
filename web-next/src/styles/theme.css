@@ -46,6 +46,8 @@ For commercial licensing, please contact support@quantumnous.com
     'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue', sans-serif;
 
   --color-background: var(--background);
+  /* 不透明画布色：bg-foreground 实色块上的文字用它（--background 在琉璃下是半透明） */
+  --color-background-solid: var(--background-solid);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
   --color-card-foreground: var(--card-foreground);
@@ -162,6 +164,21 @@ For commercial licensing, please contact support@quantumnous.com
    * 原语(components/ui)引用它们,主题只负责给它们赋值;业务代码不直接写 bg-card/bg-popover。
    * 默认值指向现有 token ⇒ 除琉璃外的预设行为不变;琉璃预设用自己的配方覆盖（见 theme-presets.css）。 */
   --table-row: var(--background);
+  /* 必须压住下层内容的表面（固定列、吸顶表头）。默认等于普通表面，除琉璃外行为不变；
+   * 琉璃把 --background / --table-header 做成半透明后，直接拿它们当遮罩会让下面的
+   * 文字透上来，所以琉璃把这三个 token 覆盖成接近实色。 */
+  --table-pinned-bg: var(--background);
+  --table-pinned-hover-bg: color-mix(
+    in oklch,
+    var(--muted) 50%,
+    var(--background)
+  );
+  --table-pinned-selected-bg: var(--muted);
+  --table-pinned-header-bg: var(--table-header);
+  --table-pinned-header-hover-bg: var(--table-header-hover);
+  --table-sticky-header-bg: var(--table-header);
+  /* 不透明画布色：--background 在琉璃下带透明度，当文字色用会被稀释成灰。 */
+  --background-solid: var(--background);
   --table-header: color-mix(
     in oklch,
     var(--foreground) 1.5%,

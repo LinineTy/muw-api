@@ -169,7 +169,12 @@ function SplitHeaderTableView<TData>({
           <DataTableHeader
             table={props.table}
             applyHeaderSize={props.applyHeaderSize}
-            className={cn('sticky top-0 z-10', props.tableHeaderClassName)}
+            // z-20: 吸顶表头必须压住固定列（固定列单元格是 z-10，同层时后出现的
+            // 表格行会盖到表头上）。
+            className={cn('sticky top-0 z-20', props.tableHeaderClassName)}
+            // 吸顶表头要真正遮住滚到下面的行：琉璃下 --table-header 是半透明的，
+            // 换成主题给的实色遮罩 token（其它预设等于 --table-header，行为不变）。
+            style={{ backgroundColor: 'var(--table-sticky-header-bg)' }}
             rowClassName={props.tableHeaderRowClassName}
             getColumnClassName={getColumnClassName}
           />

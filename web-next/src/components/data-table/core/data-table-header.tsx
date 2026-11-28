@@ -21,7 +21,7 @@ import {
   type Header,
   type Table as TanstackTable,
 } from '@tanstack/react-table'
-import type { KeyboardEvent, MouseEvent } from 'react'
+import type { CSSProperties, KeyboardEvent, MouseEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { TableHead, TableHeader, TableRow } from '@/components/ui/table'
@@ -36,6 +36,7 @@ type DataTableHeaderProps<TData> = {
   applyHeaderSize?: boolean
   className?: string
   rowClassName?: string
+  style?: CSSProperties
   getColumnClassName?: DataTableColumnClassName
 }
 
@@ -44,12 +45,13 @@ export function DataTableHeader<TData>({
   applyHeaderSize,
   className,
   rowClassName,
+  style,
   getColumnClassName,
 }: DataTableHeaderProps<TData>) {
   const { t } = useTranslation()
 
   return (
-    <TableHeader className={className}>
+    <TableHeader className={className} style={style}>
       {table.getHeaderGroups().map((headerGroup) => (
         <TableRow key={headerGroup.id} className={rowClassName}>
           {headerGroup.headers.map((header) => (

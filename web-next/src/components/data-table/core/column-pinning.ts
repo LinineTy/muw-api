@@ -68,8 +68,8 @@ function getPinnedColumnClassName(
     pinnedColumn.side === 'left' ? 'left-0' : 'right-0',
     edgeClassName,
     kind === 'header'
-      ? '[background-color:var(--table-header-bg,var(--table-header))] group-hover:[background-color:var(--table-header-hover)] z-30'
-      : 'data-table-pinned-cell bg-background z-10 group-hover:[background-color:color-mix(in_oklch,var(--muted)_50%,var(--background))] group-data-[state=selected]:bg-muted',
+      ? '[background-color:var(--table-pinned-header-bg)] group-hover:[background-color:var(--table-pinned-header-hover-bg)] z-30'
+      : 'data-table-pinned-cell bg-[var(--table-pinned-bg)] z-10 group-hover:[background-color:var(--table-pinned-hover-bg)] group-data-[state=selected]:[background-color:var(--table-pinned-selected-bg)]',
     pinnedColumn.className,
     kind === 'header'
       ? pinnedColumn.headerClassName

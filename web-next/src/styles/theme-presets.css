@@ -894,6 +894,16 @@ body[data-theme-radius='xl'] {
 
   /* 表面变量的琉璃配方:值等价于原来"按槽位逐个点名"的那几条规则 */
   --table-row: oklch(1 0 0 / calc(var(--glass-a-control) * 0.8));
+  /* 固定列与吸顶表头必须真正遮住滚动到下面的内容：琉璃画布/表头色都带透明度，
+   * 直接用它们当遮罩会让下层文字透上来（表格单元格上的 backdrop-filter 也不生效，
+   * 只靠模糊遮不住），所以这里给接近实色的玻璃底。 */
+  --table-pinned-bg: oklch(1 0 0 / 0.94);
+  --table-pinned-hover-bg: oklch(1 0 0 / 0.96);
+  --table-pinned-selected-bg: oklch(1 0 0 / 0.97);
+  --table-pinned-header-bg: oklch(1 0 0 / 0.94);
+  --table-pinned-header-hover-bg: oklch(1 0 0 / 0.96);
+  --table-sticky-header-bg: oklch(1 0 0 / 0.94);
+  --background-solid: oklch(1 0 0);
   --table-header: oklch(1 0 0 / var(--glass-a-surface));
   --table-header-hover: oklch(1 0 0 / calc(var(--glass-a-surface) * 1.33));
   --table-disabled: oklch(1 0 0 / calc(var(--glass-a-edge) * 0.9));
@@ -1001,6 +1011,13 @@ body[data-theme-radius='xl'] {
   --skeleton-highlight: oklch(0.42 0 0 / calc(var(--glass-a-edge) * 3));
 
   --table-row: oklch(0.13 0 0 / calc(var(--glass-a-control) * 0.8));
+  --table-pinned-bg: oklch(0.16 0 0 / 0.94);
+  --table-pinned-hover-bg: oklch(0.2 0 0 / 0.96);
+  --table-pinned-selected-bg: oklch(0.24 0 0 / 0.97);
+  --table-pinned-header-bg: oklch(0.16 0 0 / 0.94);
+  --table-pinned-header-hover-bg: oklch(0.2 0 0 / 0.96);
+  --table-sticky-header-bg: oklch(0.16 0 0 / 0.94);
+  --background-solid: oklch(0.13 0 0);
   --table-header: oklch(0.13 0 0 / var(--glass-a-surface));
   --table-header-hover: oklch(0.2 0 0 / calc(var(--glass-a-surface) * 1.28));
   --table-disabled: oklch(0.2 0 0 / calc(var(--glass-a-edge) * 1.9));
@@ -1387,15 +1404,6 @@ body[data-theme-preset='liquid-glass']::before {
   background-color: oklch(1 0 0 / calc(var(--glass-a-control) * 0.8));
 }
 
-/* 表格固定列(操作列):pinned cell 默认 bg-background 是一块实色白/黑,
- * 改为轻玻璃底色 + 轻霜,滚动时盖住其下的行内容,同时保持玻璃质感。 */
-[data-theme-preset='liquid-glass'] .data-table-pinned-cell {
-  background-color: oklch(1 0 0 / calc(var(--glass-a-control) * 1.2));
-  backdrop-filter: blur(var(--glass-blur-shell));
-}
-.dark [data-theme-preset='liquid-glass'] .data-table-pinned-cell {
-  background-color: oklch(0.13 0 0 / calc(var(--glass-a-control) * 2));
-}
 
 /* 登录/注册/找回密码等 auth 页:画布取 --surface-canvas(与内容区同档),背景图更透出;
  * 18px blur 保留:公开/认证页是自身一套视觉,不跟「玻璃厚度」滑条。 */
