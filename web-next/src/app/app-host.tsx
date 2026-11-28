@@ -107,15 +107,17 @@ function DirectView(props: { instance: HostInstance }) {
   if (!app) return null
   const Component = app.component
   return (
-    <Component
-      instanceId={props.instance.id}
-      params={props.instance.params}
-      setTitle={(title) =>
-        useAppInstancesStore
-          .getState()
-          .syncPath(props.instance.id, props.instance.path, title)
-      }
-    />
+    <div data-page-enter='app' className='flex min-h-0 flex-1 flex-col'>
+      <Component
+        instanceId={props.instance.id}
+        params={props.instance.params}
+        setTitle={(title) =>
+          useAppInstancesStore
+            .getState()
+            .syncPath(props.instance.id, props.instance.path, title)
+        }
+      />
+    </div>
   )
 }
 
