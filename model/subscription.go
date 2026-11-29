@@ -3243,9 +3243,8 @@ func adminResetPlanSubscriptionsTx(tx *gorm.DB, plan *SubscriptionPlan, now int6
 	return buildSubscriptionResetResult(plan, subs, advanceResetTime), nil
 }
 
-// PlanAutoRenewStat 是某个套餐「还在自动续费」的订阅面：关掉套餐续费前先让管理员看见
-// 影响面 —— 否则开关一关，到期时续费任务直接跳过（不置 auto_renew_failed），用户只会
-// 发现订阅静默到期，来问「我明明开着自动续费」。
+// PlanAutoRenewStat 是某套餐「仍在自动续费」的订阅面：关闭套餐续费前先让管理员看到影响面。
+// 开关关闭后，到期时续费任务直接跳过（不置 auto_renew_failed），订阅会静默到期。
 type PlanAutoRenewStat struct {
 	PlanId    int    `json:"plan_id"`
 	PlanTitle string `json:"plan_title"`
@@ -3467,7 +3466,7 @@ func LazyExpireUserSubscriptions(userId int) (bool, error) {
 	if expiredCount > 0 && SubscriptionExpiredHook != nil {
 		SubscriptionExpiredHook(userId, expiredCount, targetGroup)
 	}
-	// 无条件刷新到期标记：标记可能是过时的（订阅已续费/已被处理），顺手修复为当前真值。
+	// 无条件刷新到期标记：标记可能已过时（订阅已续费或已被处理），按当前值修正。
 	refreshSubscriptionStamp(userId)
 	if downgraded {
 		refreshSubscriptionUserGroupCache(userId, "lazy subscription expiration")

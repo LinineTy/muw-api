@@ -944,8 +944,8 @@ func handleConfigUpdate(key, value string) bool {
 }
 
 // EnsureEmailProvidersMaterialized 把站点级的老邮件配置（EmailProvider / ResendApiKey /
-// ResendFrom / SMTP*）落成通道清单里的条目，只在清单还是空的时候做一次。
-// 不做的话设置页按清单渲染什么都看不到，而发信其实仍在吃老选项 —— 两边对不上就是坑。
+// ResendFrom / SMTP*）落成通道清单里的条目，仅在清单为空时执行一次。
+// 不迁移的话，设置页按清单渲染时看不到发信配置。
 func EnsureEmailProvidersMaterialized() {
 	common.OptionMapRWMutex.RLock()
 	raw := strings.TrimSpace(common.OptionMap[common.EmailProvidersOptionKey])

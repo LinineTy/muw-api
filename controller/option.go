@@ -210,7 +210,7 @@ func UpdateOption(c *gin.Context) {
 			common.ApiErrorMsg(c, mergeErr.Error())
 			return
 		}
-		// 有通道就必须有一条在用，否则存下去的是一份「看着配好、其实发不出」的清单
+		// 有通道就必须有一条启用，否则存下去的是一份发不出邮件的配置。
 		if entries, parseErr := common.ParseEmailProviders(merged); parseErr == nil {
 			if normalized, changed := common.NormalizeEmailProviders(entries); changed {
 				if data, marshalErr := common.MarshalEmailProviders(normalized); marshalErr == nil {

@@ -97,6 +97,6 @@ type CodingPlanProbe struct {
 	SessionExpiresAt *string `json:"session_expires_at,omitempty"`
 	// Level 套餐档位（能查到才有）
 	Level string `json:"level,omitempty"`
-	// Quota 顺手做的一次余量查询，前端可直接展示
+	// Quota 是附带查询的余量信息，前端可直接展示
 	Quota *CodingPlanQuota `json:"quota,omitempty"`
 }

@@ -17,7 +17,7 @@ var ErrPledgeCooldown = errors.New("pledge cooldown")
 
 // CreditScoreLog 信誉分变动审计明细（扣分/恢复/管理端调整）。
 // 独立表放主库 DB；Reason 必须带上扣分依据（命中的违规标记词/敏感词 + 错误原文截断），
-// 保证"为什么扣分"在风控中心一眼可查。
+// Reason 必须写明扣分依据，便于风控中心核对。
 type CreditScoreLog struct {
 	Id        int64  `json:"id" gorm:"primaryKey"`
 	UserId    int    `json:"user_id" gorm:"index;index:idx_cs_user_created,priority:1;index:idx_cs_user_source_created,priority:1"`

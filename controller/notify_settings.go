@@ -28,8 +28,8 @@ type notifyCatalogEntry struct {
 	AllowedChannels []string `json:"allowed_channels"`
 }
 
-// GetNotifyCatalog 返回站点所有通知类型。主题/正文按请求者的语言渲染默认值，
-// 编辑器里能同时看到「默认长什么样」和「我改成了什么」。
+// GetNotifyCatalog 返回站点所有通知类型。主题与正文按请求语言渲染默认值，
+// 编辑器据此同时展示默认值与自定义值。
 func GetNotifyCatalog(c *gin.Context) {
 	lang := i18n.StatedLang(c)
 	overrides := notification_setting.Snapshot()

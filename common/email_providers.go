@@ -130,8 +130,8 @@ func ParseEmailProviders(raw string) ([]EmailProviderEntry, error) {
 	return out, nil
 }
 
-// ValidateEmailProviders 校验清单：ID 唯一、SMTP 至多一条、至多一条在用，
-// 且「在用」那条必须真的发得出去 —— 保存时就拦住，不留「看着启用其实发不出」的状态。
+// ValidateEmailProviders 校验清单：ID 唯一、SMTP 至多一条、至多一条启用，
+// 且启用的那条必须能发出邮件。
 func ValidateEmailProviders(raw string) error {
 	entries, err := ParseEmailProviders(raw)
 	if err != nil {

@@ -163,8 +163,8 @@ func AlipayNotify(c *gin.Context) {
 			case errors.Is(err, model.ErrTopUpAmountMismatch):
 				logger.LogError(ctx, common.LogText("Alipay webhook amount mismatch trade_no=%s paid=%s", notification.OutTradeNo, notification.TotalAmount))
 			case errors.Is(err, model.ErrTopUpStatusInvalid):
-				// 钱已付但本地订单不是待支付（被置失败/过期，或回调改过状态）：
-				// 仍回 fail 让支付宝继续重试，同时把本地状态打出来，人工补单时一眼能看到。
+				// 已付款但本地订单不是待支付（被置失败/过期，或回调改过状态）：
+				// 仍回 fail 让支付宝继续重试，同时打出本地状态，供人工补单。
 				localStatus := ""
 				if topUp := model.GetTopUpByTradeNo(notification.OutTradeNo); topUp != nil {
 					localStatus = topUp.Status

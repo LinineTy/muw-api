@@ -613,7 +613,7 @@ func ProbeCodingPlanCredential(c *gin.Context) {
 //
 // 这是**不可逆**的花费动作：卡用掉就没了，所以只由管理员在账户面板上手动点，不做任何自动调用。
 // 后端不信任前端给的发放渠道：先用同一个 key 重新拉一次持仓、按 recordId 命中才动手，
-// 顺手拿到厂商要求原样带回的 grantType。
+// 同时取出厂商要求原样带回的 grantType。
 func ResetAccountCodingPlanCard(c *gin.Context) {
 	id, err := strconv.Atoi(c.Param("id"))
 	if err != nil {

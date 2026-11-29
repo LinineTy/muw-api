@@ -111,7 +111,7 @@ func runAccountRuleRecoverOnce(ctx context.Context) (map[string]int, error) {
 		if !ok {
 			// 留痕：以前这里静默 continue，线上只看到 probe_at 在动却永远不恢复，
 			// 无法判断是探不通还是恢复写库失败（2026-10-17 排查账户 43 时踩到）。
-			// 现在逐条列出失败原因，能一眼看出是某条渠道的模型被上游下架了。
+			// 逐条列出失败原因，便于判断是哪条渠道的模型被上游下架。
 			logger.LogWarn(ctx, common.LogText("account rule recover: probe failed on all bound channels: account_id=%d attempts=%d %s",
 				account.Id, len(failures), strings.Join(failures, " | ")))
 			// 只写日志等于没人看得见（2026-10-21 账户 38 卡了 18 小时）：再推一条站内消息给管理员。
@@ -133,10 +133,8 @@ func runAccountRuleRecoverOnce(ctx context.Context) (map[string]int, error) {
 }
 
 // accountRuleRecoverMaxProbeChannels 单轮恢复探测最多试几条绑定渠道。
-// 只探第一条会出事：渠道自己绑的模型被上游下架时，探测每次都拿 400 回来，账户就永远
-// 等不到那次成功（2026-10-21 账户 38 卡死：渠道 10 的 deepseek-ai/DeepSeek-V4-Flash-0731
-// 已下线，探测每 30 分钟打它一次 400）。改成依次试，任意一条通过即恢复；带上限是为了
-// 账户挂几十条渠道时不要把上游打满。
+// 只探第一条会卡死：首条渠道的模型被上游下架时每次都返回 400，账户永远等不到成功。
+// 逐条试，任意一条通过即恢复；上限用于避免账户渠道很多时打满上游。
 const accountRuleRecoverMaxProbeChannels = 8
 
 // accountRecoverProbe 探测单条渠道，返回 (失败原因, 是否通过)。抽成变量便于单测替换。

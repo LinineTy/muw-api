@@ -148,9 +148,8 @@ func resolveChannelTestUserID(c *gin.Context) (int, error) {
 	return rootUser.Id, nil
 }
 
-// 系统自动跑渠道探测（后台巡检 / 停用账户恢复探测）时，在日志里留下的身份名。
-// 命名与风控侧保持同一风格：<用途>-internal (<谁在跑>)，
-// 一眼就能看出是系统自动的，不是真人调用。
+// 系统自动探测（后台巡检 / 停用账户恢复探测）写入日志时使用的身份名。
+// 命名与风控侧一致：<用途>-internal (<谁在跑>)。
 const (
 	channelProbeTokenName = "channel-probe-internal (system)"
 	channelProbeContent   = "[system] automatic channel probe"

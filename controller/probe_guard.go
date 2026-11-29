@@ -97,7 +97,7 @@ func probeFlagReason(flag *model.ProbeFlag) string {
 	}
 	when := time.Unix(flag.WindowEnd, 0).Format("2006-01-02")
 	if flag.Kind == model.ProbeFlagKindCadence {
-		// 节律类：本人一眼该看到的是"连了多久、发了多少次、用了几条话术"。
+		// 节律类：展示连接时长、请求次数与提示词条数。
 		hours := float64(minutes) / 60
 		return fmt.Sprintf("测活封禁 %s：连续 %.1f 小时以固定节律自动请求 %d 次（%d 个模型、仅 %d 条不同提示词、基本非流式），属自动化探活/压测，无任何正常使用。违反《服务协议》使用规范「禁止测活/压测/刷量」。",
 			when, hours, flag.RequestCount, flag.DistinctModels, cadencePromptCount(flag))

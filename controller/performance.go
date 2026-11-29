@@ -132,10 +132,7 @@ func GetPerformanceStats(c *gin.Context) {
 	diskSpaceInfo := common.DiskSpaceInfo{
 		UsedPercent: systemStatus.DiskUsage,
 	}
-	// 如果需要详细信息，可以按需获取，或者扩展 SystemStatus
-	// 这里为了保持接口兼容性，我们仍然调用 GetDiskSpaceInfo，但注意这可能会有性能开销
-	// 考虑到 GetPerformanceStats 是管理接口，频率较低，直接调用是可以接受的
-	// 但为了一致性，我们也可以考虑从 SystemStatus 中获取部分信息
+	// GetPerformanceStats 是低频管理接口，这里直接取磁盘信息。
 	diskSpaceInfo = common.GetDiskSpaceInfo()
 
 	hostname, _ := os.Hostname()
