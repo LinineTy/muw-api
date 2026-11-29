@@ -23,7 +23,6 @@ import { CopyButton } from '@/components/copy-button'
 import { LoadingState } from '@/components/loading-state'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Separator } from '@/components/ui/separator'
 import {
   Item,
   ItemActions,
@@ -43,6 +42,7 @@ import {
   ToggleMenuItem,
   TogglePill,
 } from '@/components/ui/responsive-toggle'
+import { Separator } from '@/components/ui/separator'
 import { useStatus } from '@/hooks/use-status'
 import {
   personalApiUrls,
