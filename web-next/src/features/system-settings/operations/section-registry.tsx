@@ -16,6 +16,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
+import { EndpointSettingsSection } from '../general/endpoint-settings-section'
 import { SystemBehaviorSection } from '../general/system-behavior-section'
 import { UserPreferencePolicySection } from '../general/user-preference-policy-section'
 import { EmailSettingsSection } from '../integrations/email-settings-section'
@@ -169,6 +170,29 @@ const OPERATIONS_SECTIONS = [
     id: 'notifications',
     titleKey: 'Notifications',
     build: () => <NotificationSection />,
+  },
+  {
+    // 对外接口开关：按协议族关闭 relay 端点，403 拦在鉴权与计费之前
+    id: 'endpoints',
+    titleKey: 'Relay Endpoints',
+    build: (settings: OperationsSettings) => (
+      <EndpointSettingsSection
+        defaultValues={{
+          chat_completions:
+            settings['endpoint_setting.chat_completions'] ?? true,
+          responses: settings['endpoint_setting.responses'] ?? true,
+          anthropic_messages:
+            settings['endpoint_setting.anthropic_messages'] ?? true,
+          gemini: settings['endpoint_setting.gemini'] ?? true,
+          models: settings['endpoint_setting.models'] ?? true,
+          embeddings: settings['endpoint_setting.embeddings'] ?? true,
+          audio: settings['endpoint_setting.audio'] ?? true,
+          images: settings['endpoint_setting.images'] ?? true,
+          rerank: settings['endpoint_setting.rerank'] ?? true,
+          misc: settings['endpoint_setting.misc'] ?? true,
+        }}
+      />
+    ),
   },
   {
     // 模型自动禁用：时段 / 编码套餐余量触发，拦在选渠道之前，命中即 503

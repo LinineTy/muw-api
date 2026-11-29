@@ -21,7 +21,9 @@ import { useTranslation } from 'react-i18next'
 
 import { CopyButton } from '@/components/copy-button'
 import { LoadingState } from '@/components/loading-state'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { Separator } from '@/components/ui/separator'
 import {
   Item,
   ItemActions,
@@ -48,6 +50,7 @@ import {
   siteAddress,
   siteApiDomains,
 } from '@/lib/api-address'
+import { endpointAvailability, RELAY_ENDPOINTS } from '@/lib/endpoints'
 import { useAuthStore } from '@/stores/auth-store'
 
 import { useApiKeys } from './api-keys-provider'
@@ -64,6 +67,8 @@ export function ApiKeysPrimaryButtons({
   const { status, loading } = useStatus()
   const user = useAuthStore((state) => state.auth.user)
   const serverAddress = siteAddress(status)
+  // 站点开放了哪些接口：管理端关掉的端点在这里也能看到，省得用户拿 403 自己试
+  const endpointOpen = endpointAvailability(status)
   // 专属地址放在最前：所有母域共用同一个 label，第一个母域是主地址，其余为备用地址。
   const personalAddress = personalApiUrls(user).map((url, index) => ({
     url,
@@ -156,6 +161,55 @@ export function ApiKeysPrimaryButtons({
                 </p>
               )}
             </ItemGroup>
+          )}
+          {!loading && (
+            <>
+              <Separator />
+              <div className='space-y-2'>
+                <p className='text-xs font-medium'>
+                  {t('Endpoints open on this site')}
+                </p>
+                <div className='space-y-2'>
+                  {RELAY_ENDPOINTS.map((endpoint) => {
+                    const enabled = endpointOpen[endpoint.id]
+                    return (
+                      <div
+                        key={endpoint.id}
+                        className='flex items-start justify-between gap-3'
+                      >
+                        <div className='min-w-0 space-y-0.5'>
+                          <p
+                            className={
+                              enabled
+                                ? 'text-xs font-medium'
+                                : 'text-muted-foreground text-xs font-medium line-through'
+                            }
+                          >
+                            {t(endpoint.label)}
+                          </p>
+                          <div className='space-y-0.5'>
+                            {endpoint.paths.map((path) => (
+                              <code
+                                key={path}
+                                className='text-muted-foreground block text-[11px] break-words'
+                              >
+                                {path}
+                              </code>
+                            ))}
+                          </div>
+                        </div>
+                        <Badge
+                          variant={enabled ? 'secondary' : 'outline'}
+                          className='shrink-0 text-[10px]'
+                        >
+                          {enabled ? t('Available') : t('Unavailable')}
+                        </Badge>
+                      </div>
+                    )
+                  })}
+                </div>
+              </div>
+            </>
           )}
         </PopoverContent>
       </Popover>

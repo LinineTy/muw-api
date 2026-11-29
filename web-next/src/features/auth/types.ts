@@ -156,6 +156,8 @@ export interface SystemStatus {
     activation_challenge_required?: boolean
     custom_oauth_providers?: CustomOAuthProviderInfo[]
     visual_fallback_enabled?: boolean
+    /** 对外接口开关：id -> 是否开放（缺省按开放处理） */
+    endpoints?: Record<string, boolean>
     [key: string]: unknown
   }
   // Allow direct access to common properties
@@ -212,6 +214,8 @@ export interface SystemStatus {
   log_export_enabled?: boolean
   log_max_range_days?: number
   visual_fallback_enabled?: boolean
+  /** 对外接口开关：id -> 是否开放（缺省按开放处理） */
+  endpoints?: Record<string, boolean>
   system_load_enabled?: boolean
   system_load?: {
     cpu_usage?: number

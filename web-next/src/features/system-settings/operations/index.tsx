@@ -56,6 +56,16 @@ const defaultOperationsSettings: OperationsSettings = {
   'visual_fallback_setting.model': '',
   'visual_fallback_setting.prompt': '',
   'visual_fallback_setting.supported_models': '',
+  'endpoint_setting.chat_completions': true,
+  'endpoint_setting.responses': true,
+  'endpoint_setting.anthropic_messages': true,
+  'endpoint_setting.gemini': true,
+  'endpoint_setting.models': true,
+  'endpoint_setting.embeddings': true,
+  'endpoint_setting.audio': true,
+  'endpoint_setting.images': true,
+  'endpoint_setting.rerank': true,
+  'endpoint_setting.misc': true,
 }
 
 export function OperationsSettings() {

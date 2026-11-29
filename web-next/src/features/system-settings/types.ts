@@ -430,6 +430,16 @@ export type OperationsSettings = {
   'visual_fallback_setting.model': string
   'visual_fallback_setting.prompt': string
   'visual_fallback_setting.supported_models': string
+  'endpoint_setting.chat_completions': boolean
+  'endpoint_setting.responses': boolean
+  'endpoint_setting.anthropic_messages': boolean
+  'endpoint_setting.gemini': boolean
+  'endpoint_setting.models': boolean
+  'endpoint_setting.embeddings': boolean
+  'endpoint_setting.audio': boolean
+  'endpoint_setting.images': boolean
+  'endpoint_setting.rerank': boolean
+  'endpoint_setting.misc': boolean
 }
 
 export type SecuritySettings = {

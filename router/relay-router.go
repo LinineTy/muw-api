@@ -19,7 +19,7 @@ func SetRelayRouter(router *gin.Engine) {
 	router.Use(middleware.StatsMiddleware())
 	// https://platform.openai.com/docs/api-reference/introduction
 	modelsRouter := router.Group("/v1/models")
-	modelsRouter.Use(middleware.RouteTag("relay"), middleware.ApiDomainHostGuard())
+	modelsRouter.Use(middleware.RouteTag("relay"), middleware.ApiDomainHostGuard(), middleware.EndpointGate())
 	modelsRouter.Use(middleware.TokenAuth())
 	{
 		modelsRouter.GET("", func(c *gin.Context) {
@@ -44,7 +44,7 @@ func SetRelayRouter(router *gin.Engine) {
 	}
 
 	geminiRouter := router.Group("/v1beta/models")
-	geminiRouter.Use(middleware.RouteTag("relay"), middleware.ApiDomainHostGuard())
+	geminiRouter.Use(middleware.RouteTag("relay"), middleware.ApiDomainHostGuard(), middleware.EndpointGate())
 	geminiRouter.Use(middleware.TokenAuth())
 	{
 		geminiRouter.GET("", func(c *gin.Context) {
@@ -53,7 +53,7 @@ func SetRelayRouter(router *gin.Engine) {
 	}
 
 	geminiCompatibleRouter := router.Group("/v1beta/openai/models")
-	geminiCompatibleRouter.Use(middleware.RouteTag("relay"), middleware.ApiDomainHostGuard())
+	geminiCompatibleRouter.Use(middleware.RouteTag("relay"), middleware.ApiDomainHostGuard(), middleware.EndpointGate())
 	geminiCompatibleRouter.Use(middleware.TokenAuth())
 	{
 		geminiCompatibleRouter.GET("", func(c *gin.Context) {
@@ -70,7 +70,7 @@ func SetRelayRouter(router *gin.Engine) {
 		playgroundRouter.POST("/images/generations", controller.PlaygroundImage)
 	}
 	relayV1Router := router.Group("/v1")
-	relayV1Router.Use(middleware.RouteTag("relay"), middleware.ApiDomainHostGuard())
+	relayV1Router.Use(middleware.RouteTag("relay"), middleware.ApiDomainHostGuard(), middleware.EndpointGate())
 	relayV1Router.Use(middleware.SystemPerformanceCheck())
 	relayV1Router.Use(middleware.TokenAuth())
 	{
@@ -202,7 +202,7 @@ func SetRelayRouter(router *gin.Engine) {
 			c.Abort()
 		}
 	})
-	relayGeminiRouter.Use(middleware.RouteTag("relay"), middleware.ApiDomainHostGuard())
+	relayGeminiRouter.Use(middleware.RouteTag("relay"), middleware.ApiDomainHostGuard(), middleware.EndpointGate())
 	relayGeminiRouter.Use(middleware.SystemPerformanceCheck())
 	relayGeminiRouter.Use(middleware.TokenAuth())
 	relayGeminiRouter.Use(middleware.ModelGroupRateLimit())
