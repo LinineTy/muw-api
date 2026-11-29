@@ -113,7 +113,7 @@ function HostRootComponent() {
 
     // ⚠️ 锚点必须用内联占位量到的「首帧 + 末字落定」,不能拿 performance.now() 直接减一轮:
     // 动画的时钟从浏览器首次渲染起算、performance.now() 从导航起算,冷加载时两者差上百
-    // 毫秒到一秒多,直接减就会把这一轮截断(2026-09-22 线上实测:热加载被切末字、
+    // 毫秒到一秒多，直接相减会截断本轮（热加载被切末字、
     // reduce-motion 下整轮一闪而过)。无动画时改用最短留屏时长。
     const letterCount = splash.querySelectorAll('.brand span').length
     const round = readSplashRound()

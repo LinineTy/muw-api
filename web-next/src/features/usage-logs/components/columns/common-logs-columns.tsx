@@ -367,7 +367,7 @@ export function useCommonLogsColumns(
           const timestamp = row.getValue('created_at') as number
           const config = getLogTypeConfig(log.type)
           // 系统拦截（限速 / 自动禁用 / 无渠道 / 上下文超长 / 额度不足）跟着类型标一起贴在最左边：
-          // 它是"这条日志为什么没走通"的第一层信息，扫一眼就要看到，别压到最右边的详情里。
+          // 日志失败原因的第一层信息，放在可见位置，不折叠到详情。
           const systemRejectKind = getSystemRejectKind(parseLogOther(log.other))
 
           return (

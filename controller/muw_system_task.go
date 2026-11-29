@@ -166,9 +166,8 @@ func proxyProbeSource(proxy *model.Proxy) (target string, fallback bool) {
 
 // probeFallbackSources 返回通用兜底探测源。
 //
-// ⚠️ 别用它替代真上游：2026-10-17 实测，出口 73 打 microsoft/apple/github/jsdelivr 全
-// 200，打它真正要服务的 zen（opencode.ai）却 000 ⇒ 只用通用探测源会把它误判成"好"。
-// 真上游探失败时也不会再拿兜底探测源去"救"（那正是"这条出口服务不了它的上游"的信号）。
+// 不能替代真实上游：通用探测源只能说明网络可达，不能说明目标上游可用；
+// 真实上游探测失败时也不回退到通用探测源。
 var probeFallbackSources = []string{
 	"https://www.microsoft.com/",
 	"https://www.apple.com/",

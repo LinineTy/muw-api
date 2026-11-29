@@ -51,6 +51,23 @@ This is an AI API gateway/proxy built with Go. It aggregates 40+ upstream AI pro
 - A separate function is appropriate when it represents reusable behavior, a required interface/framework callback, an exported API, a test fixture, or complex business logic that deserves direct tests.
 - If a single-use helper is kept, its name must describe a durable domain concept rather than a mechanical step extracted only to shorten the caller.
 
+### Comment Style
+
+Comments state what the code does and the non-obvious facts a reader needs: invariants, required call order, dialect or version differences, and known failure modes (one sentence, without the incident narrative).
+
+Do not write:
+
+- design rationale, trade-off discussions, or rejected alternatives (those belong in the PR description or CHANGELOG);
+- incident stories: dates, account ids, "previously / once / back then", who reported it, or a step-by-step replay;
+- first or second person (I, we, you) and value judgments ("unnecessary", "too late", "ugly");
+- colloquial metaphors and filler ("hit the limit", "blows up", "wall", "just", "obviously");
+- rhetorical questions, exclamation marks, emoji, or Markdown emphasis;
+- the same point twice, or one sentence with several nested clauses.
+
+Keep a comment to 1-3 short lines and one topic. Use plain punctuation: no corner brackets, no long dashes, no dense parentheses. Keep identifiers as written.
+
+Self-check before committing: if deleting the comment would not change how a reader understands the code, delete it; if the sentence describes how we thought or who hit what, rewrite it as a fact or delete it.
+
 ### Authentication Security (OWASP Mandatory)
 
 - Any implementation, modification, or review involving authentication-related flows MUST comply with the applicable requirements of the latest stable [OWASP Application Security Verification Standard (ASVS)](https://owasp.org/www-project-application-security-verification-standard/) and the relevant [OWASP Cheat Sheet Series](https://cheatsheetseries.owasp.org/). This applies to both backend and frontend changes, including registration, login/logout, password changes and recovery, email verification, MFA, WebAuthn/Passkeys, OAuth/OIDC, account linking/unlinking, sessions, JWTs, API credentials, and re-authentication for sensitive actions.

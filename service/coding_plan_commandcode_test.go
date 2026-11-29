@@ -11,7 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// 真实响应样本（2026-09-21 实测 GOAT 个人版），只保留本功能用到的字段。
+// 真实响应样本（GOAT 个人版），只保留本功能用到的字段。
 const commandCodeCreditsSample = `{
   "credits": {
     "belowThreshold": false,

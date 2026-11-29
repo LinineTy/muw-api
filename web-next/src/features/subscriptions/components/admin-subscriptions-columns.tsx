@@ -144,7 +144,7 @@ export function useAdminSubscriptionsColumns(options?: {
             <div className='flex max-w-[320px] flex-wrap gap-x-1.5 gap-y-1'>
               {limitRows.map((r) => {
                 const pct = Math.min(100, Math.round((r.used / r.total) * 100))
-                // 用量级着色：>=90 红 / >=70 琥珀 / 其余中性，无进度条也一眼可见。
+                // 用量着色：>=90 红 / >=70 琥珀 / 其余中性。
                 let tone = 'border-border surface-tint-50 text-foreground'
                 if (pct >= 90) {
                   tone =

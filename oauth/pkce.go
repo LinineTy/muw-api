@@ -28,7 +28,7 @@ func (flow *PKCEFlow) Challenge() string {
 	return oauth2.S256ChallengeFromVerifier(flow.CodeVerifier)
 }
 
-// SupportsPKCE 判断该 provider 是否需要我们作为客户端发起 PKCE：
+// SupportsPKCE 判断该 provider 是否需要客户端发起 PKCE：
 // 自定义 OAuth 与内置 OIDC 会校验 PKCE；其它内置 provider 不支持，带上反而多余。
 func SupportsPKCE(provider Provider) bool {
 	switch provider.(type) {

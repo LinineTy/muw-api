@@ -126,7 +126,7 @@ func ProcessChannelError(c *gin.Context, channelError types.ChannelError, err *t
 }
 
 // RecordChannelErrorLog 把一次失败尝试写成一条使用日志（错误类型）。
-// 与 ProcessChannelError 分开，是为了让「这次尝试要不要落库」和「怎么落库」各自说清楚：
+// 与 ProcessChannelError 分开：本函数只判断是否落库，落库方式由 ProcessChannelError 处理。
 // 重试链的中间尝试不落库，链尾若一次都没落过则兜底补一条，否则一次失败请求可能一行都不剩
 // （判定为 retry 但重试预算已用完、退避期间客户端断开，都会走到这种结局）。
 func RecordChannelErrorLog(c *gin.Context, channelError types.ChannelError, err *types.NewAPIError, relayInfo *relaycommon.RelayInfo) bool {

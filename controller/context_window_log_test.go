@@ -54,7 +54,7 @@ func newContextWindowLogContext() (*gin.Context, *relaycommon.RelayInfo) {
 }
 
 // TestRecordContextWindowErrorLogKeepsRejectedChannel 终局日志要能看出是哪个渠道拒的，
-// 不能再落成 channel=0（2026-10-18 排查 7 万输出预算时发现的误导）。
+// 不能落成 channel=0，否则排查时会产生误导。
 func TestRecordContextWindowErrorLogKeepsRejectedChannel(t *testing.T) {
 	setupContextWindowLogDB(t)
 	prevSwitch := constant.RecordContextWindowErrorLog

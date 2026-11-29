@@ -106,7 +106,7 @@ describe('PolicyDecisionRecord', () => {
     expect(screen.getByText('HTTP 429')).toBeInTheDocument()
   })
 
-  // 一次请求的重试过程：同一尝试的几条事件收进一张卡片，重试几次一眼可数。
+  // 一次请求的重试过程：同一尝试的事件收进一张卡片。
   test('groups events of the same attempt into one card', () => {
     renderExpanded(
       <PolicyDecisionRecord

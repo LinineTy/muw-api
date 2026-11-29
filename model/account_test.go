@@ -182,7 +182,7 @@ func TestAccountDeleteReferencedRejectedAndOrphanCleanup(t *testing.T) {
 }
 
 // TestAccountDeleteIgnoresDanglingBinding 绑定行指向已删渠道（批量删除没清干净、外部脚本
-// 直接插绑定留下的残留）不应再挡住账户删除；删账户时顺手把残留行一起清掉。
+// 直接插绑定留下的残留不应挡住账户删除；删账户时一并清理残留行。
 func TestAccountDeleteIgnoresDanglingBinding(t *testing.T) {
 	setupAccountTestDB(t)
 

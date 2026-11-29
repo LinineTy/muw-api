@@ -160,7 +160,7 @@ export function NotificationFields(props: NotificationFieldsProps) {
     // 历史单选字段跟着第一项走，旧前端/旧接口仍能读到合理值
     onFieldChange('notify_type', next[0])
     setPickerOpen(false)
-    // 站内消息零配置，加进来就可以收工；其余通道顺手把配置弹窗打开
+    // 站内消息无需配置；其他通道需要打开配置弹窗
     if (method !== 'web') setEditingChannel(method)
   }
 

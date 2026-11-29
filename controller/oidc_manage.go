@@ -287,7 +287,7 @@ func OIDCSubmitApplication(c *gin.Context) {
 	common.ApiSuccess(c, gin.H{"id": client.Id, "client_id": client.ClientId, "status": client.Status})
 }
 
-// OIDCListConsents 我的授权列表（"我授权过哪些应用"）。
+// OIDCListConsents 返回当前用户授权的应用列表。
 func OIDCListConsents(c *gin.Context) {
 	userId := c.GetInt("id")
 	consents, err := model.ListOIDCConsentsByUser(userId)

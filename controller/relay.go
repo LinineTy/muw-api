@@ -277,9 +277,9 @@ func Relay(c *gin.Context, relayFormat types.RelayFormat) {
 		return
 	}
 
-	// 定价 + 预扣费只走一个入口：重复建计费会话会让预扣费泄漏（2026-09-21 实测，上游
-	// Responses WebSocket 计费测试暴露 token 被多扣一份预扣）。敏感词校验同样在该入口内
-	// 按我方口径执行（内部子请求跳过 / 命中扣信誉分 / StopOnSensitiveEnabled 才拦截）。
+	// 定价与预扣费只走一个入口：重复创建计费会话会导致预扣费泄漏。
+	// 敏感词校验同样在该入口内
+	// 按本仓库口径执行（内部子请求跳过 / 命中扣信誉分 / StopOnSensitiveEnabled 才拦截）。
 	if newAPIError = relay.PrepareRequestBilling(c, relayInfo); newAPIError != nil {
 		// 预扣费失败(余额/订阅/配额不足)：写一条 type=5 错误日志，让使用日志可见被拒原因。
 		// 该失败发生在选渠道之前，不经过 processChannelError，且错误带 NoRecordErrorLog 标记，
@@ -455,15 +455,15 @@ func Relay(c *gin.Context, relayFormat types.RelayFormat) {
 		// 使用日志里留下多行，把失败率读成尝试率。
 		errorLogged = processChannelError(c, *types.NewChannelError(channel.Id, channel.Type, channel.Name, channel.ChannelInfo.IsMultiKey, common.GetContextKeyString(c, constant.ContextKeyChannelKey), channel.GetAutoBan()), newAPIError, relayInfo, decision.Action != "retry")
 		if service.IsRateLimitRetryError(newAPIError) {
-			// 连续被限流的渠道打个短冷却，别让后面的请求继续往同一堵墙上撞。
+			// 连续被限流的渠道进入短冷却，避免后续请求继续失败。
 			model.NoteChannelRateLimited(channel.Id)
 		}
 
 		if decision.Action != "retry" {
 			break
 		}
-		// 限流类失败先退避（指数 + 抖动）再试：上游刚让我们慢下来，立刻重试只会
-		// 继续 429，单渠道模型更是三次连续撞同一堵墙。等不到就说明客户端已断开。
+		// 限流类失败先退避（指数 + 抖动）再试，立即重试只会继续返回 429。
+		// 等不到结果说明客户端已断开。
 		if service.IsRateLimitRetryError(newAPIError) {
 			wait, waited := service.SleepBeforeRateLimitRetryWithWait(c.Request.Context(), retryParam.GetRetry()+1)
 			if !waited {

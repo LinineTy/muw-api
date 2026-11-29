@@ -106,7 +106,7 @@ func validatePlanResetWindows(p model.SubscriptionPlan) error {
 // validatePlanCumulativeCap 校验「累计时长上限」与套餐有效期的关系：0 = 不限，大于
 // 有效期允许（提前续费叠时用），但不能小于有效期 —— 小于时单次购买就会超过上限，
 // 运行时在 model/subscription.go 的单期判定里被拒，报错还挂在"单次最长时长超过累计
-// 上限"上，建套餐时不报错、等用户下单才炸，管理员看不懂。
+// 上限"时建套餐不报错，用户下单才失败。
 func validatePlanCumulativeCap(p model.SubscriptionPlan) error {
 	if p.MaxCumulativeSeconds <= 0 {
 		return nil

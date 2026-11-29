@@ -1218,8 +1218,7 @@ func existingColumnsOf(db *gorm.DB, table string, columns []string) ([]string, e
 
 // sqliteIndexesOnColumns 返回 SQLite 表上引用了给定列的索引名。SQLite 的 DROP COLUMN
 // 不允许列仍被索引引用，必须先删索引；索引清单用 pragma 动态查而不是手工维护——漏一个
-// 就是启动期 FATAL（2026-09-10 踩过：legacy 列 next_reset_time 上的旧索引没删，
-// 开发库 SQLite 直接起不来，MySQL 因为会随列自动删索引所以演练时没暴露）。
+// 会导致启动期 FATAL：旧索引未删时 SQLite 无法启动，MySQL 会随列自动删除索引。
 func sqliteIndexesOnColumns(db *gorm.DB, table string, columns []string) ([]string, error) {
 	if len(columns) == 0 {
 		return nil, nil

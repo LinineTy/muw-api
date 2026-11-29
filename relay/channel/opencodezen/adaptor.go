@@ -95,7 +95,7 @@ func (a *Adaptor) SetupRequestHeader(c *gin.Context, req *http.Header, info *rel
 const freeTierStreamOnlyMessage = "当前类型不支持非流式请求，请开启 stream"
 
 // ensureFreeTierStreaming 免费套餐 + 非流式 → 直接拒绝（客户端错误，400）。
-// 付费钥匙不拦：非流式在付费套餐上的行为我们没实测过，交给上游自己回话。
+// 付费密钥不拦截：非流式在付费套餐上的行为未验证，由上游返回。
 func ensureFreeTierStreaming(info *relaycommon.RelayInfo) error {
 	if info == nil || info.IsStream || !isFreeTier(info) {
 		return nil

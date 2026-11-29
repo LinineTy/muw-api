@@ -1683,7 +1683,7 @@ function ConversationDetailDialog({
     [request]
   )
   // pi 编码助手把超大工具结果省略为 "[dropped §N§]" 占位（保留在请求文本里）。
-  // 渲染成醒目提示，审查时一眼认出该轮工具结果被模型端省略。
+  // 渲染为提示，标识该轮工具结果被模型端省略。
   const beautifyDropped = (text: string): string =>
     text.replace(/\[dropped §(\d+)§\]/g, `**${t('Tool result omitted')} #$1**`)
 

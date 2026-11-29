@@ -31,7 +31,7 @@ func playgroundImageFilepath(id int, ext string) string {
 }
 
 // maxPlaygroundImageDimension / maxPlaygroundImagePixels 是单边与总像素上限，
-// 防止超大画布（解压炸弹）在 image.Decode 全量解码时分配巨量内存拖垮进程。
+// 防止超大画布在 image.Decode 全量解码时耗尽内存。
 const (
 	maxPlaygroundImageDimension = 8192
 	maxPlaygroundImagePixels    = 8192 * 8192

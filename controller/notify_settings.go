@@ -311,7 +311,7 @@ func GetUserNotifyProfile(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"success": true, "message": "", "data": profile})
 }
 
-// GetSelfNotifyProfile 给个人设置页：我能配哪些通知类型、每条类型当前走哪些通道。
+// GetSelfNotifyProfile 返回个人设置页可配置的通知类型与通道。
 func GetSelfNotifyProfile(c *gin.Context) {
 	userId := c.GetInt("id")
 	profile := service.LoadUserNotifyProfile(userId)

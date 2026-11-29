@@ -92,7 +92,7 @@ function whaleIsExposed(point: { clientX: number; clientY: number }) {
 function lineStyle(line: WhaleLine): React.CSSProperties {
   const big = line.s === 'B'
   // 长台词（wrap）另有一档：原版把 wrap 挂在 A 档的 66u 上，可那边的长句是
-  // 「你目录里的dsh是什么…」这种；本仓的台词更长（中文 11~14 字），66u 会挤成两行、
+  // 本仓库台词更长（中文 11~14 字），66u 会挤成两行、
   // 还在气泡下缘贴边。降到 56u + 放宽到 680u，绝大多数句子一行放得下。
   if (line.w) {
     return {
@@ -407,7 +407,7 @@ export function Whale() {
     }
   }, [visible, isWhaleHit, playPress, pressUp, toggleBubble])
 
-  // 关掉挂件时顺手收干净：气泡收掉、挂起的松手音计时器清掉、正在播的音频停掉 ——
+  // 关闭挂件时清理气泡、松手音计时器与正在播放的音频。
   // 不然隐藏期间计时器还在跑，重新打开会先冒出一个"半截气泡"或补一声幽灵音。
   useEffect(() => {
     if (visible) return

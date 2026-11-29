@@ -38,7 +38,7 @@ func newTestRedemption(key string, mutate func(*Redemption)) *Redemption {
 	return code
 }
 
-// 领取页只列：点名给我的专属码 + 已上架陈列的公开码；已领、过期、用满、停用、
+// 领取页只列：指定给当前用户的专属码 + 已上架陈列的公开码；已领、过期、用满、停用、
 // 没上架的、别人的专属码都不出现。
 func TestClaimableRedemptions(t *testing.T) {
 	db := openRedemptionTestDB(t)
@@ -69,7 +69,7 @@ func TestClaimableRedemptions(t *testing.T) {
 	require.Len(t, items, 1)
 	assert.Equal(t, exclusive.Id, items[0].Id)
 
-	// 别的用户看不到我的专属码，只看得到自己的专属码与公开码。
+	// 用户只能看到自己的专属码与公开码。
 	items, err = ClaimableRedemptions(2)
 	require.NoError(t, err)
 	require.Len(t, items, 2)

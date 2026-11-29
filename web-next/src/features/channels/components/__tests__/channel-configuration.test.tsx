@@ -142,7 +142,7 @@ function ConfigurationHarness(props: {
 }
 
 // muw-api：新建渠道的凭证来源默认是「使用账户」，渠道侧的 API Key / Base URL /
-// Add Mode 按设计不渲染。下面这些用例守的是上游的表单、插件与批量请求契约（我们仍然在用），
+// Add Mode 按设计不渲染。以下用例覆盖上游表单、插件与批量请求契约。
 // 所以统一切到「手动填写」再填表；账户模式自己的契约由 project 自有用例覆盖。
 async function switchToManualEntry() {
   fireEvent.click(await screen.findByRole('button', { name: 'Manual entry' }))

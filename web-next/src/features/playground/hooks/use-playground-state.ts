@@ -345,7 +345,7 @@ export function usePlaygroundState() {
       }
 
       // 服务端同步：默认只写本地缓存。流式输出期间每次 flush 都会走到这里，
-      // 按变化推服务端会把 per-IP 的 CriticalRateLimit 桶打满并连带踢掉登录态，
+      // 按变化推送会耗尽 per-IP 的 CriticalRateLimit 桶并导致登录态失效，
       // 因此只在「这一轮对话结束」时由 syncActiveConversation 统一推一次。
       if (sync) {
         for (const conversation of conversationsToSave) {

@@ -17,7 +17,7 @@ func openRouterBody(t *testing.T, jsonStr string) *openRouterKeyResponse {
 	return &body
 }
 
-// 真实响应样本(2026-09-19 实测)，只保留本功能用到的字段。
+// 真实响应样本，只保留本功能用到的字段。
 const openRouterPaidSample = `{
   "data": {
     "label": "sk-or-v1-35f...554",

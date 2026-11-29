@@ -10,17 +10,14 @@ import (
 
 // cliToolNames 是 opencode CLI 交给上游的完整工具名集合（自 opencode 1.18.32 实抓）。
 //
-// 免费档上游按「工具名」判定带 tools 的请求是不是 CLI 发来的，判据收窄过两次：
-//   - 2026-09-22：整套名字必须齐全（schema 与 description 不看）；
-//   - 2026-10-15：实测出最小集只是**小写 read 一个名字** —— 官方 11 个名字逐个单带，
-//     只有 read 放行，其余（bash / edit / grep / write / glob / task / webfetch /
-//     websearch / skill、大写的 Read）单带一律 403 FreeTierError；带 read 之后额外工具
-//     不限量（官方 11 个 + 100 个本地工具也放行）。同一天上游还短暂跑过一个"要求工具
-//     参数 schema 非空"的变体，几分钟后消失。
+// 免费档上游按工具名判断带 tools 的请求是否由 CLI 发出，判据有两档：
+//   - 整套名字必须齐全（schema 与 description 不看）；
+//   - 最小集为小写 read 一个名字：官方 11 个名字逐个单带时只有 read 放行，
+//     其余（bash / edit / grep / write / glob / task / webfetch / websearch / skill、
+//     大写的 Read）单带一律 403 FreeTierError；带 read 后额外工具不限量。
 //
-// 所以默认只补 minimalPadToolNames（read），把会被模型看见的占位工具压到最少；
-// 上游再收紧时把 opencode_zen_setting.pad_all_tools 打开即可改回补全 11 个，用来分辨
-// "上游又加严"还是"上游换了判据"。
+// 默认只补 minimalPadToolNames（read），减少模型可见的占位工具；
+// 上游再收紧时打开 opencode_zen_setting.pad_all_tools 改回补全 11 个。
 //
 // 不带 tools 的请求走另一套形态：必须像 CLI 的标题生成调用（见 free_tier_prompt.go）。
 // 两套形态互斥：标题提示词 + tools 同时出现一样 403。

@@ -75,7 +75,7 @@ export function ApiInfoSection() {
   >(null)
 
   const systemOptions = useSystemOptions()
-  // 选项接口在异常或被 mock 时不一定给数组：先兜一层，别让 .find 把整节炸掉。
+  // 选项接口异常或返回非数组时先兜底，避免 .find 抛错。
   const apiDomainOptions = Array.isArray(systemOptions.data?.data)
     ? systemOptions.data.data
     : []

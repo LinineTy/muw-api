@@ -97,7 +97,7 @@ export function Widget({
         // 是贴边的小硬阴影，在浅色壁纸上会给每张卡糊一条灰边；组件是"贴在桌面上"的元素，
         // 不像 Dock/窗口那样悬浮（那两处用的是 0_12px_40px 这类大范围柔影）。无阴影与磁贴一致。
         // ⚠️ 内边距**不小于圆角半径**（圆角 1rem ⇒ 内边距 1rem/0.75rem）：
-        // 1x1 原来单独收紧成 px-3 py-2，内容贴到圆角上像"糊边"（2026-09-12 实测性能显示那两张最明显）。
+        // 1x1 使用 px-3 py-2 时内容贴近圆角。
         // 所有尺寸统一 px-4 py-3，也顺便让各卡的标签左缘对齐在同一条竖线上。
         'bg-[var(--surface-panel)] border-border/70 flex h-full w-full flex-col overflow-hidden border px-4 py-3',
         span.radius,

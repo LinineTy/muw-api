@@ -11,7 +11,7 @@ import (
 	relaycommon "github.com/QuantumNous/new-api/relay/common"
 )
 
-// OpenCode Zen 网关的客户端校验（2026-09-17 逐条实测；09-19 增补第三道，10-14 补第四道）：
+// OpenCode Zen 网关的客户端校验：
 //
 //	免费套餐只放行「看起来来自 opencode CLI」的请求，判据四条，缺一不可：
 //	  1. 请求头：User-Agent 里的版本号 + x-opencode-client / x-opencode-project /

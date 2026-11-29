@@ -31,7 +31,7 @@ const EMPTY_STATS: OAuthStats = {
 }
 
 // 第三方应用控制台：左侧统计（管理员可切全站/仅自己），右侧页签 =
-// 我的应用 / 授权记录 / 用量（所有人，聚合口径）/ 调用明细 · 审核队列（仅管理员）。
+// 应用 / 授权记录 / 用量（聚合口径）/ 调用明细 · 审核队列（仅管理员）。
 export function OAuthApplicationsPage() {
   const { t } = useTranslation()
   const role = useAuthStore((state) => state.auth.user?.role ?? 0)

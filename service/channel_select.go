@@ -195,7 +195,7 @@ func CacheGetRandomSatisfiedChannel(param *RetryParam) (*model.Channel, string, 
 
 			// Prepare state for next retry
 			// 为下一次重试准备状态
-			// 我方的 Ceiling 覆盖仍然生效，但比较对象跟随上游改用未扣亲和偏移的 groupRetry：
+			// 本仓库的 Ceiling 覆盖仍然生效，但比较对象跟随上游改用未扣亲和偏移的 groupRetry：
 			// 亲和命中也算一次尝试，但它没有「访问过一个优先级档」，不该计入分组内层级。
 			if crossGroupRetry && groupRetry >= param.retryCeilingForAutoGroups() {
 				// Current group has exhausted all retries, prepare to switch to next group

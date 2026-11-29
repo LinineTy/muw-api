@@ -577,7 +577,7 @@ function SupportedParametersSection(props: { model: PricingModel }) {
   )
 }
 
-// 一个参数一张卡：默认只露名字/类型（要翻参数时一眼扫完），点开才展开说明与取值。
+// 一个参数一张卡：默认显示名称与类型，点开展开说明与取值。
 function SupportedParameterCard(props: { param: SupportedParameter }) {
   const { t } = useTranslation()
   const [open, setOpen] = useState(false)

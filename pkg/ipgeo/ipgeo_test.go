@@ -203,7 +203,7 @@ func TestConcurrentLookup(t *testing.T) {
 }
 
 // 没配置过就不该有任何动作：不查询、不联网、不落文件。
-// （2026-09-20 踩过：单元测试触发了自动下载，48MB 数据文件被写进仓库目录。）
+// 单元测试曾触发自动下载，48MB 数据文件被写入仓库目录。
 func TestNoImplicitDownloadWithoutApply(t *testing.T) {
 	isolateState(t)
 	dir := t.TempDir()
@@ -296,7 +296,7 @@ func TestUpdateKeepsOldDbOnFailure(t *testing.T) {
 	assert.NoFileExists(t, target+".download")
 }
 
-// 协议对不上要拒绝：v6 槽位拿到 v4 文件会把查询搞乱。
+// 协议不匹配时拒绝：v6 槽位使用 v4 文件会返回错误结果。
 func TestUpdateRejectsWrongProtocol(t *testing.T) {
 	isolateState(t)
 	dir := t.TempDir()

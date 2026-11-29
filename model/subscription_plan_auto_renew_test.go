@@ -41,7 +41,7 @@ func TestPlanAutoRenewStatAndDisable(t *testing.T) {
 	assert.EqualValues(t, 2, disabled.AffectedCount, "返回的应是实际被关闭的条数")
 	assert.EqualValues(t, 0, disabled.AutoRenewCount, "剩余开着自动续费的条数应已归零")
 
-	// 计数归零，订阅本身状态与时长不动，过期那条也没被顺手改。
+	// 计数归零，订阅状态与时长不变。
 	after, err := GetPlanAutoRenewStat(8101)
 	require.NoError(t, err)
 	assert.EqualValues(t, 3, after.ActiveCount)

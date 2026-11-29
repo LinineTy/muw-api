@@ -14,7 +14,7 @@ import (
 // 完成激活即结清（ResolvedReason=activated）；到期仍未激活的，由定时任务统一停用
 // 账号（ResolvedReason=expired）。
 //
-// 该表同时是「谁踩过钩子」的台账：处置时间与原因都留在行内，误伤时按
+// 该表同时记录命中钩子的用户：处置时间与原因保留在行内。
 // resolved_reason='expired' 一条 SQL 即可批量放行，不必回翻审计表。
 type InviteTrapGrace struct {
 	Id           int    `json:"id" gorm:"primaryKey"`

@@ -393,7 +393,7 @@ func TestOIDCUsageCounters(t *testing.T) {
 	otherClient := newClient("muw_usage_other", "别人的应用", other.Id)
 	require.NoError(t, model.UpsertOIDCConsent(user.Id, client.ClientId, "openid"))
 
-	// 令牌计数：我的应用 3+1 次、别人的应用 5 次
+	// 令牌计数：当前用户应用 3+1 次、其他用户应用 5 次
 	for i := range 3 {
 		require.NoError(t, model.RecordOIDCTokenIssued(client.ClientId, user.Id, now+int64(i)))
 	}
@@ -401,7 +401,7 @@ func TestOIDCUsageCounters(t *testing.T) {
 	for i := range 5 {
 		require.NoError(t, model.RecordOIDCTokenIssued(otherClient.ClientId, other.Id, now+int64(10+i)))
 	}
-	// 调用明细：我的应用 4 次（1 次失败、2 个终端用户）、别人的应用 2 次
+	// 调用明细：当前用户应用 4 次（1 次失败、2 个终端用户）、其他用户应用 2 次
 	log := func(clientId string, userId int, success bool) {
 		require.NoError(t, model.DB.Create(&model.OIDCAccessLog{
 			ClientId: clientId, UserId: userId, Action: "token", Success: success,
@@ -419,7 +419,7 @@ func TestOIDCUsageCounters(t *testing.T) {
 	require.NoError(t, err)
 	assert.EqualValues(t, 1, self.Applications)
 	assert.EqualValues(t, 1, self.Authorizations)
-	// self 的口径是"我的应用被怎么用"，不是"我自己用了什么"：
+	// self 口径为当前创建的应用的调用情况，而非当前用户的调用记录：
 	assert.EqualValues(t, 4, self.TokenIssued, "我的应用签发的令牌数（含别人在用）")
 	assert.EqualValues(t, 4, self.Calls)
 	assert.EqualValues(t, 1, self.FailedCalls)

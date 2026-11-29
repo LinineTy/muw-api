@@ -65,7 +65,7 @@ describe('BalanceRefreshButton', () => {
     expect(handleServerError).not.toHaveBeenCalled()
   })
 
-  // 2026-09-20 生产反馈：Zhipu GLM 这类上游不支持余额查询的账户类型，后端回
+  // Zhipu GLM 这类上游不支持余额查询的账户类型，后端返回
   // HTTP 200 + success:false（**没有 data**）。旧代码直接取 `data.balance`，用户看到的是
   // 「can't access property "balance", e is undefined」而不是真实原因。
   it('业务失败时把完整响应交给错误处理，不抛 JS 错误', async () => {

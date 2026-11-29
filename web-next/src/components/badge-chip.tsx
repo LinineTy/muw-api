@@ -10,7 +10,7 @@ import {
 import { cn } from '@/lib/utils'
 
 // 订阅卡片右侧的小状态徽标（已停售/不允许续费/优先/到期取消）：圆形图标 + 悬停说明。
-// 只占 20px，用来在不撑宽卡片的前提下一眼看出状态。
+// 固定 20px，不撑宽卡片，可直接分辨状态。
 export function BadgeChip({
   icon: Icon,
   label,

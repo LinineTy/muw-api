@@ -34,7 +34,7 @@ func TestNotifyUserDeliversToEverySelectedChannel(t *testing.T) {
 	require.EqualValues(t, 1, n, "站内消息只落一条")
 }
 
-// 历史单选数据（notify_type=email）必须继续按原来的一个通道投递，不能被多选改造弄丢。
+// 历史单选数据（notify_type=email）继续按单个通道投递。
 func TestNotifyUserLegacySingleTypeStillWorks(t *testing.T) {
 	previousNotifyLimit := constant.NotifyLimitCount
 	constant.NotifyLimitCount = 10

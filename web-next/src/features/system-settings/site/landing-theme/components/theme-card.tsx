@@ -58,7 +58,7 @@ export function ThemeCard({
   const { t } = useTranslation()
   const [showPreview, setShowPreview] = useState(false)
 
-  // 无静态缩略图的导入主题:拉取首页内容做实时迷你渲染(自动缩略图)。
+  // 无静态缩略图的导入主题：拉取首页内容实时渲染。
   // 与预览弹窗共用同一个 detail 缓存,打开预览时不再重复请求。
   const themeDetail = useQuery({
     queryKey: ['landing-theme', 'detail', previewId],

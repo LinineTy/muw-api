@@ -12,7 +12,7 @@ import (
 // 布尔开关的键名有两批后缀:三个限流开关是 *Enable(结尾 "Enable"),其余布尔开关
 // 是 *Enabled(结尾 "Enabled",并不以 "Enable" 结尾)。两批都必须映射到 typed 变量:
 // 只判 "Enabled" 会漏掉限流开关(设置页改了只写库、运行时永不生效),只判 "Enable"
-// 会漏掉所有 *Enabled 开关(2026-09-10 实测踩过)。
+// 会漏掉所有 *Enabled 开关。
 func TestUpdateOptionMapAppliesBooleanSwitchSuffixes(t *testing.T) {
 	previousMap := common.OptionMap
 	previousValues := map[string]bool{

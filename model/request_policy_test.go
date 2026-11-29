@@ -122,7 +122,7 @@ func TestRequestPolicyDatabaseMatrix(t *testing.T) {
 }
 
 // 「请求策略 → 渠道健康」页会整组提交 monitor_setting.*，后端只接受白名单内的键，
-// 否则保存直接 400 “not a request policy option”（2026-09-22 实测回归：
+// 否则保存返回 400 "not a request policy option"。
 // 两个 muw 开关合并进该表单时漏加白名单）。同时在快照里必须能读到这些键，
 // 否则页面上显示的是前端兜底默认值而不是库里的当前值。
 //

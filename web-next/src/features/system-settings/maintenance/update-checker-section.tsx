@@ -126,7 +126,7 @@ export function UpdateCheckerSection({
   // 是否连"未标记稳定"的开发版一起检测（默认关：只看对外公告的稳定版）。
   const { data: optionsData } = useSystemOptions()
   const updateOption = useUpdateOption()
-  // 选项接口在异常/被 mock 的情况下不一定给数组，这里先兜一层再查（避免 .find 抛错把整节炸掉）
+  // 选项接口异常或返回非数组时先兜底，避免 .find 抛错。
   const options = Array.isArray(optionsData?.data) ? optionsData.data : []
   const devChannelEnabled =
     String(

@@ -254,7 +254,7 @@ func GetEnabledGroupPinProducts() ([]GroupPinProduct, error) {
 
 // GroupPinTierVerdict 是「这个用户买这枚钉会不会改变档位」的判定结果。
 //
-// Blocked：硬拦（低于基准档，或干脆就是当前那枚钉）。
+// Blocked：硬拦，低于基准档或等于当前固定分组。
 // SameTierSwitch：与现钉**同档但不是同一个组** —— 例如两个 priority 相同的用户组。换过去
 // 确实有意义（换的是用户组，用户组各自挂着不同的模型池与限制），所以放行；但用户以为自己在
 // "升级"时最容易吃亏，前端必须弹二次确认，把"档位不变、换的是用户组"讲明白。

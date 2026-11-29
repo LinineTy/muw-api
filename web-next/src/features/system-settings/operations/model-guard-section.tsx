@@ -228,7 +228,7 @@ export function ModelGuardSection() {
         .map((row) => row.account)
         .filter((account): account is NonNullable<typeof account> => !!account)
         .sort((a, b) => {
-          // 有编码套餐的排前面，省得在几百个账户里翻
+          // 有编码套餐的账户排在前面
           const planA = a.coding_plan_provider ? 0 : 1
           const planB = b.coding_plan_provider ? 0 : 1
           if (planA !== planB) return planA - planB

@@ -61,7 +61,7 @@ const defaults: ComponentProps<typeof OAuthSection>['defaultValues'] = {
   LinuxDOClientId: '',
   LinuxDOClientSecret: '',
   LinuxDOMinimumTrustLevel: '',
-  // 我方：LinuxDO 等级映射 / 黑名单 / 静默刷新
+  // 本仓库：LinuxDO 等级映射 / 黑名单 / 静默刷新
   LinuxDOGroupMapping: '',
   LinuxDOBlacklist: '',
   LinuxDoRefreshEnabled: false,

@@ -118,7 +118,7 @@ func TestAllUsersScopeCountsPerUser(t *testing.T) {
 	require.Equal(t, http.StatusOK, hit(mine))
 	require.Equal(t, http.StatusTooManyRequests, hit(mine))
 
-	// 别的用户有自己的额度，不受 7 打满影响
+	// 其他用户有独立额度，不受 7 达到上限影响
 	require.Equal(t, http.StatusOK, hit(buildEngine(8, "default", okHandler)))
 }
 

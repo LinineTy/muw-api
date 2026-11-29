@@ -37,7 +37,7 @@ import (
 //
 //	GET https://git.example.com/api/v1/repos/owner/muw-api/releases
 //
-// 上游 new-api 也只有一份 GitHub release，我们跟着走同一套，不再自造清单 + notes 静态文件。
+// 与上游 new-api 一致，使用 GitHub release，不另建清单与静态 notes。
 //
 // 两个通道（2026-09-13定）：
 //   - stable：最新的**非 prerelease** release —— 对外公告的稳定版。没打开「检测开发版更新」的部署都按它判断。
@@ -50,7 +50,7 @@ import (
 // ⇒ 说明必须动态取、不能内置进二进制：旧版本部署的二进制里没有新版本的说明。
 //
 // 未登录实例读得到：该仓库本身保持私有，但「公开访问」里把**发布 + 软件包**放开为可读
-// （2026-09-22 实测匿名 GET releases 返回 200；代码不外露）。自建分发时用
+// 匿名 GET releases 返回 200；自建分发时使用
 // UPDATE_CHECK_RELEASES_URL 指向自己的 releases API。
 const updateCheckURLDefault = "https://git.example.com/api/v1/repos/owner/muw-api/releases"
 
@@ -172,7 +172,7 @@ func compareProjectVersions(a, b []int) int {
 }
 
 // fetchUpdateSource 取更新源。带时间戳查询参数绕中间缓存:源站背后可能有反代/CDN,
-// 旧缓存里没有新版本 → 表现成"提示有新版但日志空白",2026-09-11 在静态日志文件上踩过。
+// 旧缓存缺少新版本时会提示有新版但日志为空。
 // 检查更新不频繁,回源代价可忽略。
 func fetchUpdateSource(ctx context.Context, rawURL string, limit int64) ([]byte, error) {
 	sep := "?"

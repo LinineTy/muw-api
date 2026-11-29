@@ -12,7 +12,7 @@ import (
 	"github.com/glebarez/sqlite"
 )
 
-// 运营统计的 SQL 是 DB.Raw 原样透传的,踩过两类方言/映射坑(2026-09-19 修):
+// 运营统计的 SQL 由 DB.Raw 原样透传，需注意两类方言与映射问题：
 //  1. `key` 是 MySQL 保留字 —— 别名必须避开(改 row_key),否则 Error 1064
 //  2. 整除:MySQL 的 `/` 是浮点除法(20607.0392 扫不进 int64),必须 DIV
 //  3. GORM 的 Scan 按字段名匹配列、不读 json tag —— RankingRow.Count 要显式 column:requests
@@ -39,7 +39,7 @@ func TestGetOperationsTrendsAggregatesByDay(t *testing.T) {
 	require.NoError(t, db.Create(&User{Username: "u2", AffCode: "a2", CreatedAt: now - 7200}).Error)
 
 	// 用 now 而不是 now-1800:凌晨 00:xx 跑测试时 now-1800 会落到昨天,
-	// 让下面的"今日"断言恒为 0(2026-10-30 00:11 实测)。
+	// 使"今日"断言恒为 0。
 	for _, uid := range []int{1, 1, 2} {
 		require.NoError(t, db.Create(&Log{
 			UserId:    uid,
@@ -191,7 +191,7 @@ func TestEpochDayDivOperatorUsesSlashOnSQLite(t *testing.T) {
 	assert.Contains(t, []string{"/", "DIV"}, epochDayDivOperator())
 }
 
-// 总览:2026-09-19 生产事故的直接回归。
+// 总览：生产事故的回归用例。
 // 现象=页面卡片全 0,但库里数据正常。两个独立原因:
 //  1. NewUsers7d/Active7d 没标 gorm:"column:" ⇒ GORM 默认 NamingStrategy 生成
 //     new_users7d/active7d(数字后缀前不加下划线),与 SQL 别名 new_users_7d/active_7d 对不上,静默扫成 0;

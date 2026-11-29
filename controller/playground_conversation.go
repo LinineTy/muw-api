@@ -12,7 +12,7 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-// maxConversationMessagesBytes 单会话消息体上限（JSON 文本），防止异常大包打满 DB。
+// maxConversationMessagesBytes 单会话消息体上限（JSON 文本），防止异常大包占满数据库。
 const maxConversationMessagesBytes = 2 << 20
 
 // ListPlaygroundConversations 返回当前用户全部同步会话（最新更新在前），

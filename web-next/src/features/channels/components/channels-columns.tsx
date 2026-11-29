@@ -1348,7 +1348,7 @@ export function useChannelsColumns(
         enableSorting: false,
       },
 
-      // 渠道级重试列：配没配在外面一眼看到（独立列，挂账户的渠道同样适用）
+      // 渠道级重试独立成列，挂账户的渠道同样适用
       {
         accessorKey: 'retry_enabled',
         header: t('Channel retry policy'),

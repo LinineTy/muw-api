@@ -294,7 +294,7 @@ func Apply(next Config) Status {
 	if next.Enabled {
 		replaceDBLocked(false, loadIfExists(next.PathV4, false))
 		replaceDBLocked(true, loadIfExists(next.PathV6, false))
-		// 两个文件都在就没必要联网；缺哪个补哪个
+		// 两个文件都存在时不联网；缺失时补齐。
 		needFetch = v4db == nil || v6db == nil
 	} else {
 		replaceDBLocked(false, nil)

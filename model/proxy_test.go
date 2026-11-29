@@ -13,7 +13,7 @@ import (
 )
 
 // 建出口时只给 type/host/port —— 回填与「手填即新建」走的都是这条路径。
-// ⚠️ 2026-10-17 生产事故的护栏：列标签写成**空的** `default:` 会让 GORM 认为"零值交给库默认"，
+// 护栏：列标签写成空的 default: 会让 GORM 认为"零值交给库默认"，
 // 于是 INSERT 里根本不带这些列；而 varchar 列是 NOT NULL 且没有库默认值 ⇒ MySQL 严格模式
 // 直接 `Error 1364: Field 'username' doesn't have a default value`，出口建不出来
 // （SQLite 侧同样会 `NOT NULL constraint failed`，所以这个用例两边都能拦）。

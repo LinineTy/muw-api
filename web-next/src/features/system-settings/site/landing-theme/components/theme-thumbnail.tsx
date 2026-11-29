@@ -7,7 +7,7 @@ import { isHttpUrl } from '@/lib/content-format'
 import { cn } from '@/lib/utils'
 
 // 缩略图按固定逻辑尺寸渲染主题首页,再等比缩到容器宽度——这就是"自动缩略图":
-// 不需要用户手动截图,卡片里直接是主题页面的真实迷你渲染,永远和主题一致。
+// 卡片直接渲染主题页面，与主题保持一致。
 // 逻辑尺寸取 ~960 宽的首屏,既能反映桌面布局,又比 1280 轻。
 const THUMB_LOGICAL_WIDTH = 960
 const THUMB_LOGICAL_HEIGHT = 600
@@ -16,7 +16,7 @@ const THUMB_LOGICAL_HEIGHT = 600
 const THUMB_SANDBOX =
   'allow-forms allow-popups allow-popups-to-escape-sandbox allow-scripts allow-top-navigation-by-user-activation'
 
-// 主题首页内容缩放渲染成迷你截图。内容若是 http(s) URL 则直接 iframe 外链,
+// 主题首页内容缩放渲染。内容为 http(s) URL 时使用 iframe 外链，
 // 否则是完整 HTML,用 srcdoc 渲染。pointer-events-none 保证缩略图不可交互。
 function ScaledThemeFrame({
   content,

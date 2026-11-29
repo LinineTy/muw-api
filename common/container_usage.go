@@ -38,7 +38,7 @@ func newContainerUsage() *containerUsage {
 
 // cpuSaturation 返回相对容器可用 CPU 的使用率（百分比）。
 // 可用 CPU 取 cgroup 配额与可调度 CPU 的较小者：配额大于 cpuset 或节点核数时，
-// 按配额计算会让容器打满也无法触发保护。
+// 按配额计算时容器达到上限也不会触发保护。
 // ok=false 表示当前环境没有可用的 cgroup CPU 数据，调用方应回退到宿主机口径。
 func (u *containerUsage) cpuSaturation(now time.Time) (float64, bool) {
 	limitCores, ok := u.readCgroupCPUQuotaCores()

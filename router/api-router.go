@@ -213,7 +213,7 @@ func SetApiRouter(router *gin.Engine) {
 			subscriptionRoute.GET("/orders", middleware.DisableCache(), controller.GetUserSubscriptionOrders)
 		}
 
-		// Group pin (固定分组：商品/我的钉/余额购买 + 管理端商品与钉子管理)
+		// Group pin (固定分组：商品/固定分组/余额购买 + 管理端商品与钉子管理)
 		groupPinRoute := apiRouter.Group("/group_pin")
 		groupPinRoute.Use(middleware.UserAuth())
 		{

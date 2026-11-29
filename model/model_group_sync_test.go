@@ -105,7 +105,7 @@ func TestSetModelGroupModelNamesDrivesServing(t *testing.T) {
 	// 手工关掉 m1 在这条渠道上的分配（"这个渠道不给用"），m1 一直挂在清单里
 	require.NoError(t, SetAssignmentEnabled(1, "high", "m1", false))
 
-	// 回勾 m2：重新服务；m1 的手工开关不该被顺手打开
+	// 回勾 m2：重新服务；m1 的手工开关不应被打开
 	require.NoError(t, SetModelGroupModelNames(group.Id, []string{"m1", "m2"}))
 	idx, ok = LoadAssignmentIndex()
 	require.True(t, ok)

@@ -534,7 +534,7 @@ func ValidateOverride(typ string, ov Override) error {
 		return fmt.Errorf("“%s”的正文由系统生成，不支持改模板", d.Title)
 	}
 	if ov.Disabled && strings.HasPrefix(d.Type, "mail_") {
-		// 验证码、密码重置、绑定、安全提醒都是事务性邮件：停掉等于把注册和找回密码弄坏
+		// 事务性邮件停发会破坏注册与找回密码流程
 		return fmt.Errorf("“%s”是事务性邮件，不能整站停发", d.Title)
 	}
 	subject := strings.TrimSpace(ov.Subject)
@@ -548,7 +548,7 @@ func ValidateOverride(typ string, ov Override) error {
 	allowed := d.varSet()
 	// 只校验真的填了正文的模板：留空表示沿用内置文案，那份文案本来就带占位符
 	if body != "" && len(d.RequiredVars) > 0 {
-		// 验证码/重置链接是这类邮件唯一的价值，删掉等于把功能弄坏
+		// 验证码与重置链接是这类邮件的主要内容
 		for _, required := range d.RequiredVars {
 			if !strings.Contains(strings.ToLower(body), "{{"+strings.ToLower(required)+"}}") &&
 				!strings.Contains(strings.ToLower(body), "{{ "+strings.ToLower(required)+" }}") {

@@ -816,7 +816,7 @@ scanLoop:
 			if currentAddCount > 0 || currentRemoveCount > 0 {
 				changedChannels++
 			}
-			// 通知只讲「已配模型消失」：我们是"一个渠道一个模型"，而上游动辄几百个，
+			// 通知只报告已配置模型消失：本仓库一个渠道对应一个模型，上游通常有数百个。
 			// 新增恒为几百（Qwen 系 255、OpenRouter 445）—— 那是配置现状不是异常，
 			// 进通知就是纯噪音。新增仍照常写进台账（summary / 日志），只是不进通知。
 			if currentRemoveCount > 0 {

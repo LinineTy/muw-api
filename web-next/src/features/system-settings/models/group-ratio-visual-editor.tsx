@@ -590,7 +590,7 @@ function GroupPricingTable({
     [emitRows, rows]
   )
 
-  // 分家后"分组"就是模型组：一键把模型组列表带进来，省得手打组名。
+  // 分组即模型组：一键导入模型组列表，避免手动输入。
   const importModelGroups = useCallback(async () => {
     setSearch('')
     const { listModelGroups } = await import('@/features/model-groups/api')

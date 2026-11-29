@@ -153,7 +153,7 @@ func cadenceGuardObserve(userId int, modelName string, promptHash string, sample
 		}
 	}
 
-	// 懒清理：闲置超过一个"离席阈值"的窗口下次请求反正要重置，直接丢掉。
+	// 闲置超过离席阈值的窗口在下一次请求时直接重置。
 	cadenceGuardState.ops++
 	if cadenceGuardState.ops%256 == 0 {
 		for k, v := range cadenceGuardState.wins {

@@ -78,7 +78,7 @@ describe('CodingPlanQuotaCell 余量详情', () => {
     vi.mocked(resetAccountCodingPlanCard).mockReset()
   })
 
-  // 2026-09-13 反馈：重置时间原先只挂在 `title` 上（手机没有悬停 ⇒ 看不到）。
+  // 重置时间原先只放在 title 属性中，移动端无法查看。
   // 现在点条条开**居中弹窗**，所有窗口的数据条与完整重置时间都在里面。
   it('点条条开居中弹窗，里面列出全部窗口的数据条', async () => {
     const user = userEvent.setup()

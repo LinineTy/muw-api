@@ -23,7 +23,7 @@ function bucketSuccessRate(bucket: TrendBucket): number | null {
 
 // bucketBackground 按桶成功率在 红→黄→绿 之间连续插值（不再分档跳色）：100% 全绿、
 // 0% 全红，中间经黄过渡。没有探测的时段不画色块（露出条带的浅色底槽）——「这段没人用」
-// 与「这段在失败」因此一眼可分，同时避免了整条被灰色小方块糊成一片。整段只有请求侧
+// 与失败状态可区分，避免整条被灰色块覆盖。整段只有请求侧
 // 错误时给中性黄：渠道没被有效调用，既不算成功，也不算渠道故障。
 function bucketBackground(bucket: TrendBucket): string | undefined {
   if (bucket.test_count === 0) return undefined

@@ -429,7 +429,7 @@ export function UserAuthForm({
     </>
   )
 
-  // 「忘记密码？」拆成文字 + 问号：下划线只给文字
+  // 将“忘记密码”与问号拆分，下划线只作用于文字
   const forgotPasswordLabel = t('Forgot password?').replace(/[?？]\s*$/, '')
   const forgotPasswordMark = t('Forgot password?').match(/[?？]\s*$/)?.[0] ?? ''
 

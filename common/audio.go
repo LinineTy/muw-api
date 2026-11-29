@@ -197,7 +197,7 @@ func getOGGDuration(r io.ReadSeeker) (float64, error) {
 // getOpusDuration 解析 Opus 文件（在 OGG 容器中）以获取时长。
 func getOpusDuration(r io.ReadSeeker) (float64, error) {
 	// Opus 通常封装在 OGG 容器中
-	// 我们需要解析 OGG 页面来获取时长信息
+	// 解析 OGG 页面获取时长信息。
 	if _, err := r.Seek(0, io.SeekStart); err != nil {
 		return 0, errors.Wrap(err, "failed to seek opus file")
 	}

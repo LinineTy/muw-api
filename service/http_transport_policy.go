@@ -20,7 +20,7 @@ type HTTPTransportPolicy struct {
 	Shards                int    // 1..dto.MaxHTTP2ConnectionShards
 	TLSInsecureSkipVerify bool
 	// IPFamily 出站拨号的协议族偏好（）：dto.IPFamily* 之一，空 = 不干预。
-	// 它属于"连接怎么建"，所以必须是 policy 的一部分 —— 客户端按 policy 缓存。
+	// 连接建立参数属于 policy，客户端按 policy 缓存。
 	IPFamily string
 }
 

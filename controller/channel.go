@@ -1850,7 +1850,7 @@ func clearCodingPlanBaseURLOnTypeChange(id int, channel *model.Channel, origin *
 type fetchModelsRequest struct {
 	ChannelID int `json:"channel_id"`
 	// AccountID 新建渠道时选中的账户：凭证真相源在账户上，渠道表单里没有 key 可填
-	// （2026-10-22 修：此前预览只带表单 key，选了账户就必然拿不到模型列表）。
+	// 预览需要同时带账户 key，否则选择账户后拿不到模型列表。
 	AccountID      int     `json:"account_id"`
 	BaseURL        *string `json:"base_url"`
 	Type           int     `json:"type"`

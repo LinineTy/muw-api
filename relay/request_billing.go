@@ -46,7 +46,7 @@ func PrepareRequestBilling(c *gin.Context, info *relaycommon.RelayInfo) *types.N
 		}
 	}
 
-	// 敏感词：按我方口径——内部子请求跳过；命中先记信誉分，只有 StopOnSensitiveEnabled
+	// 敏感词：内部子请求跳过；命中先记信誉分，只有 StopOnSensitiveEnabled
 	// 打开才拦截（关闭时只记录不拦，避免词库误伤挡掉正常请求）。
 	if needSensitiveCheck && meta != nil && !common.GetContextKeyBool(c, constant.ContextKeyInternalSubRequest) {
 		if contains, words := service.CheckSensitiveText(meta.CombineText); contains {

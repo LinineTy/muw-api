@@ -114,7 +114,7 @@ func (r ImageRequest) MarshalJSON() ([]byte, error) {
 		return nil, err
 	}
 
-	// 不能合并ExtraFields！！！！！！！！
+	// 不能合并 ExtraFields。
 	// 合并 ExtraFields
 	//for k, v := range r.Extra {
 	//	if _, exists := baseMap[k]; !exists {

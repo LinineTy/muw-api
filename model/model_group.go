@@ -578,7 +578,7 @@ func SyncAssignmentsForChannel(tx *gorm.DB, channel *Channel) error {
 		for gid := range affected {
 			ids = append(ids, gid)
 		}
-		// 挂载清单跟分配表双向对齐：一个 (组, 模型) 连一条分配都不剩了，挂载行就没必要留。
+		// 挂载清单与分配表双向对齐：一个 (组, 模型) 无分配时删除挂载行。
 		if err := ReconcileModelGroupMountsForGroups(useDB, ids); err != nil {
 			return err
 		}
@@ -650,7 +650,7 @@ func DeleteAssignmentsForChannel(tx *gorm.DB, channelId int) error {
 }
 
 // ReconcileModelGroupMountsForGroups 让挂载清单对齐分配表（双向）：
-//   - 某个 (模型组, 模型) 已经没有任何渠道分配行 => 删掉挂载行（"渠道都没了，模型留着干啥"）
+//   - 某个 (模型组, 模型) 已无渠道分配行时删除挂载行。
 //   - 有分配行但缺挂载行 => 补回来（enabled=true）
 //
 // 只认分配行、不看 enabled：手动关掉的分配行也是"这条渠道还供着它"的证据。

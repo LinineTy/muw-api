@@ -104,7 +104,7 @@ func TestActivationPoWChallengeExpiry(t *testing.T) {
 	}
 	nonce := solvePoW(t, challenge.Challenge, 8)
 
-	// 手动把过期时间提前，验证过期分支与顺手清理
+	// 手动提前过期时间，验证过期分支与清理逻辑
 	poWMu.Lock()
 	poWChallenges[challenge.Id].ExpireAt = poWChallenges[challenge.Id].ExpireAt.Add(-ActivationPoWChallengeTTL - 1)
 	poWMu.Unlock()

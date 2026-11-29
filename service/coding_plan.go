@@ -137,7 +137,7 @@ const (
 // 本轮不做任何处置:quota 为空、查询确定性失败(Success=false)、或**本次没产出任何窗口**。
 // 判据是「有没有窗口」,不是「厂商是不是余额型」:CommandCode 同样按 credits 计费,但它在
 // adapter 里拿套餐月额度当分母换算出 5h / 周 / 月三档(parseCommandCodeTiers),照常参与计算。
-// 只有「上游只给余额、我们手里没有分母」的厂商(DeepSeek / Moonshot / SiliconFlow 等)
+// 仅上游只返回余额、没有总量分母的厂商(DeepSeek / Moonshot / SiliconFlow 等)
 // 才会落到这个分支 —— 把它们当「0% 已用」会让自动启停去"恢复"被额度停用过的渠道。
 // 要让这类厂商也参与自动启停,应在各自 adapter 里补分母换算(像 CommandCode 那样),不要在这里猜。
 func CodingPlanEffectiveUtilization(quota *dto.CodingPlanQuota) float64 {
@@ -670,7 +670,7 @@ func queryCodingPlanMiniMax(ctx context.Context, provider CodingPlanProvider, ap
 //
 // 鉴权:Authorization: Bearer <API key —— 与推理共用同一把>。
 //
-// 口径(2026-09-21 实测 GOAT 套餐):
+// 口径：
 //   - 额度单位是 credits,绝大多数模型 1 credit = $1
 //   - 三档窗口:任意 5 小时 / 任意 7 天 / 每月(官方 Usage Limits 页)
 //   - credits 响应只给 5 小时与周窗口的 used/cap/resetAt(另有 limited/exceeded 标记);
@@ -1014,7 +1014,7 @@ func millisToRFC3339Ptr(ms int64) *string {
 
 // 端点: GET https://openrouter.ai/api/v1/key,Bearer 认证。
 // 只取 free_model_daily_requests —— 免费模型($0/token)的日额度。
-// 口径要点(2026-09-19 实测):
+// 口径要点：
 //   - 全免费模型**共用一个桶**,不是每个模型各一份;UTC 日界重置
 //   - 档位由账号「历史累计充值」决定:<$10 → 50/天,≥$10 → 1000/天;RPM 固定 20
 //   - 免费模型不消耗 credit ⇒ 账户余额与本窗口无关,本窗口只看「次数」
@@ -1104,7 +1104,7 @@ func openRouterDailyResetAt() *string {
 //	POST {host}/api/biz/customer-package-reset/use
 //
 // 认证同 quota/limit：Authorization: <api_key>，不加 Bearer。
-// list 实测（2026-10-22）：
+// list 返回示例：
 //
 //	{code:200, success:true, data:{fiveHourResets:[{recordId,grantType,expireTime,available}],
 //	 weekResets:[], lastFiveHourResetTime:"2026-09-05 19:32:06", lastWeekResetTime:null}}
@@ -1394,7 +1394,7 @@ func removeZhipuResetCard(cards *dto.CodingPlanResets, resetType CodingPlanReset
 //	    Cookie: __Secure-better-auth.session_token=<token>
 //	    x-vela-workspace-id: <workspaceId>
 //
-// 响应(2026-10-22 实测,go 档):
+// 响应示例（go 档）：
 //
 //	{eligible:true, tier:"go", windows:[
 //	  {durationSeconds:18000,  usedCredits:"1", limitCredits:"50000",  remainingCredits:"49999",  resetsAt:"..."},

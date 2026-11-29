@@ -111,7 +111,7 @@ describe('theme preference persistence', () => {
 
     expect(screen.getByLabelText('Theme mode')).toHaveTextContent('system')
     expect(document.documentElement).toHaveClass('light')
-    // NOTE(project): 我方 preset 轴总是写属性（默认是琉璃），用默认值断言
+    // NOTE(project): 本仓库 preset 轴总是写属性（默认是琉璃），用默认值断言
     expect(document.body).toHaveAttribute(
       'data-theme-preset',
       DEFAULT_THEME_CUSTOMIZATION.preset
@@ -165,7 +165,7 @@ describe('theme preference persistence', () => {
 
     expect(screen.getByLabelText('Theme mode')).toHaveTextContent('system')
     expect(document.documentElement).toHaveClass('light')
-    // NOTE(project): 我方 preset 轴总是写属性（默认是琉璃），用默认值断言
+    // NOTE(project): 本仓库 preset 轴总是写属性（默认是琉璃），用默认值断言
     expect(document.body).toHaveAttribute(
       'data-theme-preset',
       DEFAULT_THEME_CUSTOMIZATION.preset
@@ -195,7 +195,7 @@ describe('theme preference persistence', () => {
       render(<ThemeFixture />)
 
       expect(screen.getByLabelText('Theme mode')).toHaveTextContent('system')
-      // NOTE(project): 我方 preset 轴总是写属性（默认是琉璃），用默认值断言
+      // NOTE(project): 本仓库 preset 轴总是写属性（默认是琉璃），用默认值断言
       expect(document.body).toHaveAttribute(
         'data-theme-preset',
         DEFAULT_THEME_CUSTOMIZATION.preset
@@ -219,7 +219,7 @@ describe('theme preference persistence', () => {
     render(<ThemeFixture />)
 
     expect(screen.getByLabelText('Theme mode')).toHaveTextContent('system')
-    // NOTE(project): 我方 preset 轴总是写属性（默认是琉璃），用默认值断言
+    // NOTE(project): 本仓库 preset 轴总是写属性（默认是琉璃），用默认值断言
     expect(document.body).toHaveAttribute(
       'data-theme-preset',
       DEFAULT_THEME_CUSTOMIZATION.preset
@@ -244,7 +244,7 @@ describe('theme preference persistence', () => {
     await user.click(screen.getByRole('button', { name: 'Reset' }))
 
     expect(screen.getByLabelText('Theme mode')).toHaveTextContent('system')
-    // NOTE(project): 我方 preset 轴总是写属性（默认是琉璃），用默认值断言
+    // NOTE(project): 本仓库 preset 轴总是写属性（默认是琉璃），用默认值断言
     expect(document.body).toHaveAttribute(
       'data-theme-preset',
       DEFAULT_THEME_CUSTOMIZATION.preset

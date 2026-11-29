@@ -26,7 +26,7 @@ import (
 )
 
 const (
-	// maxBackgroundImageBytes 单张背景图上限：背景图只做底纹，没必要收超大图。
+	// maxBackgroundImageBytes 单张背景图上限：背景图只做底纹，不接收超大图。
 	maxBackgroundImageBytes = 15 << 20 // 15MB
 	backgroundDirName       = "background"
 	backgroundFetchTimeout  = 20 * time.Second
@@ -94,7 +94,7 @@ func LocalizeBackgroundImage(rawURL string, uploaderID int) (string, int, error)
 	return localURL, ExtractHueFromImage(img), nil
 }
 
-// cleanupPreviousBackground 换图时顺手删掉上一张由本功能落地的文件，
+// cleanupPreviousBackground 换图时删除上一张由本功能写入的文件，
 // 避免 /uploads/background/ 越攒越多。只删该目录下的，别误伤图床里的图。
 func cleanupPreviousBackground(newURL string) {
 	previous := strings.TrimSpace(common.OptionMap["BackgroundImage"])

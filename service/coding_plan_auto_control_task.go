@@ -162,7 +162,7 @@ func DisableAccountWithChannels(ctx context.Context, account *model.Account, mem
 	}
 	logger.LogInfo(ctx, fmt.Sprintf("coding plan auto-control: disabled account_id=%d name=%s", account.Id, account.Name))
 	// 渠道侧：绑定的账户还有能用的就只跳过本账户；全不可用才记一条账户来源。
-	// 记来源不要求渠道本来是启用的 —— 别的机制按着它时我们也要留下自己那条，
+	// 记来源不要求渠道原本启用；其他机制停用时也要记录本机制的状态。
 	// 否则对方放行之后渠道会亮着、却一个能用的账户都没有。
 	source := model.ChannelDisableSourceAccount(account.Id)
 	disabledChannels := 0

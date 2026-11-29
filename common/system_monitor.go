@@ -54,7 +54,7 @@ var latestSystemStatus atomic.Value
 const (
 	systemMonitorInterval = 5 * time.Second
 	// 连续 3 次采样（约 15 秒）仍高于阈值才判定过载，
-	// 任一采样回落到阈值以下即恢复，避免瞬时尖峰打满重试。
+	// 任一采样回落到阈值以下即恢复，避免尖峰触发重试上限。
 	overloadConsecutiveSamples = 3
 	// 采样超过该时长未刷新（监控未运行或被阻塞）时，哨兵不据此熔断。
 	systemStatusMaxAge = 30 * time.Second

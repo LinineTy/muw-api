@@ -53,7 +53,7 @@ type OIDCUsageTotals struct {
 }
 
 // OIDCUsageSummary 是统计接口的返回体。Applications / Authorizations 在
-// scope=self 时是"我创建的应用数 / 我授权过的站点数"，其余字段都是调用侧的口径。
+// scope=self 时为当前用户创建的应用数与授权站点数，其余字段为调用侧口径。
 type OIDCUsageSummary struct {
 	Applications   int64 `json:"applications"`
 	Authorizations int64 `json:"authorizations"`
@@ -62,7 +62,7 @@ type OIDCUsageSummary struct {
 	OIDCUsageTotals
 }
 
-// OIDCUsageForUser 站内用户视角：我的应用 + 我授权过的站点 + 这些应用的使用情况。
+// OIDCUsageForUser 返回站内用户视角：创建的应用、授权的站点及使用情况。
 func OIDCUsageForUser(userId int) (*OIDCUsageSummary, error) {
 	summary := &OIDCUsageSummary{}
 	if err := DB.Model(&OIDCClient{}).Where("owner_user_id = ?", userId).Count(&summary.Applications).Error; err != nil {

@@ -126,7 +126,7 @@ func (s *SubscriptionFunding) Refund() error {
 	})
 }
 
-// refundWithRetry 尝试多次执行退款操作以提高成功率，只能用于基于事务的退款函数！！！！！！
+// refundWithRetry 重试退款，只能用于基于事务的退款函数。
 // try to refund with retries, only for refund functions based on transactions!!!
 func refundWithRetry(fn func() error) error {
 	if fn == nil {

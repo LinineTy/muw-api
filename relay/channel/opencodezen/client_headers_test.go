@@ -114,7 +114,7 @@ func TestApplyClientHeaders(t *testing.T) {
 
 // 上游会用 UA 里的版本号做下限校验：实测 opencode/1.0.0 拿到 426 UpgradeRequired
 // （"OpenCode 1.17.0 or newer is required to use the free tier"）。
-// 这条测试替我们把门槛守住，免得有人把版本号写旧。
+// 该测试防止版本号被写旧。
 func TestClientUserAgentVersionMeetsUpstreamFloor(t *testing.T) {
 	const upstreamFloor = "1.17.0"
 

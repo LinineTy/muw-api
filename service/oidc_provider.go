@@ -544,7 +544,7 @@ type OIDCTokenResult struct {
 	UserId int `json:"-"`
 }
 
-// OIDCIssueTokens 按授权码流程签发：access_token（我方自验，只对 userinfo 有效）、
+// OIDCIssueTokens 按授权码流程签发：access_token（本仓库自验，只对 userinfo 有效）、
 // id_token（RS256 供第三方验签）、refresh_token（仅当申请了 offline_access）。
 func OIDCIssueTokens(client *model.OIDCClient, code *model.OIDCAuthCode, identity AuthIdentity) (*OIDCTokenResult, error) {
 	user, err := model.GetUserById(code.UserId, false)
@@ -893,7 +893,7 @@ func OIDCUserInfo(accessToken string) (map[string]any, string, error) {
 	if !OIDCClientAllowsUser(client, userBase) {
 		return nil, "", errors.New("当前账号不在该应用允许的范围内")
 	}
-	// 授权记录被撤销（用户在"我的授权"里解除）后，已签发的 access_token 也必须立刻失效。
+	// 授权记录被撤销后，已签发的 access_token 也必须立刻失效。
 	consent, err := model.GetOIDCConsent(identity.UserID, client.ClientId)
 	if err != nil {
 		return nil, "", err

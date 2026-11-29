@@ -685,7 +685,7 @@ func GetIpAnalysisOverview(days int, version string, mergeV6 bool) (*IpAnalysisO
 
 	// 一个 key 关联几个账号：必须按 (key, user) 去重后数。
 	// 直接数 (user_id, ip) 对会把"同一用户在同一个 /64 下轮换的多个地址"也算成多账号
-	// （归并打开时 SharedIps 会被凭空放大，2026-09-20 自测发现的）。
+	// 归并开启时 SharedIps 会被放大。
 	keyUsers := make(map[string]int, 1024)
 	for _, keys := range userKeys {
 		for key := range keys {
@@ -759,8 +759,7 @@ func GetIpAnalysisTrend(days, tzOffsetSeconds int, version string, mergeV6 bool)
 
 	// ⚠️ 整除运算符用字符串拼接，不要用 fmt.Sprintf：v（IP 协议过滤）里含
 	// `LIKE '%:%'`，一旦整体作为格式串交给 fmt，`%` 会被当成动词解析成
-	// `%!:(MISSING)` 原样拼进 SQL ⇒ MySQL 1064（2026-09-19 生产事故，
-	// 只在 v4/v6 筛选下复现，"全部 IP" 完全正常）。
+	// `%!:(MISSING)` 原样拼进 SQL 会触发 MySQL 1064，且只在 v4/v6 筛选下复现。
 	dayDiv := epochDayDivOperator()
 
 	var rows []IpAnalysisTrendRow
@@ -858,7 +857,7 @@ func GetIpOverlapPairs(days, minActiveMinutes, minOverlap, limit int) ([]IpOverl
 	since := time.Now().Unix() - int64(days)*86400
 	windowMinutes := float64(days) * 1440
 
-	// 注意两点，都是踩过的坑：
+	// 两点注意事项：
 	//  1. 不要用 GORM 的 Scan 拉大结果集——同样的 SQL 用 Scan 收 9.8 万行会挂死
 	//     （>60s 不返回），换成 Rows() 手动遍历只要 1.4s。行数可能上万，必须手动。
 	//  2. 不要在 SQL 里做「分钟」换算再 GROUP BY：MySQL 的 / 是小数除法，

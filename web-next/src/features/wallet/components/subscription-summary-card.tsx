@@ -53,7 +53,7 @@ import { cn } from '@/lib/utils'
 import { LimitRow } from './subscription-limit-row'
 
 // 钱包页的「生效订阅」面板（A 形态单列限额列表）。封闭卡片，与钱包其他卡同构、
-// 无卡内分割线：标题「我的订阅」+ 套餐下拉选择器（#id 收进下拉项，多订阅时切换）
+// 无卡内分割线：标题与套餐下拉选择器（多订阅时切换）
 // + 剩余天数 pill；操作区右下角与状态标签一组放「优先」星标；限额列表 + 续费/取消/自动续费。
 export function SubscriptionSummaryCard() {
   const { t } = useTranslation()

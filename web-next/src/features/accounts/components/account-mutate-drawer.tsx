@@ -206,7 +206,7 @@ export function AccountMutateDrawer({
     }
   }, [open, accountId])
 
-  // 引用渠道（反查）：账户被哪些渠道用着，删除前能一眼看到
+  // 引用渠道（反查）：列出使用该账户的渠道
   const { data: refs } = useQuery({
     queryKey: ['account-channel-refs', accountId],
     queryFn: () => getAccountChannelRefs(accountId as number),

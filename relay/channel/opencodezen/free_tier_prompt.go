@@ -9,7 +9,7 @@ import (
 	"github.com/QuantumNous/new-api/relaykit/dto"
 )
 
-// 免费套餐第三道客户端校验（2026-09-19 实测）：上游要求请求的 system 上下文中
+// 免费套餐第三道客户端校验：上游要求请求的 system 上下文中
 // 出现 opencode CLI 的真实内置提示词（子串匹配，位置不限）——任意自编 system 或
 // 完全没有 system 一律 403 FreeTierError。当日 CLI 未发新版（npm 仍 1.18.31），
 // bun 同栈二分实测证明 UA 版本 / temperature / stream_options / TLS 指纹 / 出口 IP
@@ -80,7 +80,7 @@ func injectFreeTierPromptOpenAI(request *dto.GeneralOpenAIRequest) {
 		return
 	}
 	// 带 tools 的请求走的是 CLI 对话形态：上游要求「CLI 那套工具名齐全、且**不含**标题提示词」。
-	// 2026-09-22 用网关真实发出的字节做 A/B 实测：标题提示词与 tools 同时出现会被判成
+	// 使用网关真实字节做 A/B 实测：标题提示词与 tools 同时出现会被判成
 	// 非 CLI 请求 ⇒ 403 FreeTierError；去掉提示词保留 tools 即 200（换成普通短 system 也 200）。
 	// 两套形态不能混着塞，所以这类请求只补工具名（padFreeTierTools），不注入标题提示词。
 	if len(request.Tools) > 0 {
@@ -97,14 +97,13 @@ func injectFreeTierPromptOpenAI(request *dto.GeneralOpenAIRequest) {
 }
 
 // injectFreeTierPromptResponses 处理 Responses API 的 instructions 字段。
-// 仅处理 null / 字符串两种形态；内容数组形态不改结构（zen 对数组 instructions 的
-// 支持未验证，冒险改坏请求比不注入更糟——那种请求会撞墙并暴露症状，便于发现）。
+// 仅处理 null 与字符串两种形态；数组形态不改结构，因为 zen 对数组 instructions 的支持未验证。
 func injectFreeTierPromptResponses(request *dto.OpenAIResponsesRequest) {
 	if request == nil {
 		return
 	}
 	// 带 tools 的请求走 CLI 对话形态（工具名齐全、且**不含**标题提示词）：
-	// 两套形态互斥，注入提示词反而会把请求弄死。这类请求由 free_tier_tools.go 补齐工具名。
+	// 两套形态互斥，此时不注入提示词；工具名由 free_tier_tools.go 补齐。
 	if hasFreeTierResponsesTools(request) {
 		return
 	}
@@ -124,7 +123,7 @@ func injectFreeTierPromptClaude(request *dto.ClaudeRequest) {
 		return
 	}
 	// 带 tools 的请求走 CLI 对话形态（工具名齐全、且**不含**标题提示词）：
-	// 两套形态互斥，注入提示词反而会把请求弄死。这类请求由 free_tier_tools.go 补齐工具名。
+	// 两套形态互斥，此时不注入提示词；工具名由 free_tier_tools.go 补齐。
 	if hasFreeTierClaudeTools(request) {
 		return
 	}
@@ -153,7 +152,7 @@ func injectFreeTierPromptGemini(request *dto.GeminiChatRequest) {
 		return
 	}
 	// 带 tools 的请求走 CLI 对话形态（工具名齐全、且**不含**标题提示词）：
-	// 两套形态互斥，注入提示词反而会把请求弄死。这类请求由 free_tier_tools.go 补齐工具名。
+	// 两套形态互斥，此时不注入提示词；工具名由 free_tier_tools.go 补齐。
 	if hasFreeTierGeminiTools(request) {
 		return
 	}
