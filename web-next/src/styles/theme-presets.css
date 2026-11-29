@@ -441,7 +441,9 @@ For commercial licensing, please contact support@quantumnous.com
  *   - `simple-large`: keeps intentionally neutral, high-contrast surfaces. */
 [data-theme-preset]:not([data-theme-preset='default']):not(
   [data-theme-preset='anthropic']
-):not([data-theme-preset='simple-large']):not([data-theme-preset='liquid-glass']) {
+):not([data-theme-preset='simple-large']):not(
+  [data-theme-preset='liquid-glass']
+) {
   --card: color-mix(in oklch, var(--primary) 3%, var(--background));
   --popover: color-mix(in oklch, var(--primary) 5%, var(--background));
   --muted: color-mix(in oklch, var(--primary) 7%, var(--background));
@@ -472,7 +474,9 @@ For commercial licensing, please contact support@quantumnous.com
 .dark
   [data-theme-preset]:not([data-theme-preset='default']):not(
     [data-theme-preset='anthropic']
-  ):not([data-theme-preset='simple-large']):not([data-theme-preset='liquid-glass']) {
+  ):not([data-theme-preset='simple-large']):not(
+    [data-theme-preset='liquid-glass']
+  ) {
   --card: color-mix(in oklch, var(--primary) 8%, var(--background));
   --popover: color-mix(in oklch, var(--primary) 12%, var(--background));
   --muted: color-mix(in oklch, var(--primary) 12%, var(--background));
@@ -800,30 +804,27 @@ body[data-theme-radius='xl'] {
  * 此预设退出 semantic surface bridge(见上方 :not() 列表),因为它定义的是
  * 白色半透明玻璃表面,而非 primary 派生色。 */
 [data-theme-preset='liquid-glass'] {
-    /* 玻璃厚度(0~1):外观抽屉的滑条写 body 内联变量 --glass-t;
+  /* 玻璃厚度(0~1):外观抽屉的滑条写 body 内联变量 --glass-t;
      * 没人写时 = 0,此时下面每个母版都恰好等于本次改动前的旧值(观感零变化)。
      * 所有半透明表面都只从这 6 个"透明度母版"派生 ⇒ 要整体调厚/调透,只动这几行。 */
-    --glass-t: 0;
-    --glass-a-canvas: calc(0.1 + 0.35 * var(--glass-t));
-    --glass-a-surface: calc(0.15 + 0.65 * var(--glass-t));
-    --glass-a-overlay: calc(0.25 + 0.67 * var(--glass-t));
-    --glass-a-control: calc(0.1 + 0.3 * var(--glass-t));
-    --glass-a-edge: calc(0.5 + 0.25 * var(--glass-t));
-    --glass-a-solid: calc(0.7 + 0.28 * var(--glass-t));
-    /* 模糊半径跟着厚度走:厚=大半径霜面(类云母),薄=小半径清透 */
-    --glass-blur-shell: calc(8px + 18px * var(--glass-t));
-    /* 弹层专用模糊：弹层没有内容层压底，背后是整张壁纸，窗体那档压不住亮部 */
-    --glass-blur-overlay-panel: calc(20px + 26px * var(--glass-t));
-    --glass-blur-overlay: calc(2px + 12px * var(--glass-t));
+  --glass-t: 0;
+  --glass-a-canvas: calc(0.1 + 0.35 * var(--glass-t));
+  --glass-a-surface: calc(0.15 + 0.65 * var(--glass-t));
+  --glass-a-overlay: calc(0.25 + 0.67 * var(--glass-t));
+  --glass-a-control: calc(0.1 + 0.3 * var(--glass-t));
+  --glass-a-edge: calc(0.5 + 0.25 * var(--glass-t));
+  --glass-a-solid: calc(0.7 + 0.28 * var(--glass-t));
+  /* 模糊半径跟着厚度走:厚=大半径霜面(类云母),薄=小半径清透 */
+  --glass-blur-shell: calc(8px + 18px * var(--glass-t));
+  /* 弹层专用模糊：弹层没有内容层压底，背后是整张壁纸，窗体那档压不住亮部 */
+  --glass-blur-overlay-panel: calc(20px + 26px * var(--glass-t));
+  --glass-blur-overlay: calc(2px + 12px * var(--glass-t));
   /* 背景驯服:aurora 渐变从高彩度亮色(0.9 亮度/0.075 彩度)收敛为低饱和柔和色
    * (0.78 亮度/0.045 彩度),让玻璃面板和圆角缝隙透出的都是不刺眼的柔和底。
    * 有照片时(见下方 [data-has-bg-photo] 覆盖块)照片上方会叠一层可调遮罩(亮色白/暗色黑)。 */
-  --app-bg-image: var(--app-bg-photo),
-    linear-gradient(
-      160deg,
-      oklch(0.94 0.008 285),
-      oklch(0.92 0.008 200)
-    );
+  --app-bg-image:
+    var(--app-bg-photo),
+    linear-gradient(160deg, oklch(0.94 0.008 285), oklch(0.92 0.008 200));
   /* 首屏占位底（不透明）：就是上面这条「无壁纸」极光渐变。占位若是半透明，
    * 壁纸会透进来，撤场时又整块跳出来（见 index.css 的 .app-loading-backdrop）。 */
   --app-splash-bg: linear-gradient(
@@ -930,32 +931,26 @@ body[data-theme-radius='xl'] {
  * 亮色模式用白色遮罩:黑色会把浅色背景压成灰,白色则把照片向白柔和、让深色
  * 文字更清晰;强度只调不透明度(管理端"背景图遮罩"滑块)。暗色模式用黑色。 */
 [data-theme-preset='liquid-glass'][data-has-bg-photo] {
-  --app-bg-image: linear-gradient(
+  --app-bg-image:
+    linear-gradient(
       oklch(1 0 0 / var(--app-bg-mask-opacity, 0.35)),
       oklch(1 0 0 / var(--app-bg-mask-opacity, 0.35))
     ),
     var(--app-bg-photo),
-    linear-gradient(
-      160deg,
-      oklch(0.94 0.008 285),
-      oklch(0.92 0.008 200)
-    );
+    linear-gradient(160deg, oklch(0.94 0.008 285), oklch(0.92 0.008 200));
 }
 .dark [data-theme-preset='liquid-glass'] {
-    --glass-a-canvas: calc(0.35 + 0.3 * var(--glass-t));
-    --glass-a-surface: calc(0.25 + 0.55 * var(--glass-t));
-    --glass-a-overlay: calc(0.4 + 0.52 * var(--glass-t));
-    --glass-a-control: calc(0.15 + 0.3 * var(--glass-t));
-    --glass-a-edge: calc(0.2 + 0.25 * var(--glass-t));
+  --glass-a-canvas: calc(0.35 + 0.3 * var(--glass-t));
+  --glass-a-surface: calc(0.25 + 0.55 * var(--glass-t));
+  --glass-a-overlay: calc(0.4 + 0.52 * var(--glass-t));
+  --glass-a-control: calc(0.15 + 0.3 * var(--glass-t));
+  --glass-a-edge: calc(0.2 + 0.25 * var(--glass-t));
   /* 暗色模式:无照片时直接是柔和的暗 aurora(去掉原来硬编码的 0.6 黑遮罩层,
    * 它会把 aurora 也压成纯黑);有照片时由下方 [data-has-bg-photo] 覆盖块加遮罩,
    * 强度走同一配置(暗色 fallback 0.6,保留原来的暗色压暗幅度)。 */
-  --app-bg-image: var(--app-bg-photo),
-    linear-gradient(
-      160deg,
-      oklch(0.17 0.012 290),
-      oklch(0.16 0.012 205)
-    );
+  --app-bg-image:
+    var(--app-bg-photo),
+    linear-gradient(160deg, oklch(0.17 0.012 290), oklch(0.16 0.012 205));
   --app-splash-bg: linear-gradient(
     160deg,
     oklch(0.17 0.012 290),
@@ -1033,16 +1028,13 @@ body[data-theme-radius='xl'] {
 }
 /* 暗色有照片:照片上方叠黑色遮罩,强度同一配置,fallback 0.6(≈原硬编码的 0.6) */
 .dark [data-theme-preset='liquid-glass'][data-has-bg-photo] {
-  --app-bg-image: linear-gradient(
+  --app-bg-image:
+    linear-gradient(
       oklch(0 0 0 / var(--app-bg-mask-opacity, 0.6)),
       oklch(0 0 0 / var(--app-bg-mask-opacity, 0.6))
     ),
     var(--app-bg-photo),
-    linear-gradient(
-      160deg,
-      oklch(0.17 0.012 290),
-      oklch(0.16 0.012 205)
-    );
+    linear-gradient(160deg, oklch(0.17 0.012 290), oklch(0.16 0.012 205));
 }
 
 /* body 底色必须实色:body::before(z-index:-1) 的背景图绘制在 body 背景之上,
@@ -1065,8 +1057,7 @@ body[data-theme-preset='liquid-glass']::before {
    * 由 useAppBackground 写到 body 内联变量;未配置时回落 18px 保持默认观感。
  * 饱和度由 --app-bg-saturate 控制,未配置时回落 1（不加饱和:玻璃面的
  * saturate 会把壁纸里的冷色推出来,观感偏青）。 */
-  filter: brightness(var(--app-bg-brightness, 1))
-    blur(var(--app-bg-blur, 18px))
+  filter: brightness(var(--app-bg-brightness, 1)) blur(var(--app-bg-blur, 18px))
     saturate(var(--app-bg-saturate, 1));
 }
 
@@ -1189,21 +1180,22 @@ body[data-theme-preset='liquid-glass']::before {
   border-top-color: oklch(1 0 0 / 0.55);
 }
 [data-theme-preset='liquid-glass'] [data-slot='card'][data-slot='card'] {
-  box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.30);
+  box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.3);
 }
 /* overlay 不声明 backdrop-filter：它带模糊会把后代面板的 backdrop 采样锁在
  * 自己的 backdrop root 里，面板就糊不到壁纸了（真机 Chrome 上就是"面板没有模糊"）。
  * 遮罩只留一层 10% 黑。 */
-[data-theme-preset='liquid-glass'] :is(
-  [data-slot='card'],
-  [data-slot='dialog-content'],
-  [data-slot='alert-dialog-content'],
-  [data-slot='sheet-content'],
-  [data-slot='drawer-content'],
-  [data-slot='popover-content'],
-  [data-slot='dropdown-menu-content'],
-  [data-slot='dropdown-menu-sub-content']
-) {
+[data-theme-preset='liquid-glass']
+  :is(
+    [data-slot='card'],
+    [data-slot='dialog-content'],
+    [data-slot='alert-dialog-content'],
+    [data-slot='sheet-content'],
+    [data-slot='drawer-content'],
+    [data-slot='popover-content'],
+    [data-slot='dropdown-menu-content'],
+    [data-slot='dropdown-menu-sub-content']
+  ) {
   box-shadow: none;
   background-image: none;
 }
@@ -1213,11 +1205,12 @@ body[data-theme-preset='liquid-glass']::before {
  * 不参与玻璃模糊：同一页里两种写法各带/不带模糊，视觉白度就会不一致；而且
  * backdrop-filter 沿嵌套逐层累加，卡里放卡就是"糊上加糊"。
  * 只给真正的浮层留模糊 —— 它们盖在内容上，需要把背后压下去。 */
-[data-theme-preset='liquid-glass'] :is(
-  [data-slot='popover-content'],
-  [data-slot='dropdown-menu-content'],
-  [data-slot='dropdown-menu-sub-content']
-) {
+[data-theme-preset='liquid-glass']
+  :is(
+    [data-slot='popover-content'],
+    [data-slot='dropdown-menu-content'],
+    [data-slot='dropdown-menu-sub-content']
+  ) {
   backdrop-filter: blur(var(--glass-blur-shell));
 }
 
@@ -1225,12 +1218,14 @@ body[data-theme-preset='liquid-glass']::before {
  * 就是"糊上加糊"——背景先被窗口糊一次、又被卡糊一次，字都发虚。
  * html.os-in-window 由窗口内布局挂上（见 authenticated-layout），父页规则管不到
  * iframe 内部，所以这个判断必须写在里面。 */
-[data-theme-preset='liquid-glass'] html.os-in-window :is(
-  [data-slot='card'],
-  [data-slot='popover-content'],
-  [data-slot='dropdown-menu-content'],
-  [data-slot='dropdown-menu-sub-content']
-) {
+[data-theme-preset='liquid-glass']
+  html.os-in-window
+  :is(
+    [data-slot='card'],
+    [data-slot='popover-content'],
+    [data-slot='dropdown-menu-content'],
+    [data-slot='dropdown-menu-sub-content']
+  ) {
   backdrop-filter: none;
 }
 
@@ -1239,12 +1234,13 @@ body[data-theme-preset='liquid-glass']::before {
  * 会被 Base UI 的嵌套 portal 带进这些面板里 —— 它按视口算好的 left/top 会被面板自身位置
  * 整体平移(实测 dx=+548 ≈ 面板 x=546),表现为"下拉飞出对话框"。::before 没有后代,无此副作用。
  * 视觉等价:内层铺满面板、圆角继承,模糊的还是面板背后的内容。 */
-[data-theme-preset='liquid-glass'] :is(
-  [data-slot='dialog-content'],
-  [data-slot='alert-dialog-content'],
-  [data-slot='sheet-content'],
-  [data-slot='drawer-content']
-)::before {
+[data-theme-preset='liquid-glass']
+  :is(
+    [data-slot='dialog-content'],
+    [data-slot='alert-dialog-content'],
+    [data-slot='sheet-content'],
+    [data-slot='drawer-content']
+  )::before {
   content: '';
   position: absolute;
   inset: 0;
@@ -1254,7 +1250,8 @@ body[data-theme-preset='liquid-glass']::before {
   backdrop-filter: blur(var(--glass-blur-shell));
 }
 .dark
-  [data-theme-preset='liquid-glass'] :is(
+  [data-theme-preset='liquid-glass']
+  :is(
     [data-slot='card'],
     [data-slot='dialog-content'],
     [data-slot='alert-dialog-content'],
@@ -1279,10 +1276,9 @@ body[data-theme-preset='liquid-glass']::before {
 
 /* 抽屉(非对话框)统一浅一档的 token:让输入框/标签/卡片与抽屉同底色、靠边框区分,
  * 消除"input 一块深、footer 一条深"的叠层暗块,整个窗体看起来是一整块表面。 */
-.dark [data-theme-preset='liquid-glass'] :is(
-  [data-slot='sheet-content'],
-  [data-slot='drawer-content']
-) {
+.dark
+  [data-theme-preset='liquid-glass']
+  :is([data-slot='sheet-content'], [data-slot='drawer-content']) {
   --background: oklch(0.24 0 0 / calc(var(--glass-a-canvas) * 1.7));
   --muted: oklch(1 0 0 / calc(var(--glass-a-control) * 0.47));
   --muted-foreground: oklch(0.82 0 0);
@@ -1297,29 +1293,32 @@ body[data-theme-preset='liquid-glass']::before {
   --surface-muted: oklch(1 0 0 / calc(var(--glass-a-control) * 0.47));
   --line-panel: oklch(1 0 0 / calc(var(--glass-a-edge) * 0.8));
 }
-[data-theme-preset='liquid-glass'] :is(
-  [data-slot='sheet-header'],
-  [data-slot='dialog-header'],
-  [data-slot='alert-dialog-header'],
-  [data-slot='drawer-header'],
-  [data-slot='sheet-footer'],
-  [data-slot='dialog-footer'],
-  [data-slot='alert-dialog-footer'],
-  [data-slot='drawer-footer']
-) {
+[data-theme-preset='liquid-glass']
+  :is(
+    [data-slot='sheet-header'],
+    [data-slot='dialog-header'],
+    [data-slot='alert-dialog-header'],
+    [data-slot='drawer-header'],
+    [data-slot='sheet-footer'],
+    [data-slot='dialog-footer'],
+    [data-slot='alert-dialog-footer'],
+    [data-slot='drawer-footer']
+  ) {
   background-color: transparent;
 }
-[data-theme-preset='liquid-glass'] :is(
-  [data-slot='sheet-content'],
-  [data-slot='dialog-content'],
-  [data-slot='alert-dialog-content'],
-  [data-slot='drawer-content']
-) :is(
-  .bg-background\/95,
-  .bg-background\/90,
-  .bg-background\/85,
-  .bg-background\/80
-) {
+[data-theme-preset='liquid-glass']
+  :is(
+    [data-slot='sheet-content'],
+    [data-slot='dialog-content'],
+    [data-slot='alert-dialog-content'],
+    [data-slot='drawer-content']
+  )
+  :is(
+    .bg-background\/95,
+    .bg-background\/90,
+    .bg-background\/85,
+    .bg-background\/80
+  ) {
   background-color: transparent;
 }
 
@@ -1328,10 +1327,8 @@ body[data-theme-preset='liquid-glass']::before {
 /* Dialog/AlertDialog 的 footer 是通栏圆角条(bg-muted/50 + -mx-4 -mb-4 +
  * rounded-b-xl),与 sideDrawer 的直角条形态不一致;背景已由上面规则置透明,
  * 这里只去掉圆角统一为直条(保留通栏贴底和上边框)。 */
-[data-theme-preset='liquid-glass'] :is(
-  [data-slot='dialog-footer'],
-  [data-slot='alert-dialog-footer']
-) {
+[data-theme-preset='liquid-glass']
+  :is([data-slot='dialog-footer'], [data-slot='alert-dialog-footer']) {
   border-radius: 0;
 }
 
@@ -1348,28 +1345,34 @@ body[data-theme-preset='liquid-glass']::before {
  * 内容区成为一对圆角玻璃卡片。sidebar 变体是贴边导航,保持直角;floating 变体
  * 本就自带 rounded-lg。 */
 [data-theme-preset='liquid-glass']
-  [data-slot='sidebar'][data-variant='inset'] [data-slot='sidebar-inner'] {
+  [data-slot='sidebar'][data-variant='inset']
+  [data-slot='sidebar-inner'] {
   border-radius: var(--radius-lg);
 }
 
 /* 表格行默认透明,补齐与表头一致的半透明底;头/行 token 已设同值(见上),
  * 坐在统一画布模糊上,不单独 blur(大量行各自 blur 性能差)。 */
-[data-theme-preset='liquid-glass'] [data-slot='table-body'] [data-slot='table-row'] {
+[data-theme-preset='liquid-glass']
+  [data-slot='table-body']
+  [data-slot='table-row'] {
   background-color: var(--table-row);
 }
 /* 表格行 hover/选中/展开态:组件默认用 muted 实色混合,在轻玻璃下突兀,
  * 统一为轻玻璃底色。 */
 [data-theme-preset='liquid-glass'] [data-slot='table-row']:hover,
-[data-theme-preset='liquid-glass'] [data-slot='table-row'][data-state='selected'],
-[data-theme-preset='liquid-glass'] [data-slot='table-row'][data-state='expanded'] {
+[data-theme-preset='liquid-glass']
+  [data-slot='table-row'][data-state='selected'],
+[data-theme-preset='liquid-glass']
+  [data-slot='table-row'][data-state='expanded'] {
   background-color: oklch(1 0 0 / calc(var(--glass-a-surface) * 1.2));
 }
+.dark [data-theme-preset='liquid-glass'] [data-slot='table-row']:hover,
 .dark
-  [data-theme-preset='liquid-glass'] [data-slot='table-row']:hover,
+  [data-theme-preset='liquid-glass']
+  [data-slot='table-row'][data-state='selected'],
 .dark
-  [data-theme-preset='liquid-glass'] [data-slot='table-row'][data-state='selected'],
-.dark
-  [data-theme-preset='liquid-glass'] [data-slot='table-row'][data-state='expanded'] {
+  [data-theme-preset='liquid-glass']
+  [data-slot='table-row'][data-state='expanded'] {
   background-color: oklch(0.13 0 0 / calc(var(--glass-a-surface) * 1.2));
 }
 
@@ -1393,17 +1396,19 @@ body[data-theme-preset='liquid-glass']::before {
 
 /* outline 按钮:默认 bg-background(55% 半透明白)在玻璃主题下发白,
  * 改为透明玻璃,靠细边框 + 按钮玻璃配方(模糊/内高光)区分;hover 轻微抬升。 */
-[data-theme-preset='liquid-glass'] [data-slot='button'][data-variant='outline'] {
+[data-theme-preset='liquid-glass']
+  [data-slot='button'][data-variant='outline'] {
   background-color: transparent;
 }
-[data-theme-preset='liquid-glass'] [data-slot='button'][data-variant='outline']:hover {
+[data-theme-preset='liquid-glass']
+  [data-slot='button'][data-variant='outline']:hover {
   background-color: oklch(1 0 0 / calc(var(--glass-a-control) * 0.8));
 }
 .dark
-  [data-theme-preset='liquid-glass'] [data-slot='button'][data-variant='outline']:hover {
+  [data-theme-preset='liquid-glass']
+  [data-slot='button'][data-variant='outline']:hover {
   background-color: oklch(1 0 0 / calc(var(--glass-a-control) * 0.8));
 }
-
 
 /* 登录/注册/找回密码等 auth 页:画布取 --surface-canvas(与内容区同档),背景图更透出;
  * 18px blur 保留:公开/认证页是自身一套视觉,不跟「玻璃厚度」滑条。 */
@@ -1411,8 +1416,6 @@ body[data-theme-preset='liquid-glass']::before {
   background-color: var(--surface-canvas);
   backdrop-filter: blur(18px);
 }
-
-
 
 /* ── 画布文字描边 ───────────────────────────────────────────────────────
  * 压在壁纸上的文字加一圈反色描边（深色字配白边、浅色字配黑边），
@@ -1446,10 +1449,18 @@ body[data-theme-preset='liquid-glass']::before {
 }
 /* 表单控件（button 等）由 UA 样式把 text-shadow 重置成 none，继承传不进去，
  * 上面这几处里带文字的按钮要显式补回。 */
-[data-theme-preset='liquid-glass'] :is([data-slot='app-status-bar'], [data-testid^='desktop-icon-'], [data-slot='shell-empty-hint']) :is(button, [role='button'], span, a) {
+[data-theme-preset='liquid-glass']
+  :is(
+    [data-slot='app-status-bar'],
+    [data-testid^='desktop-icon-'],
+    [data-slot='shell-empty-hint']
+  )
+  :is(button, [role='button'], span, a) {
   text-shadow: var(--text-on-photo-shadow);
 }
-[data-theme-preset='liquid-glass'] [data-slot='public-layout'] :is(pre, code, kbd, samp) {
+[data-theme-preset='liquid-glass']
+  [data-slot='public-layout']
+  :is(pre, code, kbd, samp) {
   text-shadow: none;
 }
 
@@ -1459,7 +1470,9 @@ body[data-theme-preset='liquid-glass']::before {
  * 页脚、标题行）保留。
  * 例外还有渐变字（`bg-clip-text` + 透明填充）：它靠自身渐变撑对比度，
  * 阴影会从字形四周透出来、等于给渐变套一圈白边，反而更糊。 */
-[data-theme-preset='liquid-glass'] [data-slot='public-layout'] :is(
+[data-theme-preset='liquid-glass']
+  [data-slot='public-layout']
+  :is(
     [class*='surface-tint'],
     [class*='bg-card'],
     [class*='bg-popover'],
@@ -1484,15 +1497,13 @@ body[data-theme-preset='liquid-glass']::before {
  * 没有文字那套 text-shadow 可继承 ⇒ 换亮/暗壁纸就整排糊掉。
  * 用同源的 4 向硬投影兜住轮廓：浅色模式配白边、暗色模式配黑边。 */
 [data-theme-preset='liquid-glass'] [data-slot='app-status-bar'] {
-  --icon-on-photo-shadow:
-    drop-shadow(1px 0 0 rgba(255, 255, 255, 0.9))
+  --icon-on-photo-shadow: drop-shadow(1px 0 0 rgba(255, 255, 255, 0.9))
     drop-shadow(-1px 0 0 rgba(255, 255, 255, 0.9))
     drop-shadow(0 1px 0 rgba(255, 255, 255, 0.9))
     drop-shadow(0 -1px 0 rgba(255, 255, 255, 0.9));
 }
 .dark [data-theme-preset='liquid-glass'] [data-slot='app-status-bar'] {
-  --icon-on-photo-shadow:
-    drop-shadow(1px 0 0 rgba(0, 0, 0, 0.85))
+  --icon-on-photo-shadow: drop-shadow(1px 0 0 rgba(0, 0, 0, 0.85))
     drop-shadow(-1px 0 0 rgba(0, 0, 0, 0.85))
     drop-shadow(0 1px 0 rgba(0, 0, 0, 0.85))
     drop-shadow(0 -1px 0 rgba(0, 0, 0, 0.85));

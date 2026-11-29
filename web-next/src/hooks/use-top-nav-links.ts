@@ -77,14 +77,24 @@ export function useTopNavLinks(): TopNavLink[] {
 
   // Pricing
   const pricing = modules?.pricing
-  if (pricing && typeof pricing === 'object' && pricing.enabled && !pricing.hideEntry) {
+  if (
+    pricing &&
+    typeof pricing === 'object' &&
+    pricing.enabled &&
+    !pricing.hideEntry
+  ) {
     const requiresAuth = pricing.requireAuth && !isAuthed
     links.push({ title: t('Model Square'), href: '/pricing', requiresAuth })
   }
 
   // Rankings
   const rankings = modules?.rankings
-  if (rankings && typeof rankings === 'object' && rankings.enabled && !rankings.hideEntry) {
+  if (
+    rankings &&
+    typeof rankings === 'object' &&
+    rankings.enabled &&
+    !rankings.hideEntry
+  ) {
     const requiresAuth = rankings.requireAuth && !isAuthed
     links.push({ title: t('Rankings'), href: '/rankings', requiresAuth })
   }

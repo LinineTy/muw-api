@@ -32,7 +32,8 @@ import { Widget } from './widget'
  */
 export function DesktopNotices() {
   const { t } = useTranslation()
-  const { announcements, loading, unreadAnnouncementsCount } = useNotifications()
+  const { announcements, loading, unreadAnnouncementsCount } =
+    useNotifications()
   const total = announcements.length
   const [active, setActive] = useState(0)
   const collapsed = useNoticeStore((state) => state.collapsed)
@@ -115,8 +116,7 @@ export function DesktopNotices() {
 
   const hidden = collapsed || !entered
 
-  const current: AnnouncementItem =
-    announcements[Math.min(active, total - 1)]
+  const current: AnnouncementItem = announcements[Math.min(active, total - 1)]
   const publishDate = current.publishDate ? new Date(current.publishDate) : null
   const relativeTime = publishDate ? getRelativeTime(publishDate, t) : ''
   const absoluteTime = publishDate ? formatDateTimeObject(publishDate) : ''

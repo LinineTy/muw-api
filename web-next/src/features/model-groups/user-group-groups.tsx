@@ -1,10 +1,9 @@
 // @muw-owned
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Check } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
-
-import { Check } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 
@@ -23,7 +22,9 @@ export function UserGroupModelGroups({
 
   return (
     <div className='space-y-3 rounded-lg border p-4'>
-      <div className='text-sm font-medium'>{t('Model groups available to each user group')}</div>
+      <div className='text-sm font-medium'>
+        {t('Model groups available to each user group')}
+      </div>
       <p className='text-muted-foreground text-sm'>
         {t('Checked groups become usable for everyone in that user group')}
       </p>
@@ -36,7 +37,13 @@ export function UserGroupModelGroups({
   )
 }
 
-function UserGroupCard({ name, groups }: { name: string; groups: ModelGroup[] }) {
+function UserGroupCard({
+  name,
+  groups,
+}: {
+  name: string
+  groups: ModelGroup[]
+}) {
   const { t } = useTranslation()
   const queryClient = useQueryClient()
   const [ids, setIds] = useState<number[]>([])

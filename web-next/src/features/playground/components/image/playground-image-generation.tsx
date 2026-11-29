@@ -20,6 +20,7 @@ import { ComboboxInput } from '@/components/ui/combobox-input'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
+import { downloadBlobObject } from '@/lib/download'
 
 import {
   deletePlaygroundImage,
@@ -33,8 +34,11 @@ import {
   IMAGE_GENERATION_SIZES,
   STORAGE_KEYS,
 } from '../../constants'
-import { parseRequestErrorDetails, resolveImageDataUrl, userScopedKey } from '../../lib'
-import { downloadBlobObject } from '@/lib/download'
+import {
+  parseRequestErrorDetails,
+  resolveImageDataUrl,
+  userScopedKey,
+} from '../../lib'
 import type { ImageGenerationRequest, ModelOption } from '../../types'
 
 type PlaygroundImageGenerationProps = {
@@ -165,7 +169,10 @@ export function PlaygroundImageGeneration({
     try {
       const parsedN = Math.min(4, Math.max(1, Number(n) || 1))
       const payload: ImageGenerationRequest = {
-        model: model.trim() || imageModels[0]?.value || DEFAULT_IMAGE_GENERATION_MODEL,
+        model:
+          model.trim() ||
+          imageModels[0]?.value ||
+          DEFAULT_IMAGE_GENERATION_MODEL,
         prompt: trimmedPrompt,
         group,
         n: parsedN,
@@ -247,8 +254,7 @@ export function PlaygroundImageGeneration({
     try {
       let file: File
       if (image.isBase64) {
-        const mime =
-          image.src.match(/^data:([^;,]+);/)?.[1] || 'image/png'
+        const mime = image.src.match(/^data:([^;,]+);/)?.[1] || 'image/png'
         file = new File(
           [base64ToBlob(image.src.split(',')[1], mime)],
           image.fileName,
@@ -325,7 +331,9 @@ export function PlaygroundImageGeneration({
                 value: option.value,
                 label: option.label,
               }))}
-              placeholder={imageModels[0]?.value ?? DEFAULT_IMAGE_GENERATION_MODEL}
+              placeholder={
+                imageModels[0]?.value ?? DEFAULT_IMAGE_GENERATION_MODEL
+              }
               value={model}
             />
           </div>
@@ -390,7 +398,7 @@ export function PlaygroundImageGeneration({
               <div className='grid grid-cols-2 gap-3 @lg/content:grid-cols-3'>
                 {item.images.map((image) => (
                   <div
-                    className='surface-tint-30 group relative overflow-hidden rounded-lg border border-border/60'
+                    className='surface-tint-30 group border-border/60 relative overflow-hidden rounded-lg border'
                     key={image.id}
                   >
                     <img
@@ -422,7 +430,11 @@ export function PlaygroundImageGeneration({
                           aria-label={t('Open in new tab')}
                           className='size-7'
                           onClick={() =>
-                            window.open(image.src, '_blank', 'noopener,noreferrer')
+                            window.open(
+                              image.src,
+                              '_blank',
+                              'noopener,noreferrer'
+                            )
                           }
                           size='icon-xs'
                           variant='secondary'
@@ -536,11 +548,13 @@ function GalleryImage({ item, onDelete, onDownload }: GalleryImageProps) {
       />
     )
   } else {
-    content = <div className='surface-tint-40 aspect-square w-full animate-pulse' />
+    content = (
+      <div className='surface-tint-40 aspect-square w-full animate-pulse' />
+    )
   }
 
   return (
-    <div className='surface-tint-30 group relative overflow-hidden rounded-lg border border-border/60'>
+    <div className='surface-tint-30 group border-border/60 relative overflow-hidden rounded-lg border'>
       {content}
       <div className='absolute inset-x-0 bottom-0 flex items-center justify-end gap-1 bg-gradient-to-t from-black/60 to-transparent p-1.5 opacity-0 transition-opacity group-hover:opacity-100'>
         <Button

@@ -51,7 +51,12 @@ import {
 } from '@/components/ui/sheet'
 import { cn } from '@/lib/utils'
 
-import { getSortLabels, VIEW_MODES, type SortOption, type ViewMode } from '../constants'
+import {
+  getSortLabels,
+  VIEW_MODES,
+  type SortOption,
+  type ViewMode,
+} from '../constants'
 import type { PricingModel, PricingVendor, TokenUnit } from '../types'
 import { PricingSidebar } from './pricing-sidebar'
 
@@ -156,11 +161,9 @@ export function PricingToolbar(props: PricingToolbarProps) {
           type='search'
           value={props.searchInput}
           onChange={(e) => props.onSearchChange(e.target.value)}
-          placeholder={t(
-            'Search model name, provider, endpoint, or tag...'
-          )}
+          placeholder={t('Search model name, provider, endpoint, or tag...')}
           aria-label={t('Search models')}
-          className='focus-visible:ring-ring/40 h-9 w-full rounded-full border bg-transparent pr-9 pl-10 text-sm outline-none transition-shadow focus-visible:ring-2'
+          className='focus-visible:ring-ring/40 h-9 w-full rounded-full border bg-transparent pr-9 pl-10 text-sm transition-shadow outline-none focus-visible:ring-2'
         />
         {props.searchInput && (
           <button

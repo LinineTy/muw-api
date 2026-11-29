@@ -473,7 +473,9 @@ export function TaskArtifactsCell(props: { log: TaskLog }) {
           )
         }
         contentClassName={
-          previewMode === 'legacy-video' ? '@md/content:max-w-xl' : '@md/content:max-w-4xl'
+          previewMode === 'legacy-video'
+            ? '@md/content:max-w-xl'
+            : '@md/content:max-w-4xl'
         }
         contentHeight='auto'
         bodyClassName='pr-2 @md/content:pr-4'

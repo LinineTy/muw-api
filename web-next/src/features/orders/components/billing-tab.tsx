@@ -26,9 +26,6 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
-import { useCopyToClipboard } from '@/hooks/use-copy-to-clipboard'
-import { formatCurrencyFromUSD } from '@/lib/currency'
-import { formatNumber } from '@/lib/format'
 import { useBillingHistory } from '@/features/wallet/hooks/use-billing-history'
 import {
   formatTimestamp,
@@ -36,6 +33,9 @@ import {
   getStatusConfig,
 } from '@/features/wallet/lib/billing'
 import type { TopupRecord } from '@/features/wallet/types'
+import { useCopyToClipboard } from '@/hooks/use-copy-to-clipboard'
+import { formatCurrencyFromUSD } from '@/lib/currency'
+import { formatNumber } from '@/lib/format'
 
 import { usePaymentMethodOptions } from '../hooks/use-payment-method-options'
 
@@ -48,7 +48,9 @@ export function BillingTab() {
   const [globalFilter, setGlobalFilter] = useState('')
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([])
   const [completeTarget, setCompleteTarget] = useState<string | null>(null)
-  const [completeSubTarget, setCompleteSubTarget] = useState<string | null>(null)
+  const [completeSubTarget, setCompleteSubTarget] = useState<string | null>(
+    null
+  )
   const [rejectTarget, setRejectTarget] = useState<string | null>(null)
   const { copyToClipboard, copiedText } = useCopyToClipboard({ notify: false })
   // 支付方式筛选选项与列显示名均来自管理员配置的 PayMethods（+固定「余额」），随配置变化，不硬编码。
@@ -56,23 +58,29 @@ export function BillingTab() {
 
   const statusFilter = useMemo(
     () =>
-      (columnFilters.find((f) => f.id === 'status')?.value as
-        | string[]
-        | undefined)?.[0] ?? '',
+      (
+        columnFilters.find((f) => f.id === 'status')?.value as
+          | string[]
+          | undefined
+      )?.[0] ?? '',
     [columnFilters]
   )
   const methodFilter = useMemo(
     () =>
-      (columnFilters.find((f) => f.id === 'payment_method')?.value as
-        | string[]
-        | undefined)?.[0] ?? '',
+      (
+        columnFilters.find((f) => f.id === 'payment_method')?.value as
+          | string[]
+          | undefined
+      )?.[0] ?? '',
     [columnFilters]
   )
   const typeFilter = useMemo(
     () =>
-      (columnFilters.find((f) => f.id === 'type')?.value as
-        | string[]
-        | undefined)?.[0] ?? '',
+      (
+        columnFilters.find((f) => f.id === 'type')?.value as
+          | string[]
+          | undefined
+      )?.[0] ?? '',
     [columnFilters]
   )
 
@@ -203,9 +211,7 @@ export function BillingTab() {
           }
           // 商品被删时后端标题为空：固定分组订单回退商品 id，订阅订单回退套餐 id。
           const fallbackId =
-            record.kind === 'group_pin'
-              ? record.pin_product_id
-              : record.plan_id
+            record.kind === 'group_pin' ? record.pin_product_id : record.plan_id
           return (
             <span className='text-sm font-medium'>
               {record.plan_title || `#${fallbackId}`}

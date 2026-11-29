@@ -375,7 +375,9 @@ it('combines creation and last login into one column with full dates visible dir
     name: /long-user-name-for-table-layout/,
   })
   // 「API 前缀」列空值时同样显示 —：这条断言原本指的是邀请信息列，限定到列内避免歧义。
-  const inviteCell = row.querySelector('[data-column-id="invite_info"]') as HTMLElement
+  const inviteCell = row.querySelector(
+    '[data-column-id="invite_info"]'
+  ) as HTMLElement
   expect(inviteCell).not.toBeNull()
   expect(within(inviteCell).getByText('—')).toBeInTheDocument()
   const times = within(row).getAllByRole('time')

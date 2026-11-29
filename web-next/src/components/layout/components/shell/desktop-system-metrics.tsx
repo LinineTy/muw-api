@@ -1,8 +1,8 @@
 // @muw-owned
 import { useTranslation } from 'react-i18next'
 
-import { useSystemLoad } from '@/features/dashboard/hooks/use-system-load'
 import { useDashboardContentVisibility } from '@/features/dashboard/hooks/use-status-data'
+import { useSystemLoad } from '@/features/dashboard/hooks/use-system-load'
 
 import { useShellNavigate } from './open'
 import { Widget, WIDGET_CLICKABLE_CLASS } from './widget'
@@ -38,7 +38,8 @@ function MetricWidget(props: {
   const { label, percent, onOpen } = props
   // 数值还没回来（或该指标没上报）就显示 —，**卡片本身不消失** ——
   // 组件悄悄消失会留下空洞、让人以为坏了（2026-09-12抓的就是这个）
-  const clamped = percent === undefined ? null : Math.max(0, Math.min(100, percent))
+  const clamped =
+    percent === undefined ? null : Math.max(0, Math.min(100, percent))
 
   return (
     <Widget size='1x1'>

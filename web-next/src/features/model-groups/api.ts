@@ -115,11 +115,17 @@ export type RateLimit = {
   enabled: boolean
 }
 
-export async function listRateLimits(scope?: string): Promise<ApiResult<RateLimit[]>> {
-  return (await api.get('/api/model_group/admin/rate_limits', { params: { scope } })).data
+export async function listRateLimits(
+  scope?: string
+): Promise<ApiResult<RateLimit[]>> {
+  return (
+    await api.get('/api/model_group/admin/rate_limits', { params: { scope } })
+  ).data
 }
 
-export async function saveRateLimit(body: Partial<RateLimit>): Promise<ApiResult<RateLimit>> {
+export async function saveRateLimit(
+  body: Partial<RateLimit>
+): Promise<ApiResult<RateLimit>> {
   return (await api.post('/api/model_group/admin/rate_limit/save', body)).data
 }
 
@@ -147,9 +153,9 @@ export type AccountOption = { id: number; name: string }
 
 /** 账户选项：供「账户」维度选账户用。列表每项是 { account, channel_count, ... }，需解包。 */
 export async function listAccountOptions(): Promise<AccountOption[]> {
-  const rows = await fetchPagedItems<{ account?: { id: number; name: string } }>(
-    '/api/account/'
-  )
+  const rows = await fetchPagedItems<{
+    account?: { id: number; name: string }
+  }>('/api/account/')
   return rows
     .map((row) => row.account)
     .filter((account): account is NonNullable<typeof account> => !!account)
@@ -159,11 +165,14 @@ export async function listAccountOptions(): Promise<AccountOption[]> {
 export type ChannelOption = { id: number; name: string; models: string[] }
 
 /** 渠道选项（供"渠道 × 模型"这条限速选渠道用）。 */
-export async function listChannelOptions(maxPages = 10): Promise<ChannelOption[]> {
-  const rows = await fetchPagedItems<{ id: number; name: string; models?: string }>(
-    '/api/channel/',
-    maxPages
-  )
+export async function listChannelOptions(
+  maxPages = 10
+): Promise<ChannelOption[]> {
+  const rows = await fetchPagedItems<{
+    id: number
+    name: string
+    models?: string
+  }>('/api/channel/', maxPages)
   return rows.map((c) => ({
     id: c.id,
     name: c.name,
@@ -177,7 +186,9 @@ export async function listChannelOptions(maxPages = 10): Promise<ChannelOption[]
 export type UserOption = { id: number; username: string; display_name?: string }
 
 /** 用户选项：按关键字搜索（用户量大，不一次拉全）。 */
-export async function searchUserOptions(keyword: string): Promise<UserOption[]> {
+export async function searchUserOptions(
+  keyword: string
+): Promise<UserOption[]> {
   const res = await api.get('/api/user/search', {
     params: { keyword, p: 1, page_size: 20 },
   })

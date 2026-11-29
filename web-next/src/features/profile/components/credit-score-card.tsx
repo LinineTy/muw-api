@@ -115,11 +115,7 @@ function PledgeDialog({
                 'I understand that repeated violations will keep deducting credit points, and serious cases may freeze my API access.'
               )}
             </p>
-            <p>
-              {t(
-                'I will use the API for legitimate purposes only.'
-              )}
-            </p>
+            <p>{t('I will use the API for legitimate purposes only.')}</p>
           </div>
           <div className='bg-muted rounded-md border p-3 text-xs'>
             <div className='mb-1 font-medium'>
@@ -138,9 +134,7 @@ function PledgeDialog({
                 )}
               </li>
               <li>
-                {t(
-                  'Violations after the pledge are still deducted as usual.'
-                )}
+                {t('Violations after the pledge are still deducted as usual.')}
               </li>
             </ul>
           </div>
@@ -166,10 +160,7 @@ function PledgeDialog({
           >
             {t('Cancel')}
           </Button>
-          <Button
-            disabled={!agreed || isPending}
-            onClick={onConfirm}
-          >
+          <Button disabled={!agreed || isPending} onClick={onConfirm}>
             {t('Confirm pledge')}
           </Button>
         </DialogFooter>

@@ -90,7 +90,10 @@ describe('isPasswordSignUpAvailable', () => {
     ).toBe(false)
     expect(
       isPasswordSignUpAvailable(
-        asStatus({ self_use_mode_enabled: true, password_register_enabled: true })
+        asStatus({
+          self_use_mode_enabled: true,
+          password_register_enabled: true,
+        })
       )
     ).toBe(false)
   })

@@ -4,8 +4,8 @@ import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { getUserLogStats } from '@/features/usage-logs/api'
-import { formatQuota } from '@/lib/format'
 import { getSelf } from '@/lib/api'
+import { formatQuota } from '@/lib/format'
 
 import { useShellNavigate } from './open'
 import { Widget } from './widget'

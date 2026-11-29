@@ -11,8 +11,8 @@ import {
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/confirm-dialog'
+import { Button } from '@/components/ui/button'
 import {
   Dialog,
   DialogContent,
@@ -29,7 +29,11 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from '@/components/ui/tooltip'
 
 import type { ConversationExportFormat } from '../../lib/export/conversation-export'
 import type { Conversation, PlaygroundMode } from '../../types'
@@ -74,9 +78,11 @@ export function PlaygroundConversationBar({
 
   const activeId =
     activeConversationId &&
-    conversations.some((conversation) => conversation.id === activeConversationId)
+    conversations.some(
+      (conversation) => conversation.id === activeConversationId
+    )
       ? activeConversationId
-      : conversations[0]?.id ?? null
+      : (conversations[0]?.id ?? null)
 
   const openRename = () => {
     setRenameValue(activeTitle)
@@ -123,7 +129,7 @@ export function PlaygroundConversationBar({
             <DropdownMenuTrigger
               render={
                 <Button
-                  className='max-w-48 text-muted-foreground hover:text-foreground'
+                  className='text-muted-foreground hover:text-foreground max-w-48'
                   disabled={disabled}
                   size='sm'
                   variant='ghost'

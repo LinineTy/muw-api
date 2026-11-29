@@ -289,7 +289,10 @@ export function AccessTokensCard() {
           if (!open) setRecords(null)
         }}
       >
-        <SheetContent className='w-[calc(100%-1.5rem)] sm:max-w-5xl' showCloseButton={false}>
+        <SheetContent
+          className='w-[calc(100%-1.5rem)] sm:max-w-5xl'
+          showCloseButton={false}
+        >
           <SheetHeader className='border-b pr-20'>
             <SheetTitle>{t('Access records')}</SheetTitle>
             <SheetDescription>

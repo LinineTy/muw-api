@@ -60,7 +60,9 @@ export interface ClaimableRedemption {
   exclusive: boolean
 }
 
-export type ClaimableRedemptionsResponse = ApiResponse<{ items: ClaimableRedemption[] }>
+export type ClaimableRedemptionsResponse = ApiResponse<{
+  items: ClaimableRedemption[]
+}>
 
 /** 领取前的一次性人机校验挑战。 */
 export interface RedemptionChallenge {

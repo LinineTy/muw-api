@@ -99,7 +99,9 @@ describe('transformChannelToFormDefaults — 编辑回填 account_id', () => {
   })
 
   test('未绑定账户的渠道:account_id 为 null', () => {
-    const defaults = transformChannelToFormDefaults(channelWith({ account_id: 0 }))
+    const defaults = transformChannelToFormDefaults(
+      channelWith({ account_id: 0 })
+    )
     expect(defaults.account_id).toBeNull()
   })
 })

@@ -53,19 +53,19 @@ function SubscriptionsContent() {
             >
               <TabsList className='w-fit'>
                 <TabsTrigger value='plans'>{t('Plans')}</TabsTrigger>
-                <TabsTrigger value='all'>
-                  {t('All Subscriptions')}
-                </TabsTrigger>
+                <TabsTrigger value='all'>{t('All Subscriptions')}</TabsTrigger>
                 <TabsTrigger value='history'>
                   {t('History Subscriptions')}
                 </TabsTrigger>
               </TabsList>
               <div className='min-h-0 flex-1 pt-2'>
-                {{
-                  plans: <SubscriptionsTable />,
-                  all: <AdminSubscriptionsTable />,
-                  history: <AdminHistorySubscriptionsTable />,
-                }[tab]}
+                {
+                  {
+                    plans: <SubscriptionsTable />,
+                    all: <AdminSubscriptionsTable />,
+                    history: <AdminHistorySubscriptionsTable />,
+                  }[tab]
+                }
               </div>
             </Tabs>
           </div>

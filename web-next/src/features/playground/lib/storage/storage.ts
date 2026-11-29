@@ -16,10 +16,21 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { MESSAGE_STATUS, STORAGE_KEYS } from '../../constants'
 import i18next from 'i18next'
+
 import { useAuthStore } from '@/stores/auth-store'
-import type { Conversation, PlaygroundConfig, ParameterEnabled, Message } from '../../types'
+
+import { MESSAGE_STATUS, STORAGE_KEYS } from '../../constants'
+import type {
+  Conversation,
+  PlaygroundConfig,
+  ParameterEnabled,
+  Message,
+} from '../../types'
+import {
+  deriveConversationTitle,
+  createConversationWithMessages,
+} from '../conversation/conversation-utils'
 import {
   finalizeMessage,
   isAssistantMessagePending,
@@ -27,7 +38,6 @@ import {
 } from '../message/message-streaming-utils'
 import { completeAssistantTiming } from '../message/message-timing-utils'
 import { hasMessageContent } from '../message/message-utils'
-import { deriveConversationTitle, createConversationWithMessages } from '../conversation/conversation-utils'
 import {
   MAX_LOADED_MESSAGE_CHARS,
   MAX_LOADED_MESSAGES_CHARS,
@@ -424,7 +434,11 @@ export function loadConversations(): Conversation[] | null {
         valid.push(conversationsSchema.parse(item) as unknown as Conversation)
       } catch (error) {
         // eslint-disable-next-line no-console
-        console.warn('Skipped invalid conversation while loading:', (item as { id?: string } | null)?.id, error)
+        console.warn(
+          'Skipped invalid conversation while loading:',
+          (item as { id?: string } | null)?.id,
+          error
+        )
       }
     }
     return valid
@@ -452,7 +466,11 @@ export function saveConversations(conversations: Conversation[]): void {
         valid.push(parsed)
       } catch (error) {
         // eslint-disable-next-line no-console
-        console.warn('Skipped invalid conversation while saving:', conversation.id, error)
+        console.warn(
+          'Skipped invalid conversation while saving:',
+          conversation.id,
+          error
+        )
       }
     }
     writeStoredValue(STORAGE_KEYS.CONVERSATIONS, valid)

@@ -14,8 +14,8 @@ import { MOTION_TRANSITION, MOTION_VARIANTS } from '@/lib/motion'
 import { cn } from '@/lib/utils'
 
 import { useAppInstancesStore } from './instance-store'
-import { useCloseGuard } from './use-close-guard'
 import { getApp } from './manifest'
+import { useCloseGuard } from './use-close-guard'
 
 /**
  * 底部 Dock：已打开窗口的**图标球**（比状态栏按钮大一号，手感与窗口栏按钮一致）。
@@ -44,12 +44,8 @@ export function AppDock() {
   const activate = useAppInstancesStore((state) => state.activate)
   const minimize = useAppInstancesStore((state) => state.minimize)
   const restore = useAppInstancesStore((state) => state.restore)
-  const {
-    requestClose,
-    requestCloseOthers,
-    requestCloseAll,
-    closeConfirm,
-  } = useCloseGuard()
+  const { requestClose, requestCloseOthers, requestCloseAll, closeConfirm } =
+    useCloseGuard()
   const [hovered, setHovered] = useState<string | null>(null)
 
   if (instances.length === 0) return null
@@ -71,7 +67,7 @@ export function AppDock() {
       aria-label='Dock Windows'
       data-testid='dock'
       data-shell-surface='dock'
-      className='border-border/60 fixed bottom-2 left-1/2 layer-sidebar flex -translate-x-1/2 items-end gap-0.5 rounded-xl border bg-[var(--surface-panel)] px-1.5 py-1 shadow-[0_12px_40px_rgba(0,0,0,0.16)]'
+      className='border-border/60 layer-sidebar fixed bottom-2 left-1/2 flex -translate-x-1/2 items-end gap-0.5 rounded-xl border bg-[var(--surface-panel)] px-1.5 py-1 shadow-[0_12px_40px_rgba(0,0,0,0.16)]'
     >
       {instances.map((instance) => {
         const Icon = getApp(instance.appId)?.icon

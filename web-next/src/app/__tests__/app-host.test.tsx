@@ -61,7 +61,9 @@ describe('应用宿主（组件化形态）', () => {
   it('窗口里的 500 错误页点「返回首页」：关窗口 + 主层回首页，不把整页塞进窗口', async () => {
     const close = vi.spyOn(useAppInstancesStore.getState(), 'close')
     const shellNavigate = vi.fn()
-    const host = window as unknown as { __shellNavigate?: (href: string) => void }
+    const host = window as unknown as {
+      __shellNavigate?: (href: string) => void
+    }
     const previousNavigate = host.__shellNavigate
     host.__shellNavigate = shellNavigate
     useAuthStore.setState((state) => ({

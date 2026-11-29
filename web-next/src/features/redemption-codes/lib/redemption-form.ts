@@ -125,8 +125,7 @@ export function transformFormDataToPayload(
     // 邀请码不携带额度，也不出现在领取页。
     assigned_user_id:
       type === REDEMPTION_TYPE.INVITE ? 0 : (data.assigned_user_id ?? 0),
-    listed:
-      type === REDEMPTION_TYPE.INVITE ? false : (data.listed ?? false),
+    listed: type === REDEMPTION_TYPE.INVITE ? false : (data.listed ?? false),
     remark: type === REDEMPTION_TYPE.INVITE ? '' : (data.remark ?? ''),
   }
 }

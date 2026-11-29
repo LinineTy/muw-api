@@ -86,11 +86,14 @@ export function MessageMetadata(props: MessageMetadataProps) {
         <>
           {hasLeadingItem && <span aria-hidden='true'>·</span>}
           <span>
-            {t('{{prompt}} prompt · {{completion}} completion · {{total}} total', {
-              prompt: usage.promptTokens,
-              completion: usage.completionTokens,
-              total: usage.totalTokens,
-            })}
+            {t(
+              '{{prompt}} prompt · {{completion}} completion · {{total}} total',
+              {
+                prompt: usage.promptTokens,
+                completion: usage.completionTokens,
+                total: usage.totalTokens,
+              }
+            )}
           </span>
         </>
       )}

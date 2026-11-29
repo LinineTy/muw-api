@@ -20,7 +20,11 @@ import { ListChecks, Plus } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '@/components/ui/button'
-import { MobileToggleMenu, ToggleMenuItem, TogglePill } from '@/components/ui/responsive-toggle'
+import {
+  MobileToggleMenu,
+  ToggleMenuItem,
+  TogglePill,
+} from '@/components/ui/responsive-toggle'
 
 import { useUsers } from './users-provider'
 

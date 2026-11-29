@@ -20,9 +20,9 @@ describe('registerFormSchema 的邮箱字段', () => {
   it('填了就必须是邮箱格式（不再靠提交时 toast 兜底）', () => {
     const bad = parseEmail('not-an-email')
     expect(bad.success).toBe(false)
-    expect(
-      bad.error?.issues.some((issue) => issue.path[0] === 'email')
-    ).toBe(true)
+    expect(bad.error?.issues.some((issue) => issue.path[0] === 'email')).toBe(
+      true
+    )
   })
 
   it('正常邮箱通过', () => {

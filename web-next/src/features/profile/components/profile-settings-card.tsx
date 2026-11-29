@@ -73,7 +73,10 @@ export function ProfileSettingsCard({
   }, [profile])
 
   const updateField = useCallback(
-    <K extends keyof UserSettingsForm>(field: K, value: UserSettingsForm[K]) => {
+    <K extends keyof UserSettingsForm>(
+      field: K,
+      value: UserSettingsForm[K]
+    ) => {
       setSettings((prev) => ({ ...prev, [field]: value }))
     },
     []
@@ -127,7 +130,9 @@ export function ProfileSettingsCard({
           className='flex flex-col gap-4'
         >
           <TabsList className='max-w-full flex-wrap justify-start group-data-horizontal/tabs:h-auto'>
-            <TabsTrigger value='notifications'>{t('Notifications')}</TabsTrigger>
+            <TabsTrigger value='notifications'>
+              {t('Notifications')}
+            </TabsTrigger>
             <TabsTrigger value='preferences'>{t('Preferences')}</TabsTrigger>
             <TabsTrigger value='language'>
               {t('Language Preferences')}

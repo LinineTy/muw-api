@@ -26,8 +26,8 @@ import {
 import { Switch } from '@/components/ui/switch'
 
 import * as api from './api'
-import { RateLimitOverview } from './rate-limit-overview'
 import { SCOPES } from './rate-limit-meta'
+import { RateLimitOverview } from './rate-limit-overview'
 import type { ModelGroup } from './types'
 
 const LEVELS = SCOPES
@@ -172,7 +172,6 @@ export function RateLimits({
 
   const groupName = (id: number) =>
     groups.find((group) => group.id === id)?.name ?? `#${id}`
-
 
   const numberField = (
     label: string,

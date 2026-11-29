@@ -125,11 +125,7 @@ export function usePayment() {
 
         const launch = response.data as PaymentLaunchResult | undefined
 
-        if (
-          launch?.mode === 'qrcode' &&
-          launch.qr_code &&
-          launch.trade_no
-        ) {
+        if (launch?.mode === 'qrcode' && launch.qr_code && launch.trade_no) {
           setQrPayment({
             tradeNo: launch.trade_no,
             qrCode: launch.qr_code,

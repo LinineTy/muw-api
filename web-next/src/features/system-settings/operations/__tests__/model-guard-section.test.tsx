@@ -96,10 +96,16 @@ describe('ModelGuardSection', () => {
     // 默认是模型：有「模型」标签、没有「渠道」
     expect(screen.getByText('Models')).toBeVisible()
 
-    await userEvent.click(dialog.querySelectorAll('[data-slot="select-trigger"]')[0] as HTMLElement)
-    await userEvent.click(await screen.findByRole('option', { name: 'Channel' }))
+    await userEvent.click(
+      dialog.querySelectorAll('[data-slot="select-trigger"]')[0] as HTMLElement
+    )
+    await userEvent.click(
+      await screen.findByRole('option', { name: 'Channel' })
+    )
 
-    await waitFor(() => expect(screen.getByPlaceholderText('Pick channels')).toBeVisible())
+    await waitFor(() =>
+      expect(screen.getByPlaceholderText('Pick channels')).toBeVisible()
+    )
   })
 
   it('余量规则不选账户时拦下保存', async () => {
@@ -115,7 +121,9 @@ describe('ModelGuardSection', () => {
     const dialog = await screen.findByRole('dialog')
 
     // 触发条件切到「编码套餐余量」
-    await userEvent.click(dialog.querySelectorAll('[data-slot="select-trigger"]')[1] as HTMLElement)
+    await userEvent.click(
+      dialog.querySelectorAll('[data-slot="select-trigger"]')[1] as HTMLElement
+    )
     await userEvent.click(
       await screen.findByRole('option', { name: 'Coding plan usage' })
     )
@@ -123,11 +131,11 @@ describe('ModelGuardSection', () => {
     // 选一个模型（手填），然后直接保存
     const modelInput = screen.getByPlaceholderText('Pick models')
     await userEvent.type(modelInput, 'GLM-5.3')
-    await userEvent.click(await screen.findByRole('option', { name: /GLM-5\.3/ }))
-
     await userEvent.click(
-      screen.getByRole('button', { name: /Save|保存/ })
+      await screen.findByRole('option', { name: /GLM-5\.3/ })
     )
+
+    await userEvent.click(screen.getByRole('button', { name: /Save|保存/ }))
 
     // 没有 Toast 容器（sonner 不在测试树里），只断言「没发请求 + 弹窗还开着」
     expect(put).not.toHaveBeenCalled()

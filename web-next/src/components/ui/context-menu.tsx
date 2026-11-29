@@ -64,7 +64,7 @@ function ContextMenuContent({
     <ContextMenuPrimitive.Portal>
       {/* 浮层压在最上层:右键菜单挂在 Dock 窗口球上,也要压过抽屉面板 */}
       <ContextMenuPrimitive.Positioner
-        className='isolate layer-popup outline-none'
+        className='layer-popup isolate outline-none'
         align={align}
         alignOffset={alignOffset}
         side={side}

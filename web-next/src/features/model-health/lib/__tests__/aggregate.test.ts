@@ -37,7 +37,14 @@ function row(over: Partial<ModelHealthRow>): ModelHealthRow {
 describe('aggregateModel', () => {
   it('成功率走技术口径：请求侧错误不进分母、审核计成功', () => {
     const stats = aggregateModel([
-      row({ channel_id: 1, test_count: 4, success_count: 1, client_error_count: 1, upstream_error_count: 1, moderation_count: 1 }),
+      row({
+        channel_id: 1,
+        test_count: 4,
+        success_count: 1,
+        client_error_count: 1,
+        upstream_error_count: 1,
+        moderation_count: 1,
+      }),
     ])
     // (成功1 + 审核1) / (4 - client1) = 66.7
     expect(stats.successRate).toBeCloseTo(66.7, 1)
@@ -58,9 +65,24 @@ describe('aggregateModel', () => {
 
   it('渠道数去重、最近探测取最大值；无有效样本时成功率按 100', () => {
     const stats = aggregateModel([
-      row({ channel_id: 1, test_count: 1, client_error_count: 1, last_test_time: 100 }),
-      row({ channel_id: 1, test_count: 1, client_error_count: 1, last_test_time: 200 }),
-      row({ channel_id: 2, test_count: 1, client_error_count: 1, last_test_time: 150 }),
+      row({
+        channel_id: 1,
+        test_count: 1,
+        client_error_count: 1,
+        last_test_time: 100,
+      }),
+      row({
+        channel_id: 1,
+        test_count: 1,
+        client_error_count: 1,
+        last_test_time: 200,
+      }),
+      row({
+        channel_id: 2,
+        test_count: 1,
+        client_error_count: 1,
+        last_test_time: 150,
+      }),
     ])
     expect(stats.channelCount).toBe(2)
     expect(stats.lastTestTime).toBe(200)
@@ -71,8 +93,34 @@ describe('aggregateModel', () => {
 describe('mergeBuckets', () => {
   it('按桶起点相加，延迟按条数加权，结果按时间升序', () => {
     const merged = mergeBuckets([
-      row({ channel_id: 1, trend: [bucket({ start: 0, test_count: 2, success_count: 2, avg_response_time: 100 }), bucket({ start: 600, test_count: 1, upstream_error_count: 1, avg_response_time: 300 })] }),
-      row({ channel_id: 2, trend: [bucket({ start: 0, test_count: 1, upstream_error_count: 1, avg_response_time: 400 })] }),
+      row({
+        channel_id: 1,
+        trend: [
+          bucket({
+            start: 0,
+            test_count: 2,
+            success_count: 2,
+            avg_response_time: 100,
+          }),
+          bucket({
+            start: 600,
+            test_count: 1,
+            upstream_error_count: 1,
+            avg_response_time: 300,
+          }),
+        ],
+      }),
+      row({
+        channel_id: 2,
+        trend: [
+          bucket({
+            start: 0,
+            test_count: 1,
+            upstream_error_count: 1,
+            avg_response_time: 400,
+          }),
+        ],
+      }),
     ])
     expect(merged).toHaveLength(2)
     expect(merged[0].start).toBe(0)

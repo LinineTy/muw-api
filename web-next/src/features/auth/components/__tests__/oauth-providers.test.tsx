@@ -19,7 +19,9 @@ const ALL_PROVIDERS: Partial<SystemStatus> = {
 
 // 图标是内联 SVG（自带文案节点），textContent 会把它和按钮文案连在一起，所以用包含判断。
 const renderedLabels = () =>
-  screen.getAllByRole('button').map((button) => button.textContent?.trim() ?? '')
+  screen
+    .getAllByRole('button')
+    .map((button) => button.textContent?.trim() ?? '')
 
 const expectLabels = (expected: string[]) => {
   const labels = renderedLabels()

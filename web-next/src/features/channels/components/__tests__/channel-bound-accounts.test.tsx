@@ -34,7 +34,11 @@ vi.mock('@tanstack/react-router', async (importOriginal) => ({
 const originalAuth = useAuthStore.getState().auth
 let client: QueryClient
 /** 可绑定账户列表：用例按需调整（默认给一个可绑账户） */
-let accountItems: { account: typeof boundAccount; channel_count: number; referenced: boolean }[] = []
+let accountItems: {
+  account: typeof boundAccount
+  channel_count: number
+  referenced: boolean
+}[] = []
 
 const videoPlugin = {
   key: 'video-a',
@@ -71,7 +75,9 @@ function Harness() {
 }
 
 beforeEach(() => {
-  accountItems = [{ account: boundAccount, channel_count: 0, referenced: false }]
+  accountItems = [
+    { account: boundAccount, channel_count: 0, referenced: false },
+  ]
   client = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   })
@@ -160,7 +166,9 @@ test('绑定账户后：绑定行信息完整，提交 payload 走 account_bindi
   await openPluginDraft(user)
 
   await user.click(addAccountTrigger())
-  await user.click(await screen.findByRole('option', { name: '账户甲 · OpenAI' }))
+  await user.click(
+    await screen.findByRole('option', { name: '账户甲 · OpenAI' })
+  )
 
   // 绑定行：序号 + 名称 + 类型 + 打码 key + 图标操作 + 启停
   expect(screen.getByText('账户甲')).toBeVisible()
@@ -202,7 +210,9 @@ test('切「手动填写」会清空已绑账户并渲染渠道侧凭证输入',
   await openPluginDraft(user)
 
   await user.click(addAccountTrigger())
-  await user.click(await screen.findByRole('option', { name: '账户甲 · OpenAI' }))
+  await user.click(
+    await screen.findByRole('option', { name: '账户甲 · OpenAI' })
+  )
   expect(screen.getByText('账户甲')).toBeVisible()
 
   await user.click(screen.getByRole('button', { name: 'Manual entry' }))

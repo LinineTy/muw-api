@@ -26,16 +26,16 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
-import { useCopyToClipboard } from '@/hooks/use-copy-to-clipboard'
-import { formatNumber } from '@/lib/format'
 import {
   formatTimestamp,
   getPaymentMethodName,
   getStatusConfig,
 } from '@/features/wallet/lib/billing'
+import { useCopyToClipboard } from '@/hooks/use-copy-to-clipboard'
+import { formatNumber } from '@/lib/format'
 
-import { useSpaceOrders } from '../hooks/use-space-orders'
 import { usePaymentMethodOptions } from '../hooks/use-payment-method-options'
+import { useSpaceOrders } from '../hooks/use-space-orders'
 import type { SpaceOrderRecord } from '../types'
 
 /**
@@ -54,16 +54,20 @@ export function SpaceOrdersTab() {
 
   const statusFilter = useMemo(
     () =>
-      (columnFilters.find((f) => f.id === 'status')?.value as
-        | string[]
-        | undefined)?.[0] ?? '',
+      (
+        columnFilters.find((f) => f.id === 'status')?.value as
+          | string[]
+          | undefined
+      )?.[0] ?? '',
     [columnFilters]
   )
   const methodFilter = useMemo(
     () =>
-      (columnFilters.find((f) => f.id === 'payment_method')?.value as
-        | string[]
-        | undefined)?.[0] ?? '',
+      (
+        columnFilters.find((f) => f.id === 'payment_method')?.value as
+          | string[]
+          | undefined
+      )?.[0] ?? '',
     [columnFilters]
   )
 

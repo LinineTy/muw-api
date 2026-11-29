@@ -301,9 +301,7 @@ test('上游模型下拉展开时拉取真实上游模型，有上游列表就�
     expect(screen.queryByText('upstream-live-model')).not.toBeInTheDocument()
   )
   await user.click(screen.getByDisplayValue('upstream-a'))
-  await waitFor(() =>
-    expect(fetchUpstreamModelsMock).toHaveBeenCalledTimes(2)
-  )
+  await waitFor(() => expect(fetchUpstreamModelsMock).toHaveBeenCalledTimes(2))
 })
 
 test('拉不到上游模型时如实说没获取到，不拿站点模型目录凑数', async () => {

@@ -26,7 +26,10 @@ describe('theme bridge', () => {
   it('carries the site name from the cached status', () => {
     window.localStorage.setItem(
       'status',
-      JSON.stringify({ system_name: '  Muw API  ', logo: 'https://example.test/logo.png' })
+      JSON.stringify({
+        system_name: '  Muw API  ',
+        logo: 'https://example.test/logo.png',
+      })
     )
     try {
       const tokens = readThemeTokens()

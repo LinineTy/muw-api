@@ -1,12 +1,12 @@
 // @muw-owned
 import { describe, expect, it } from 'vitest'
 
+import type { ChannelModelSettingForm } from '../../types'
 import {
   channelFormSchema,
   serializeModelSettings,
   syncModelSettings,
 } from '../channel-form'
-import type { ChannelModelSettingForm } from '../../types'
 
 describe('syncModelSettings', () => {
   it('keeps rows still selected and drops deselected ones', () => {

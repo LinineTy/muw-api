@@ -14,11 +14,13 @@ const deleteUserChannelBlock = vi.fn()
 const searchUsers = vi.fn()
 
 vi.mock('@/features/channels/api', () => ({
-  listChannelBlockedUsers: (...args: unknown[]) => listChannelBlockedUsers(...args),
+  listChannelBlockedUsers: (...args: unknown[]) =>
+    listChannelBlockedUsers(...args),
 }))
 vi.mock('@/features/users/api', () => ({
   addUserChannelBlock: (...args: unknown[]) => addUserChannelBlock(...args),
-  deleteUserChannelBlock: (...args: unknown[]) => deleteUserChannelBlock(...args),
+  deleteUserChannelBlock: (...args: unknown[]) =>
+    deleteUserChannelBlock(...args),
   searchUsers: (...args: unknown[]) => searchUsers(...args),
 }))
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
@@ -42,9 +44,8 @@ function renderSection(channelId = 12) {
   )
 }
 
-const { ChannelAccessBlockSection } = await import(
-  '../channel-access-block-section'
-)
+const { ChannelAccessBlockSection } =
+  await import('../channel-access-block-section')
 
 describe('渠道侧禁用名单', () => {
   beforeEach(() => {

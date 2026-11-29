@@ -2,8 +2,8 @@
 import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, expect, test, vi } from 'vitest'
 
-import type { PricingModel } from '../types'
 import { ModelCard } from '../components/model-card'
+import type { PricingModel } from '../types'
 
 vi.mock('@/lib/lobe-icon', () => ({ getLobeIcon: () => null }))
 

@@ -64,7 +64,13 @@ export function useActivationPow() {
         let nonce: string
         if (worker) {
           try {
-            nonce = await solveWithWorker(worker, challenge, bits, onProgress, cancelRef)
+            nonce = await solveWithWorker(
+              worker,
+              challenge,
+              bits,
+              onProgress,
+              cancelRef
+            )
           } catch {
             // Worker 异常时退回主线程重算
             nonce = await solveActivationPoWInline(challenge, bits, {

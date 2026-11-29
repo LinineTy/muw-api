@@ -30,10 +30,7 @@ import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 
 import { useOAuthLogin } from '../hooks/use-oauth-login'
-import {
-  AUTH_PRIMARY_BUTTON,
-  AUTH_SECONDARY_BUTTON,
-} from '../lib/auth-styles'
+import { AUTH_PRIMARY_BUTTON, AUTH_SECONDARY_BUTTON } from '../lib/auth-styles'
 import type { SystemStatus } from '../types'
 
 type OAuthProvidersProps = {

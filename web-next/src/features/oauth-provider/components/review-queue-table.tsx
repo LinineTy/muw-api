@@ -280,25 +280,25 @@ export function ReviewQueueTable() {
             {reviewTarget?.action === 'approve' ? (
               <>
                 <div className='flex flex-col gap-1.5'>
-                <Label htmlFor='oauth-review-groups'>
-                  {t('Allowed groups')}
-                </Label>
-                <MultiSelect
-                  id='oauth-review-groups'
-                  options={groupOptions.map((group) => ({
-                    label: group,
-                    value: group,
-                  }))}
-                  selected={allowedGroups}
-                  onChange={setAllowedGroups}
-                  placeholder={t('Leave empty to allow every group')}
-                  allowCreate
-                />
-                <span className='text-muted-foreground text-xs'>
-                  {t(
-                    'Users outside these groups cannot sign in with this application.'
-                  )}
-                </span>
+                  <Label htmlFor='oauth-review-groups'>
+                    {t('Allowed groups')}
+                  </Label>
+                  <MultiSelect
+                    id='oauth-review-groups'
+                    options={groupOptions.map((group) => ({
+                      label: group,
+                      value: group,
+                    }))}
+                    selected={allowedGroups}
+                    onChange={setAllowedGroups}
+                    placeholder={t('Leave empty to allow every group')}
+                    allowCreate
+                  />
+                  <span className='text-muted-foreground text-xs'>
+                    {t(
+                      'Users outside these groups cannot sign in with this application.'
+                    )}
+                  </span>
                 </div>
                 <div className='flex items-start justify-between gap-3'>
                   <div className='flex flex-col gap-1'>

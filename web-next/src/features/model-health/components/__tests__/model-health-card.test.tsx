@@ -42,7 +42,9 @@ function renderCard(node: React.ReactNode) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   })
-  return render(<QueryClientProvider client={client}>{node}</QueryClientProvider>)
+  return render(
+    <QueryClientProvider client={client}>{node}</QueryClientProvider>
+  )
 }
 
 describe('ModelHealthCard', () => {

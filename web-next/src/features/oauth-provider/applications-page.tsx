@@ -68,7 +68,7 @@ export function OAuthApplicationsPage() {
           </Button>
         </SectionPageLayout.Actions>
         <SectionPageLayout.Content>
-          <div className='grid h-full min-h-0 grid-rows-[auto_minmax(0,1fr)] gap-4 @md/content:gap-5 @xl/content:grid-rows-[minmax(0,1fr)] @xl/content:grid-cols-[minmax(200px,260px)_minmax(0,1fr)]'>
+          <div className='grid h-full min-h-0 grid-rows-[auto_minmax(0,1fr)] gap-4 @md/content:gap-5 @xl/content:grid-cols-[minmax(200px,260px)_minmax(0,1fr)] @xl/content:grid-rows-[minmax(0,1fr)]'>
             <aside
               aria-label={t('Statistics')}
               className='min-h-0 min-w-0 overflow-y-auto'
@@ -91,9 +91,13 @@ export function OAuthApplicationsPage() {
                 <TabsTrigger value='authorizations' className='shrink-0'>
                   {t('Authorization records')}
                 </TabsTrigger>
-                <TabsTrigger value='usage' className='shrink-0'>{t('Usage')}</TabsTrigger>
+                <TabsTrigger value='usage' className='shrink-0'>
+                  {t('Usage')}
+                </TabsTrigger>
                 {isAdmin ? (
-                  <TabsTrigger value='calls' className='shrink-0'>{t('Call records')}</TabsTrigger>
+                  <TabsTrigger value='calls' className='shrink-0'>
+                    {t('Call records')}
+                  </TabsTrigger>
                 ) : null}
                 {isAdmin ? (
                   <TabsTrigger value='review' className='shrink-0'>

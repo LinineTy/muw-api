@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { Button } from '@/components/ui/button'
 import {
   Dialog,
   DialogContent,
@@ -10,7 +11,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
-import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import { cn } from '@/lib/utils'
 
@@ -83,12 +83,12 @@ export function SensitiveWordsImportDialog({
     () => (raw.trim() ? parseSensitiveWords(raw) : null),
     [raw]
   )
-  const existingCount = useMemo(() => countWords(existingWords), [existingWords])
-  const riskCount = parsed?.riskIndices.length ?? 0
-  const riskSet = useMemo(
-    () => new Set(parsed?.riskIndices ?? []),
-    [parsed]
+  const existingCount = useMemo(
+    () => countWords(existingWords),
+    [existingWords]
   )
+  const riskCount = parsed?.riskIndices.length ?? 0
+  const riskSet = useMemo(() => new Set(parsed?.riskIndices ?? []), [parsed])
 
   const handleFile = async (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
@@ -105,14 +105,16 @@ export function SensitiveWordsImportDialog({
 
   const apply = () => {
     if (!parsed) return
-    const final = replace ? parsed.words : mergeWords(existingWords, parsed.words)
+    const final = replace
+      ? parsed.words
+      : mergeWords(existingWords, parsed.words)
     onApply(final)
     onOpenChange(false)
   }
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className='sm:max-w-lg max-h-[85vh] overflow-y-auto overflow-x-hidden'>
+      <DialogContent className='max-h-[85vh] overflow-x-hidden overflow-y-auto sm:max-w-lg'>
         <DialogHeader>
           <DialogTitle>{t('Import sensitive keywords')}</DialogTitle>
           <DialogDescription>

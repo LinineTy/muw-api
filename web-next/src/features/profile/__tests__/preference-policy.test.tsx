@@ -97,7 +97,9 @@ describe('admin preference policy', () => {
     })
     openPreferencesTab()
 
-    const accept = screen.getByRole('switch', { name: 'Accept Unpriced Models' })
+    const accept = screen.getByRole('switch', {
+      name: 'Accept Unpriced Models',
+    })
     expect(accept).toBeChecked()
     expect(accept).not.toHaveAttribute('data-disabled')
     fireEvent.click(accept)
@@ -117,7 +119,11 @@ describe('admin preference policy', () => {
   })
 
   it('普通用户看不到管理员专属偏好项', () => {
-    renderCard({ ...baseProfile, role: ROLE.USER, preference_policy: { force_on: [], locked: [] } })
+    renderCard({
+      ...baseProfile,
+      role: ROLE.USER,
+      preference_policy: { force_on: [], locked: [] },
+    })
     openPreferencesTab()
 
     expect(

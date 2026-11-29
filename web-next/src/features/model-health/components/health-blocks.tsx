@@ -133,7 +133,9 @@ export function HealthBlocks({
                     <>
                       <span>
                         {t(
-                          bucket.test_count === 1 ? '{{n}} test' : '{{n}} tests',
+                          bucket.test_count === 1
+                            ? '{{n}} test'
+                            : '{{n}} tests',
                           { n: formatNumber(bucket.test_count) }
                         )}
                       </span>

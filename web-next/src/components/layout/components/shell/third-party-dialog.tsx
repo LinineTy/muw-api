@@ -21,7 +21,13 @@ import {
 } from '@/features/chat/lib/chat-links'
 
 /** 行尾指示：拉起中转圈、http 客户端 →、本地客户端 ↗ */
-function RowTrailing({ type, loading }: { type: ChatPreset['type']; loading: boolean }) {
+function RowTrailing({
+  type,
+  loading,
+}: {
+  type: ChatPreset['type']
+  loading: boolean
+}) {
   if (loading) {
     return (
       <Loader2

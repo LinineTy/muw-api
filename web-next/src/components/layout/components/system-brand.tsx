@@ -25,9 +25,9 @@ import {
   SidebarMenuItem,
 } from '@/components/ui/sidebar'
 import { useVersionBadge } from '@/features/system-update/use-version-badge'
-import { DEFAULT_SYSTEM_NAME } from '@/lib/constants'
 import { useStatus } from '@/hooks/use-status'
 import { useSystemConfig } from '@/hooks/use-system-config'
+import { DEFAULT_SYSTEM_NAME } from '@/lib/constants'
 import { cn } from '@/lib/utils'
 
 type SystemBrandProps = {
@@ -60,7 +60,9 @@ export function SystemBrand(props: SystemBrandProps) {
       <span
         aria-hidden='true'
         title={
-          versionBadgeState === 'update' ? t('New version available') : undefined
+          versionBadgeState === 'update'
+            ? t('New version available')
+            : undefined
         }
         className={cn(
           'ring-background absolute -end-0.5 -bottom-0.5 size-1.5 rounded-full ring-2',

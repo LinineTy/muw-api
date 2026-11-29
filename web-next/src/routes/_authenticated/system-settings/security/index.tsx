@@ -20,6 +20,8 @@ import { createFileRoute } from '@tanstack/react-router'
 
 import { SettingsGroupSections } from '@/features/system-settings/overview/group-sections'
 
-export const Route = createFileRoute('/_authenticated/system-settings/security/')({
+export const Route = createFileRoute(
+  '/_authenticated/system-settings/security/'
+)({
   component: () => <SettingsGroupSections groupId='security' />,
 })

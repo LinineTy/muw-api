@@ -71,10 +71,7 @@ export function RedemptionDialog({
           >
             {t('Cancel')}
           </Button>
-          <Button
-            onClick={handleConfirm}
-            disabled={redeeming || !code.trim()}
-          >
+          <Button onClick={handleConfirm} disabled={redeeming || !code.trim()}>
             {redeeming && <Loader2 className='mr-2 h-4 w-4 animate-spin' />}
             {t('Redeem')}
           </Button>
@@ -123,7 +120,9 @@ export function RedemptionDialog({
                       {item.expired_time > 0 && (
                         <span>
                           · {t('Expires')}{' '}
-                          {new Date(item.expired_time * 1000).toLocaleDateString()}
+                          {new Date(
+                            item.expired_time * 1000
+                          ).toLocaleDateString()}
                         </span>
                       )}
                     </div>

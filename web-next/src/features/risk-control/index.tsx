@@ -3113,7 +3113,10 @@ export function RiskControlPage() {
             <TabsTrigger value='stats'>{t('Statistics')}</TabsTrigger>
             <TabsTrigger value='markers'>{t('Markers')}</TabsTrigger>
           </TabsList>
-          <TabsContent value='overview' className='min-h-0 flex-1 overflow-y-auto'>
+          <TabsContent
+            value='overview'
+            className='min-h-0 flex-1 overflow-y-auto'
+          >
             <OverviewTab />
           </TabsContent>
           <TabsContent value='users' className='min-h-0 flex-1'>
@@ -3128,7 +3131,10 @@ export function RiskControlPage() {
           <TabsContent value='stats' className='min-h-0 flex-1 overflow-y-auto'>
             <StatsTab />
           </TabsContent>
-          <TabsContent value='markers' className='min-h-0 flex-1 overflow-y-auto'>
+          <TabsContent
+            value='markers'
+            className='min-h-0 flex-1 overflow-y-auto'
+          >
             <MarkersTab />
           </TabsContent>
         </Tabs>

@@ -3,7 +3,10 @@ import { api } from '@/lib/api'
 
 import type { ApiResponse, SpaceOrdersResponse } from './types'
 
-function isApiSuccess(response: { success?: boolean; message?: string }): boolean {
+function isApiSuccess(response: {
+  success?: boolean
+  message?: string
+}): boolean {
   return response.success === true || response.message === 'success'
 }
 

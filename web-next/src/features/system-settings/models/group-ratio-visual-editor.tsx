@@ -286,10 +286,7 @@ export const GroupRatioVisualEditor = memo(function GroupRatioVisualEditor({
   const registry = useMemo<RegistryEntry[]>(() => {
     const ratioMap = parseRatioMap(groupRatio)
     const topupMap = parseRatioMap(topupGroupRatio)
-    const names = new Set([
-      ...Object.keys(ratioMap),
-      ...Object.keys(topupMap),
-    ])
+    const names = new Set([...Object.keys(ratioMap), ...Object.keys(topupMap)])
     return [...names].map((name) => ({
       name,
       ratio: normalizeRatio(ratioMap[name]),
@@ -546,11 +543,7 @@ function GroupPricingTable({
     [modelGroupNameSet]
   )
   const [rows, setRows] = useState<GroupPricingRow[]>(() =>
-    buildGroupPricingRows(
-      groupRatio,
-      topupGroupRatio,
-      groupDescriptions
-    )
+    buildGroupPricingRows(groupRatio, topupGroupRatio, groupDescriptions)
   )
 
   useEffect(() => {
@@ -571,12 +564,7 @@ function GroupPricingTable({
         groupDescriptions
       )
     })
-  }, [
-    groupRatio,
-    topupGroupRatio,
-    groupDescriptions,
-    isModelGroupName,
-  ])
+  }, [groupRatio, topupGroupRatio, groupDescriptions, isModelGroupName])
 
   const emitRows = useCallback(
     (nextRows: GroupPricingRow[]) => {

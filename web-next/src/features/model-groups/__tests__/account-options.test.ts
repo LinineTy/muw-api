@@ -21,7 +21,9 @@ describe('rate limit option loaders', () => {
       page([{ account: { id: 7, name: 'acct-7' }, channel_count: 2 }], 1)
     )
 
-    await expect(listAccountOptions()).resolves.toEqual([{ id: 7, name: 'acct-7' }])
+    await expect(listAccountOptions()).resolves.toEqual([
+      { id: 7, name: 'acct-7' },
+    ])
     expect(get).toHaveBeenCalledWith('/api/account/', {
       params: { p: 1, page_size: 100 },
     })
@@ -44,7 +46,9 @@ describe('rate limit option loaders', () => {
 
   it('pages through channels and splits the model list', async () => {
     get
-      .mockResolvedValueOnce(page([{ id: 3, name: 'openai-a', models: 'gpt-4o, gpt-4o-mini' }], 2))
+      .mockResolvedValueOnce(
+        page([{ id: 3, name: 'openai-a', models: 'gpt-4o, gpt-4o-mini' }], 2)
+      )
       .mockResolvedValueOnce(page([{ id: 4, name: 'openai-b' }], 2))
 
     await expect(listChannelOptions()).resolves.toEqual([

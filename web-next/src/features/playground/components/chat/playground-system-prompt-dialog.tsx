@@ -16,7 +16,11 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 
-import { deleteSystemPreset, loadSystemPresets, saveSystemPreset } from '../../lib'
+import {
+  deleteSystemPreset,
+  loadSystemPresets,
+  saveSystemPreset,
+} from '../../lib'
 import type { SystemPreset } from '../../types'
 
 type PlaygroundSystemPromptDialogProps = {
@@ -118,7 +122,9 @@ export function PlaygroundSystemPromptDialog({
                       aria-label={t('Delete')}
                       className='size-5 shrink-0'
                       onClick={() =>
-                        setPresets((prev) => deleteSystemPreset(prev, preset.id))
+                        setPresets((prev) =>
+                          deleteSystemPreset(prev, preset.id)
+                        )
                       }
                       size='icon-xs'
                       variant='ghost'
@@ -153,7 +159,11 @@ export function PlaygroundSystemPromptDialog({
           <Button onClick={handleClear} type='button' variant='ghost'>
             {t('Clear system prompt')}
           </Button>
-          <Button onClick={() => onOpenChange(false)} type='button' variant='outline'>
+          <Button
+            onClick={() => onOpenChange(false)}
+            type='button'
+            variant='outline'
+          >
             {t('Cancel')}
           </Button>
           <Button onClick={handleApply} type='button'>

@@ -1,13 +1,13 @@
 // @muw-owned
 import { describe, expect, test } from 'vitest'
 
+import { channelSchema } from '../../types'
 import {
   buildSettingJSON,
   CHANNEL_FORM_DEFAULT_VALUES,
   transformChannelToFormDefaults,
   type ChannelFormValues,
 } from '../channel-form'
-import { channelSchema } from '../../types'
 
 function formWith(overrides: Partial<ChannelFormValues>): ChannelFormValues {
   return {

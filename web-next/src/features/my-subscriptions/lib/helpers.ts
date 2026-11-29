@@ -1,8 +1,10 @@
+import type { UserSubscriptionRecord } from '@/features/subscriptions/types'
 // @muw-owned
 import type { PaymentMethod } from '@/features/wallet/types'
-import type { UserSubscriptionRecord } from '@/features/subscriptions/types'
 
-export function getEpayMethods(payMethods: PaymentMethod[] = []): PaymentMethod[] {
+export function getEpayMethods(
+  payMethods: PaymentMethod[] = []
+): PaymentMethod[] {
   return payMethods.filter((m) => m?.type)
 }
 
@@ -40,8 +42,7 @@ export function classifySubscriptionStatus(sub: UserSubscriptionRecord): {
   const subscription = sub?.subscription
   const now = Date.now() / 1000
   const isExpired =
-    (subscription?.end_time || 0) < now &&
-    subscription?.status !== 'cancelled'
+    (subscription?.end_time || 0) < now && subscription?.status !== 'cancelled'
   const isCancelled = subscription?.status === 'cancelled'
   const isActive =
     subscription?.status === 'active' && (subscription?.end_time || 0) >= now

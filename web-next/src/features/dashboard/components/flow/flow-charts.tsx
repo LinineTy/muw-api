@@ -732,7 +732,7 @@ export function FlowCharts(props: FlowChartsProps) {
             </div>
           </TooltipProvider>
         </div>
-        <div className='h-[560px] p-1.5 @md/content:h-[680px] @md/content:p-2 2xl:h-[760px]'>
+        <div className='h-[560px] p-1.5 2xl:h-[760px] @md/content:h-[680px] @md/content:p-2'>
           {chartContent}
         </div>
       </div>

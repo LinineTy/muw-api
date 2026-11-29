@@ -8,9 +8,7 @@ import { NotificationFields } from '../notification-fields'
 // 系统是否配了发信服务器：由 /api/status 提供，测试里可切换
 const statusState = vi.hoisted(() => ({ smtpConfigured: true }))
 // 站点层通道状态：默认全开，用例里按需关掉某条通道
-const siteChannels = vi.hoisted(
-  () => ({ disabled: [] as string[] })
-)
+const siteChannels = vi.hoisted(() => ({ disabled: [] as string[] }))
 vi.mock('../../../lib/self-notify', () => ({
   SELF_NOTIFY_KEY: ['self-notify-profile'],
   useSelfNotifyProfile: () => ({
@@ -77,9 +75,9 @@ describe('站点关闭的通道', () => {
 })
 
 describe('NotificationFields 按类型开关', () => {
-  it("余额提醒只留一行轻量状态，开关与阈值收进弹窗", () => {
+  it('余额提醒只留一行轻量状态，开关与阈值收进弹窗', () => {
     const changes: Array<[string, unknown]> = []
-    const form = formWith({ notify_types: ["email"] })
+    const form = formWith({ notify_types: ['email'] })
     render(
       <NotificationFields
         settings={form}
@@ -88,29 +86,29 @@ describe('NotificationFields 按类型开关', () => {
     )
 
     // 页面上只有状态胶囊，没有大开关和阈值输入框
-    expect(screen.getByText("Balance alert is on")).toBeInTheDocument()
+    expect(screen.getByText('Balance alert is on')).toBeInTheDocument()
     expect(
-      screen.queryByLabelText("Quota Warning Threshold")
+      screen.queryByLabelText('Quota Warning Threshold')
     ).not.toBeInTheDocument()
 
-    fireEvent.click(screen.getByText("Configure"))
-    const toggle = screen.getByRole("switch", { name: "Low balance reminder" })
+    fireEvent.click(screen.getByText('Configure'))
+    const toggle = screen.getByRole('switch', { name: 'Low balance reminder' })
     expect(toggle).toBeChecked()
     fireEvent.click(toggle)
-    expect(changes).toContainEqual(["quota_warning_enabled", false])
+    expect(changes).toContainEqual(['quota_warning_enabled', false])
   })
 
-  it("关掉后状态胶囊改为已关闭", () => {
+  it('关掉后状态胶囊改为已关闭', () => {
     render(
       <NotificationFields
         settings={formWith({
-          notify_types: ["email"],
+          notify_types: ['email'],
           quota_warning_enabled: false,
         })}
         onFieldChange={() => {}}
       />
     )
-    expect(screen.getByText("Balance alert is off")).toBeInTheDocument()
+    expect(screen.getByText('Balance alert is off')).toBeInTheDocument()
   })
 
   // 渠道通知与上游模型更新只对超级管理员展示

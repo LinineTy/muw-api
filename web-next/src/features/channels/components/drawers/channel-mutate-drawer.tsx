@@ -248,7 +248,6 @@ import { ModelRedirectPanel } from '../model-redirect-panel'
 import { NumericSpinnerInput } from '../numeric-spinner-input'
 import { ResponsesWebSocketSetting } from '../responses-websocket-setting'
 import { UpstreamModelSelection } from '../upstream-model-selection'
-import { ChannelAccessBlockSection } from './sections/channel-access-block-section'
 import { ChannelBoundAccounts } from './channel-bound-accounts'
 import {
   ChannelConfiguration,
@@ -262,6 +261,7 @@ import {
   ChannelEditorLoadingState,
   ChannelModelsSection,
 } from './sections'
+import { ChannelAccessBlockSection } from './sections/channel-access-block-section'
 
 type ChannelMutateDrawerProps = {
   open: boolean
@@ -4024,17 +4024,12 @@ export function ChannelMutateDrawer({
                   </Badge>
                 ))}
                 {hiddenAdvancedCustomRouteTypeCount > 0 && (
-                  <Badge
-                    variant='outline'
-                    title={advancedCustomRouteTypeTitle}
-                  >
+                  <Badge variant='outline' title={advancedCustomRouteTypeTitle}>
                     +{hiddenAdvancedCustomRouteTypeCount}
                   </Badge>
                 )}
                 {!advancedCustomStats.valid && (
-                  <Badge variant='destructive'>
-                    {t('Incomplete')}
-                  </Badge>
+                  <Badge variant='destructive'>{t('Incomplete')}</Badge>
                 )}
               </div>
             </div>
@@ -4359,55 +4354,55 @@ export function ChannelMutateDrawer({
                 />
               )}
 
-                          {currentType === 33 && (
-              <FormField
-                control={form.control}
-                name='aws_api_type'
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>{t('AWS API')}</FormLabel>
-                    <Select
-                      disabled={sensitiveLocked}
-                      items={[
-                        {
-                          value: 'invoke_model',
-                          label: t('InvokeModel (legacy)'),
-                        },
-                        {
-                          value: 'mantle',
-                          label: t('Mantle (Messages API)'),
-                        },
-                      ]}
-                      onValueChange={field.onChange}
-                      value={field.value ?? 'invoke_model'}
-                    >
-                      <FormControl>
-                        <SelectTrigger>
-                          <SelectValue />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent alignItemWithTrigger={false}>
-                        <SelectGroup>
-                          <SelectItem value='invoke_model'>
-                            {t('InvokeModel (legacy)')}
-                          </SelectItem>
-                          <SelectItem value='mantle'>
-                            {t('Mantle (Messages API)')}
-                          </SelectItem>
-                        </SelectGroup>
-                      </SelectContent>
-                    </Select>
-                    <FormDescription>
-                      {t(
-                        'Use Mantle for supported Claude models and automatic prompt caching. Keep InvokeModel for older models and Amazon Nova.'
-                      )}
-                    </FormDescription>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            )}
-{/* AWS (type 33) */}
+              {currentType === 33 && (
+                <FormField
+                  control={form.control}
+                  name='aws_api_type'
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>{t('AWS API')}</FormLabel>
+                      <Select
+                        disabled={sensitiveLocked}
+                        items={[
+                          {
+                            value: 'invoke_model',
+                            label: t('InvokeModel (legacy)'),
+                          },
+                          {
+                            value: 'mantle',
+                            label: t('Mantle (Messages API)'),
+                          },
+                        ]}
+                        onValueChange={field.onChange}
+                        value={field.value ?? 'invoke_model'}
+                      >
+                        <FormControl>
+                          <SelectTrigger>
+                            <SelectValue />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent alignItemWithTrigger={false}>
+                          <SelectGroup>
+                            <SelectItem value='invoke_model'>
+                              {t('InvokeModel (legacy)')}
+                            </SelectItem>
+                            <SelectItem value='mantle'>
+                              {t('Mantle (Messages API)')}
+                            </SelectItem>
+                          </SelectGroup>
+                        </SelectContent>
+                      </Select>
+                      <FormDescription>
+                        {t(
+                          'Use Mantle for supported Claude models and automatic prompt caching. Keep InvokeModel for older models and Amazon Nova.'
+                        )}
+                      </FormDescription>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              )}
+              {/* AWS (type 33) */}
               {currentType === 33 && (
                 <FormField
                   control={form.control}
@@ -4812,33 +4807,35 @@ export function ChannelMutateDrawer({
                 />
               )}
 
-              {currentType === CHANNEL_TYPE_ADVANCED_CUSTOM && advancedCustomField}
+              {currentType === CHANNEL_TYPE_ADVANCED_CUSTOM &&
+                advancedCustomField}
 
-              {!addressFromAccount && currentType !== CHANNEL_TYPE_OPENCODE_ZEN && (
-                <FormField
-                  control={form.control}
-                  name='keyless'
-                  render={({ field }) => (
-                    <FormItem className='flex items-center justify-between rounded-lg border p-3'>
-                      <div className='space-y-0.5'>
-                        <FormLabel>{t('Keyless access')}</FormLabel>
-                        <FormDescription>
-                          {t(
-                            'Send no Authorization or API key header. The upstream must allow anonymous access.'
-                          )}
-                        </FormDescription>
-                      </div>
-                      <FormControl>
-                        <Switch
-                          disabled={sensitiveLocked}
-                          checked={field.value === true}
-                          onCheckedChange={field.onChange}
-                        />
-                      </FormControl>
-                    </FormItem>
-                  )}
-                />
-              )}
+              {!addressFromAccount &&
+                currentType !== CHANNEL_TYPE_OPENCODE_ZEN && (
+                  <FormField
+                    control={form.control}
+                    name='keyless'
+                    render={({ field }) => (
+                      <FormItem className='flex items-center justify-between rounded-lg border p-3'>
+                        <div className='space-y-0.5'>
+                          <FormLabel>{t('Keyless access')}</FormLabel>
+                          <FormDescription>
+                            {t(
+                              'Send no Authorization or API key header. The upstream must allow anonymous access.'
+                            )}
+                          </FormDescription>
+                        </div>
+                        <FormControl>
+                          <Switch
+                            disabled={sensitiveLocked}
+                            checked={field.value === true}
+                            onCheckedChange={field.onChange}
+                          />
+                        </FormControl>
+                      </FormItem>
+                    )}
+                  />
+                )}
 
               {/* 凭证真相源在账户时，密钥输入区/Add Mode 整体收敛（对齐 main 的三元互斥） */}
               {!addressFromAccount && !formValues.keyless && (

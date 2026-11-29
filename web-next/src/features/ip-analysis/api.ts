@@ -19,7 +19,11 @@ export async function getIpUserRank(params: {
   merge_v6: number
   page: number
   page_size: number
-}): Promise<{ success: boolean; message?: string; data?: Paged<IpUserRankRow> }> {
+}): Promise<{
+  success: boolean
+  message?: string
+  data?: Paged<IpUserRankRow>
+}> {
   const res = await api.get('/api/ip_analysis/rank/users', { params })
   return res.data
 }
@@ -46,16 +50,13 @@ export async function getUserIpDetail(params: {
   message?: string
   data?: UserIpDetailRow[]
 }> {
-  const res = await api.get(
-    `/api/ip_analysis/user/${params.user_id}`,
-    {
-      params: {
-        days: params.days,
-        ip_version: params.ip_version,
-        merge_v6: params.merge_v6,
-      },
-    }
-  )
+  const res = await api.get(`/api/ip_analysis/user/${params.user_id}`, {
+    params: {
+      days: params.days,
+      ip_version: params.ip_version,
+      merge_v6: params.merge_v6,
+    },
+  })
   return res.data
 }
 

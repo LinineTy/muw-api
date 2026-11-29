@@ -5,9 +5,10 @@ import { toast } from 'sonner'
 
 import { Checkbox } from '@/components/ui/checkbox'
 import { Label } from '@/components/ui/label'
-import { useUpdateOption } from '../hooks/use-update-option'
+
 import { SettingsPageFormActions } from '../components/settings-page-context'
 import { SettingsSection } from '../components/settings-section'
+import { useUpdateOption } from '../hooks/use-update-option'
 
 type PreferencePolicy = {
   force_on: string[]
@@ -138,7 +139,7 @@ export function UserPreferencePolicySection({
       </p>
       <div className='min-w-0 space-y-3'>
         <div className='surface-tint-20 rounded-xl border px-3 py-2.5'>
-          <div className='flex items-center justify-between gap-3 text-xs font-medium text-muted-foreground'>
+          <div className='text-muted-foreground flex items-center justify-between gap-3 text-xs font-medium'>
             <span>{t('Preference')}</span>
             <div className='flex items-center gap-6 pr-1'>
               <span>{t('Force Enable')}</span>

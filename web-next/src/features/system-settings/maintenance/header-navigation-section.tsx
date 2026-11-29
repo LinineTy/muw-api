@@ -242,10 +242,7 @@ export function HeaderNavigationSection({
   ]
 
   const accessModules: Array<{
-    enabledKey:
-      | 'pricingEnabled'
-      | 'rankingsEnabled'
-      | 'modelHealthEnabled'
+    enabledKey: 'pricingEnabled' | 'rankingsEnabled' | 'modelHealthEnabled'
     requireAuthKey:
       | 'pricingRequireAuth'
       | 'rankingsRequireAuth'
@@ -293,7 +290,9 @@ export function HeaderNavigationSection({
       hideEntryKey: 'modelHealthHideEntry',
       requireAuthDependsOn: 'modelHealthEnabled',
       title: t('Model Health'),
-      description: t('Per-model health report page, reachable from the header navigation.'),
+      description: t(
+        'Per-model health report page, reachable from the header navigation.'
+      ),
       requireAuthTitle: t('Require login to view model health'),
       requireAuthDescription: t(
         'Visitors must authenticate before accessing the model health page.'

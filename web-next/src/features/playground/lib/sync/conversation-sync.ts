@@ -50,7 +50,9 @@ export function markConversationDeleted(clientId: string): void {
 /**
  * 拉取当前用户全部同步会话。返回 null 表示请求失败（保持本地可用）。
  */
-export async function pullServerConversations(): Promise<Conversation[] | null> {
+export async function pullServerConversations(): Promise<
+  Conversation[] | null
+> {
   try {
     const res = await api.get('/api/playground/conversations', {
       skipErrorHandler: true,
@@ -90,7 +92,9 @@ export async function pushServerConversation(
 /**
  * 删除服务端会话（软删）。
  */
-export async function deleteServerConversation(clientId: string): Promise<void> {
+export async function deleteServerConversation(
+  clientId: string
+): Promise<void> {
   await api.delete(
     `/api/playground/conversations/${encodeURIComponent(clientId)}`,
     { skipErrorHandler: true } as Record<string, unknown>
@@ -109,7 +113,9 @@ export function mergeConversations(
   deletedIds: string[] = []
 ): { merged: Conversation[]; dirtyIds: string[] } {
   const deleted = new Set(deletedIds)
-  const remoteById = new Map(remote.map((conversation) => [conversation.id, conversation]))
+  const remoteById = new Map(
+    remote.map((conversation) => [conversation.id, conversation])
+  )
   const mergedById = new Map<string, Conversation>()
   const dirtyIds: string[] = []
 

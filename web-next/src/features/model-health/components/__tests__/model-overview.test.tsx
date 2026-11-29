@@ -109,9 +109,7 @@ describe('ModelOverview', () => {
     expect(
       await screen.findAllByText(/^Not enough samples$|^样本不足$/)
     ).toHaveLength(1)
-    expect(
-      screen.getByText(/4 samples|统计 4 次/)
-    ).toBeInTheDocument()
+    expect(screen.getByText(/4 samples|统计 4 次/)).toBeInTheDocument()
     expect(
       screen.getByText(/At least 20 samples required|至少需要 20 次样本/)
     ).toBeInTheDocument()

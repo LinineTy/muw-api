@@ -47,7 +47,10 @@ export function ClaimConfirmDialog({
   cancelRef.current = pow.cancel
 
   const [phase, setPhase] = useState<Phase>('solving')
-  const [proof, setProof] = useState<{ challengeId: string; nonce: string } | null>(null)
+  const [proof, setProof] = useState<{
+    challengeId: string
+    nonce: string
+  } | null>(null)
   const runRef = useRef(0)
 
   const startVerification = useCallback(async () => {
@@ -139,14 +142,22 @@ export function ClaimConfirmDialog({
       contentHeight='auto'
       footer={
         <>
-          <Button variant='outline' onClick={close} disabled={phase === 'submitting'}>
+          <Button
+            variant='outline'
+            onClick={close}
+            disabled={phase === 'submitting'}
+          >
             {t('Cancel')}
           </Button>
           {phase === 'failed' ? (
-            <Button onClick={() => void startVerification()}>{t('Retry')}</Button>
+            <Button onClick={() => void startVerification()}>
+              {t('Retry')}
+            </Button>
           ) : (
             <Button onClick={() => void submit()} disabled={phase !== 'ready'}>
-              {phase === 'submitting' && <Loader2 className='mr-2 h-4 w-4 animate-spin' />}
+              {phase === 'submitting' && (
+                <Loader2 className='mr-2 h-4 w-4 animate-spin' />
+              )}
               {t('Confirm claim')}
             </Button>
           )}
@@ -158,16 +169,18 @@ export function ClaimConfirmDialog({
           <div className='space-y-1'>
             <div className='text-base font-medium'>{item.name}</div>
             {item.remark && (
-              <p className='text-muted-foreground text-sm whitespace-pre-wrap'>{item.remark}</p>
+              <p className='text-muted-foreground text-sm whitespace-pre-wrap'>
+                {item.remark}
+              </p>
             )}
           </div>
 
           <div className='text-muted-foreground flex flex-wrap items-center gap-x-2 gap-y-1 text-xs'>
-            <span className='text-foreground font-medium'>{formatQuota(item.quota)}</span>
+            <span className='text-foreground font-medium'>
+              {formatQuota(item.quota)}
+            </span>
             {!item.exclusive && item.remaining > 0 && (
-              <span>
-                · {t('{{count}} left', { count: item.remaining })}
-              </span>
+              <span>· {t('{{count}} left', { count: item.remaining })}</span>
             )}
             {item.expired_time > 0 && (
               <span>
@@ -187,7 +200,9 @@ export function ClaimConfirmDialog({
             {phase === 'ready' && (
               <>
                 <ShieldCheck className='text-primary h-4 w-4' />
-                <span className='text-muted-foreground'>{t('Verification passed')}</span>
+                <span className='text-muted-foreground'>
+                  {t('Verification passed')}
+                </span>
               </>
             )}
             {phase === 'failed' && (

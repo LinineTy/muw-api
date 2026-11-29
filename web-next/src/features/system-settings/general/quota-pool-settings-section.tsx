@@ -176,7 +176,10 @@ const parseActivityTiers = (raw: unknown): ActivityTierForm[] => {
   }
   if (!Array.isArray(list)) return []
   return list
-    .filter((item): item is Record<string, unknown> => !!item && typeof item === 'object')
+    .filter(
+      (item): item is Record<string, unknown> =>
+        !!item && typeof item === 'object'
+    )
     .map((item) => ({
       minDays: Number(item.min_days) || 0,
       rate: Math.round((Number(item.rate) || 0) * 100 * 100) / 100,
@@ -343,7 +346,9 @@ export function QuotaPoolSettingsSection({
 
     const tiersJson = JSON.stringify(
       values.activityTiers
-        .filter((tier) => Number.isFinite(tier.minDays) && Number.isFinite(tier.rate))
+        .filter(
+          (tier) => Number.isFinite(tier.minDays) && Number.isFinite(tier.rate)
+        )
         .slice()
         .sort((a, b) => a.minDays - b.minDays)
         .map((tier) => ({ min_days: tier.minDays, rate: tier.rate / 100 }))
@@ -1029,7 +1034,9 @@ export function QuotaPoolSettingsSection({
                             <Input type='number' min={1} {...field} />
                           </FormControl>
                           <FormDescription>
-                            {t('Only gaps within this many days can be repaired.')}
+                            {t(
+                              'Only gaps within this many days can be repaired.'
+                            )}
                           </FormDescription>
                           <FormMessage />
                         </FormItem>

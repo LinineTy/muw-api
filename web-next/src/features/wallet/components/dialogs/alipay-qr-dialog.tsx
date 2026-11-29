@@ -1,6 +1,6 @@
+import { Loader2 } from 'lucide-react'
 // @muw-owned
 import { QRCodeSVG } from 'qrcode.react'
-import { Loader2 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -108,7 +108,9 @@ export function AlipayQrDialog({
       open={open}
       onOpenChange={onOpenChange}
       title={t('Pay with Alipay')}
-      description={t('Scan the QR code with the Alipay app to finish the top-up')}
+      description={t(
+        'Scan the QR code with the Alipay app to finish the top-up'
+      )}
       contentClassName='sm:max-w-sm'
       footer={
         <Button

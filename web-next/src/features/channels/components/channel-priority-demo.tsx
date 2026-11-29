@@ -125,7 +125,7 @@ export function ChannelPriorityDemo(props: {
               role='presentation'
               animate={{ y: pointerY }}
               transition={{ duration: reduced ? 0 : 0.6 }}
-              className='absolute top-3 left-6 layer-3'
+              className='layer-3 absolute top-3 left-6'
             >
               <MousePointer2 className='fill-primary text-primary-foreground size-5 drop-shadow' />
             </motion.li>

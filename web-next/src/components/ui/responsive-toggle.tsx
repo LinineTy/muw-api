@@ -1,6 +1,6 @@
+import { MoreHorizontal } from 'lucide-react'
 // @muw-owned
 import type { ReactNode } from 'react'
-import { MoreHorizontal } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import {
@@ -21,7 +21,13 @@ type ToggleStateProps = {
 
 // TogglePill 桌面端开关 pill（hidden sm:flex）：icon + Label + Switch。
 // 与 ToggleMenuItem 配对使用，同一开关状态在移动端收进 "More Actions" 下拉。
-export function TogglePill({ id, label, icon, checked, onCheckedChange }: ToggleStateProps & { id: string }) {
+export function TogglePill({
+  id,
+  label,
+  icon,
+  checked,
+  onCheckedChange,
+}: ToggleStateProps & { id: string }) {
   return (
     <div className='hidden items-center gap-2 rounded-md border px-3 py-1.5 sm:flex'>
       {icon}
@@ -35,9 +41,18 @@ export function TogglePill({ id, label, icon, checked, onCheckedChange }: Toggle
 
 // ToggleMenuItem 移动端开关项（sm:hidden），需放在 DropdownMenuContent 内，与 TogglePill
 // 共用同一状态。样式照渠道页 "More Actions" 下拉里的开关项。
-export function ToggleMenuItem({ label, icon, checked, onCheckedChange }: ToggleStateProps) {
+export function ToggleMenuItem({
+  label,
+  icon,
+  checked,
+  onCheckedChange,
+}: ToggleStateProps) {
   return (
-    <DropdownMenuCheckboxItem className='sm:hidden' checked={checked} onCheckedChange={onCheckedChange}>
+    <DropdownMenuCheckboxItem
+      className='sm:hidden'
+      checked={checked}
+      onCheckedChange={onCheckedChange}
+    >
       {icon && <span className='mr-2'>{icon}</span>}
       {label}
     </DropdownMenuCheckboxItem>

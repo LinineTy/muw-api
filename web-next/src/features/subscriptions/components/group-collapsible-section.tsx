@@ -50,7 +50,9 @@ export function GroupCollapsibleSection({
         </span>
       </CollapsibleTrigger>
       <CollapsibleContent className='CollapsibleContent h-(--collapsible-panel-height) overflow-hidden'>
-        <div className={cn('grid grid-cols-1 gap-3 pt-3 pb-3', contentClassName)}>
+        <div
+          className={cn('grid grid-cols-1 gap-3 pt-3 pb-3', contentClassName)}
+        >
           {children}
         </div>
       </CollapsibleContent>

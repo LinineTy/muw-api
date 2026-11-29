@@ -69,8 +69,10 @@ function OAuthComponent() {
               search: buildLoginDeniedSearch(
                 denied,
                 res?.message,
-                sanitizeAuthRedirect(search?.redirect, window.location.origin) ??
-                  undefined
+                sanitizeAuthRedirect(
+                  search?.redirect,
+                  window.location.origin
+                ) ?? undefined
               ),
               replace: true,
             })

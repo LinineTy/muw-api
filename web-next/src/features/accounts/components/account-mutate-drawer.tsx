@@ -53,7 +53,6 @@ import {
   CODING_PLAN_PROVIDER_OPTIONS,
 } from '@/features/channels/constants'
 import { getKeyPromptForType } from '@/features/channels/lib/channel-utils'
-import { CodingPlanProviderLabel } from './coding-plan-provider-label'
 import { createProxy, listProxies } from '@/features/proxies/api'
 
 import {
@@ -74,6 +73,7 @@ import {
   writeAccountProxyId,
 } from '../setting'
 import { AccountMultiKeyManager } from './account-multi-key-manager'
+import { CodingPlanProviderLabel } from './coding-plan-provider-label'
 import {
   OpenDesignAuthorizeDialog,
   formatSessionExpiry,
@@ -737,13 +737,16 @@ export function AccountMutateDrawer({
                             )}
                           </p>
                           {authorizedInfo?.account ? (
-                            <p className='text-emerald-600 dark:text-emerald-400 text-xs'>
-                              {t('Authorized {{account}} · session expires {{date}}', {
-                                account: authorizedInfo.account,
-                                date: formatSessionExpiry(
-                                  authorizedInfo.expiresAt
-                                ),
-                              })}
+                            <p className='text-xs text-emerald-600 dark:text-emerald-400'>
+                              {t(
+                                'Authorized {{account}} · session expires {{date}}',
+                                {
+                                  account: authorizedInfo.account,
+                                  date: formatSessionExpiry(
+                                    authorizedInfo.expiresAt
+                                  ),
+                                }
+                              )}
                             </p>
                           ) : null}
                         </div>

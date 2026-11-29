@@ -63,7 +63,9 @@ function renderDialog() {
 describe('NotifyAccountsDialog', () => {
   beforeEach(() => {
     vi.restoreAllMocks()
-    vi.spyOn(api, 'get').mockResolvedValue({ data: { data: accounts } } as never)
+    vi.spyOn(api, 'get').mockResolvedValue({
+      data: { data: accounts },
+    } as never)
   })
 
   it('lists users with their channel state and keeps sending disabled until a selection', async () => {

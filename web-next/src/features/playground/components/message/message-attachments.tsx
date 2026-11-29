@@ -15,9 +15,7 @@ type MessageAttachmentsProps = {
  * authenticated API and shown as a data URL; failed loads (e.g. after TTL GC)
  * render a muted placeholder.
  */
-export function MessageAttachments({
-  attachments,
-}: MessageAttachmentsProps) {
+export function MessageAttachments({ attachments }: MessageAttachmentsProps) {
   if (!attachments || attachments.length === 0) {
     return null
   }
@@ -76,10 +74,7 @@ function AttachmentImage({ url }: { url: string }) {
   if (!dataUrl) {
     return (
       <div
-        className={cn(
-          baseClass,
-          'surface-tint-40 h-24 w-32 animate-pulse'
-        )}
+        className={cn(baseClass, 'surface-tint-40 h-24 w-32 animate-pulse')}
       />
     )
   }

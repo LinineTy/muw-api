@@ -40,10 +40,7 @@ vi.mock('@/components/profile-dropdown', () => ({
   ProfileDropdown: (props: { onNavigate?: (path: string) => void }) => {
     hoisted.captured.onNavigate = props.onNavigate
     return (
-      <button
-        type='button'
-        onClick={() => props.onNavigate?.('/profile')}
-      >
+      <button type='button' onClick={() => props.onNavigate?.('/profile')}>
         profile
       </button>
     )

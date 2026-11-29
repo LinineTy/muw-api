@@ -72,7 +72,9 @@ export async function getClaimableRedemptions(): Promise<ClaimableRedemptionsRes
 }
 
 /** 领取前领一份一次性人机校验挑战（校验关闭时 enabled=false）。 */
-export async function getRedemptionChallenge(): Promise<ApiResponse<RedemptionChallenge>> {
+export async function getRedemptionChallenge(): Promise<
+  ApiResponse<RedemptionChallenge>
+> {
   const res = await api.post('/api/user/redemptions/challenge')
   return res.data
 }
@@ -232,7 +234,9 @@ export async function completeSubscriptionOrder(
 /**
  * 管理员驳回/关闭待支付订阅订单（pending → expired）。
  */
-export async function rejectSubscriptionOrder(tradeNo: string): Promise<boolean> {
+export async function rejectSubscriptionOrder(
+  tradeNo: string
+): Promise<boolean> {
   const res = await api.post(
     '/api/subscription/admin/orders/reject',
     { trade_no: tradeNo },
@@ -252,9 +256,7 @@ export async function getQuotaPoolStatus(): Promise<ApiResponse> {
 /**
  * Get the user's per-day claim records for a month (calendar view)
  */
-export async function getQuotaPoolRecords(
-  month: string
-): Promise<ApiResponse> {
+export async function getQuotaPoolRecords(month: string): Promise<ApiResponse> {
   const res = await api.get(
     `/api/user/quota-pool/records?month=${encodeURIComponent(month)}`
   )

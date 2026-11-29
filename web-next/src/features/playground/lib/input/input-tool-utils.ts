@@ -16,11 +16,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import {
-  FileIcon,
-  ImageIcon,
-  type LucideIcon,
-} from 'lucide-react'
+import { FileIcon, ImageIcon, type LucideIcon } from 'lucide-react'
 
 type AttachmentAction = {
   action: string

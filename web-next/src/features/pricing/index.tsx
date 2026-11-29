@@ -98,9 +98,9 @@ export function Pricing() {
   )
 
   // 关闭时 selectedModel 立即变 null；保留最后一次选中的模型，抽屉留在树上跑完退场再消失。
-  const [lastModel, setLastModel] = useState<
-    NonNullable<typeof selectedModel> | null
-  >(null)
+  const [lastModel, setLastModel] = useState<NonNullable<
+    typeof selectedModel
+  > | null>(null)
   useEffect(() => {
     if (selectedModel) setLastModel(selectedModel)
   }, [selectedModel])

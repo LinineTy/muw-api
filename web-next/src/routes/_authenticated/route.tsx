@@ -49,8 +49,7 @@ export const Route = createFileRoute('/_authenticated')({
     // 壳内实例（context.appInstance 存在）照旧渲染自己的路由，不受影响。
     if (!context.appInstance) {
       const pathname = location.pathname
-      const inShell =
-        pathname === '/next' || pathname.startsWith('/next/')
+      const inShell = pathname === '/next' || pathname.startsWith('/next/')
       if (!inShell) {
         const app = matchAppByLegacyPath(pathname)
         throw redirect({

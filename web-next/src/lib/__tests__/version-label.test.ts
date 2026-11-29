@@ -1,10 +1,7 @@
 // @muw-owned
 import { describe, expect, test } from 'vitest'
 
-import {
-  formatVersionLabel,
-  parseVersionLabel,
-} from '@/lib/version-label'
+import { formatVersionLabel, parseVersionLabel } from '@/lib/version-label'
 
 // 假翻译器：只需要能拼出 build 段
 const t = ((key: string, options?: Record<string, unknown>) =>
@@ -39,7 +36,9 @@ describe('parseVersionLabel', () => {
 
 describe('formatVersionLabel', () => {
   test('full：日期 · 第几版', () => {
-    expect(formatVersionLabel('v26.09.18.muw.1', t)).toBe('2026-09-18 · 第 1 版')
+    expect(formatVersionLabel('v26.09.18.muw.1', t)).toBe(
+      '2026-09-18 · 第 1 版'
+    )
     expect(formatVersionLabel('v26.09.18.muw.23', t)).toBe(
       '2026-09-18 · 第 23 版'
     )
@@ -60,9 +59,9 @@ describe('formatVersionLabel', () => {
 
   test('非日期制版本号原样返回（不误伤上游 semver）', () => {
     expect(formatVersionLabel('v1.0.0-rc.36', t)).toBe('v1.0.0-rc.36')
-    expect(
-      formatVersionLabel('v1.0.0-rc.36', t, { style: 'compact' })
-    ).toBe('v1.0.0-rc.36')
+    expect(formatVersionLabel('v1.0.0-rc.36', t, { style: 'compact' })).toBe(
+      'v1.0.0-rc.36'
+    )
   })
 
   test('空值返回空串（调用处自己兜底）', () => {

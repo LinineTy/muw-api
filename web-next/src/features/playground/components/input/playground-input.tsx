@@ -29,8 +29,8 @@ import {
   type PromptInputMessage,
 } from '@/components/ai-elements/prompt-input'
 
-import { getSubmittableInputMessage } from '../../lib'
 import { MAX_IMAGES_PER_MESSAGE, MAX_IMAGE_UPLOAD_BYTES } from '../../constants'
+import { getSubmittableInputMessage } from '../../lib'
 import type {
   ModelOption,
   GroupOption,

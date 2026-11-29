@@ -26,8 +26,8 @@ import { SectionPageLayout } from '@/components/layout'
 import { useSystemOptions, getOptionValue } from '../hooks/use-system-options'
 import type { SystemOption } from '../types'
 import { SettingsBreadcrumb } from './settings-breadcrumb'
-import { useUnsavedChangesWatch } from './use-unsaved-changes'
 import { SettingsPageProvider } from './settings-page-context'
+import { useUnsavedChangesWatch } from './use-unsaved-changes'
 
 type SettingsPageProps<
   TSettings extends Record<string, string | number | boolean | unknown[]>,
@@ -185,10 +185,7 @@ export function SettingsPage<
   )
 
   return (
-    <SettingsPageFrame
-      title={t(sectionMeta.titleKey)}
-      breadcrumb={breadcrumb}
-    >
+    <SettingsPageFrame title={t(sectionMeta.titleKey)} breadcrumb={breadcrumb}>
       {sectionContent}
     </SettingsPageFrame>
   )

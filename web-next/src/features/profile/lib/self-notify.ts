@@ -38,9 +38,10 @@ export function useSelfNotifyProfile() {
     queryFn: async () => {
       // 后端路由是 /api/user/notify；/api/user/self/notify 会落到管理员路由的
       // :id=「self」上，root 拿到的是错误体 ⇒ data 为 undefined。
-      const response = await api.get<{ success: boolean; data: SelfNotifyProfile }>(
-        '/api/user/notify'
-      )
+      const response = await api.get<{
+        success: boolean
+        data: SelfNotifyProfile
+      }>('/api/user/notify')
       // 形状不对时按「没有目录」处理（页面整块不渲染），不要把它升级成一条错误提示
       return response.data?.data ?? null
     },

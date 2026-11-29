@@ -67,7 +67,9 @@ describe('DesktopNotices', () => {
     // 点 × 收起 → 先透明（过渡），随后整卡卸载、把格子还给网格
     screen.getByLabelText('Close').click()
     rerender(<DesktopNotices />)
-    await waitFor(() => expect(card(container)?.getAttribute('aria-hidden')).toBe('true'))
+    await waitFor(() =>
+      expect(card(container)?.getAttribute('aria-hidden')).toBe('true')
+    )
     await waitFor(() => expect(card(container)).toBeNull(), { timeout: 2000 })
 
     // 新公告到来：未读数 1 → 2

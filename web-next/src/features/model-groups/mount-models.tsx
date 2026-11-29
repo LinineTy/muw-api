@@ -52,7 +52,8 @@ export function MountModels({ group }: { group: ModelGroup }) {
     },
   })
 
-  const isOn = (row: api.ModelGroupMount) => pending[row.model_name] ?? row.enabled
+  const isOn = (row: api.ModelGroupMount) =>
+    pending[row.model_name] ?? row.enabled
 
   const toggle = (row: api.ModelGroupMount) => {
     const next = !isOn(row)

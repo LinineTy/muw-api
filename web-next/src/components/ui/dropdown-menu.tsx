@@ -58,7 +58,7 @@ function DropdownMenuContent({
   return (
     <MenuPrimitive.Portal>
       <MenuPrimitive.Positioner
-        className='isolate layer-popup outline-none'
+        className='layer-popup isolate outline-none'
         align={align}
         alignOffset={alignOffset}
         side={side}

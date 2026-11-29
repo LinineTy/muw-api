@@ -1,5 +1,6 @@
 // @muw-owned
 import { useQuery } from '@tanstack/react-query'
+import { getRouteApi } from '@tanstack/react-router'
 import { VChart } from '@visactor/react-vchart'
 import {
   Activity,
@@ -14,13 +15,13 @@ import {
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { SectionPageLayout } from '@/components/layout'
 import { CopyButton } from '@/components/copy-button'
 import {
   DataTableColumnHeader,
   DataTablePage,
   useDataTable,
 } from '@/components/data-table'
+import { SectionPageLayout } from '@/components/layout'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
@@ -46,7 +47,6 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '@/components/ui/tooltip'
-import { getRouteApi } from '@tanstack/react-router'
 import { useTheme } from '@/context/theme-provider'
 import { useTableUrlState } from '@/hooks/use-table-url-state'
 import { VCHART_OPTION } from '@/lib/vchart'
@@ -60,6 +60,12 @@ import {
   getIpUserRank,
   getUserIpDetail,
 } from './api'
+import {
+  buildBarSpec,
+  buildTrendLineSpec,
+  dayIdxToDate,
+  formatTime,
+} from './lib'
 import type {
   IpAnalysisOverview,
   IpAnalysisTrendRow,
@@ -69,19 +75,12 @@ import type {
   IpUserRankRow,
   UserIpDetailRow,
 } from './types'
-import {
-  buildBarSpec,
-  buildTrendLineSpec,
-  dayIdxToDate,
-  formatTime,
-} from './lib'
 
 let themeManagerPromise: Promise<
   (typeof import('@visactor/vchart'))['ThemeManager']
 > | null = null
 
 const route = getRouteApi('/_authenticated/ip-analysis/')
-
 
 export function IpAnalysis() {
   const { t } = useTranslation()
@@ -114,14 +113,14 @@ export function IpAnalysis() {
       </SectionPageLayout.Title>
       <SectionPageLayout.Actions>
         <label className='text-muted-foreground flex cursor-pointer items-center gap-2 text-sm whitespace-nowrap'>
-          <Switch
-            checked={mergeV6}
-            onCheckedChange={setMergeV6}
-            size='sm'
-          />
+          <Switch checked={mergeV6} onCheckedChange={setMergeV6} size='sm' />
           {t('Merge IPv6 by /64')}
         </label>
-        <Select items={DAY_OPTIONS} value={days} onValueChange={(value) => setDays(Number(value))}>
+        <Select
+          items={DAY_OPTIONS}
+          value={days}
+          onValueChange={(value) => setDays(Number(value))}
+        >
           <SelectTrigger className='h-9'>
             <SelectValue />
           </SelectTrigger>
@@ -155,7 +154,6 @@ export function IpAnalysis() {
         </Select>
       </SectionPageLayout.Actions>
       <SectionPageLayout.Content>
-
         <IpOverviewSection
           days={days}
           ipVersion={ipVersion}
@@ -240,9 +238,7 @@ function UserIpTable(props: {
         cell: ({ row }: { row: { original: IpUserRankRow } }) => (
           <span className='font-medium'>
             {row.original.username}
-            {row.original.display_name
-              ? ` (${row.original.display_name})`
-              : ''}
+            {row.original.display_name ? ` (${row.original.display_name})` : ''}
           </span>
         ),
       },
@@ -426,9 +422,7 @@ function IpUserTable(props: {
         meta: { label: t('Linked Users') },
         cell: ({ row }: { row: { original: IpRankRow } }) => (
           <Badge
-            variant={
-              row.original.user_count >= 5 ? 'destructive' : 'secondary'
-            }
+            variant={row.original.user_count >= 5 ? 'destructive' : 'secondary'}
           >
             {row.original.user_count}
           </Badge>
@@ -680,7 +674,12 @@ function IpOverviewSection(props: {
   const tzOffsetSeconds = -new Date().getTimezoneOffset() * 60
 
   const overviewQuery = useQuery({
-    queryKey: ['ip-analysis-overview', props.days, props.ipVersion, props.mergeV6],
+    queryKey: [
+      'ip-analysis-overview',
+      props.days,
+      props.ipVersion,
+      props.mergeV6,
+    ],
     queryFn: async () =>
       requireData<IpAnalysisOverview>(
         await getIpOverview({

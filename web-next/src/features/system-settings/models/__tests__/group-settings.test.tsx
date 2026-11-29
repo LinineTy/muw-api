@@ -108,12 +108,7 @@ describe('group settings workspace', () => {
 
   it('keeps unfinished visibility rules while switching sections and supports keyboard tabs', async () => {
     const user = userEvent.setup()
-    render(
-      <Fixture
-        initial={{
-        }}
-      />
-    )
+    render(<Fixture initial={{}} />)
     const pricing = screen.getByRole('tab', { name: 'Pricing groups' })
     pricing.focus()
     await user.keyboard('{ArrowRight}{Enter}')

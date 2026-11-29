@@ -39,9 +39,7 @@ export function ForbiddenError() {
           <Button variant='outline' onClick={() => history.go(-1)}>
             {t('Go Back')}
           </Button>
-          <Button onClick={backHome}>
-            {t('Back to Home')}
-          </Button>
+          <Button onClick={backHome}>{t('Back to Home')}</Button>
         </div>
       </div>
     </div>

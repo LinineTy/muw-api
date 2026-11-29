@@ -1,8 +1,8 @@
 // @muw-owned
 
+import { Plus } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Plus } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
 
@@ -41,9 +41,11 @@ export function MobileHome(props: {
   const ids = useDesktopIconsStore((state) => state.ids)
   const remove = useDesktopIconsStore((state) => state.remove)
   const move = useDesktopIconsStore((state) => state.move)
-  const [drag, setDrag] = useState<{ id: string; dx: number; dy: number } | null>(
-    null
-  )
+  const [drag, setDrag] = useState<{
+    id: string
+    dx: number
+    dy: number
+  } | null>(null)
   const [menu, setMenu] = useState<{ x: number; y: number } | null>(null)
   const holdTimer = useRef<number | null>(null)
 
@@ -180,7 +182,7 @@ export function MobileHome(props: {
                       event.stopPropagation()
                       remove(app.id)
                     }}
-                    className='border-border bg-background text-muted-foreground absolute -top-1 -left-1 layer-1 flex size-5 items-center justify-center rounded-full border text-xs leading-none shadow-sm'
+                    className='border-border bg-background text-muted-foreground layer-1 absolute -top-1 -left-1 flex size-5 items-center justify-center rounded-full border text-xs leading-none shadow-sm'
                   >
                     ×
                   </button>
@@ -246,7 +248,7 @@ export function MobileHome(props: {
       {/* 长按菜单：和桌面右键里的那一项同一个开关 */}
       {menu && (
         <div
-          className='fixed inset-0 layer-panel'
+          className='layer-panel fixed inset-0'
           data-testid='home-menu-overlay'
           onClick={() => setMenu(null)}
           onPointerDown={(event) => event.stopPropagation()}

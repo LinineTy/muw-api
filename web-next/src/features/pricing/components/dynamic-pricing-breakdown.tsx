@@ -37,9 +37,9 @@ import {
   type TierConditionDnf,
 } from '../lib/billing-expr'
 import { formatBillingCondition } from '../lib/billing-expression/condition-display'
-import { formatRequestDnfText } from '../lib/condition-format'
 import { compileBillingExpression } from '../lib/billing-expression/parser'
 import { isBreakdownTierMatched } from '../lib/breakdown-tier-match'
+import { formatRequestDnfText } from '../lib/condition-format'
 import {
   formatTaskUsageUnitPrice,
   type DynamicPriceLabelKind,
@@ -488,9 +488,7 @@ export function DynamicPricingBreakdown({
                       </Badge>
                     )}
                     {isMatched && (
-                      <Badge variant='success'>
-                        {t('Matched')}
-                      </Badge>
+                      <Badge variant='success'>{t('Matched')}</Badge>
                     )}
                   </div>
                   {condSummary && (
@@ -540,7 +538,7 @@ export function DynamicPricingBreakdown({
               )
             })}
           </div>
-                  </div>
+        </div>
       )}
 
       {hasRules && (

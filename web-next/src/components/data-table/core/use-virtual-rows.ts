@@ -132,8 +132,9 @@ export function useVirtualRows({
       if (!rows.length) {
         return
       }
-      const heights = Array.from(rows, (row) =>
-        row.getBoundingClientRect().height
+      const heights = Array.from(
+        rows,
+        (row) => row.getBoundingClientRect().height
       )
       const tallest = Math.max(...heights)
       const shortest = Math.min(...heights)

@@ -246,7 +246,12 @@ describe('SwitchPlanDialog', () => {
     })
     expect(confirmStep()).toBeTruthy()
 
-    const plan = makePlan({ id: 19, title: 'Meteor', price_amount: 0, priority: 1 })
+    const plan = makePlan({
+      id: 19,
+      title: 'Meteor',
+      price_amount: 0,
+      priority: 1,
+    })
     const oldSub = makeSub()
     const oldPlan = makePlan()
     await act(async () => {

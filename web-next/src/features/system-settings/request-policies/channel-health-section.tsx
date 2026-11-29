@@ -379,7 +379,9 @@ export function ChannelHealthSection({
                   render={({ field }) => (
                     <SettingsSwitchItem>
                       <SettingsSwitchContent>
-                        <FormLabel>{t('Test all models of each channel')}</FormLabel>
+                        <FormLabel>
+                          {t('Test all models of each channel')}
+                        </FormLabel>
                         <FormDescription>
                           {t(
                             'Probe every model instead of a single representative one. Provides per-model health at higher upstream load.'

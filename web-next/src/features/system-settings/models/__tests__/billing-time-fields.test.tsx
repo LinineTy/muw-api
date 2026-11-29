@@ -18,12 +18,12 @@ it('renders weekday range bounds as day-name selects even with number drafts ena
       onChange={() => {}}
     />
   )
-  expect(screen.getByRole('combobox', { name: 'Start weekday' })).toHaveTextContent(
-    'Monday'
-  )
-  expect(screen.getByRole('combobox', { name: 'End weekday' })).toHaveTextContent(
-    'Saturday'
-  )
+  expect(
+    screen.getByRole('combobox', { name: 'Start weekday' })
+  ).toHaveTextContent('Monday')
+  expect(
+    screen.getByRole('combobox', { name: 'End weekday' })
+  ).toHaveTextContent('Saturday')
 })
 
 // 非星期探针保持数字草稿输入（normalizeNumberDrafts 的原有语义不变）。

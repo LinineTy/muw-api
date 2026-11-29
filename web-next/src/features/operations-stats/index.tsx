@@ -15,7 +15,6 @@ import { useTranslation } from 'react-i18next'
 
 import { SectionPageLayout } from '@/components/layout'
 import { IconBadge } from '@/components/ui/icon-badge'
-import { Skeleton } from '@/components/ui/skeleton'
 import {
   Select,
   SelectContent,
@@ -24,6 +23,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import { Skeleton } from '@/components/ui/skeleton'
 import { useTheme } from '@/context/theme-provider'
 import { formatQuotaWithCurrency } from '@/lib/currency'
 import { VCHART_OPTION } from '@/lib/vchart'
@@ -34,11 +34,7 @@ import {
   getOperationsRankings,
   getOperationsTrends,
 } from './api'
-import {
-  buildPieSpec,
-  buildTrendLineSpec,
-  fillTrendDays,
-} from './lib'
+import { buildPieSpec, buildTrendLineSpec, fillTrendDays } from './lib'
 import {
   SOURCE_LABEL_KEYS,
   type OperationsDistributions,
@@ -83,22 +79,26 @@ export function OperationsStats() {
 
   const overviewQuery = useQuery({
     queryKey: ['operations-stats-overview'],
-    queryFn: async () => requireData<OperationsOverview>(await getOperationsOverview()),
+    queryFn: async () =>
+      requireData<OperationsOverview>(await getOperationsOverview()),
     staleTime: 60_000,
   })
   const trendsQuery = useQuery({
     queryKey: ['operations-stats-trends', days],
-    queryFn: async () => requireData<OperationsTrendRow[]>(await getOperationsTrends(days)),
+    queryFn: async () =>
+      requireData<OperationsTrendRow[]>(await getOperationsTrends(days)),
     staleTime: 60_000,
   })
   const distributionsQuery = useQuery({
     queryKey: ['operations-stats-distributions'],
-    queryFn: async () => requireData<OperationsDistributions>(await getOperationsDistributions()),
+    queryFn: async () =>
+      requireData<OperationsDistributions>(await getOperationsDistributions()),
     staleTime: 300_000,
   })
   const rankingsQuery = useQuery({
     queryKey: ['operations-stats-rankings', days],
-    queryFn: async () => requireData<OperationsRankings>(await getOperationsRankings(days)),
+    queryFn: async () =>
+      requireData<OperationsRankings>(await getOperationsRankings(days)),
     staleTime: 60_000,
   })
 
@@ -214,7 +214,11 @@ export function OperationsStats() {
         </span>
       </SectionPageLayout.Title>
       <SectionPageLayout.Actions>
-        <Select items={DAY_OPTIONS} value={days} onValueChange={(value) => setDays(Number(value))}>
+        <Select
+          items={DAY_OPTIONS}
+          value={days}
+          onValueChange={(value) => setDays(Number(value))}
+        >
           <SelectTrigger className='h-9'>
             <SelectValue />
           </SelectTrigger>
@@ -230,7 +234,6 @@ export function OperationsStats() {
         </Select>
       </SectionPageLayout.Actions>
       <SectionPageLayout.Content>
-
         <div className='grid grid-cols-2 gap-3 @lg/content:grid-cols-3 @2xl/content:grid-cols-6'>
           {cards.map((card) => (
             <div
@@ -350,10 +353,7 @@ function requireData<T>(res: {
   return res.data
 }
 
-function ChartCard(props: {
-  isLoading: boolean
-  children: React.ReactNode
-}) {
+function ChartCard(props: { isLoading: boolean; children: React.ReactNode }) {
   return (
     <div className='overflow-hidden rounded-lg border'>
       <div className='h-[300px] p-1.5 @md/content:h-80 @md/content:p-2'>
@@ -389,7 +389,9 @@ function DistributionCard(props: {
           }
           if (props.rows.length === 0) {
             return (
-              <div className='text-muted-foreground text-sm'>{t('No data')}</div>
+              <div className='text-muted-foreground text-sm'>
+                {t('No data')}
+              </div>
             )
           }
           return props.rows

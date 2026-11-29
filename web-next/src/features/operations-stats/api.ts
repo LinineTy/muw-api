@@ -17,9 +17,11 @@ export async function getOperationsOverview(): Promise<{
   return res.data
 }
 
-export async function getOperationsTrends(
-  days: number
-): Promise<{ success: boolean; message?: string; data?: OperationsTrendRow[] }> {
+export async function getOperationsTrends(days: number): Promise<{
+  success: boolean
+  message?: string
+  data?: OperationsTrendRow[]
+}> {
   const res = await api.get('/api/operations_stats/trends', {
     params: {
       days,

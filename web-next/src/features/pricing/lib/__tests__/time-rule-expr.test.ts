@@ -45,7 +45,9 @@ function timeCondition(overrides: Partial<TimeCondition> = {}): TimeCondition {
 
 function timeRangeGroup(start: string, end: string): RequestRuleGroup {
   return {
-    conditions: [{ conditions: [timeCondition({ rangeStart: start, rangeEnd: end })] }],
+    conditions: [
+      { conditions: [timeCondition({ rangeStart: start, rangeEnd: end })] },
+    ],
     multiplier: '2',
   }
 }
@@ -55,7 +57,9 @@ function scalarTimeGroup(
   timeFunc: TimeFunc = 'hour'
 ): RequestRuleGroup {
   return {
-    conditions: [{ conditions: [timeCondition({ mode: MATCH_GTE, value, timeFunc })] }],
+    conditions: [
+      { conditions: [timeCondition({ mode: MATCH_GTE, value, timeFunc })] },
+    ],
     multiplier: '2',
   }
 }

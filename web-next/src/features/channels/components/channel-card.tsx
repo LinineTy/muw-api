@@ -156,7 +156,6 @@ function ChannelCardComponent({
           </div>
         </StatusBadgeTypeContext.Provider>
 
-
         {/* Groups retain their compact, full-width footer. */}
         <div className='min-w-0'>
           {groups.length > 0 ? (

@@ -1,7 +1,7 @@
 // @muw-owned
 
-import { useCallback } from 'react'
 import { useNavigate, useRouteContext } from '@tanstack/react-router'
+import { useCallback } from 'react'
 
 /**
  * 「返回首页」的落点选择。

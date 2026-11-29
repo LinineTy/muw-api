@@ -39,7 +39,6 @@ import {
   sideDrawerHeaderClassName,
 } from '@/components/drawer-layout'
 import { Button } from '@/components/ui/button'
-import { Slider } from '@/components/ui/slider'
 import {
   Sheet,
   SheetContent,
@@ -49,6 +48,7 @@ import {
   SheetTitle,
   SheetTrigger,
 } from '@/components/ui/sheet'
+import { Slider } from '@/components/ui/slider'
 import { useDirection } from '@/context/direction-provider'
 import { type Collapsible, useLayout } from '@/context/layout-provider'
 import { useThemeCustomization } from '@/context/theme-customization-provider'
@@ -105,7 +105,12 @@ export function ConfigDrawer({ trigger }: { trigger?: React.ReactElement }) {
       >
         <Palette className='size-[1.2rem]' aria-hidden='true' />
       </SheetTrigger>
-      <SheetContent className={cn(sideDrawerContentClassName('sm:max-w-md'), 'layer-popover')}>
+      <SheetContent
+        className={cn(
+          sideDrawerContentClassName('sm:max-w-md'),
+          'layer-popover'
+        )}
+      >
         <SheetHeader className={sideDrawerHeaderClassName()}>
           <SheetTitle>{t('Theme Settings')}</SheetTitle>
           <SheetDescription id='config-drawer-description'>

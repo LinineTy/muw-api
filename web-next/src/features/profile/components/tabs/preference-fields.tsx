@@ -21,6 +21,7 @@ import { useTranslation } from 'react-i18next'
 
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
+
 import type { UserSettingsForm } from '../../lib/user-settings'
 import type { UserProfile } from '../../types'
 import {
@@ -65,7 +66,9 @@ export function PreferenceFields(props: PreferenceFieldsProps) {
       <div className='flex items-start justify-between gap-3 rounded-lg border p-3 @md/content:items-center @md/content:p-4'>
         <div className='space-y-0.5'>
           <div className='flex flex-wrap items-center gap-2'>
-            <Label htmlFor='acceptUnsetPrice'>{t('Accept Unpriced Models')}</Label>
+            <Label htmlFor='acceptUnsetPrice'>
+              {t('Accept Unpriced Models')}
+            </Label>
             <PolicyBadge
               forced={forceOnSet.has(PREFERENCE_KEY_ACCEPT_UNPRICED)}
               locked={lockedSet.has(PREFERENCE_KEY_ACCEPT_UNPRICED)}

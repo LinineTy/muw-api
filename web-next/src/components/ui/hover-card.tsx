@@ -51,7 +51,7 @@ function HoverCardContent({
         alignOffset={alignOffset}
         side={side}
         sideOffset={sideOffset}
-        className='isolate layer-popup'
+        className='layer-popup isolate'
       >
         <PreviewCardPrimitive.Popup
           data-slot='hover-card-content'

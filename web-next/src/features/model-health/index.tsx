@@ -11,7 +11,12 @@ import {
   EmptyHeader,
   EmptyTitle,
 } from '@/components/ui/empty'
-import { MobileToggleMenu, ToggleMenuItem, TogglePill } from '@/components/ui/responsive-toggle'
+import { Input } from '@/components/ui/input'
+import {
+  MobileToggleMenu,
+  ToggleMenuItem,
+  TogglePill,
+} from '@/components/ui/responsive-toggle'
 import {
   Select,
   SelectContent,
@@ -21,15 +26,13 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
+import { ROLE } from '@/lib/roles'
+import { cn } from '@/lib/utils'
+import { useAuthStore } from '@/stores/auth-store'
 
 import { getModelHealth } from './api'
 import { HealthLegend } from './components/health-legend'
 import { ModelHealthCard } from './components/model-health-card'
-import { ROLE } from '@/lib/roles'
-import { useAuthStore } from '@/stores/auth-store'
-import { Input } from '@/components/ui/input'
-import { cn } from '@/lib/utils'
-
 import { ModelHealthSummary } from './components/model-health-summary'
 import { summarizeModelHealth } from './lib/summary'
 import type { ModelHealthRow } from './types'
@@ -74,7 +77,7 @@ export function ModelHealth() {
         (name) =>
           name.toLowerCase().includes(keyword) ||
           (groups.get(name) ?? []).some((row) =>
-            (row.channel_name ?? "").toLowerCase().includes(keyword)
+            (row.channel_name ?? '').toLowerCase().includes(keyword)
           )
       )
     : allModelNames

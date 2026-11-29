@@ -16,7 +16,8 @@ const listChannelOptions = vi.fn()
 vi.mock('@/features/users/api', () => ({
   listUserChannelBlocks: (...args: unknown[]) => listUserChannelBlocks(...args),
   addUserChannelBlocks: (...args: unknown[]) => addUserChannelBlocks(...args),
-  deleteUserChannelBlock: (...args: unknown[]) => deleteUserChannelBlock(...args),
+  deleteUserChannelBlock: (...args: unknown[]) =>
+    deleteUserChannelBlock(...args),
 }))
 vi.mock('@/features/model-groups/api', () => ({
   listChannelOptions: (...args: unknown[]) => listChannelOptions(...args),
@@ -29,9 +30,8 @@ await i18n.use(initReactI18next).init({
   resources: { en: { translation: en.translation } },
 })
 
-const { UserChannelBlockSection } = await import(
-  '../user-channel-block-section'
-)
+const { UserChannelBlockSection } =
+  await import('../user-channel-block-section')
 
 function renderSection(userId = 25) {
   const client = new QueryClient({

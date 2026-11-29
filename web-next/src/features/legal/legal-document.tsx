@@ -23,12 +23,16 @@ import { useTranslation } from 'react-i18next'
 
 import { PublicLayout } from '@/components/layout'
 import { RichContent } from '@/components/rich-content'
+import { ThemeSrcdocFrame } from '@/components/theme-srcdoc-frame'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
-import { ThemeSrcdocFrame } from '@/components/theme-srcdoc-frame'
 import { useTheme } from '@/context/theme-provider'
-import { isFullHtmlDocument, isHttpUrl, isLikelyHtml } from '@/lib/content-format'
+import {
+  isFullHtmlDocument,
+  isHttpUrl,
+  isLikelyHtml,
+} from '@/lib/content-format'
 
 import type { LegalDocumentResponse } from './types'
 

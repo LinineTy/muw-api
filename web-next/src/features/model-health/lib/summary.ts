@@ -21,9 +21,7 @@ export interface ModelHealthStats {
   trafficModelCount: number
 }
 
-export function summarizeModelHealth(
-  rows: ModelHealthRow[]
-): ModelHealthStats {
+export function summarizeModelHealth(rows: ModelHealthRow[]): ModelHealthStats {
   const channelCount = new Set(rows.map((row) => row.channel_id)).size
   const totalTests = rows.reduce((sum, row) => sum + row.test_count, 0)
   const totalSuccess = rows.reduce((sum, row) => sum + row.success_count, 0)

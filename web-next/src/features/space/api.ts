@@ -23,11 +23,9 @@ export async function getSpaceInfo(): Promise<SpaceInfo | null> {
 export async function purchaseSpace(
   mb: number
 ): Promise<{ cost: number; capacity_bytes: number } | null> {
-  const res = await api.post(
-    '/api/playground/space/purchase',
-    { mb },
-    { skipErrorHandler: true } as Record<string, unknown>
-  )
+  const res = await api.post('/api/playground/space/purchase', { mb }, {
+    skipErrorHandler: true,
+  } as Record<string, unknown>)
   const { data } = res
   if (!data.success || !data.data) {
     return null
@@ -61,11 +59,9 @@ export async function paySpaceEpay(data: {
  * 「本就为空」与「清理失败」，避免把失败误报成删除 0 张）。
  */
 export async function clearTransientImages(): Promise<number | null> {
-  const res = await api.post(
-    '/api/playground/images/clear-transient',
-    null,
-    { skipErrorHandler: true } as Record<string, unknown>
-  )
+  const res = await api.post('/api/playground/images/clear-transient', null, {
+    skipErrorHandler: true,
+  } as Record<string, unknown>)
   const { data } = res
   if (!data.success || !data.data) {
     return null

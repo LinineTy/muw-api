@@ -8,18 +8,22 @@ import { toast } from 'sonner'
 import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
 import { listChannelBlockedUsers } from '@/features/channels/api'
-import { formatDateStr } from '@/lib/format'
 import {
   addUserChannelBlock,
   deleteUserChannelBlock,
   searchUsers,
 } from '@/features/users/api'
+import { formatDateStr } from '@/lib/format'
 
 /**
  * 渠道抽屉里的「禁用该渠道的用户」区块：按渠道反查被拿掉它的用户。
  * 增删仍走用户侧接口（一份数据、一个写入口），这里只是另一个视角。
  */
-export function ChannelAccessBlockSection({ channelId }: { channelId: number }) {
+export function ChannelAccessBlockSection({
+  channelId,
+}: {
+  channelId: number
+}) {
   const { t } = useTranslation()
   const queryClient = useQueryClient()
   const [keyword, setKeyword] = useState('')

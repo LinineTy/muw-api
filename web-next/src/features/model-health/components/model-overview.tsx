@@ -156,30 +156,28 @@ export function ModelOverview({
             tone={successTone(overview.success_rate)}
           />
           <MetricCard
-              label={`${t('Latency')}${t('Median')}`}
-              value={
-                overview.latency_samples > 0
-                  ? formatMs(overview.latency_p50)
-                  : '—'
-              }
-              sub={sampleSub(overview.latency_samples)}
-            />
-            <MetricCard
-              label={`${t('First token')}${t('Median')}`}
-              value={
-                overview.ttft_samples > 0 ? formatMs(overview.ttft_p50) : '—'
-              }
-              sub={sampleSub(overview.ttft_samples, true)}
-            />
-            <MetricCard
-              label={t('Throughput')}
-              value={
-                overview.tps_samples > 0
-                  ? `${overview.tps.toFixed(1)} t/s`
-                  : '—'
-              }
-              sub={sampleSub(overview.tps_samples, true)}
-            />
+            label={`${t('Latency')}${t('Median')}`}
+            value={
+              overview.latency_samples > 0
+                ? formatMs(overview.latency_p50)
+                : '—'
+            }
+            sub={sampleSub(overview.latency_samples)}
+          />
+          <MetricCard
+            label={`${t('First token')}${t('Median')}`}
+            value={
+              overview.ttft_samples > 0 ? formatMs(overview.ttft_p50) : '—'
+            }
+            sub={sampleSub(overview.ttft_samples, true)}
+          />
+          <MetricCard
+            label={t('Throughput')}
+            value={
+              overview.tps_samples > 0 ? `${overview.tps.toFixed(1)} t/s` : '—'
+            }
+            sub={sampleSub(overview.tps_samples, true)}
+          />
         </div>
       ) : (
         // 样本不足时不再把四张卡都塞成「样本不足」，只留成功率 + 一句说明，

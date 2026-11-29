@@ -125,7 +125,9 @@ export function IpGeoSection() {
       queryClient.setQueryData(['ip-geo-status'], body.data)
       if (body?.success === false) {
         // 后端会给出原因（例如"已有更新任务正在进行中"），照原样透出
-        toast.error(`${t('IP geolocation update failed')}：${body.message ?? ''}`)
+        toast.error(
+          `${t('IP geolocation update failed')}：${body.message ?? ''}`
+        )
         return
       }
       if (body?.changed === false) {
@@ -154,16 +156,16 @@ export function IpGeoSection() {
         </span>
         <span>{formatSize(db?.size)}</span>
       </div>
-      {db?.error ? (
-        <span className='text-destructive'>{db.error}</span>
-      ) : null}
+      {db?.error ? <span className='text-destructive'>{db.error}</span> : null}
     </div>
   )
 
   return (
     <SettingsSection title={t('IP Geolocation')}>
       <Form {...form}>
-        <SettingsForm onSubmit={form.handleSubmit((values) => saveMutation.mutate(values))}>
+        <SettingsForm
+          onSubmit={form.handleSubmit((values) => saveMutation.mutate(values))}
+        >
           <SettingsPageFormActions
             onSave={form.handleSubmit((values) => saveMutation.mutate(values))}
             isSaving={saveMutation.isPending}

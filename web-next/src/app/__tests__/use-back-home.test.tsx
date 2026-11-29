@@ -14,7 +14,11 @@ import { useBackHome } from '../use-back-home'
 
 function Harness() {
   const backHome = useBackHome()
-  return <button type='button' onClick={backHome}>home</button>
+  return (
+    <button type='button' onClick={backHome}>
+      home
+    </button>
+  )
 }
 
 const rootRoute = createRootRouteWithContext<{

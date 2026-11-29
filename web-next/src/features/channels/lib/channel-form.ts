@@ -751,7 +751,12 @@ export function transformChannelToFormDefaults(
 /**
  * Build the setting JSON string from form extra settings
  */
-export type IpFamilyValue = '' | 'prefer_v4' | 'prefer_v6' | 'only_v4' | 'only_v6'
+export type IpFamilyValue =
+  | ''
+  | 'prefer_v4'
+  | 'prefer_v6'
+  | 'only_v4'
+  | 'only_v6'
 
 /** 出站协议族偏好（）：只认这五个取值，其它一律当"不干预"。 */
 export function normalizeIpFamily(value: unknown): IpFamilyValue {
@@ -788,7 +793,6 @@ export function buildSettingJSON(formData: ChannelFormValues): string {
     system_prompt: formData.system_prompt || '',
     system_prompt_override: formData.system_prompt_override || false,
   }
-
 
   const protocol = normalizeHttpProtocol(formData.http_protocol)
   const shards =
@@ -1071,8 +1075,11 @@ export function transformFormDataToCreatePayload(formData: ChannelFormValues): {
     setting: buildSettingJSON(formData),
     retry_enabled: formData.retry_enabled === true,
     retry_add_status_codes: (formData.retry_add_status_codes || '').trim(),
-    retry_remove_status_codes: (formData.retry_remove_status_codes || '').trim(),
-    retry_times: typeof formData.retry_times === 'number' ? formData.retry_times : null,
+    retry_remove_status_codes: (
+      formData.retry_remove_status_codes || ''
+    ).trim(),
+    retry_times:
+      typeof formData.retry_times === 'number' ? formData.retry_times : null,
     param_override: formData.param_override || null,
     header_override: formData.header_override || null,
     settings: buildSettingsJSON(formData),
@@ -1142,8 +1149,11 @@ export function transformFormDataToUpdatePayload(
     setting: buildSettingJSON(formData),
     retry_enabled: formData.retry_enabled === true,
     retry_add_status_codes: (formData.retry_add_status_codes || '').trim(),
-    retry_remove_status_codes: (formData.retry_remove_status_codes || '').trim(),
-    retry_times: typeof formData.retry_times === 'number' ? formData.retry_times : null,
+    retry_remove_status_codes: (
+      formData.retry_remove_status_codes || ''
+    ).trim(),
+    retry_times:
+      typeof formData.retry_times === 'number' ? formData.retry_times : null,
     param_override: formData.param_override || null,
     header_override: formData.header_override || null,
     settings: buildSettingsJSON(formData),

@@ -17,14 +17,15 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { zodResolver } from '@hookform/resolvers/zod'
+import { Trash2, Upload } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import * as z from 'zod'
-import { Trash2, Upload } from 'lucide-react'
 
 import { Alert, AlertDescription } from '@/components/ui/alert'
+import { Button } from '@/components/ui/button'
 import {
   Form,
   FormControl,
@@ -34,7 +35,6 @@ import {
   FormLabel,
   FormMessage,
 } from '@/components/ui/form'
-import { Button } from '@/components/ui/button'
 import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
 import { handleServerError } from '@/lib/handle-server-error'
@@ -191,28 +191,28 @@ export function RequestChecksSection({
                   </SettingsSwitchItem>
                 )}
               />
-            <FormField
-              control={form.control}
-              name='StopOnSensitiveEnabled'
-              render={({ field }) => (
-                <SettingsSwitchItem>
-                  <SettingsSwitchContent>
-                    <FormLabel>{t('Block the request on hit')}</FormLabel>
-                    <FormDescription>
-                      {t(
-                        'Block the request when a sensitive keyword is detected. When off, the request is still forwarded and the hit is only recorded (and lightly deducted), so false positives from a broad word list do not interrupt normal usage.'
-                      )}
-                    </FormDescription>
-                  </SettingsSwitchContent>
-                  <FormControl>
-                    <Switch
-                      checked={field.value}
-                      onCheckedChange={field.onChange}
-                    />
-                  </FormControl>
-                </SettingsSwitchItem>
-              )}
-            />
+              <FormField
+                control={form.control}
+                name='StopOnSensitiveEnabled'
+                render={({ field }) => (
+                  <SettingsSwitchItem>
+                    <SettingsSwitchContent>
+                      <FormLabel>{t('Block the request on hit')}</FormLabel>
+                      <FormDescription>
+                        {t(
+                          'Block the request when a sensitive keyword is detected. When off, the request is still forwarded and the hit is only recorded (and lightly deducted), so false positives from a broad word list do not interrupt normal usage.'
+                        )}
+                      </FormDescription>
+                    </SettingsSwitchContent>
+                    <FormControl>
+                      <Switch
+                        checked={field.value}
+                        onCheckedChange={field.onChange}
+                      />
+                    </FormControl>
+                  </SettingsSwitchItem>
+                )}
+              />
             </SettingsControlChildren>
           </SettingsControlGroup>
 

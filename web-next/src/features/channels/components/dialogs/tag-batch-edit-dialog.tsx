@@ -34,11 +34,7 @@ import { useModelGroupOptions } from '@/features/model-groups/hooks/use-group-op
 import { handleServerError } from '@/lib/handle-server-error'
 import { requireServerSuccess } from '@/lib/server-error-message'
 
-import {
-  getTagModels,
-  editTagChannels,
-  getAllModels,
-} from '../../api'
+import { getTagModels, editTagChannels, getAllModels } from '../../api'
 import { channelsQueryKeys } from '../../lib'
 import type { TagOperationParams } from '../../types'
 import { useChannels } from '../channels-provider'
@@ -65,10 +61,8 @@ export function TagBatchEditDialog({
   const [modelMapping, setModelMapping] = useState('')
   const [groups, setGroups] = useState<string[]>([])
 
-  const {
-    groups: availableGroups,
-    isLoading: isLoadingGroups,
-  } = useModelGroupOptions()
+  const { groups: availableGroups, isLoading: isLoadingGroups } =
+    useModelGroupOptions()
 
   // Transform groups to multi-select options
   const groupOptions = useMemo(() => {

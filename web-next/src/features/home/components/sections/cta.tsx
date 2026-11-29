@@ -41,7 +41,7 @@ export function CTA(props: CTAProps) {
   }
 
   return (
-    <section className='relative layer-1 overflow-hidden px-6 py-24 md:py-32'>
+    <section className='layer-1 relative overflow-hidden px-6 py-24 md:py-32'>
       {/* Gradient mesh background */}
       <div
         aria-hidden

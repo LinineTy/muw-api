@@ -43,7 +43,10 @@ const limit: RateLimit = {
   enabled: true,
 }
 
-function renderBlock(rows: RateLimit[] = [], mountedModels: string[] = ['gpt-4o']) {
+function renderBlock(
+  rows: RateLimit[] = [],
+  mountedModels: string[] = ['gpt-4o']
+) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false, staleTime: Infinity } },
   })
@@ -58,13 +61,20 @@ function renderBlock(rows: RateLimit[] = [], mountedModels: string[] = ['gpt-4o'
   return render(
     <QueryClientProvider client={queryClient}>
       <I18nextProvider i18n={i18n}>
-        <RateLimits groups={groups} userGroups={['default', 'vip']} models={mountedModels} />
+        <RateLimits
+          groups={groups}
+          userGroups={['default', 'vip']}
+          models={mountedModels}
+        />
       </I18nextProvider>
     </QueryClientProvider>
   )
 }
 
-async function openGroup(user: ReturnType<typeof userEvent.setup>, label: string) {
+async function openGroup(
+  user: ReturnType<typeof userEvent.setup>,
+  label: string
+) {
   await user.click(screen.getByRole('button', { name: new RegExp(label) }))
   return screen.getByRole('dialog')
 }
@@ -87,7 +97,9 @@ describe('RateLimits', () => {
     expect(screen.getByRole('button', { name: /Per user/ })).toBeVisible()
     expect(screen.getByRole('button', { name: /Named users/ })).toBeVisible()
     expect(screen.getByText('1 limits')).toBeVisible()
-    expect(screen.getByText('Rate limits 60 ~ 60 RPM · 2 ~ 2 QPS')).toBeVisible()
+    expect(
+      screen.getByText('Rate limits 60 ~ 60 RPM · 2 ~ 2 QPS')
+    ).toBeVisible()
   })
 
   it('组里没配的组用 - 占位', () => {
@@ -199,7 +211,9 @@ describe('RateLimits', () => {
 
     const dialog = await openGroup(user, 'Named users')
     expect(rowAt(dialog).getByText('User × channel × model')).toBeVisible()
-    expect(rowAt(dialog).getByText('#7 alice × #3 openai-a × gpt-4o')).toBeVisible()
+    expect(
+      rowAt(dialog).getByText('#7 alice × #3 openai-a × gpt-4o')
+    ).toBeVisible()
   })
 
   it('并发上限也算配了指标：只配并发就不是空档，限制值显示 N concurrent', async () => {
@@ -249,7 +263,9 @@ it('限速查询的模型下拉没选模型组也有东西可选', async () => {
   const dialog = lastDialog()
   await user.click(within(dialog).getByPlaceholderText('Search'))
 
-  expect(await screen.findByRole('option', { name: 'gpt-4o-mini' })).toBeVisible()
+  expect(
+    await screen.findByRole('option', { name: 'gpt-4o-mini' })
+  ).toBeVisible()
   expect(screen.getByRole('option', { name: 'gpt-4o' })).toBeVisible()
 })
 
@@ -263,7 +279,10 @@ it('modelOptionsForChannel 按渠道收窄模型候选', async () => {
   const all = ['claude-x', 'gpt-4o', 'gpt-4o-mini']
 
   expect(modelOptionsForChannel(all, channels, 0)).toEqual(all)
-  expect(modelOptionsForChannel(all, channels, 3)).toEqual(['gpt-4o', 'gpt-4o-mini'])
+  expect(modelOptionsForChannel(all, channels, 3)).toEqual([
+    'gpt-4o',
+    'gpt-4o-mini',
+  ])
   expect(modelOptionsForChannel(all, channels, 4)).toEqual(all)
   expect(modelOptionsForChannel(all, channels, 99)).toEqual(all)
 })

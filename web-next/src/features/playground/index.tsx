@@ -23,6 +23,11 @@ import { toast } from 'sonner'
 import { downloadBlob } from '@/lib/download'
 
 import { uploadPlaygroundImage } from './api'
+import { PlaygroundChat } from './components/chat/playground-chat'
+import { PlaygroundConversationBar } from './components/chat/playground-conversation-bar'
+import { PlaygroundSystemPromptDialog } from './components/chat/playground-system-prompt-dialog'
+import { PlaygroundImageGeneration } from './components/image/playground-image-generation'
+import { PlaygroundInput } from './components/input/playground-input'
 import { MAX_IMAGE_UPLOAD_BYTES } from './constants'
 import {
   useChatHandler,
@@ -38,11 +43,6 @@ import {
 } from './lib'
 import type { ConversationExportFormat } from './lib/export/conversation-export'
 import type { PlaygroundMode } from './types'
-import { PlaygroundChat } from './components/chat/playground-chat'
-import { PlaygroundConversationBar } from './components/chat/playground-conversation-bar'
-import { PlaygroundSystemPromptDialog } from './components/chat/playground-system-prompt-dialog'
-import { PlaygroundImageGeneration } from './components/image/playground-image-generation'
-import { PlaygroundInput } from './components/input/playground-input'
 
 export function Playground() {
   const { t } = useTranslation()
@@ -250,7 +250,13 @@ export function Playground() {
           />
         </div>
       </div>
-      <div className={mode === 'chat' ? 'hidden' : 'flex min-h-0 flex-1 flex-col overflow-hidden'}>
+      <div
+        className={
+          mode === 'chat'
+            ? 'hidden'
+            : 'flex min-h-0 flex-1 flex-col overflow-hidden'
+        }
+      >
         <PlaygroundImageGeneration
           group={config.group}
           imageModels={imageModels}

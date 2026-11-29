@@ -1,12 +1,11 @@
 // @muw-owned
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Check } from 'lucide-react'
-
-import { Button } from '@/components/ui/button'
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
+import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 
 import * as api from './api'
@@ -103,7 +102,9 @@ export function ModelChannels({ group }: { group: ModelGroup }) {
       </div>
 
       {filtered.length === 0 ? (
-        <p className='text-muted-foreground text-sm'>{t('No models mounted yet')}</p>
+        <p className='text-muted-foreground text-sm'>
+          {t('No models mounted yet')}
+        </p>
       ) : (
         <div className='divide-y rounded-lg border'>
           {filtered.map((row) => {
@@ -113,7 +114,9 @@ export function ModelChannels({ group }: { group: ModelGroup }) {
                 key={row.model_name}
                 className='flex flex-wrap items-center gap-2 px-3 py-2'
               >
-                <span className='min-w-56 font-mono text-xs'>{row.model_name}</span>
+                <span className='min-w-56 font-mono text-xs'>
+                  {row.model_name}
+                </span>
                 <span
                   className={
                     selected.length > 0
@@ -138,11 +141,11 @@ export function ModelChannels({ group }: { group: ModelGroup }) {
                         }
                         onClick={() => toggle(row, channel.channel_id)}
                       >
-                        {on && <Check className='size-3' />}
-                        #{channel.channel_id}
+                        {on && <Check className='size-3' />}#
+                        {channel.channel_id}
                         {channel.channel_name ? ` ${channel.channel_name}` : ''}
                         {channel.status !== 1 && (
-                          <span className='ml-1 rounded bg-destructive/15 px-1 text-[10px] text-destructive'>
+                          <span className='bg-destructive/15 text-destructive ml-1 rounded px-1 text-[10px]'>
                             {t('Disabled')}
                           </span>
                         )}
@@ -155,9 +158,13 @@ export function ModelChannels({ group }: { group: ModelGroup }) {
                       size='sm'
                       variant='ghost'
                       className='h-6 px-2 text-xs'
-                      onClick={() => selectAll(row, selected.length < row.channels.length)}
+                      onClick={() =>
+                        selectAll(row, selected.length < row.channels.length)
+                      }
                     >
-                      {selected.length < row.channels.length ? t('All') : t('Clear')}
+                      {selected.length < row.channels.length
+                        ? t('All')
+                        : t('Clear')}
                     </Button>
                   )}
                 </div>

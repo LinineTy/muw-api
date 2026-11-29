@@ -14,7 +14,9 @@ describe('normalizeUserSettings 通知方式', () => {
   })
 
   it('旧数据只有 notify_type：兜底成单元素列表并补上站内', () => {
-    const form = normalizeUserSettings(JSON.stringify({ notify_type: 'gotify' }))
+    const form = normalizeUserSettings(
+      JSON.stringify({ notify_type: 'gotify' })
+    )
     expect(form.notify_types).toEqual(['gotify', 'web'])
   })
 

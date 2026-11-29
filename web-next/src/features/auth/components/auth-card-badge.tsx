@@ -48,7 +48,7 @@ export function AuthCardBadge({ kind, label }: AuthCardBadgeProps) {
       initial={shouldReduce ? false : MOTION_VARIANTS.scaleIn.initial}
       animate={MOTION_VARIANTS.scaleIn.animate}
       transition={{ ...MOTION_TRANSITION.normal, delay: 0.12 }}
-      className='bg-card border-border absolute layer-1 flex items-center gap-[9px] rounded-2xl border px-[14px] shadow-lg'
+      className='bg-card border-border layer-1 absolute flex items-center gap-[9px] rounded-2xl border px-[14px] shadow-lg'
       style={{
         width: BADGE.width,
         height: BADGE.height,

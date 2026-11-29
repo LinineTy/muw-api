@@ -3,9 +3,11 @@ import { afterAll, describe, expect, test } from 'vitest'
 
 // Base UI ScrollArea checks running animations; jsdom does not implement
 // Element.getAnimations, so polyfill it as "no animations".
-(HTMLElement.prototype as unknown as {
-  getAnimations: () => unknown[]
-}).getAnimations = () => []
+;(
+  HTMLElement.prototype as unknown as {
+    getAnimations: () => unknown[]
+  }
+).getAnimations = () => []
 
 const { act } = await import('react')
 const { createRoot } = await import('react-dom/client')
@@ -42,9 +44,10 @@ function findFooterButton(text: string): HTMLButtonElement | undefined {
 }
 
 function findCheckbox(): HTMLElement | undefined {
-  return (document.querySelector(
-    '[data-slot="checkbox"]'
-  ) as HTMLElement | null) ?? undefined
+  return (
+    (document.querySelector('[data-slot="checkbox"]') as HTMLElement | null) ??
+    undefined
+  )
 }
 
 async function renderDialog(props: {
@@ -91,9 +94,7 @@ describe('AnnouncementDialog component', () => {
       onOpenChange: () => undefined,
     })
 
-    expect(
-      document.body.textContent?.includes('System maintenance')
-    ).toBe(true)
+    expect(document.body.textContent?.includes('System maintenance')).toBe(true)
     expect(findCheckbox()).toBeTruthy()
     expect(findFooterButton('Got it')).toBeTruthy()
 
@@ -109,9 +110,9 @@ describe('AnnouncementDialog component', () => {
       onOpenChange: () => undefined,
     })
 
-    expect(
-      document.body.textContent?.includes('System maintenance')
-    ).toBe(false)
+    expect(document.body.textContent?.includes('System maintenance')).toBe(
+      false
+    )
 
     await act(async () => root.unmount())
   })

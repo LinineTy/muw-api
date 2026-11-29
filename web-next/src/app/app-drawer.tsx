@@ -185,7 +185,9 @@ export function AppDrawer(props: {
                               aria-hidden='true'
                               className={cn(
                                 'border-border bg-background absolute -top-1 -right-1 flex size-4 items-center justify-center rounded-full border',
-                                pinned ? 'text-primary' : 'text-muted-foreground'
+                                pinned
+                                  ? 'text-primary'
+                                  : 'text-muted-foreground'
                               )}
                             >
                               {pinned ? (

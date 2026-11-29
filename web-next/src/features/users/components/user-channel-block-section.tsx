@@ -53,7 +53,8 @@ export function UserChannelBlockSection({ userId }: { userId: number }) {
     })
 
   const addMutation = useMutation({
-    mutationFn: (channelIds: number[]) => addUserChannelBlocks(userId, channelIds),
+    mutationFn: (channelIds: number[]) =>
+      addUserChannelBlocks(userId, channelIds),
     onSuccess: () => {
       toast.success(t('Channel blocked'))
       setPicker([])
@@ -63,7 +64,8 @@ export function UserChannelBlockSection({ userId }: { userId: number }) {
   })
 
   const removeMutation = useMutation({
-    mutationFn: (channelId: number) => deleteUserChannelBlock(userId, channelId),
+    mutationFn: (channelId: number) =>
+      deleteUserChannelBlock(userId, channelId),
     onSuccess: () => {
       toast.success(t('Channel unblocked'))
       invalidate()

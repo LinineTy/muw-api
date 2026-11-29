@@ -40,7 +40,13 @@ function pick<T>(rng: () => number, values: readonly T[]): T {
   return values[Math.floor(rng() * values.length)]
 }
 
-const TIME_FUNCS: readonly TimeFunc[] = ['hour', 'minute', 'weekday', 'month', 'day']
+const TIME_FUNCS: readonly TimeFunc[] = [
+  'hour',
+  'minute',
+  'weekday',
+  'month',
+  'day',
+]
 const TIME_DOMAINS: Record<TimeFunc, [number, number]> = {
   hour: [0, 23],
   minute: [0, 59],
@@ -213,9 +219,10 @@ describe('request-rule DNF round-trip', () => {
       const after = (parsed ?? [])[0].conditions.length
       expect(after, `seed ${seed}: ${expr}`).toEqual(before)
       for (const branch of (parsed ?? [])[0].conditions) {
-        expect(branch.conditions.length, `seed ${seed}: ${expr}`).toBeGreaterThan(
-          0
-        )
+        expect(
+          branch.conditions.length,
+          `seed ${seed}: ${expr}`
+        ).toBeGreaterThan(0)
       }
     }
   })

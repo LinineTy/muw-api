@@ -174,5 +174,4 @@ describe('usage log CSV export', () => {
 
     expect(row[header.indexOf('Cache Write')]).toBe('1500')
   })
-
 })

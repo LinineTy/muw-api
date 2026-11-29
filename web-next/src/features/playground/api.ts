@@ -135,14 +135,10 @@ export async function getPlaygroundImageAdminStats(): Promise<PlaygroundImageAdm
  * Admin: manually clean up temporary playground images. all=true clears every
  * temporary image; false only clears those past the TTL.
  */
-export async function cleanupPlaygroundImages(
-  all: boolean
-): Promise<number> {
-  const res = await api.post(
-    '/api/playground/admin/images/cleanup',
-    { all },
-    { skipErrorHandler: true } as Record<string, unknown>
-  )
+export async function cleanupPlaygroundImages(all: boolean): Promise<number> {
+  const res = await api.post('/api/playground/admin/images/cleanup', { all }, {
+    skipErrorHandler: true,
+  } as Record<string, unknown>)
   const { data } = res
   if (!data.success || !data.data) {
     return 0

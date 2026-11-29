@@ -173,7 +173,7 @@ export function LinuxDOGroupMappingEditor({
               type='button'
               variant='ghost'
               size='icon'
-              className='size-9 shrink-0 text-muted-foreground'
+              className='text-muted-foreground size-9 shrink-0'
               onClick={() => removeRow(row.id)}
               aria-label={t('Delete')}
             >

@@ -94,9 +94,9 @@ export function usePlaygroundState() {
   )
 
   const [conversations, setConversations] = useState<Conversation[]>([])
-  const [activeConversationId, setActiveConversationId] = useState<string | null>(
-    null
-  )
+  const [activeConversationId, setActiveConversationId] = useState<
+    string | null
+  >(null)
   const [isLoadingMessages, setIsLoadingMessages] = useState(true)
   const conversationsSaveTimerRef = useRef<number | null>(null)
   const latestConversationsRef = useRef<Conversation[]>(conversations)
@@ -138,15 +138,18 @@ export function usePlaygroundState() {
   const messages = activeConversation?.messages ?? []
 
   // 调度一次防抖推送（已有定时器则合并）。失败重试可传入更长延迟做退避。
-  const schedulePush = useCallback((delayMs = CONVERSATIONS_SAVE_DEBOUNCE_MS) => {
-    if (pushTimerRef.current !== null) {
-      return
-    }
-    pushTimerRef.current = window.setTimeout(() => {
-      pushTimerRef.current = null
-      void flushPushRef.current()
-    }, delayMs)
-  }, [])
+  const schedulePush = useCallback(
+    (delayMs = CONVERSATIONS_SAVE_DEBOUNCE_MS) => {
+      if (pushTimerRef.current !== null) {
+        return
+      }
+      pushTimerRef.current = window.setTimeout(() => {
+        pushTimerRef.current = null
+        void flushPushRef.current()
+      }, delayMs)
+    },
+    []
+  )
 
   // 推送脏会话；成功记录已推送 updatedAt，失败保留脏标记待下轮重试。
   const flushPush = useCallback(async () => {
@@ -209,7 +212,10 @@ export function usePlaygroundState() {
           lastPushedUpdatedAtRef.current.delete(conversation.id)
           continue
         }
-        lastPushedUpdatedAtRef.current.set(conversation.id, conversation.updatedAt)
+        lastPushedUpdatedAtRef.current.set(
+          conversation.id,
+          conversation.updatedAt
+        )
         dirty.delete(conversation.id)
         unsyncedClientIdsRef.current.delete(conversation.id)
       }
@@ -222,7 +228,9 @@ export function usePlaygroundState() {
         // 改动或页面聚焦再触发，避免服务端不可达时 500ms 高频打接口。
         pushRetryCountRef.current += 1
         if (pushRetryCountRef.current <= MAX_PUSH_RETRY_COUNT) {
-          schedulePush(pushRetryCountRef.current * CONVERSATIONS_SAVE_DEBOUNCE_MS)
+          schedulePush(
+            pushRetryCountRef.current * CONVERSATIONS_SAVE_DEBOUNCE_MS
+          )
         }
       } else {
         pushRetryCountRef.current = 0
@@ -307,7 +315,8 @@ export function usePlaygroundState() {
       // 当前正在看的会话被远端覆盖 → 轻提示（30s 防噪）。仅此场景提示，其余静默。
       if (activeId) {
         const activeAfter = merged.find((c) => c.id === activeId)?.updatedAt
-        const notifiedAt = conversationSyncNotifiedAtRef.current.get(activeId) ?? 0
+        const notifiedAt =
+          conversationSyncNotifiedAtRef.current.get(activeId) ?? 0
         if (
           activeAfter !== undefined &&
           activeBefore !== undefined &&

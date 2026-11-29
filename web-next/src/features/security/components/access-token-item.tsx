@@ -113,7 +113,9 @@ export function AccessTokenItem(props: AccessTokenItemProps) {
       </div>
       <DataTableRowActionMenu ariaLabel={t('Open menu')}>
         <DropdownMenuItem
-          disabled={props.disabled || !props.canEdit || Boolean(token.client_id)}
+          disabled={
+            props.disabled || !props.canEdit || Boolean(token.client_id)
+          }
           onClick={() => props.onEdit(token)}
         >
           {t('Edit')}

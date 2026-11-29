@@ -3,8 +3,8 @@ import { render, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 
-import type { TrendBucket } from '../../types'
 import { layoutStrip } from '../../lib/strip-layout'
+import type { TrendBucket } from '../../types'
 import { HealthBlocks } from '../health-blocks'
 
 function bucket(over: Partial<TrendBucket> = {}): TrendBucket {

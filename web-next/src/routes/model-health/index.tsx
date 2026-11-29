@@ -14,7 +14,10 @@ import { useAuthStore } from '@/stores/auth-store'
  */
 export const Route = createFileRoute('/model-health/')({
   beforeLoad: async ({ context, location }) => {
-    const access = await getModuleAccessForGuard(context.queryClient, 'modelHealth')
+    const access = await getModuleAccessForGuard(
+      context.queryClient,
+      'modelHealth'
+    )
     if (!access.enabled) {
       throw redirect({ to: '/' })
     }

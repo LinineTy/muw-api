@@ -3,8 +3,8 @@ import { nanoid } from 'nanoid'
 
 import { STORAGE_KEYS } from '../../constants'
 import type { SystemPreset } from '../../types'
-import { systemPresetsSchema } from './storage-schema'
 import { userScopedKey } from './storage'
+import { systemPresetsSchema } from './storage-schema'
 
 /**
  * Load saved system-prompt presets from localStorage.

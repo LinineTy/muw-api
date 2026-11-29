@@ -179,7 +179,9 @@ export function CommonLogMobileCard<TData>(props: {
                 showDot
                 className='h-5 px-0 text-xs'
               />
-              {systemRejectKind && <SystemRejectBadge kind={systemRejectKind} />}
+              {systemRejectKind && (
+                <SystemRejectBadge kind={systemRejectKind} />
+              )}
             </div>
             <Button
               variant='ghost'

@@ -4,8 +4,8 @@ import { Bell, Globe, MessageSquare, Palette } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { useShellNavigate } from '@/components/layout/components/shell/open'
 import { ConfigDrawer } from '@/components/config-drawer'
+import { useShellNavigate } from '@/components/layout/components/shell/open'
 import { PreferencesDialog } from '@/components/layout/components/shell/preferences-dialog'
 import { QuickLinksDialog } from '@/components/layout/components/shell/quick-links-dialog'
 import { ThirdPartyDialog } from '@/components/layout/components/shell/third-party-dialog'
@@ -63,7 +63,7 @@ export function MobileDock() {
       <nav
         data-testid='mobile-dock'
         aria-label={t('Preferences')}
-        className='border-border/60 bg-[var(--surface-panel)] mx-auto mb-3 flex w-fit max-w-[calc(100%-1.5rem)] flex-wrap items-center justify-center gap-1 rounded-2xl border p-1.5 backdrop-blur-md'
+        className='border-border/60 mx-auto mb-3 flex w-fit max-w-[calc(100%-1.5rem)] flex-wrap items-center justify-center gap-1 rounded-2xl border bg-[var(--surface-panel)] p-1.5 backdrop-blur-md'
       >
         <ConfigDrawer
           trigger={

@@ -33,7 +33,6 @@ import {
   EmptyHeader,
   EmptyTitle,
 } from '@/components/ui/empty'
-import { useMediaQuery } from '@/hooks'
 import { Input } from '@/components/ui/input'
 import {
   Select,
@@ -43,6 +42,7 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { useMediaQuery } from '@/hooks'
 
 import * as api from './api'
 import type { ChannelOption } from './api'
@@ -107,7 +107,8 @@ export function RateLimitOverview({
   const [pendingDelete, setPendingDelete] = useState<api.RateLimit | null>(null)
 
   const groupName = useMemo(
-    () => (id: number) => groups.find((group) => group.id === id)?.name ?? `#${id}`,
+    () => (id: number) =>
+      groups.find((group) => group.id === id)?.name ?? `#${id}`,
     [groups]
   )
 
@@ -132,7 +133,11 @@ export function RateLimitOverview({
         <div className='flex flex-wrap items-start justify-between gap-2'>
           <div className='text-sm font-medium'>{t('Request rate limits')}</div>
           <div className='flex flex-wrap items-center gap-1.5'>
-            <Button variant='outline' size='sm' onClick={() => setQueryOpen(true)}>
+            <Button
+              variant='outline'
+              size='sm'
+              onClick={() => setQueryOpen(true)}
+            >
               {t('Rate limit query')}
             </Button>
           </div>
@@ -160,7 +165,9 @@ export function RateLimitOverview({
 
         <div className='flex flex-col gap-2'>
           {GROUPS.map((group) => {
-            const rows = limits.filter((row) => groupOf(row.scope) === group.key)
+            const rows = limits.filter(
+              (row) => groupOf(row.scope) === group.key
+            )
             const range = rangeText(rows, t)
             const blank = rows.filter(isBlankLimit).length
             const inactive = rows.filter((row) => !row.enabled).length
@@ -175,16 +182,22 @@ export function RateLimitOverview({
                 className='hover:bg-muted/40 flex w-full flex-col gap-2 rounded-lg border p-3 text-left sm:flex-row sm:items-center sm:gap-3'
               >
                 <span className='min-w-0 flex-1'>
-                  <span className='block text-sm font-medium'>{t(group.label)}</span>
+                  <span className='block text-sm font-medium'>
+                    {t(group.label)}
+                  </span>
                   <span className='text-muted-foreground mt-0.5 block text-xs'>
                     {t(group.note)}
                   </span>
                 </span>
                 <span className='shrink-0 text-xs sm:w-64'>
                   <span className='block text-sm font-medium'>
-                    {rows.length > 0 ? t('{{count}} limits', { count: rows.length }) : '-'}
+                    {rows.length > 0
+                      ? t('{{count}} limits', { count: rows.length })
+                      : '-'}
                   </span>
-                  <span className='text-muted-foreground mt-0.5 block'>{range ?? '-'}</span>
+                  <span className='text-muted-foreground mt-0.5 block'>
+                    {range ?? '-'}
+                  </span>
                   {(blank > 0 || inactive > 0) && (
                     <span className='mt-0.5 flex flex-wrap gap-x-2'>
                       {blank > 0 && (
@@ -193,7 +206,9 @@ export function RateLimitOverview({
                         </span>
                       )}
                       {inactive > 0 && (
-                        <span>{t('{{count}} inactive', { count: inactive })}</span>
+                        <span>
+                          {t('{{count}} inactive', { count: inactive })}
+                        </span>
                       )}
                     </span>
                   )}
@@ -306,9 +321,9 @@ function GroupDialog({
   const tabs = useMemo(
     () => [
       'all',
-      ...SCOPES.filter((scope) => rows.some((row) => row.scope === scope.value)).map(
-        (scope) => scope.value
-      ),
+      ...SCOPES.filter((scope) =>
+        rows.some((row) => row.scope === scope.value)
+      ).map((scope) => scope.value),
     ],
     [rows]
   )
@@ -453,15 +468,23 @@ function GroupDialog({
     )
   } else if (isMobile) {
     listNode = (
-      <MobileCardList table={table} getRowKey={(row) => String(row.original.id)} />
+      <MobileCardList
+        table={table}
+        getRowKey={(row) => String(row.original.id)}
+      />
     )
   } else {
     listNode = (
       <div className='overflow-hidden rounded-lg border'>
         <div className='bg-muted/40 text-muted-foreground flex items-center gap-2.5 border-b px-2.5 py-1.5 text-[11px]'>
           {table.getVisibleLeafColumns().map((column) => (
-            <span key={column.id} className={cellClass[column.id] ?? 'shrink-0'}>
-              {typeof column.columnDef.header === 'string' ? column.columnDef.header : null}
+            <span
+              key={column.id}
+              className={cellClass[column.id] ?? 'shrink-0'}
+            >
+              {typeof column.columnDef.header === 'string'
+                ? column.columnDef.header
+                : null}
             </span>
           ))}
         </div>
@@ -472,7 +495,10 @@ function GroupDialog({
             className='flex items-center gap-2.5 border-b px-2.5 py-1.5 text-xs last:border-b-0'
           >
             {row.getVisibleCells().map((cell) => (
-              <span key={cell.id} className={`${cellClass[cell.column.id] ?? ''} text-xs`}>
+              <span
+                key={cell.id}
+                className={`${cellClass[cell.column.id] ?? ''} text-xs`}
+              >
                 {flexRender(cell.column.columnDef.cell, cell.getContext())}
               </span>
             ))}
@@ -503,9 +529,13 @@ function GroupDialog({
         {rows.length === 0 ? (
           <Empty className='min-h-32'>
             <EmptyHeader>
-              <EmptyTitle>{t('No limits configured in this group yet.')}</EmptyTitle>
+              <EmptyTitle>
+                {t('No limits configured in this group yet.')}
+              </EmptyTitle>
               <EmptyDescription>
-                {t('Limits add up: a request must pass every limit that matches it')}
+                {t(
+                  'Limits add up: a request must pass every limit that matches it'
+                )}
               </EmptyDescription>
             </EmptyHeader>
           </Empty>
@@ -514,7 +544,10 @@ function GroupDialog({
             <Tabs value={tab} onValueChange={(value) => setTab(String(value))}>
               <TabsList className='flex h-auto w-full flex-wrap justify-start gap-1'>
                 {tabs.map((scope) => {
-                  const scoped = scope === 'all' ? rows : rows.filter((row) => row.scope === scope)
+                  const scoped =
+                    scope === 'all'
+                      ? rows
+                      : rows.filter((row) => row.scope === scope)
                   const dirty = scoped.some((row) => stateOf(row) !== 'active')
                   return (
                     <TabsTrigger key={scope} value={scope}>
@@ -565,7 +598,10 @@ function GroupDialog({
         )}
 
         <DialogFooter>
-          <Button variant='outline' onClick={() => onNew(tab === 'all' ? undefined : tab)}>
+          <Button
+            variant='outline'
+            onClick={() => onNew(tab === 'all' ? undefined : tab)}
+          >
             <Plus className='mr-1 size-4' />
             {t('New limit')}
           </Button>
@@ -606,7 +642,9 @@ function QueryDialog({
           <DialogDescription>
             {mode === 'combination'
               ? t('Given one request, see which limits it hits')
-              : t('Given a user, user group, channel or model, see which limits may apply')}
+              : t(
+                  'Given a user, user group, channel or model, see which limits may apply'
+                )}
           </DialogDescription>
         </DialogHeader>
 
@@ -728,7 +766,13 @@ type QueryBodyProps = Pick<
   'limits' | 'groups' | 'userGroups' | 'models' | 'channels' | 'groupName'
 >
 
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
+function Field({
+  label,
+  children,
+}: {
+  label: string
+  children: React.ReactNode
+}) {
   return (
     <div className='min-w-0 space-y-1'>
       <div className='text-muted-foreground text-xs'>{label}</div>
@@ -749,7 +793,11 @@ function AnySelect({
   display: string
 }) {
   return (
-    <Select items={items} value={value} onValueChange={(next) => onChange(String(next))}>
+    <Select
+      items={items}
+      value={value}
+      onValueChange={(next) => onChange(String(next))}
+    >
       <SelectTrigger>
         <SelectValue>{display}</SelectValue>
       </SelectTrigger>
@@ -787,18 +835,24 @@ function BucketView({
         {t(title)} · {t(note)}
       </div>
       {rows.length === 0 ? (
-        <div className='text-muted-foreground px-2 py-2 text-xs'>{t('None')}</div>
+        <div className='text-muted-foreground px-2 py-2 text-xs'>
+          {t('None')}
+        </div>
       ) : (
         rows.map((row) => {
           const { main, window: windowText } = limitText(row, t)
           const extra = tag ? tag(row) : ''
-          const mark = extra || (tightest && row.rpm === tightest ? t('Tightest') : '')
+          const mark =
+            extra || (tightest && row.rpm === tightest ? t('Tightest') : '')
           return (
             <div
               key={`${title}-${row.id}`}
               className='flex items-center gap-2.5 border-t px-2.5 py-1.5 text-xs'
             >
-              <span className='min-w-0 flex-1 truncate' title={targetOf(row, t, groupName)}>
+              <span
+                className='min-w-0 flex-1 truncate'
+                title={targetOf(row, t, groupName)}
+              >
                 {targetOf(row, t, groupName)}
               </span>
               <span className='text-muted-foreground w-24 shrink-0 text-[10px]'>
@@ -842,7 +896,10 @@ function CombinationQuery({
     queryFn: () => api.getUserGroupModelGroups(userGroup),
     enabled: userGroup !== '',
   })
-  const assigned = useMemo(() => assignedQuery.data?.data ?? [], [assignedQuery.data])
+  const assigned = useMemo(
+    () => assignedQuery.data?.data ?? [],
+    [assignedQuery.data]
+  )
 
   // 选了渠道就只列该渠道的模型（查询的是"这条渠道上会撞到谁"）；不选就是全站。
   const modelOptions = useMemo(
@@ -859,7 +916,10 @@ function CombinationQuery({
           case 'user_group':
             return row.group_name === userGroup
           case 'model_group':
-            return row.model_group_id === modelGroupId && assigned.includes(modelGroupId)
+            return (
+              row.model_group_id === modelGroupId &&
+              assigned.includes(modelGroupId)
+            )
           case 'user_model_group':
             return row.user_id === userId && row.model_group_id === modelGroupId
           case 'user_model':
@@ -879,7 +939,10 @@ function CombinationQuery({
           case 'channel_model':
             return row.channel_id === channelId && row.model_name === model
           case 'channel_model_group':
-            return row.channel_id === channelId && row.model_group_id === modelGroupId
+            return (
+              row.channel_id === channelId &&
+              row.model_group_id === modelGroupId
+            )
           default:
             return false
         }
@@ -890,11 +953,13 @@ function CombinationQuery({
   const shared = hits.filter((row) => groupOf(row.scope) === 'shared')
   const mine = hits.filter((row) => groupOf(row.scope) !== 'shared')
   const minRpm = (rows: api.RateLimit[]) =>
-    rows.filter((row) => row.rpm > 0).sort((a, b) => a.rpm - b.rpm)[0]?.rpm ?? null
+    rows.filter((row) => row.rpm > 0).sort((a, b) => a.rpm - b.rpm)[0]?.rpm ??
+    null
   const mineMin = minRpm(mine)
   const sharedMin = minRpm(shared)
 
-  const groupNameOf = (id: number) => groups.find((group) => group.id === id)?.name ?? `#${id}`
+  const groupNameOf = (id: number) =>
+    groups.find((group) => group.id === id)?.name ?? `#${id}`
 
   return (
     <div className='flex min-w-0 flex-col gap-3'>
@@ -905,7 +970,10 @@ function CombinationQuery({
               { value: '', label: t('Any') },
               ...(userGroups.length > 0
                 ? userGroups.map((name) => ({ value: name, label: name }))
-                : groups.map((group) => ({ value: group.name, label: group.name }))),
+                : groups.map((group) => ({
+                    value: group.name,
+                    label: group.name,
+                  }))),
             ]}
             value={userGroup}
             onChange={setUserGroup}
@@ -917,7 +985,10 @@ function CombinationQuery({
           <AnySelect
             items={[
               { value: '0', label: t('Any') },
-              ...groups.map((group) => ({ value: String(group.id), label: group.name })),
+              ...groups.map((group) => ({
+                value: String(group.id),
+                label: group.name,
+              })),
             ]}
             value={String(modelGroupId)}
             onChange={(value) => setModelGroupId(Number(value) || 0)}
@@ -939,7 +1010,12 @@ function CombinationQuery({
               const nextId = Number(value) || 0
               setChannelId(nextId)
               // 换渠道后原来选的模型可能不在新渠道上，清掉以免查出一份假的组合。
-              if (model && !modelOptionsForChannel(models, channels, nextId).includes(model)) {
+              if (
+                model &&
+                !modelOptionsForChannel(models, channels, nextId).includes(
+                  model
+                )
+              ) {
                 setModel('')
               }
             }}
@@ -970,9 +1046,8 @@ function CombinationQuery({
                 setUserId(id)
                 setUserLabel(label)
               }}
-            
-  t={t}
-/>
+              t={t}
+            />
           </Field>
         </div>
       </div>
@@ -983,18 +1058,16 @@ function CombinationQuery({
         rows={shared}
         groupName={groupName}
         tightest={sharedMin}
-      
-  t={t}
-/>
+        t={t}
+      />
       <BucketView
         title='Per user'
         note='Counted per user'
         rows={mine}
         groupName={groupName}
         tightest={mineMin}
-      
-  t={t}
-/>
+        t={t}
+      />
 
       <p className='text-muted-foreground text-xs'>
         {hits.length > 0
@@ -1032,7 +1105,10 @@ function ObjectQuery({
     queryFn: () => api.getUserGroupModelGroups(userGroup),
     enabled: type === 'user_group' && userGroup !== '',
   })
-  const assigned = useMemo(() => assignedQuery.data?.data ?? [], [assignedQuery.data])
+  const assigned = useMemo(
+    () => assignedQuery.data?.data ?? [],
+    [assignedQuery.data]
+  )
 
   const hits = useMemo(
     () =>
@@ -1042,12 +1118,14 @@ function ObjectQuery({
           if (inGroup === 'shared') return true
           if (row.scope === 'user') return row.user_id === 0
           if (row.scope === 'user_group') return row.group_name === userGroup
-          if (row.scope === 'model_group') return assigned.includes(row.model_group_id)
+          if (row.scope === 'model_group')
+            return assigned.includes(row.model_group_id)
           return false
         }
         if (type === 'user') {
           if (inGroup === 'shared') return true
-          if (row.scope === 'user') return row.user_id === 0 || row.user_id === userId
+          if (row.scope === 'user')
+            return row.user_id === 0 || row.user_id === userId
           return row.user_id === userId
         }
         if (type === 'channel') {
@@ -1061,9 +1139,21 @@ function ObjectQuery({
   )
 
   const buckets = [
-    { title: 'Shared', note: 'All requests combined', rows: [] as api.RateLimit[] },
-    { title: 'Per user', note: 'Counted per user', rows: [] as api.RateLimit[] },
-    { title: 'Named users', note: 'Named users only', rows: [] as api.RateLimit[] },
+    {
+      title: 'Shared',
+      note: 'All requests combined',
+      rows: [] as api.RateLimit[],
+    },
+    {
+      title: 'Per user',
+      note: 'Counted per user',
+      rows: [] as api.RateLimit[],
+    },
+    {
+      title: 'Named users',
+      note: 'Named users only',
+      rows: [] as api.RateLimit[],
+    },
   ]
   for (const row of hits) {
     const inGroup = groupOf(row.scope)
@@ -1080,9 +1170,9 @@ function ObjectQuery({
       <div className='grid gap-3 sm:grid-cols-2'>
         <Field label={t('Object type')}>
           <AnySelect
-            items={(['user_group', 'user', 'channel', 'model'] as ObjectType[]).map(
-              (value) => ({ value, label: t(OBJECT_TYPE_LABEL[value]) })
-            )}
+            items={(
+              ['user_group', 'user', 'channel', 'model'] as ObjectType[]
+            ).map((value) => ({ value, label: t(OBJECT_TYPE_LABEL[value]) }))}
             value={type}
             onChange={(value) => setType(value as ObjectType)}
             display={objectLabel}
@@ -1095,7 +1185,10 @@ function ObjectQuery({
               items={
                 userGroups.length > 0
                   ? userGroups.map((name) => ({ value: name, label: name }))
-                  : groups.map((group) => ({ value: group.name, label: group.name }))
+                  : groups.map((group) => ({
+                      value: group.name,
+                      label: group.name,
+                    }))
               }
               value={userGroup}
               onChange={setUserGroup}
@@ -1110,9 +1203,8 @@ function ObjectQuery({
                 setUserId(id)
                 setUserLabel(label)
               }}
-            
-  t={t}
-/>
+              t={t}
+            />
           )}
           {type === 'channel' && (
             <AnySelect
@@ -1149,9 +1241,8 @@ function ObjectQuery({
           rows={bucket.rows}
           groupName={groupName}
           tag={(row) => conditionOf(row, type, t, groupName)}
-        
-  t={t}
-/>
+          t={t}
+        />
       ))}
 
       <p className='text-muted-foreground text-xs'>

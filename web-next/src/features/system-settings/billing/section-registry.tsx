@@ -18,8 +18,8 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import { parseCurrencyDisplayType } from '@/lib/currency'
 
-import { QuotaPoolSettingsSection } from '../general/quota-pool-settings-section'
 import { PricingSection } from '../general/pricing-section'
+import { QuotaPoolSettingsSection } from '../general/quota-pool-settings-section'
 import { QuotaSettingsSection } from '../general/quota-settings-section'
 import { PaymentSettingsSection } from '../integrations/payment-settings-section'
 import { RatioSettingsCard } from '../models/ratio-settings-card'

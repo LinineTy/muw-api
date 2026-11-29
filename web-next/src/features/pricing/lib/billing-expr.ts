@@ -896,9 +896,7 @@ function isRangeOp(value: unknown): value is RangeOp {
   return value === RANGE_OP_AND || value === RANGE_OP_OR
 }
 
-function isValueKind(
-  value: unknown
-): value is 'string' | 'number' | 'boolean' {
+function isValueKind(value: unknown): value is 'string' | 'number' | 'boolean' {
   return value === 'string' || value === 'number' || value === 'boolean'
 }
 

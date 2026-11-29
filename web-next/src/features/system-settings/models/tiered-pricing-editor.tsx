@@ -83,16 +83,16 @@ import {
   type TimeCondition,
   type TimeFunc,
 } from '@/features/pricing/lib/billing-expr'
-import { ConditionBuilder } from '@/features/pricing/lib/condition-builder'
-import {
-  checkRequestDnfIssues,
-  formatRequestDnfText,
-} from '@/features/pricing/lib/condition-format'
 import {
   parseVisualBillingDocument,
   serializeVisualBillingDocument,
   type VisualBillingDocument,
 } from '@/features/pricing/lib/billing-expression/visual'
+import { ConditionBuilder } from '@/features/pricing/lib/condition-builder'
+import {
+  checkRequestDnfIssues,
+  formatRequestDnfText,
+} from '@/features/pricing/lib/condition-format'
 import {
   type ExtraTokenValues,
   createDefaultVisualConfig,
@@ -200,14 +200,12 @@ const PRESET_GROUPS: PresetGroup[] = [
         expr: 'tier("base", p * 5 + c * 25 + cr * 0.5 + cc * 6.25 + cc1h * 10)',
         requestRules: [
           {
-            conditions: andClause(
-              {
-                source: SOURCE_HEADER as 'header',
-                path: 'anthropic-beta',
-                mode: MATCH_CONTAINS,
-                value: 'fast-mode-2026-02-01',
-              },
-            ),
+            conditions: andClause({
+              source: SOURCE_HEADER as 'header',
+              path: 'anthropic-beta',
+              mode: MATCH_CONTAINS,
+              value: 'fast-mode-2026-02-01',
+            }),
             multiplier: '6',
           },
         ],
@@ -218,25 +216,21 @@ const PRESET_GROUPS: PresetGroup[] = [
         expr: 'len <= 272000 ? tier("standard", p * 2.5 + c * 15 + cr * 0.25) : tier("long_context", p * 5 + c * 22.5 + cr * 0.5)',
         requestRules: [
           {
-            conditions: andClause(
-              {
-                source: SOURCE_PARAM as 'param',
-                path: 'service_tier',
-                mode: MATCH_EQ,
-                value: 'priority',
-              },
-            ),
+            conditions: andClause({
+              source: SOURCE_PARAM as 'param',
+              path: 'service_tier',
+              mode: MATCH_EQ,
+              value: 'priority',
+            }),
             multiplier: '2',
           },
           {
-            conditions: andClause(
-              {
-                source: SOURCE_PARAM as 'param',
-                path: 'service_tier',
-                mode: MATCH_EQ,
-                value: 'flex',
-              },
-            ),
+            conditions: andClause({
+              source: SOURCE_PARAM as 'param',
+              path: 'service_tier',
+              mode: MATCH_EQ,
+              value: 'flex',
+            }),
             multiplier: '0.5',
           },
         ],
@@ -252,17 +246,15 @@ const PRESET_GROUPS: PresetGroup[] = [
         expr: 'tier("base", p * 3 + c * 15)',
         requestRules: [
           {
-            conditions: andClause(
-              {
-                source: SOURCE_TIME as 'time',
-                timeFunc: 'hour',
-                timezone: 'Asia/Shanghai',
-                mode: MATCH_RANGE,
-                value: '',
-                rangeStart: '21',
-                rangeEnd: '6',
-              },
-            ),
+            conditions: andClause({
+              source: SOURCE_TIME as 'time',
+              timeFunc: 'hour',
+              timezone: 'Asia/Shanghai',
+              mode: MATCH_RANGE,
+              value: '',
+              rangeStart: '21',
+              rangeEnd: '6',
+            }),
             multiplier: '0.5',
           },
         ],
@@ -273,31 +265,27 @@ const PRESET_GROUPS: PresetGroup[] = [
         expr: 'tier("base", p * 3 + c * 15)',
         requestRules: [
           {
-            conditions: andClause(
-              {
-                source: SOURCE_TIME as 'time',
-                timeFunc: 'weekday',
-                timezone: 'Asia/Shanghai',
-                mode: MATCH_EQ,
-                value: '0',
-                rangeStart: '',
-                rangeEnd: '',
-              },
-            ),
+            conditions: andClause({
+              source: SOURCE_TIME as 'time',
+              timeFunc: 'weekday',
+              timezone: 'Asia/Shanghai',
+              mode: MATCH_EQ,
+              value: '0',
+              rangeStart: '',
+              rangeEnd: '',
+            }),
             multiplier: '0.8',
           },
           {
-            conditions: andClause(
-              {
-                source: SOURCE_TIME as 'time',
-                timeFunc: 'weekday',
-                timezone: 'Asia/Shanghai',
-                mode: MATCH_EQ,
-                value: '6',
-                rangeStart: '',
-                rangeEnd: '',
-              },
-            ),
+            conditions: andClause({
+              source: SOURCE_TIME as 'time',
+              timeFunc: 'weekday',
+              timezone: 'Asia/Shanghai',
+              mode: MATCH_EQ,
+              value: '6',
+              rangeStart: '',
+              rangeEnd: '',
+            }),
             multiplier: '0.8',
           },
         ],

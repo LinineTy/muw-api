@@ -41,9 +41,7 @@ export function normalizeUserSettings(setting?: string): UserSettingsForm {
   // 多选优先；老数据只有 notify_type 时兜底成单元素列表（保证至少一条通道）
   const knownTypes = new Set(NOTIFICATION_METHODS.map((m) => m.value))
   const parsedTypes = Array.isArray(parsed.notify_types)
-    ? (parsed.notify_types.filter((v) =>
-        knownTypes.has(v)
-      ) as NotifyType[])
+    ? (parsed.notify_types.filter((v) => knownTypes.has(v)) as NotifyType[])
     : []
   const legacyType = NOTIFICATION_METHODS.find(
     (method) => method.value === parsed.notify_type

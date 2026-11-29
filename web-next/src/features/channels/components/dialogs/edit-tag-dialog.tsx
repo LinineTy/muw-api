@@ -37,11 +37,7 @@ import { useModelGroupOptions } from '@/features/model-groups/hooks/use-group-op
 import { handleServerError } from '@/lib/handle-server-error'
 import { requireServerSuccess } from '@/lib/server-error-message'
 
-import {
-  editTagChannels,
-  getTagModels,
-  getAllModels,
-} from '../../api'
+import { editTagChannels, getTagModels, getAllModels } from '../../api'
 import { channelsQueryKeys } from '../../lib'
 import type { TagOperationParams } from '../../types'
 import { useChannels } from '../channels-provider'

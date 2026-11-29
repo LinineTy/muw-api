@@ -839,11 +839,11 @@ export function logTokenName(
  * text. Map the old keys onto the current English ones.
  */
 const LEGACY_LOG_CONTENT_KEYS: Record<string, string> = {
-  '额度池打卡成功': 'Quota pool check-in succeeded',
-  '额度池领取成功': 'Quota pool check-in succeeded',
-  '钓到一条鱼': 'Trap invite code hit',
-  '钓鱼码命中': 'Trap invite code hit',
-  '使用邀请码激活成功': 'Invite code activated',
+  额度池打卡成功: 'Quota pool check-in succeeded',
+  额度池领取成功: 'Quota pool check-in succeeded',
+  钓到一条鱼: 'Trap invite code hit',
+  钓鱼码命中: 'Trap invite code hit',
+  使用邀请码激活成功: 'Invite code activated',
   '蜜罐命中，账号已停用': 'Honeypot triggered, account disabled',
   '钓鱼码宽限期已过，账号已停用':
     'Trap invite code grace period expired, account disabled',
@@ -866,6 +866,8 @@ export function renderLogContent(
   const parts = other?.content_parts
   if (!Array.isArray(parts) || parts.length === 0) return null
   return parts
-    .map((part) => t(LEGACY_LOG_CONTENT_KEYS[part.key] ?? part.key, part.params))
+    .map((part) =>
+      t(LEGACY_LOG_CONTENT_KEYS[part.key] ?? part.key, part.params)
+    )
     .join(', ')
 }

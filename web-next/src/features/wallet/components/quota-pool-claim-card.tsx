@@ -232,7 +232,9 @@ export function QuotaPoolClaimCard({
     try {
       const res = await claimMakeup()
       if (res.success && res.data) {
-        toast.success(t('Made up the check-in for {{date}}', { date: res.data.for_date }))
+        toast.success(
+          t('Made up the check-in for {{date}}', { date: res.data.for_date })
+        )
         refetchStatus()
         refetchRecords()
       } else {

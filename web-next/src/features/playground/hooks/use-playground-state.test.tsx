@@ -102,7 +102,10 @@ describe('usePlaygroundState 服务端同步节奏', () => {
     await waitFor(() => expect(result.current.isLoadingMessages).toBe(false))
 
     act(() => {
-      result.current.updateMessages([userMessage('第一句'), userMessage('第二句')])
+      result.current.updateMessages([
+        userMessage('第一句'),
+        userMessage('第二句'),
+      ])
     })
     await waitForSettle()
     expect(syncMocks.push).not.toHaveBeenCalled()

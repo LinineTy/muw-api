@@ -296,7 +296,7 @@ function ComboboxContent({
         align={align}
         alignOffset={alignOffset}
         anchor={anchor}
-        className='isolate layer-popup'
+        className='layer-popup isolate'
       >
         <ComboboxPrimitive.Popup
           data-slot='combobox-content'

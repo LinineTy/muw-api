@@ -143,134 +143,134 @@ export function PreferencesDialog({
   return (
     <Dialog
       open={open}
-        onOpenChange={onOpenChange}
-        title={t('Preferences')}
-        contentClassName='sm:max-w-lg'
-      >
-        <div className='flex flex-col gap-6'>
-          {isMobile ? <MobileEntriesSection /> : null}
+      onOpenChange={onOpenChange}
+      title={t('Preferences')}
+      contentClassName='sm:max-w-lg'
+    >
+      <div className='flex flex-col gap-6'>
+        {isMobile ? <MobileEntriesSection /> : null}
 
-          {/* 桌面组件与鲸鱼是桌面壳的装饰：手机壳没有桌面，整块收起 */}
-          <div className={cn('flex flex-col gap-6', isMobile && 'hidden')}>
-            {/* 桌面组件：注册表是唯一来源（加/删组件只改 widget-registry） */}
-            <section className='space-y-2.5'>
-              <h3 className='text-sm font-medium'>{t('Desktop widgets')}</h3>
-              <div className='grid gap-2 sm:grid-cols-2'>
-                {WIDGETS.map((item) => {
-                  // 公告卡有自己的 store（卡上的 × 也用它），勾选状态取自那里
-                  const isNotice = item.id === 'announcements'
-                  const checked = isNotice ? !noticeCollapsed : !hidden[item.id]
-                  return (
-                    <label
-                      key={item.id}
-                      className='flex cursor-pointer items-center justify-between gap-3 rounded-lg border p-3'
-                    >
-                      <span className='min-w-0 truncate text-sm'>
-                        {t(item.labelKey)}
-                      </span>
-                      <Switch
-                        data-widget-toggle={item.id}
-                        checked={checked}
-                        onCheckedChange={(next) => {
-                          if (isNotice) setNoticeCollapsed(!next)
-                          else toggleWidget(item.id)
-                        }}
-                      />
-                    </label>
-                  )
-                })}
-              </div>
-            </section>
+        {/* 桌面组件与鲸鱼是桌面壳的装饰：手机壳没有桌面，整块收起 */}
+        <div className={cn('flex flex-col gap-6', isMobile && 'hidden')}>
+          {/* 桌面组件：注册表是唯一来源（加/删组件只改 widget-registry） */}
+          <section className='space-y-2.5'>
+            <h3 className='text-sm font-medium'>{t('Desktop widgets')}</h3>
+            <div className='grid gap-2 sm:grid-cols-2'>
+              {WIDGETS.map((item) => {
+                // 公告卡有自己的 store（卡上的 × 也用它），勾选状态取自那里
+                const isNotice = item.id === 'announcements'
+                const checked = isNotice ? !noticeCollapsed : !hidden[item.id]
+                return (
+                  <label
+                    key={item.id}
+                    className='flex cursor-pointer items-center justify-between gap-3 rounded-lg border p-3'
+                  >
+                    <span className='min-w-0 truncate text-sm'>
+                      {t(item.labelKey)}
+                    </span>
+                    <Switch
+                      data-widget-toggle={item.id}
+                      checked={checked}
+                      onCheckedChange={(next) => {
+                        if (isNotice) setNoticeCollapsed(!next)
+                        else toggleWidget(item.id)
+                      }}
+                    />
+                  </label>
+                )
+              })}
+            </div>
+          </section>
 
-            {/* 鲸鱼挂件：原「鲸鱼」球弹层的全部设置，形态换成弹窗里的行 */}
-            <section className='space-y-2.5'>
-              <h3 className='text-sm font-medium'>{t('Whale')}</h3>
-              <div className='flex flex-col gap-3 rounded-lg border p-3'>
-                <SettingRow label={t('Show')}>
-                  <Switch
-                    data-testid='whale-visible'
-                    checked={visible}
-                    onCheckedChange={(checked) => setVisible(checked)}
-                  />
-                </SettingRow>
+          {/* 鲸鱼挂件：原「鲸鱼」球弹层的全部设置，形态换成弹窗里的行 */}
+          <section className='space-y-2.5'>
+            <h3 className='text-sm font-medium'>{t('Whale')}</h3>
+            <div className='flex flex-col gap-3 rounded-lg border p-3'>
+              <SettingRow label={t('Show')}>
+                <Switch
+                  data-testid='whale-visible'
+                  checked={visible}
+                  onCheckedChange={(checked) => setVisible(checked)}
+                />
+              </SettingRow>
 
-                <SettingRow label={t('Size')} value={`${scale.toFixed(1)}×`}>
-                  {/* 宽度给外层 shrink-0 的定宽盒：Slider 自带的 `data-horizontal:w-full`
+              <SettingRow label={t('Size')} value={`${scale.toFixed(1)}×`}>
+                {/* 宽度给外层 shrink-0 的定宽盒：Slider 自带的 `data-horizontal:w-full`
                   在这条 flex 行里不生效（Base UI 用的是 data-orientation），内联的 w-40
                   会被这一行的 flex 收缩压成 0 —— 滑轨直接看不见（2026-09-20 截图发现）。
                   外层定宽 + shrink-0 = 滑轨宽度不再依赖父级 flex 计算。 */}
-                  <div className='w-40 shrink-0'>
-                    <Slider
-                      aria-label={t('Size')}
-                      className='w-full'
-                      min={WHALE_MIN_SCALE}
-                      max={WHALE_MAX_SCALE}
-                      step={0.1}
-                      value={[scale]}
-                      onValueChange={(next) => setScale(firstValue(next))}
-                    />
-                  </div>
-                </SettingRow>
-
-                <SettingRow label={t('Sound')}>
-                  <Switch
-                    data-testid='whale-sound'
-                    checked={soundOn}
-                    onCheckedChange={(checked) => setSoundOn(checked)}
+                <div className='w-40 shrink-0'>
+                  <Slider
+                    aria-label={t('Size')}
+                    className='w-full'
+                    min={WHALE_MIN_SCALE}
+                    max={WHALE_MAX_SCALE}
+                    step={0.1}
+                    value={[scale]}
+                    onValueChange={(next) => setScale(firstValue(next))}
                   />
-                </SettingRow>
+                </div>
+              </SettingRow>
 
-                {/* 音效集：两段式分段控件（沿用价格页 Segment 的写法） */}
-                <SettingRow label={t('Sound set')}>
-                  <div
-                    role='group'
-                    aria-label={t('Sound set')}
-                    data-testid='whale-sound-set'
-                    className='bg-muted/60 inline-flex h-7 w-40 items-center rounded-lg border p-0.5'
-                  >
-                    {SOUND_SET_OPTIONS.map((option) => {
-                      const isActive = soundSet === option.value
-                      return (
-                        <button
-                          key={option.value}
-                          type='button'
-                          data-value={option.value}
-                          aria-pressed={isActive}
-                          onClick={() => setSoundSet(option.value)}
-                          className={cn(
-                            'inline-flex h-full min-w-0 flex-1 items-center justify-center rounded-md px-1 text-xs font-medium transition-all',
-                            isActive
-                              ? 'bg-primary text-primary-foreground shadow-sm'
-                              : 'text-muted-foreground hover:text-foreground'
-                          )}
-                        >
-                          <span className='truncate'>{t(option.label)}</span>
-                        </button>
-                      )
-                    })}
-                  </div>
-                </SettingRow>
+              <SettingRow label={t('Sound')}>
+                <Switch
+                  data-testid='whale-sound'
+                  checked={soundOn}
+                  onCheckedChange={(checked) => setSoundOn(checked)}
+                />
+              </SettingRow>
 
-                <SettingRow
-                  label={t('Volume')}
-                  value={`${Math.round(volume * 100)}%`}
+              {/* 音效集：两段式分段控件（沿用价格页 Segment 的写法） */}
+              <SettingRow label={t('Sound set')}>
+                <div
+                  role='group'
+                  aria-label={t('Sound set')}
+                  data-testid='whale-sound-set'
+                  className='bg-muted/60 inline-flex h-7 w-40 items-center rounded-lg border p-0.5'
                 >
-                  <div className='w-40 shrink-0'>
-                    <Slider
-                      aria-label={t('Volume')}
-                      className='w-full'
-                      min={0}
-                      max={1}
-                      step={0.05}
-                      value={[volume]}
-                      onValueChange={(next) => setVolume(firstValue(next))}
-                    />
-                  </div>
-                </SettingRow>
-              </div>
-            </section>
-          </div>
+                  {SOUND_SET_OPTIONS.map((option) => {
+                    const isActive = soundSet === option.value
+                    return (
+                      <button
+                        key={option.value}
+                        type='button'
+                        data-value={option.value}
+                        aria-pressed={isActive}
+                        onClick={() => setSoundSet(option.value)}
+                        className={cn(
+                          'inline-flex h-full min-w-0 flex-1 items-center justify-center rounded-md px-1 text-xs font-medium transition-all',
+                          isActive
+                            ? 'bg-primary text-primary-foreground shadow-sm'
+                            : 'text-muted-foreground hover:text-foreground'
+                        )}
+                      >
+                        <span className='truncate'>{t(option.label)}</span>
+                      </button>
+                    )
+                  })}
+                </div>
+              </SettingRow>
+
+              <SettingRow
+                label={t('Volume')}
+                value={`${Math.round(volume * 100)}%`}
+              >
+                <div className='w-40 shrink-0'>
+                  <Slider
+                    aria-label={t('Volume')}
+                    className='w-full'
+                    min={0}
+                    max={1}
+                    step={0.05}
+                    value={[volume]}
+                    onValueChange={(next) => setVolume(firstValue(next))}
+                  />
+                </div>
+              </SettingRow>
+            </div>
+          </section>
         </div>
+      </div>
     </Dialog>
   )
 }

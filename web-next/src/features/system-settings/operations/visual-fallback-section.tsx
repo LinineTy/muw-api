@@ -1,13 +1,17 @@
 // @muw-owned
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation } from '@tanstack/react-query'
+import { Loader2, RotateCcw } from 'lucide-react'
 import { useMemo, useRef, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import * as z from 'zod'
-import { Loader2, RotateCcw } from 'lucide-react'
 
+import { ConfirmDialog } from '@/components/confirm-dialog'
+import { MultiSelect } from '@/components/multi-select'
+import { Button } from '@/components/ui/button'
+import { ComboboxInput } from '@/components/ui/combobox-input'
 import {
   Form,
   FormControl,
@@ -16,12 +20,8 @@ import {
   FormItem,
   FormLabel,
 } from '@/components/ui/form'
-import { Button } from '@/components/ui/button'
-import { ComboboxInput } from '@/components/ui/combobox-input'
 import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
-import { MultiSelect } from '@/components/multi-select'
-import { ConfirmDialog } from '@/components/confirm-dialog'
 import { api } from '@/lib/api'
 
 import {
@@ -68,7 +68,8 @@ const buildFormDefaults = (
     enabled: defaults['visual_fallback_setting.enabled'],
     model: defaults['visual_fallback_setting.model'] ?? '',
     prompt: defaults['visual_fallback_setting.prompt'] ?? '',
-    supported_models: defaults['visual_fallback_setting.supported_models'] ?? '',
+    supported_models:
+      defaults['visual_fallback_setting.supported_models'] ?? '',
   },
 })
 
@@ -77,7 +78,8 @@ const normalizeDefaults = (
 ): FlatVisualFallbackDefaults => ({
   'visual_fallback_setting.enabled':
     defaults['visual_fallback_setting.enabled'],
-  'visual_fallback_setting.model': defaults['visual_fallback_setting.model'] ?? '',
+  'visual_fallback_setting.model':
+    defaults['visual_fallback_setting.model'] ?? '',
   'visual_fallback_setting.prompt':
     defaults['visual_fallback_setting.prompt'] ?? '',
   'visual_fallback_setting.supported_models':
@@ -108,15 +110,12 @@ export function VisualFallbackSection({
     label: m.model_name,
     icon:
       m.status !== 1 ? (
-        <span className='text-destructive text-[10px]'>
-          {t('Disabled')}
-        </span>
+        <span className='text-destructive text-[10px]'>{t('Disabled')}</span>
       ) : undefined,
   }))
   const visionModelOptions = models.map((m) => ({
     value: m.model_name,
-    label:
-      m.status !== 1 ? `${m.model_name} (${t('Disabled')})` : m.model_name,
+    label: m.status !== 1 ? `${m.model_name} (${t('Disabled')})` : m.model_name,
   }))
 
   const baselineRef = useRef<FlatVisualFallbackDefaults>(
@@ -131,12 +130,14 @@ export function VisualFallbackSection({
     [defaultValues]
   )
 
-  const form = useForm<VisualFallbackFormInput, unknown, VisualFallbackFormValues>(
-    {
-      resolver: zodResolver(visualFallbackSchema),
-      defaultValues: formDefaults,
-    }
-  )
+  const form = useForm<
+    VisualFallbackFormInput,
+    unknown,
+    VisualFallbackFormValues
+  >({
+    resolver: zodResolver(visualFallbackSchema),
+    defaultValues: formDefaults,
+  })
 
   useResetForm(form, formDefaults)
 

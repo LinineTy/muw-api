@@ -40,7 +40,9 @@ describe('QuickLinksDialog', () => {
   it('列出全部链接：站内当路由、外链新标签打开', () => {
     render(<QuickLinksDialog open onOpenChange={() => {}} />)
 
-    expect(document.querySelectorAll('[data-testid=quick-links-list] a')).toHaveLength(2)
+    expect(
+      document.querySelectorAll('[data-testid=quick-links-list] a')
+    ).toHaveLength(2)
 
     const internal = screen.getByText('Console').closest('a')
     expect(internal).toHaveAttribute('href', '/console')

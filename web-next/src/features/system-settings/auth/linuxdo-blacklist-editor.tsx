@@ -215,7 +215,9 @@ function BlacklistRowsDialog({
         <div className='max-h-[45vh] space-y-2 overflow-y-auto pr-1'>
           {rows.length === 0 && (
             <p className='text-muted-foreground text-sm'>
-              {t('No blacklist entries. Add a LinuxDO id or username to block.')}
+              {t(
+                'No blacklist entries. Add a LinuxDO id or username to block.'
+              )}
             </p>
           )}
           {rows.map((row) => (
@@ -253,7 +255,7 @@ function BlacklistRowsDialog({
                 type='button'
                 variant='ghost'
                 size='icon'
-                className='size-9 shrink-0 text-muted-foreground'
+                className='text-muted-foreground size-9 shrink-0'
                 onClick={() => removeRow(row.id)}
                 aria-label={t('Delete')}
               >
@@ -270,7 +272,10 @@ function BlacklistRowsDialog({
           <Button type='button' variant='outline' onClick={onClose}>
             {t('Cancel')}
           </Button>
-          <Button type='button' onClick={() => onSave(serializeBlacklist(rows))}>
+          <Button
+            type='button'
+            onClick={() => onSave(serializeBlacklist(rows))}
+          >
             {t('Save')}
           </Button>
         </DialogFooter>

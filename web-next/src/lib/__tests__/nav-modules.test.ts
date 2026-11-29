@@ -42,7 +42,11 @@ describe('model health header-nav module', () => {
 
   it('exposes the module to guards through status', () => {
     const access = getModuleAccessFromStatus(
-      { HeaderNavModules: { modelHealth: { enabled: true, requireAuth: false } } },
+      {
+        HeaderNavModules: {
+          modelHealth: { enabled: true, requireAuth: false },
+        },
+      },
       'modelHealth'
     )
     expect(access).toEqual({

@@ -1,7 +1,7 @@
+import type { Row } from '@tanstack/react-table'
 // @muw-owned
 import { Fragment, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { Row } from '@tanstack/react-table'
 
 import { Separator } from '@/components/ui/separator'
 import { cn } from '@/lib/utils'

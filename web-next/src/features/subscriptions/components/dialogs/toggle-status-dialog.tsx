@@ -23,10 +23,7 @@ import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/confirm-dialog'
 import { handleServerError } from '@/lib/handle-server-error'
 
-import {
-  adminSaveGroupPinProduct,
-  patchPlanStatus,
-} from '../../api'
+import { adminSaveGroupPinProduct, patchPlanStatus } from '../../api'
 import { useSubscriptions } from '../subscriptions-provider'
 
 export function ToggleStatusDialog() {

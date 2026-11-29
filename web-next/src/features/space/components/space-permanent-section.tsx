@@ -7,14 +7,16 @@ import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/confirm-dialog'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
-import { downloadBlobObject } from '@/lib/download'
 import {
   deletePlaygroundImage,
   listPlaygroundImages,
 } from '@/features/playground/api'
 import { resolveImageDataUrl } from '@/features/playground/lib/image/image-data-url'
+import { downloadBlobObject } from '@/lib/download'
 
-type PermanentImageItem = Awaited<ReturnType<typeof listPlaygroundImages>>[number]
+type PermanentImageItem = Awaited<
+  ReturnType<typeof listPlaygroundImages>
+>[number]
 
 const PERMANENT_PAGE_SIZE = 12
 
@@ -242,7 +244,7 @@ function PermanentImageCard({
   }
 
   return (
-    <div className='group relative overflow-hidden rounded-lg border border-border/60'>
+    <div className='group border-border/60 relative overflow-hidden rounded-lg border'>
       {body}
       <div className='absolute inset-x-0 bottom-0 flex justify-end gap-1 bg-gradient-to-t from-black/60 to-transparent p-1.5 opacity-0 transition-opacity group-hover:opacity-100'>
         <Button

@@ -18,6 +18,7 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { toast } from 'sonner'
 
 import { handleServerError } from '@/lib/handle-server-error'
 
@@ -37,7 +38,6 @@ import {
 } from '../lib'
 import type { Message, PlaygroundConfig, ParameterEnabled } from '../types'
 import { useStreamRequest } from './use-stream-request'
-import { toast } from 'sonner'
 
 interface UseChatHandlerOptions {
   config: PlaygroundConfig
@@ -245,7 +245,13 @@ export function useChatHandler({
       })
       onGenerationSettled?.()
     },
-    [flushStreamUpdates, getDisplayError, onMessageUpdate, onGenerationSettled, t]
+    [
+      flushStreamUpdates,
+      getDisplayError,
+      onMessageUpdate,
+      onGenerationSettled,
+      t,
+    ]
   )
 
   // Send streaming chat request

@@ -2,11 +2,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import {
-  Alert,
-  AlertDescription,
-  AlertTitle,
-} from '@/components/ui/alert'
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -50,7 +46,9 @@ interface AlipayDraft {
   timeoutExpress: string
 }
 
-function readOptions(options: Array<{ key: string; value: string }>): AlipayDraft {
+function readOptions(
+  options: Array<{ key: string; value: string }>
+): AlipayDraft {
   const valueOf = (key: string) =>
     options.find((item) => item.key === key)?.value ?? ''
 
@@ -149,7 +147,9 @@ export function AlipayDirectSettings() {
       <div className='grid gap-6 @lg/content:grid-cols-2'>
         <div className='flex items-center justify-between gap-4 rounded-lg border p-4'>
           <div className='min-w-0'>
-            <Label htmlFor='alipay-enabled'>{t('Enable Alipay direct payment')}</Label>
+            <Label htmlFor='alipay-enabled'>
+              {t('Enable Alipay direct payment')}
+            </Label>
             <p className='text-muted-foreground text-xs'>
               {t('Only payment methods marked as Alipay use this setting')}
             </p>
@@ -193,7 +193,9 @@ export function AlipayDirectSettings() {
         </div>
 
         <div className='space-y-2'>
-          <Label htmlFor='alipay-seller-id'>{t('Alipay seller ID (PID)')}</Label>
+          <Label htmlFor='alipay-seller-id'>
+            {t('Alipay seller ID (PID)')}
+          </Label>
           <Input
             id='alipay-seller-id'
             value={draft.sellerId}
@@ -284,7 +286,9 @@ export function AlipayDirectSettings() {
 
       <div className='grid gap-4'>
         <div className='space-y-2'>
-          <Label htmlFor='alipay-app-cert'>{t('App public key certificate')}</Label>
+          <Label htmlFor='alipay-app-cert'>
+            {t('App public key certificate')}
+          </Label>
           <Textarea
             id='alipay-app-cert'
             value={draft.appCertPublicKey}
@@ -320,7 +324,9 @@ export function AlipayDirectSettings() {
         </div>
 
         <div className='space-y-2'>
-          <Label htmlFor='alipay-root-cert'>{t('Alipay root certificate')}</Label>
+          <Label htmlFor='alipay-root-cert'>
+            {t('Alipay root certificate')}
+          </Label>
           <Textarea
             id='alipay-root-cert'
             value={draft.alipayRootCert}

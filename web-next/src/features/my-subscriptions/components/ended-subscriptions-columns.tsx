@@ -5,14 +5,11 @@ import { useTranslation } from 'react-i18next'
 
 import { StatusBadge } from '@/components/status-badge'
 import { TableId } from '@/components/table-id'
+import { buildLimitRows, formatTimestamp } from '@/features/subscriptions/lib'
 import type {
   SubscriptionPlan,
   UserSubscriptionRecord,
 } from '@/features/subscriptions/types'
-import {
-  buildLimitRows,
-  formatTimestamp,
-} from '@/features/subscriptions/lib'
 import { formatQuota } from '@/lib/format'
 
 import { classifySubscriptionStatus } from '../lib/helpers'
@@ -108,7 +105,7 @@ export function useEndedSubscriptionsColumns(
           return (
             <div className='space-y-0.5'>
               {rows.map((r) => (
-                <div key={r.rowKey} className='text-xs text-muted-foreground'>
+                <div key={r.rowKey} className='text-muted-foreground text-xs'>
                   {r.label}: {formatQuota(r.used)}/{formatQuota(r.total)}
                 </div>
               ))}

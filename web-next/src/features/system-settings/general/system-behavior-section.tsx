@@ -21,6 +21,7 @@ import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import * as z from 'zod'
 
+import { ComboboxInput } from '@/components/ui/combobox-input'
 import {
   Form,
   FormControl,
@@ -29,9 +30,9 @@ import {
   FormItem,
   FormLabel,
 } from '@/components/ui/form'
-import { ComboboxInput } from '@/components/ui/combobox-input'
 import { Input } from '@/components/ui/input'
 import { Switch } from '@/components/ui/switch'
+import { useUserGroupOptions } from '@/features/model-groups/hooks/use-group-options'
 
 import {
   SettingsForm,
@@ -40,7 +41,6 @@ import {
 } from '../components/settings-form-layout'
 import { SettingsPageFormActions } from '../components/settings-page-context'
 import { SettingsSection } from '../components/settings-section'
-import { useUserGroupOptions } from '@/features/model-groups/hooks/use-group-options'
 import { useResetForm } from '../hooks/use-reset-form'
 import { useUpdateOption } from '../hooks/use-update-option'
 

@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest'
 
+import type { SystemStatus } from '@/features/auth/types'
+
 import {
   buildOIDCOAuthUrl,
   buildOAuthAuthorizationUrl,
   type OAuthPKCEParams,
 } from './oauth'
-import type { SystemStatus } from '@/features/auth/types'
 
 const pkce: OAuthPKCEParams = { challenge: 'challenge-abc', method: 'S256' }
 

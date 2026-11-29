@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
+import { Button } from '@/components/ui/button'
 import {
   Dialog,
   DialogContent,
@@ -11,7 +12,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
-import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 
 type MatchMode = 'exact' | 'contains'
@@ -47,7 +47,11 @@ function parseTerms(input: string): string[] {
 }
 
 // matchesWords 返回词库 words 中匹配输入词 term 的项（大小写不敏感）。exact=完全等于；contains=包含。
-function matchesWords(words: string[], term: string, mode: MatchMode): string[] {
+function matchesWords(
+  words: string[],
+  term: string,
+  mode: MatchMode
+): string[] {
   const needle = term.trim().toLowerCase()
   if (!needle) return []
   return words.filter((w) =>
@@ -127,7 +131,7 @@ export function SensitiveWordsRemoveDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className='sm:max-w-lg max-h-[85vh] overflow-y-auto overflow-x-hidden'>
+      <DialogContent className='max-h-[85vh] overflow-x-hidden overflow-y-auto sm:max-w-lg'>
         <DialogHeader>
           <DialogTitle>{t('Remove keywords')}</DialogTitle>
           <DialogDescription>
@@ -187,7 +191,7 @@ export function SensitiveWordsRemoveDialog({
                   {matchedPreview.slice(0, PREVIEW_LIMIT).map((w) => (
                     <span
                       key={w}
-                      className='bg-destructive/10 text-destructive max-w-full break-all rounded px-1 py-0.5'
+                      className='bg-destructive/10 text-destructive max-w-full rounded px-1 py-0.5 break-all'
                     >
                       {w}
                     </span>

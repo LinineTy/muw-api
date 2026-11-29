@@ -110,7 +110,7 @@ function SelectContent({
       align={align}
       alignOffset={alignOffset}
       alignItemWithTrigger={alignItemWithTrigger}
-      className='isolate layer-popup'
+      className='layer-popup isolate'
     >
       <SelectPrimitive.Popup
         data-slot='select-content'

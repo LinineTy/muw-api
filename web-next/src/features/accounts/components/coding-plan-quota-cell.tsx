@@ -17,11 +17,11 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import type { TFunction } from 'i18next'
 import { ChevronRight, RefreshCw } from 'lucide-react'
 import { useState } from 'react'
-import { toast } from 'sonner'
-import type { TFunction } from 'i18next'
 import { useTranslation } from 'react-i18next'
+import { toast } from 'sonner'
 
 import { Dialog } from '@/components/dialog'
 import { Button } from '@/components/ui/button'
@@ -33,14 +33,8 @@ import {
   TooltipTrigger,
 } from '@/components/ui/tooltip'
 import { codingPlanProviderText } from '@/features/channels/constants'
-
-import { CodingPlanProviderLabel } from './coding-plan-provider-label'
 import { formatWindowDuration } from '@/features/subscriptions/lib/format'
-import {
-  formatPercent,
-  formatQuota,
-  formatTimestampToDate,
-} from '@/lib/format'
+import { formatPercent, formatQuota, formatTimestampToDate } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
 import { getAccountCodingPlanQuota, resetAccountCodingPlanCard } from '../api'
@@ -52,6 +46,7 @@ import type {
   AccountCodingPlanResets,
   AccountCodingPlanTier,
 } from '../types'
+import { CodingPlanProviderLabel } from './coding-plan-provider-label'
 
 // 进度条宽度：表格单元格（窄）里靠外层的最小轨道撑住，卡片里随列宽拉伸成左右多列。
 const TIER_ROW_CLASS = 'flex items-center gap-1.5'
@@ -214,7 +209,9 @@ function QuotaTierDetail({ tier }: { tier: AccountCodingPlanTier }) {
   return (
     <div className='flex flex-col gap-1.5'>
       <div className='flex items-center justify-between gap-3'>
-        <span className='text-sm font-medium'>{tierLabel(tier.name, t, tier)}</span>
+        <span className='text-sm font-medium'>
+          {tierLabel(tier.name, t, tier)}
+        </span>
         <span
           className={cn(
             'font-mono text-sm tabular-nums',
@@ -235,8 +232,8 @@ function QuotaTierDetail({ tier }: { tier: AccountCodingPlanTier }) {
       )}
       {hasRawValues ? (
         <div className='text-muted-foreground text-xs'>
-          {t('Total')} {formatTierAmount(tier.limit, tier)} ·{' '}
-          {t('Remaining')} {formatTierAmount(tier.remaining, tier)}
+          {t('Total')} {formatTierAmount(tier.limit, tier)} · {t('Remaining')}{' '}
+          {formatTierAmount(tier.remaining, tier)}
         </div>
       ) : null}
     </div>
@@ -346,7 +343,7 @@ function ResetCardsSection({
           return (
             <div
               key={group.type}
-              className='border-border/60 not-last:border-b flex flex-col'
+              className='border-border/60 flex flex-col not-last:border-b'
             >
               <button
                 type='button'
@@ -373,8 +370,7 @@ function ResetCardsSection({
                 </span>
                 {!open && group.cards.length > 0 ? (
                   <span className='text-muted-foreground ml-auto truncate text-xs'>
-                    {t('Expires')}{' '}
-                    {formatResetsAt(group.cards[0].expires_at)}
+                    {t('Expires')} {formatResetsAt(group.cards[0].expires_at)}
                   </span>
                 ) : null}
               </button>

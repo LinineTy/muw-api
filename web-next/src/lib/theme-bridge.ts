@@ -28,7 +28,8 @@ export type ThemeBridgeSite = {
 /** 站点名/图标取自已缓存的站点状态；没有缓存时给空串，主题自己兜底。 */
 function readSiteInfo(): ThemeBridgeSite {
   const status = readCachedStatus()
-  const name = typeof status?.system_name === 'string' ? status.system_name.trim() : ''
+  const name =
+    typeof status?.system_name === 'string' ? status.system_name.trim() : ''
   const logo = typeof status?.logo === 'string' ? status.logo.trim() : ''
   // 缓存里存的是 /api/status 原始响应（snake_case），不是映射后的配置对象。
   const footer =

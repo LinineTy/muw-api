@@ -43,7 +43,7 @@ export function AuthLayout({
     <div data-slot='auth-layout' className='relative grid min-h-svh max-w-none'>
       <Link
         to='/'
-        className='absolute top-4 left-4 layer-1 flex items-center gap-2 transition-opacity hover:opacity-80 sm:top-8 sm:left-8'
+        className='layer-1 absolute top-4 left-4 flex items-center gap-2 transition-opacity hover:opacity-80 sm:top-8 sm:left-8'
       >
         <div className='relative h-8 w-8'>
           {loading ? (
@@ -63,7 +63,7 @@ export function AuthLayout({
         )}
       </Link>
       {/* 页脚：版权 + 法务入口固定在左下（设计稿：底栏不写版本号） */}
-      <div className='text-muted-foreground absolute bottom-4 left-4 layer-1 flex flex-wrap items-center gap-3 text-xs sm:bottom-8 sm:left-8'>
+      <div className='text-muted-foreground layer-1 absolute bottom-4 left-4 flex flex-wrap items-center gap-3 text-xs sm:bottom-8 sm:left-8'>
         <span>
           © {year} {systemName}
         </span>

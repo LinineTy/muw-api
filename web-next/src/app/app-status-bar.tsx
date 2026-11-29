@@ -56,7 +56,7 @@ export function AppStatusBar(props: { onOpenApps: () => void }) {
     <nav
       aria-label={t('Status bar')}
       data-slot='app-status-bar'
-      className='border-border/60 relative layer-sidebar flex w-12 shrink-0 flex-col items-center justify-between border-r py-3'
+      className='border-border/60 layer-sidebar relative flex w-12 shrink-0 flex-col items-center justify-between border-r py-3'
     >
       <div className='flex flex-col items-center gap-1'>
         <SystemBrand variant='icon' />

@@ -16,16 +16,16 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
+import { useNavigate } from '@tanstack/react-router'
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useNavigate } from '@tanstack/react-router'
 
 import { SectionPageLayout } from '@/components/layout'
+import { MySubscriptionsProvider } from '@/features/my-subscriptions/components/my-subscriptions-provider'
 import { useStatus } from '@/hooks/use-status'
 import { useSystemConfig } from '@/hooks/use-system-config'
 import { useWindowActivated } from '@/hooks/use-window-activated'
 import { getSelf } from '@/lib/api'
-import { MySubscriptionsProvider } from '@/features/my-subscriptions/components/my-subscriptions-provider'
 
 import { AffiliateRewardsCard } from './components/affiliate-rewards-card'
 import { AlipayQrDialog } from './components/dialogs/alipay-qr-dialog'
@@ -38,12 +38,7 @@ import { RechargeFormCard } from './components/recharge-form-card'
 import { SubscriptionSummaryCard } from './components/subscription-summary-card'
 import { WalletStatsCard } from './components/wallet-stats-card'
 import { DEFAULT_DISCOUNT_RATE } from './constants'
-import {
-  useTopupInfo,
-  usePayment,
-  useAffiliate,
-  useRedemption,
-} from './hooks'
+import { useTopupInfo, usePayment, useAffiliate, useRedemption } from './hooks'
 import {
   getDefaultPaymentType,
   getMinTopupAmount,
@@ -73,7 +68,9 @@ export function Wallet(props: WalletProps) {
   const [confirmDialogOpen, setConfirmDialogOpen] = useState(false)
   const [transferDialogOpen, setTransferDialogOpen] = useState(false)
   const [redemptionDialogOpen, setRedemptionDialogOpen] = useState(false)
-  const [claimTarget, setClaimTarget] = useState<ClaimableRedemption | null>(null)
+  const [claimTarget, setClaimTarget] = useState<ClaimableRedemption | null>(
+    null
+  )
 
   const { status } = useStatus()
   const { currency } = useSystemConfig()
@@ -107,8 +104,13 @@ export function Wallet(props: WalletProps) {
     transferQuota,
     transferring,
   } = useAffiliate()
-  const { redeeming, redeemCode, claimable, claimableLoading, refetchClaimable } =
-    useRedemption(redemptionDialogOpen)
+  const {
+    redeeming,
+    redeemCode,
+    claimable,
+    claimableLoading,
+    refetchClaimable,
+  } = useRedemption(redemptionDialogOpen)
 
   // Fetch and refresh user data
   const fetchUser = useCallback(async () => {

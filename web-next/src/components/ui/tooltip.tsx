@@ -61,7 +61,7 @@ function TooltipContent({
         alignOffset={alignOffset}
         side={side}
         sideOffset={sideOffset}
-        className='isolate layer-popup'
+        className='layer-popup isolate'
       >
         <TooltipPrimitive.Popup
           data-slot='tooltip-content'

@@ -28,14 +28,14 @@ import {
 } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { fetchUpstreamModels } from '../api'
-
 import { JsonCodeEditor } from '@/components/json-code-editor'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { ComboboxInput } from '@/components/ui/combobox-input'
 import { Input } from '@/components/ui/input'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+
+import { fetchUpstreamModels } from '../api'
 
 type MappingField = 'from' | 'to'
 
@@ -127,7 +127,9 @@ export function ModelMappingEditor(props: ModelMappingEditorProps) {
     [props.sourceModelOptions]
   )
   // 展开时拉到的真实上游模型（弹层不关就复用这一份；关掉即作废，下次展开重新拉）
-  const [liveTargetModels, setLiveTargetModels] = useState<string[] | null>(null)
+  const [liveTargetModels, setLiveTargetModels] = useState<string[] | null>(
+    null
+  )
   const [targetFetching, setTargetFetching] = useState(false)
   const handleTargetOpenChange = useCallback(
     (open: boolean) => {
@@ -140,7 +142,8 @@ export function ModelMappingEditor(props: ModelMappingEditorProps) {
       setTargetFetching(true)
       void fetchUpstreamModels(channelId)
         .then((res) => {
-          if (res?.success && Array.isArray(res.data)) setLiveTargetModels(res.data)
+          if (res?.success && Array.isArray(res.data))
+            setLiveTargetModels(res.data)
         })
         .catch(() => {
           // 拉不到（未配置密钥 / 网络失败）就如实显示"未获取到上游模型"

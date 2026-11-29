@@ -1,7 +1,7 @@
 // @muw-owned
 
-import { HeartPulse, House, Layers, LayoutGrid, X } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
+import { HeartPulse, House, Layers, LayoutGrid, X } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -19,13 +19,13 @@ import {
   AppDrawer,
 } from './app-drawer'
 import { AppHost } from './app-host'
-import { MobileDock } from './mobile-dock'
-import { MobileHome } from './mobile-home'
-import { useCloseGuard } from './use-close-guard'
 import { useAppInstancesStore } from './instance-store'
 import { getApp } from './manifest'
+import { MobileDock } from './mobile-dock'
+import { MobileHome } from './mobile-home'
 import { useOpenApp } from './open-app'
 import { useShellBridge } from './shell-bridge'
+import { useCloseGuard } from './use-close-guard'
 import { useShellRouting } from './use-shell-routing'
 
 /**
@@ -189,7 +189,7 @@ export function MobileShell() {
             hidden={atHome || instance.id !== activeId}
             data-testid={`app-window-${instance.appId}`}
             data-shell-surface='canvas'
-            className='bg-[var(--surface-canvas)] absolute inset-0'
+            className='absolute inset-0 bg-[var(--surface-canvas)]'
           >
             <AppHost instance={instance} />
           </div>

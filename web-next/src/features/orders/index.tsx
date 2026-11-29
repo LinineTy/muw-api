@@ -9,12 +9,7 @@ import {
   ToggleMenuItem,
   TogglePill,
 } from '@/components/ui/responsive-toggle'
-import {
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
-} from '@/components/ui/tabs'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 
 import { BillingTab } from './components/billing-tab'
 import { SpaceOrdersTab } from './components/space-orders-tab'
@@ -75,9 +70,7 @@ export function Orders({ tab, onTabChange }: OrdersProps) {
               <TabsTrigger value='billing'>
                 {t('Recharge / Subscription')}
               </TabsTrigger>
-              <TabsTrigger value='space'>
-                {t('Cloud space orders')}
-              </TabsTrigger>
+              <TabsTrigger value='space'>{t('Cloud space orders')}</TabsTrigger>
             </TabsList>
             <TabsContent value='subscription'>
               <SubscriptionTab grouped={grouped} />

@@ -626,8 +626,31 @@ export const FIELD_DESCRIPTIONS = {
 // ============================================================================
 
 export const MODEL_FETCHABLE_TYPES = new Set([
-  1, 4, 14, 17, 20, 23, 24, 25, 26, 27, 31, 34, 35, 40, 42, 43, 47, 48, 57, 58,
-  59, 60, 62, CHANNEL_TYPE_VLLM, CHANNEL_TYPE_SGLANG,
+  1,
+  4,
+  14,
+  17,
+  20,
+  23,
+  24,
+  25,
+  26,
+  27,
+  31,
+  34,
+  35,
+  40,
+  42,
+  43,
+  47,
+  48,
+  57,
+  58,
+  59,
+  60,
+  62,
+  CHANNEL_TYPE_VLLM,
+  CHANNEL_TYPE_SGLANG,
 ])
 
 export const FIELD_PASSTHROUGH_TYPES = new Set([
@@ -774,7 +797,8 @@ export const CHANNEL_PROVIDER_PRESENTATION: Partial<
     descriptionKey: 'Connect to OpenCode Zen free and paid models',
   },
   63: {
-    descriptionKey: 'Route tasks through the sandboxed JavaScript plugin system',
+    descriptionKey:
+      'Route tasks through the sandboxed JavaScript plugin system',
   },
   64: { descriptionKey: 'Connect to self-hosted models served by vLLM' },
   65: { descriptionKey: 'Connect to self-hosted models served by SGLang' },

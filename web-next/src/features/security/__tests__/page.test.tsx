@@ -223,7 +223,10 @@ describe('security page migration', () => {
     expect(
       within(verification).getByRole('switch', { name: 'Record IP Address' })
     ).toBeVisible()
-    expect(verification).toHaveClass('@2xl/content:sticky', '@2xl/content:top-0')
+    expect(verification).toHaveClass(
+      '@2xl/content:sticky',
+      '@2xl/content:top-0'
+    )
     expect(verification.parentElement).toHaveClass(
       'grid',
       'gap-4',

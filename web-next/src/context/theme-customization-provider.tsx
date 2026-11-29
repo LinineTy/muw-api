@@ -261,7 +261,14 @@ export function ThemeCustomizationProvider(props: {
   const value = useMemo<ThemeCustomizationContextType>(
     () => ({
       defaults: DEFAULT_THEME_CUSTOMIZATION,
-      customization: { preset, font, radius, scale, contentLayout, glassThickness },
+      customization: {
+        preset,
+        font,
+        radius,
+        scale,
+        contentLayout,
+        glassThickness,
+      },
       setPreset,
       setFont,
       setRadius,

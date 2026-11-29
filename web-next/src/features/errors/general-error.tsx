@@ -89,9 +89,7 @@ export function GeneralError({
             >
               {t('Report an issue')}
             </Button>
-            <Button onClick={backHome}>
-              {t('Back to Home')}
-            </Button>
+            <Button onClick={backHome}>{t('Back to Home')}</Button>
           </div>
         )}
       </div>

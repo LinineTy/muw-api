@@ -50,7 +50,8 @@ export function aggregateModel(rows: ModelHealthRow[]): ModelAggregate {
     clientErrorCount,
     upstreamErrorCount: sum((r) => r.upstream_error_count),
     successRate,
-    avgResponseTime: testCount > 0 ? Math.round(weightedLatency / testCount) : 0,
+    avgResponseTime:
+      testCount > 0 ? Math.round(weightedLatency / testCount) : 0,
     lastTestTime: rows.reduce(
       (acc, row) => Math.max(acc, row.last_test_time ?? 0),
       0

@@ -6,8 +6,8 @@ import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import * as z from 'zod'
 
-import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/confirm-dialog'
+import { Button } from '@/components/ui/button'
 import {
   Form,
   FormControl,
@@ -18,9 +18,12 @@ import {
   FormMessage,
 } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
-
 import { cleanupPlaygroundImages } from '@/features/playground/api'
-import { SettingsForm, SettingsFormGrid } from '../components/settings-form-layout'
+
+import {
+  SettingsForm,
+  SettingsFormGrid,
+} from '../components/settings-form-layout'
 import { SettingsPageFormActions } from '../components/settings-page-context'
 import { SettingsSection } from '../components/settings-section'
 import { useUpdateOption } from '../hooks/use-update-option'
@@ -142,9 +145,7 @@ export function PlaygroundSettingsSection({
                 name='UserSpaceInitialMB'
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>
-                      {t('Initial storage per user (MB)')}
-                    </FormLabel>
+                    <FormLabel>{t('Initial storage per user (MB)')}</FormLabel>
                     <FormControl>
                       <Input
                         min={1}
@@ -167,9 +168,7 @@ export function PlaygroundSettingsSection({
                 name='UserSpacePurchaseRatio'
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>
-                      {t('Purchase ratio (quota per MB)')}
-                    </FormLabel>
+                    <FormLabel>{t('Purchase ratio (quota per MB)')}</FormLabel>
                     <FormControl>
                       <Input
                         min={0}
@@ -198,9 +197,7 @@ export function PlaygroundSettingsSection({
                 name='UserSpaceMaxPurchaseMB'
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>
-                      {t('Max purchase per order (MB)')}
-                    </FormLabel>
+                    <FormLabel>{t('Max purchase per order (MB)')}</FormLabel>
                     <FormControl>
                       <Input
                         min={1}
@@ -221,9 +218,7 @@ export function PlaygroundSettingsSection({
                 name='UserSpaceMaxPurchasedMB'
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>
-                      {t('Max purchased per user (MB)')}
-                    </FormLabel>
+                    <FormLabel>{t('Max purchased per user (MB)')}</FormLabel>
                     <FormControl>
                       <Input
                         min={0}
@@ -284,7 +279,9 @@ export function PlaygroundSettingsSection({
                       />
                     </FormControl>
                     <FormDescription>
-                      {t('Expire temporary chat attachments after this many days.')}
+                      {t(
+                        'Expire temporary chat attachments after this many days.'
+                      )}
                     </FormDescription>
                     <FormMessage />
                   </FormItem>

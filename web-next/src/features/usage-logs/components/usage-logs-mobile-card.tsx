@@ -137,7 +137,10 @@ function SummaryField<TData>({
 
   return (
     <div
-      className={cn('surface-tint-20 min-w-0 rounded-md px-2 py-1.5', className)}
+      className={cn(
+        'surface-tint-20 min-w-0 rounded-md px-2 py-1.5',
+        className
+      )}
     >
       {label != null && label !== '' && (
         <div className='text-muted-foreground mb-1 text-[11px] leading-none font-medium select-none'>

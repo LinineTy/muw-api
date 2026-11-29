@@ -1,15 +1,16 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 // @muw-owned
 import { beforeEach, describe, expect, test } from 'vitest'
-
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 
 import type { LandingManual } from '../../types'
 
 // Base UI ScrollArea checks running animations; jsdom does not implement
 // Element.getAnimations, so polyfill it as "no animations".
-(HTMLElement.prototype as unknown as {
-  getAnimations: () => unknown[]
-}).getAnimations = () => []
+;(
+  HTMLElement.prototype as unknown as {
+    getAnimations: () => unknown[]
+  }
+).getAnimations = () => []
 
 const { act } = await import('react')
 const { createRoot } = await import('react-dom/client')

@@ -326,7 +326,9 @@ test('keeps time probes out of tier conditions after the project split', async (
   await user.click(
     screen.getAllByRole('combobox', { name: 'Condition input' })[0]
   )
-  expect(screen.getByRole('option', { name: 'Full input length' })).toBeVisible()
+  expect(
+    screen.getByRole('option', { name: 'Full input length' })
+  ).toBeVisible()
   expect(screen.queryByRole('option', { name: 'Weekday' })).toBeNull()
   expect(screen.queryByRole('option', { name: 'Hour of day' })).toBeNull()
   expect(onBillingExprChange).not.toHaveBeenCalled()
@@ -344,7 +346,9 @@ test('still edits a legacy tier that already carries a time condition', () => {
     />
   )
   const probes = screen.getAllByRole('combobox', { name: 'Condition input' })
-  expect(probes.some((el) => el.textContent?.includes('Hour of day'))).toBe(true)
+  expect(probes.some((el) => el.textContent?.includes('Hour of day'))).toBe(
+    true
+  )
   expect(onBillingExprChange).not.toHaveBeenCalled()
 })
 
@@ -973,9 +977,7 @@ test('makes a selected tier the fallback in one click and keeps every price', as
     ).toMatchObject({ status: 'success', matchedTier })
   }
   // 兜底徽标跟着换到链尾那一档
-  view.rerender(
-    <TieredPricingEditor {...props} billingExpr={generated} />
-  )
+  view.rerender(<TieredPricingEditor {...props} billingExpr={generated} />)
   const rules = screen.getByRole('list', { name: 'Pricing rules' })
   const items = within(rules)
     .getAllByRole('listitem')
@@ -1001,15 +1003,16 @@ test('new tier branches default to the length probe, not a time probe', async ()
   )
   const user = userEvent.setup()
   await user.click(
-    within(screen.getByRole('group', { name: 'Pricing tier discount' })).getByRole(
-      'button',
-      { name: 'Add pricing branch' }
-    )
+    within(
+      screen.getByRole('group', { name: 'Pricing tier discount' })
+    ).getByRole('button', { name: 'Add pricing branch' })
   )
   const inputs = screen.getAllByRole('combobox', { name: 'Condition input' })
-  const fresh = inputs.find((el) => el.textContent?.includes('Full input length'))
+  const fresh = inputs.find((el) =>
+    el.textContent?.includes('Full input length')
+  )
   expect(fresh).toBeTruthy()
-  expect(
-    inputs.some((el) => el.textContent?.includes('Hour of day'))
-  ).toBe(false)
+  expect(inputs.some((el) => el.textContent?.includes('Hour of day'))).toBe(
+    false
+  )
 })

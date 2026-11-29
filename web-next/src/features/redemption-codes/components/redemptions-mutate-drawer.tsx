@@ -32,7 +32,6 @@ import {
   sideDrawerHeaderClassName,
   sideDrawerSwitchItemClassName,
 } from '@/components/drawer-layout'
-import { UserSearchSelect } from '@/components/user-search-select'
 import { Button } from '@/components/ui/button'
 import {
   Form,
@@ -62,6 +61,7 @@ import {
   SheetTitle,
 } from '@/components/ui/sheet'
 import { Switch } from '@/components/ui/switch'
+import { UserSearchSelect } from '@/components/user-search-select'
 import {
   formatQuotaWithCurrency,
   getCurrencyDisplay,
@@ -554,7 +554,9 @@ export function RedemptionsMutateDrawer({
                                 <FormControl>
                                   <Input
                                     {...field}
-                                    placeholder={t('Shown on the claim page (optional)')}
+                                    placeholder={t(
+                                      'Shown on the claim page (optional)'
+                                    )}
                                   />
                                 </FormControl>
                                 <FormMessage />
@@ -583,7 +585,9 @@ export function RedemptionsMutateDrawer({
                                   }}
                                 />
                                 <FormDescription>
-                                  {t('Leave empty for a public code. Only that user can claim it.')}
+                                  {t(
+                                    'Leave empty for a public code. Only that user can claim it.'
+                                  )}
                                 </FormDescription>
                                 <FormMessage />
                               </FormItem>
@@ -596,7 +600,9 @@ export function RedemptionsMutateDrawer({
                             render={({ field }) => (
                               <FormItem className='flex items-center justify-between gap-2'>
                                 <div className='space-y-0.5'>
-                                  <FormLabel>{t('List on the claim page')}</FormLabel>
+                                  <FormLabel>
+                                    {t('List on the claim page')}
+                                  </FormLabel>
                                   <FormDescription>
                                     {t(
                                       'Listed codes are visible to every user and can be claimed with one click; the number of copies is Max Uses.'

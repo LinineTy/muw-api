@@ -637,7 +637,9 @@ export function SubscriptionsMutateDrawer({
                       name='max_active_total'
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>{t('Active Subscription Limit')}</FormLabel>
+                          <FormLabel>
+                            {t('Active Subscription Limit')}
+                          </FormLabel>
                           <FormControl>
                             <Input
                               {...field}

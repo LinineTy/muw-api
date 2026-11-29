@@ -60,9 +60,10 @@ export function useVersionBadge(options: { enabled?: boolean } = {}) {
     staleTime: 30 * 60 * 1000,
     refetchInterval: 60 * 60 * 1000,
     queryFn: async () => {
-      const res = await api.get<{ success: boolean; data: ProjectUpdateCheckData }>(
-        '/api/status/update-check'
-      )
+      const res = await api.get<{
+        success: boolean
+        data: ProjectUpdateCheckData
+      }>('/api/status/update-check')
       return res.data?.data
     },
   })

@@ -23,10 +23,14 @@ import { useTranslation } from 'react-i18next'
 
 import { PublicLayout } from '@/components/layout'
 import { RichContent } from '@/components/rich-content'
+import { ThemeSrcdocFrame } from '@/components/theme-srcdoc-frame'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useTheme } from '@/context/theme-provider'
-import { ThemeSrcdocFrame } from '@/components/theme-srcdoc-frame'
-import { isFullHtmlDocument, isHttpUrl, isLikelyHtml } from '@/lib/content-format'
+import {
+  isFullHtmlDocument,
+  isHttpUrl,
+  isLikelyHtml,
+} from '@/lib/content-format'
 import { requireServerSuccess } from '@/lib/server-error-message'
 
 import { getAboutContent } from './api'

@@ -100,9 +100,7 @@ export function useModelsColumns(
             cell: ({ row }: { row: Row<Model> }) => (
               <Checkbox
                 checked={row.getIsSelected()}
-                onCheckedChange={(value) =>
-                  row.toggleSelected(Boolean(value))
-                }
+                onCheckedChange={(value) => row.toggleSelected(Boolean(value))}
                 aria-label={t('Select {{name}}', {
                   name: row.original.model_name,
                 })}
@@ -381,7 +379,9 @@ export function useModelsColumns(
         }
         return (
           <BadgeListCell
-            items={[<ProviderBadge iconKey={vendor.icon} label={vendor.name} />]}
+            items={[
+              <ProviderBadge iconKey={vendor.icon} label={vendor.name} />,
+            ]}
           />
         )
       },
@@ -432,7 +432,11 @@ export function useModelsColumns(
           expandLabel={t('Supported endpoints')}
           items={formatEndpointsDisplay(row.original.endpoints ?? '').map(
             (endpoint) => (
-              <StatusBadge key={endpoint} label={endpoint} autoColor={endpoint} />
+              <StatusBadge
+                key={endpoint}
+                label={endpoint}
+                autoColor={endpoint}
+              />
             )
           )}
         />

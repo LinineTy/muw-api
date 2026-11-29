@@ -3,9 +3,9 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it } from 'vitest'
 
-import { WIDGETS } from '../widget-registry'
-import { PreferencesDialog } from '../preferences-dialog'
 import { useNoticeStore } from '../notice-store'
+import { PreferencesDialog } from '../preferences-dialog'
+import { WIDGETS } from '../widget-registry'
 import { useWidgetStore } from '../widget-store'
 
 describe('PreferencesDialog', () => {

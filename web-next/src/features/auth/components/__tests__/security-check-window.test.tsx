@@ -30,9 +30,9 @@ describe('校验浮窗', () => {
         />
       </div>
     )
-    expect(
-      screen.getByTestId('security-check-window').parentElement
-    ).toBe(document.body)
+    expect(screen.getByTestId('security-check-window').parentElement).toBe(
+      document.body
+    )
   })
 
   it('默认停在右上角，且不渲染遮罩', () => {
@@ -89,8 +89,16 @@ describe('校验浮窗', () => {
     // 勾选框上的按下不移动窗口
     const before = card.style.left
     const checkbox = screen.getByTestId('security-check-start')
-    fireEvent.pointerDown(checkbox, { clientX: 100, clientY: 100, pointerId: 2 })
-    fireEvent.pointerMove(checkbox, { clientX: 400, clientY: 400, pointerId: 2 })
+    fireEvent.pointerDown(checkbox, {
+      clientX: 100,
+      clientY: 100,
+      pointerId: 2,
+    })
+    fireEvent.pointerMove(checkbox, {
+      clientX: 400,
+      clientY: 400,
+      pointerId: 2,
+    })
     expect(card.style.left).toBe(before)
   })
 })

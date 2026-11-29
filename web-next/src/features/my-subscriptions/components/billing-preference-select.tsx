@@ -13,8 +13,8 @@ import {
 } from '@/components/ui/select'
 import { updateBillingPreference } from '@/features/subscriptions/api'
 
-import { useMySubscriptions } from './my-subscriptions-provider'
 import { getBillingPreferenceLabel } from '../lib/helpers'
+import { useMySubscriptions } from './my-subscriptions-provider'
 
 export function BillingPreferenceSelect() {
   const { t } = useTranslation()
@@ -78,14 +78,16 @@ export function BillingPreferenceSelect() {
       onValueChange={(v) => v !== null && handlePreferenceChange(v)}
     >
       <SelectTrigger className='h-8 flex-1 text-xs @md/content:w-[140px] @md/content:flex-none'>
-        <SelectValue>
-          {getBillingPreferenceLabel(displayPref, t)}
-        </SelectValue>
+        <SelectValue>{getBillingPreferenceLabel(displayPref, t)}</SelectValue>
       </SelectTrigger>
       <SelectContent alignItemWithTrigger={false}>
         <SelectGroup>
           {prefOptions.map((opt) => (
-            <SelectItem key={opt.value} value={opt.value} disabled={opt.disabled}>
+            <SelectItem
+              key={opt.value}
+              value={opt.value}
+              disabled={opt.disabled}
+            >
               {getBillingPreferenceLabel(opt.value, t)}
               {opt.disabled ? ` (${t('No Active')})` : ''}
             </SelectItem>

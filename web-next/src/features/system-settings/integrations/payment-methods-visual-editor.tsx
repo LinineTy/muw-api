@@ -230,7 +230,10 @@ export function PaymentMethodsVisualEditor({
           <Popover>
             <PopoverTrigger
               render={
-                <Button variant='outline' className='flex-1 @md/content:flex-none' />
+                <Button
+                  variant='outline'
+                  className='flex-1 @md/content:flex-none'
+                />
               }
             >
               <Lightbulb className='h-4 w-4 @md/content:mr-2' />

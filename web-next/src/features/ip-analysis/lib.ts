@@ -11,7 +11,14 @@ export function formatTime(unixSeconds: number): string {
   return `${y}-${m}-${day} ${hh}:${mm}`
 }
 
-const CHART_COLORS = ['#5470c6', '#91cc75', '#fac858', '#ee6666', '#73c0de', '#3ba272']
+const CHART_COLORS = [
+  '#5470c6',
+  '#91cc75',
+  '#fac858',
+  '#ee6666',
+  '#73c0de',
+  '#3ba272',
+]
 
 /** day_idx（时区平移后的 epoch 天序号）→ 本地日期字符串。 */
 export function dayIdxToDate(dayIdx: number, tzOffsetSeconds: number): string {

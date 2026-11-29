@@ -85,7 +85,7 @@ function AvailabilityChecklist(props: { model: Model }) {
           {item.ok ? (
             <Check className='size-3.5 shrink-0 text-emerald-600' />
           ) : (
-            <X className='size-3.5 shrink-0 text-destructive' />
+            <X className='text-destructive size-3.5 shrink-0' />
           )}
           <span className={item.ok ? '' : 'text-destructive'}>
             {item.label}

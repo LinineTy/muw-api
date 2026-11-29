@@ -44,8 +44,7 @@ export function ChannelsDialog({
   const sorted = useMemo(
     () =>
       [...rows].sort(
-        (a, b) =>
-          a.success_rate - b.success_rate || b.test_count - a.test_count
+        (a, b) => a.success_rate - b.success_rate || b.test_count - a.test_count
       ),
     [rows]
   )

@@ -55,10 +55,7 @@ export function OpenDesignAuthorizeDialog({
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
-  onAuthorized: (
-    credential: string,
-    probe: AccountCodingPlanProbe
-  ) => void
+  onAuthorized: (credential: string, probe: AccountCodingPlanProbe) => void
 }) {
   const { t } = useTranslation()
   const [raw, setRaw] = useState('')

@@ -68,7 +68,10 @@ type SpaceStorageCardProps = {
  * 云空间容量卡：进度条 + 已用/总量 + 全站水位 + 购买入口，购买流程在弹窗内完成。
  * 支付双通道：余额购买（扣 quota）+ 在线支付（易支付，按充值同价换算）。
  */
-export function SpaceStorageCard({ space, onPurchased }: SpaceStorageCardProps) {
+export function SpaceStorageCard({
+  space,
+  onPurchased,
+}: SpaceStorageCardProps) {
   const { t } = useTranslation()
   const [buyOpen, setBuyOpen] = useState(false)
   const [mbInput, setMbInput] = useState('')

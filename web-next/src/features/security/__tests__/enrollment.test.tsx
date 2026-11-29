@@ -344,7 +344,9 @@ it('consumes Passkey authorization at setup and activates using only the dedicat
   // 该流程会渲染 PasskeyDomainSelector（内部 useQuery），生产由根部 Provider 提供
   render(
     <QueryClientProvider
-      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+      client={
+        new QueryClient({ defaultOptions: { queries: { retry: false } } })
+      }
     >
       <TwoFACard loading={false} />
     </QueryClientProvider>

@@ -1,7 +1,6 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 // @muw-owned
 import { beforeEach, expect, test } from 'vitest'
-
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 
 const { act } = await import('react')
 const { createRoot } = await import('react-dom/client')

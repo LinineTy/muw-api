@@ -65,9 +65,7 @@ describe('窗口行的标题', () => {
   // 回归：封顶以前会把标题换成「总上限」，用户看到的是套餐周期被改掉了。
   // 封顶只表示本订阅期内不再重置（用行上的沙漏图标表达），名字必须保持原周期。
   it('时长窗口永远显示自己的周期，不因封顶改名', () => {
-    expect(windowRowLabel({ unit: 'hour', value: 6 }, t)).toBe(
-      'every 6 hours'
-    )
+    expect(windowRowLabel({ unit: 'hour', value: 6 }, t)).toBe('every 6 hours')
     expect(windowRowLabel({ unit: 'week', value: 1 }, t)).toBe('every week')
     expect(windowRowLabel({ unit: 'month', value: 12 }, t)).toBe(
       'every 12 months'

@@ -16,14 +16,11 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import {
-  QueryClient,
-  QueryClientProvider,
-} from '@tanstack/react-query'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { createInstance } from 'i18next'
 import { I18nextProvider, initReactI18next } from 'react-i18next'
-import userEvent from '@testing-library/user-event'
 import { afterEach, expect, it, vi } from 'vitest'
 
 import en from '@/i18n/locales/en.json'
@@ -81,7 +78,9 @@ it('requires verification after username confirmation and cancels without deleti
     data: { success: true, data: {} },
   })
   const user = userEvent.setup()
-  renderWithProviders(<DeleteAccountDialog open username='user' onOpenChange={vi.fn()} />)
+  renderWithProviders(
+    <DeleteAccountDialog open username='user' onOpenChange={vi.fn()} />
+  )
   expect(screen.getByRole('button', { name: 'Delete Account' })).toBeDisabled()
   await user.type(screen.getByRole('textbox'), 'user')
   await user.click(screen.getByRole('button', { name: 'Delete Account' }))
@@ -163,7 +162,9 @@ it.each(['2fa', 'passkey'])(
       .mockResolvedValue({ data: { success: true, data: {} } })
     const close = vi.fn()
     const user = userEvent.setup()
-    renderWithProviders(<DeleteAccountDialog open username='user' onOpenChange={close} />)
+    renderWithProviders(
+      <DeleteAccountDialog open username='user' onOpenChange={close} />
+    )
     await user.type(screen.getByRole('textbox'), 'user')
     await user.click(screen.getByRole('button', { name: 'Delete Account' }))
     expect(await screen.findByRole('tab', { name: 'Passkey' })).toHaveAttribute(
@@ -329,7 +330,9 @@ it('disables 2FA through a Passkey proof without asking for an authenticator cod
   const close = vi.fn()
   const success = vi.fn()
   const user = userEvent.setup()
-  renderWithProviders(<TwoFADisableDialog open onOpenChange={close} onSuccess={success} />)
+  renderWithProviders(
+    <TwoFADisableDialog open onOpenChange={close} onSuccess={success} />
+  )
   await user.click(screen.getByRole('checkbox'))
   await user.click(screen.getByRole('button', { name: 'Disable 2FA' }))
   expect(await screen.findByRole('tab', { name: 'Passkey' })).toHaveAttribute(
@@ -389,7 +392,9 @@ it('regenerates backup codes through scoped verification and keeps the result vi
   const close = vi.fn()
   const success = vi.fn()
   const user = userEvent.setup()
-  renderWithProviders(<TwoFABackupDialog open onOpenChange={close} onSuccess={success} />)
+  renderWithProviders(
+    <TwoFABackupDialog open onOpenChange={close} onSuccess={success} />
+  )
   await user.click(screen.getByRole('button', { name: 'Generate New Codes' }))
   const input = await screen.findByRole('textbox', {
     name: 'Authenticator code',
@@ -499,7 +504,9 @@ it.each(['button', 'escape'])(
       .spyOn(api, 'put')
       .mockResolvedValue({ data: { success: true } })
     const user = userEvent.setup()
-    renderWithProviders(<ChangePasswordDialog open username='user' onOpenChange={vi.fn()} />)
+    renderWithProviders(
+      <ChangePasswordDialog open username='user' onOpenChange={vi.fn()} />
+    )
     await user.type(
       screen.getByLabelText('Current Password'),
       'current-password'

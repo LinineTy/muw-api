@@ -360,7 +360,6 @@ export const GroupRatioForm = memo(function GroupRatioForm({
               )}
             />
 
-
             <FormField
               control={form.control}
               name='DefaultUseAutoGroup'
@@ -701,7 +700,6 @@ vip          0.5     ${t('No')}                ${t('Assigned by administrator on
                 </p>
               </AccordionContent>
             </AccordionItem>
-
           </Accordion>
         </div>
       </SheetContent>
