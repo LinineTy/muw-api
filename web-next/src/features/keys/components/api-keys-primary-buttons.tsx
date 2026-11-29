@@ -230,8 +230,8 @@ export function ApiKeysPrimaryButtons({
                     )}
                   >
                     {selectedEndpointOpen
-                      ? t('Open for requests')
-                      : t('Closed for requests')}
+                      ? t('Accepting requests')
+                      : t('Not accepting requests')}
                   </p>
                 </div>
               </div>

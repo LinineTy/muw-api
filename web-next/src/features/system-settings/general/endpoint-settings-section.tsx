@@ -65,7 +65,7 @@ export function EndpointSettingsSection({
           />
           <p className='text-muted-foreground text-sm'>
             {t(
-              'A disabled endpoint answers 403 before authentication, routing or billing, so no usage log or quota is written. Connected clients stop immediately.'
+              'A disabled endpoint answers 403 before authentication, routing or billing, so no usage log or quota is written. Further requests fail immediately.'
             )}
           </p>
           <div className='divide-border/60 divide-y overflow-hidden rounded-xl border'>
