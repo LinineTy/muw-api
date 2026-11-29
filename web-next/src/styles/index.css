@@ -1139,9 +1139,9 @@ html.os-in-window [data-slot='sidebar-gap'] {
 
 @keyframes desktop-item-in {
   from {
-    /* 不用全透明：占位淡出与入场同时进行，留一点底不至于整块空着 */
-    opacity: 0.35;
-    transform: translateY(16px) scale(0.98);
+    /* 从无到有：半透明起会像"变色/挪位置"，不是入场 */
+    opacity: 0;
+    transform: translateY(24px) scale(0.92);
   }
   to {
     opacity: 1;
@@ -1185,12 +1185,11 @@ html.os-in-window [data-slot='sidebar-gap'] {
   /* 桌面首屏：图标与小组件依次浮上来（间隔由 app-desktop.tsx 写在
      --desktop-item-delay）。它们在占位底下就已经挂载好了，所以起跑点同样是
      data-app-visible。
-     +180ms：占位淡出要 420ms，紧贴着放行就动，前半段仍被遮住；稍等一下，
-     让动起来的那几帧落在淡出快结束、已经看得清的时候。等的时候不是干站着 ——
-     backwards 填充已经把条目放在起始状态（略低、略小），随淡出一起显形。 */
+     +340ms：占位淡出要 420ms。趁淡出把壁纸先露出来，条目在快淡完时才从
+     全透明升起，否则前半段整段藏在底色里、看起来只是"变了个色"。 */
   html[data-app-visible] .desktop-item-enter {
     animation: desktop-item-in var(--motion-dur-item)
-      var(--motion-ease-entrance) calc(var(--desktop-item-delay, 0ms) + 180ms)
+      var(--motion-ease-entrance) calc(var(--desktop-item-delay, 0ms) + 340ms)
       backwards;
   }
 }

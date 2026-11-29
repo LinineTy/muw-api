@@ -236,7 +236,7 @@ export function AppDesktop() {
                             : {}),
                           // 入场起跑点由 html[data-app-visible] 决定（见
                           // lib/app-visible.ts）：这里只排各条目的先后
-                          '--desktop-item-delay': `${Math.min(index, 8) * 60}ms`,
+                          '--desktop-item-delay': `${Math.min(index, 7) * 55}ms`,
                         } as CSSProperties
                       }
                     >
