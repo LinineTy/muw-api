@@ -41,6 +41,8 @@ func TestEndpointGroupForRequest(t *testing.T) {
 		{http.MethodPost, "/v1/audio/transcriptions", operation_setting.EndpointAudio},
 		{http.MethodPost, "/v1/images/generations", operation_setting.EndpointImages},
 		{http.MethodPost, "/v1/images/edits", operation_setting.EndpointImages},
+		// 旧版图像编辑路由，走的是同一套图像转发
+		{http.MethodPost, "/v1/edits", operation_setting.EndpointImages},
 		{http.MethodPost, "/v1/rerank", operation_setting.EndpointRerank},
 		{http.MethodPost, "/v1/moderations", operation_setting.EndpointMisc},
 		{http.MethodPost, "/v1/alpha/search", operation_setting.EndpointMisc},

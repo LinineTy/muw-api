@@ -52,7 +52,7 @@ func EndpointGroupForRequest(method, path string) string {
 	if strings.HasPrefix(p, "/v1/audio/") {
 		return operation_setting.EndpointAudio
 	}
-	if p == "/v1/images/generations" || p == "/v1/images/edits" {
+	if p == "/v1/images/generations" || p == "/v1/images/edits" || p == "/v1/edits" {
 		return operation_setting.EndpointImages
 	}
 	if strings.HasPrefix(p, "/v1/engines/") && strings.HasSuffix(p, "/embeddings") {

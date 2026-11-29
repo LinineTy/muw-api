@@ -87,7 +87,11 @@ export const RELAY_ENDPOINTS: RelayEndpoint[] = [
   {
     id: 'images',
     label: 'Images',
-    paths: ['POST /v1/images/generations', 'POST /v1/images/edits'],
+    paths: [
+      'POST /v1/images/generations',
+      'POST /v1/images/edits',
+      'POST /v1/edits',
+    ],
     description: 'Image generation and editing.',
   },
   {

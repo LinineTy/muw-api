@@ -11,6 +11,7 @@ import {
 } from '@/components/ui/form'
 import { Switch } from '@/components/ui/switch'
 import { RELAY_ENDPOINTS, type RelayEndpointId } from '@/lib/endpoints'
+import { cn } from '@/lib/utils'
 
 import {
   SettingsForm,
@@ -28,7 +29,8 @@ type EndpointFormValues = Record<RelayEndpointId, boolean>
  * 对外接口开关：按协议族关闭站点对外的 relay 端点。
  *
  * 关掉的端点在后端 TokenAuth 之前就回 403（code=ENDPOINT_DISABLED），不写使用日志、
- * 不扣费、不进健康度；这里只负责把这组布尔值写进 `endpoint_setting.*`。
+ * 不扣费、不进健康度。十条规则收在一张带分隔线的卡片里，绿点=开放、红点=未开放，
+ * 一眼能看出当前对外形态。
  */
 export function EndpointSettingsSection({
   defaultValues,
@@ -66,39 +68,50 @@ export function EndpointSettingsSection({
               'A disabled endpoint answers 403 before authentication, routing or billing, so no usage log or quota is written. Connected clients stop immediately.'
             )}
           </p>
-          {RELAY_ENDPOINTS.map((endpoint) => (
-            <FormField
-              key={endpoint.id}
-              control={form.control}
-              name={endpoint.id}
-              render={({ field }) => (
-                <SettingsSwitchItem>
-                  <SettingsSwitchContent>
-                    <FormLabel>{t(endpoint.label)}</FormLabel>
-                    <FormDescription className='space-y-1'>
-                      <span className='block'>{t(endpoint.description)}</span>
-                      <span className='block space-y-0.5'>
-                        {endpoint.paths.map((path) => (
-                          <code
-                            key={path}
-                            className='text-muted-foreground block text-[11px] break-words'
-                          >
-                            {path}
-                          </code>
-                        ))}
-                      </span>
-                    </FormDescription>
-                  </SettingsSwitchContent>
-                  <FormControl>
-                    <Switch
-                      checked={field.value}
-                      onCheckedChange={field.onChange}
-                    />
-                  </FormControl>
-                </SettingsSwitchItem>
-              )}
-            />
-          ))}
+          <div className='divide-border/60 divide-y overflow-hidden rounded-xl border'>
+            {RELAY_ENDPOINTS.map((endpoint) => (
+              <FormField
+                key={endpoint.id}
+                control={form.control}
+                name={endpoint.id}
+                render={({ field }) => (
+                  <SettingsSwitchItem className='px-4 py-3'>
+                    <SettingsSwitchContent>
+                      <FormLabel className='flex items-center gap-2'>
+                        <span
+                          aria-hidden='true'
+                          className={cn(
+                            'size-1.5 shrink-0 rounded-full',
+                            field.value ? 'bg-emerald-500' : 'bg-red-500'
+                          )}
+                        />
+                        {t(endpoint.label)}
+                      </FormLabel>
+                      <FormDescription className='space-y-1'>
+                        <span className='block'>{t(endpoint.description)}</span>
+                        <span className='block space-y-0.5'>
+                          {endpoint.paths.map((path) => (
+                            <code
+                              key={path}
+                              className='block text-[11px] break-words'
+                            >
+                              {path}
+                            </code>
+                          ))}
+                        </span>
+                      </FormDescription>
+                    </SettingsSwitchContent>
+                    <FormControl>
+                      <Switch
+                        checked={field.value}
+                        onCheckedChange={field.onChange}
+                      />
+                    </FormControl>
+                  </SettingsSwitchItem>
+                )}
+              />
+            ))}
+          </div>
         </SettingsForm>
       </Form>
     </SettingsSection>

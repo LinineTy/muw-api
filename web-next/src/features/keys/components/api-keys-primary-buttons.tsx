@@ -17,11 +17,11 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { ChevronDown, Globe, ListChecks, Plus } from 'lucide-react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { CopyButton } from '@/components/copy-button'
 import { LoadingState } from '@/components/loading-state'
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
   Item,
@@ -50,7 +50,12 @@ import {
   siteAddress,
   siteApiDomains,
 } from '@/lib/api-address'
-import { endpointAvailability, RELAY_ENDPOINTS } from '@/lib/endpoints'
+import {
+  endpointAvailability,
+  RELAY_ENDPOINTS,
+  type RelayEndpointId,
+} from '@/lib/endpoints'
+import { cn } from '@/lib/utils'
 import { useAuthStore } from '@/stores/auth-store'
 
 import { useApiKeys } from './api-keys-provider'
@@ -69,6 +74,12 @@ export function ApiKeysPrimaryButtons({
   const serverAddress = siteAddress(status)
   // 站点开放了哪些接口：管理端关掉的端点在这里也能看到，省得用户拿 403 自己试
   const endpointOpen = endpointAvailability(status)
+  const [selectedEndpointId, setSelectedEndpointId] =
+    useState<RelayEndpointId>('chat_completions')
+  const selectedEndpoint =
+    RELAY_ENDPOINTS.find((endpoint) => endpoint.id === selectedEndpointId) ??
+    RELAY_ENDPOINTS[0]
+  const selectedEndpointOpen = endpointOpen[selectedEndpoint.id]
   // 专属地址放在最前：所有母域共用同一个 label，第一个母域是主地址，其余为备用地址。
   const personalAddress = personalApiUrls(user).map((url, index) => ({
     url,
@@ -169,44 +180,59 @@ export function ApiKeysPrimaryButtons({
                 <p className='text-xs font-medium'>
                   {t('Endpoints open on this site')}
                 </p>
-                <div className='space-y-2'>
+                <div className='flex flex-wrap gap-1.5'>
                   {RELAY_ENDPOINTS.map((endpoint) => {
                     const enabled = endpointOpen[endpoint.id]
+                    const selected = endpoint.id === selectedEndpoint.id
                     return (
-                      <div
+                      <button
                         key={endpoint.id}
-                        className='flex items-start justify-between gap-3'
+                        type='button'
+                        aria-pressed={selected}
+                        onClick={() => setSelectedEndpointId(endpoint.id)}
+                        className={cn(
+                          'flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs transition-colors',
+                          selected
+                            ? 'border-foreground text-foreground font-medium'
+                            : 'border-border/60 text-muted-foreground hover:bg-muted'
+                        )}
                       >
-                        <div className='min-w-0 space-y-0.5'>
-                          <p
-                            className={
-                              enabled
-                                ? 'text-xs font-medium'
-                                : 'text-muted-foreground text-xs font-medium line-through'
-                            }
-                          >
-                            {t(endpoint.label)}
-                          </p>
-                          <div className='space-y-0.5'>
-                            {endpoint.paths.map((path) => (
-                              <code
-                                key={path}
-                                className='text-muted-foreground block text-[11px] break-words'
-                              >
-                                {path}
-                              </code>
-                            ))}
-                          </div>
-                        </div>
-                        <Badge
-                          variant={enabled ? 'secondary' : 'outline'}
-                          className='shrink-0 text-[10px]'
-                        >
-                          {enabled ? t('Available') : t('Unavailable')}
-                        </Badge>
-                      </div>
+                        <span
+                          aria-hidden='true'
+                          className={cn(
+                            'size-1.5 shrink-0 rounded-full',
+                            enabled ? 'bg-emerald-500' : 'bg-red-500'
+                          )}
+                        />
+                        {t(endpoint.label)}
+                      </button>
                     )
                   })}
+                </div>
+                <div className='border-border/60 space-y-1 rounded-lg border px-3 py-2'>
+                  <p className='text-xs'>{t(selectedEndpoint.description)}</p>
+                  <div className='space-y-0.5'>
+                    {selectedEndpoint.paths.map((path) => (
+                      <code
+                        key={path}
+                        className='text-muted-foreground block text-[11px] break-words'
+                      >
+                        {path}
+                      </code>
+                    ))}
+                  </div>
+                  <p
+                    className={cn(
+                      'text-[11px] font-medium',
+                      selectedEndpointOpen
+                        ? 'text-emerald-600 dark:text-emerald-400'
+                        : 'text-destructive'
+                    )}
+                  >
+                    {selectedEndpointOpen
+                      ? t('Open for requests')
+                      : t('Closed for requests')}
+                  </p>
                 </div>
               </div>
             </>
