@@ -132,7 +132,7 @@ func runProxyHealthCheck(ctx context.Context) (map[string]int, error) {
 //
 // ⚠️ 不能只看账户的 base_url：Zen 这类账户本就不填 base_url（上游由渠道类型决定），
 // 只看账户会让这些出口永远没有探测源 —— 手动"探一下"直接报错、定时探测永远跳过
-// （2026-10-17 反馈"mihomo 节点全是探测失败"就是这个）。
+// （mihomo 节点全部报探测失败就是这个原因）。
 func proxyProbeSource(proxy *model.Proxy) (target string, fallback bool) {
 	accounts, err := model.GetAccountsByProxy(proxy)
 	if err != nil {

@@ -410,7 +410,7 @@ function renderToolbar<TData>(
     )
   }
   // 没有 toolbarProps 时，只要还有视图切换器就仍要渲染工具栏 —— 否则卡片/表格切换
-  // 会整块消失（2026-10-17 反馈「代理页根本看不到切换器」：该页恰好没传
+  // 会整块消失（代理页曾整页看不到切换器：该页恰好没传
   // toolbarProps，而这里直接 return null 把切换器一起吞了）。
   if (viewToggle) {
     return <DataTableToolbar table={props.table} viewToggle={viewToggle} />

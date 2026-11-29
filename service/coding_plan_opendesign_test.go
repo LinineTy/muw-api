@@ -116,7 +116,7 @@ func TestProbeOpenDesignAtFillsWorkspaceAndSession(t *testing.T) {
 		switch {
 		case r.URL.Path == "/api/auth/get-session":
 			_, _ = io.WriteString(w, `{"session":{"expiresAt":"2026-10-29T13:30:47.847Z"},
-				"user":{"name":"ptnxh","email":"own@example.xyz"}}`)
+				"user":{"name":"ptnxh","email":"user@example.com"}}`)
 		case r.URL.Path == "/api/v1/workspaces/current":
 			_, _ = io.WriteString(w, `{"workspaceId":"ws_from_session"}`)
 		case strings.HasSuffix(r.URL.Path, "/billing/coding-plan-usage"):
@@ -135,7 +135,7 @@ func TestProbeOpenDesignAtFillsWorkspaceAndSession(t *testing.T) {
 	assert.True(t, probe.Success)
 	assert.Equal(t, "raw-token|ws_from_session", probe.Credential)
 	assert.Equal(t, "ws_from_session", probe.WorkspaceID)
-	assert.Equal(t, "own@example.xyz", probe.Account)
+	assert.Equal(t, "user@example.com", probe.Account)
 	require.NotNil(t, probe.SessionExpiresAt)
 	assert.Equal(t, "2026-10-29T13:30:47.847Z", *probe.SessionExpiresAt)
 	assert.Equal(t, "go", probe.Level)

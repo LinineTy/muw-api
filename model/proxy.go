@@ -30,7 +30,7 @@ type Proxy struct {
 	Host     string `gorm:"type:varchar(255);not null" json:"host"`
 	Port     int    `gorm:"type:int;not null;default:0" json:"port"`
 	Username string `gorm:"type:varchar(255);not null" json:"username"`
-	// Password 明文存（ 2026-10-17 决定）：与渠道/账户密钥同一处置口径，库里本来
+	// Password 明文存：与渠道/账户密钥同一处置口径，库里本来
 	// 就有等价的明文串，加密只会让排障与跨库同步更麻烦。
 	Password string `gorm:"type:varchar(255);not null" json:"password"`
 	Enabled  bool   `gorm:"not null" json:"enabled"`

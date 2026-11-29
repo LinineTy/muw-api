@@ -172,7 +172,7 @@ const OPERATIONS_SECTIONS = [
     build: () => <NotificationSection />,
   },
   {
-    // 对外接口开关：按协议族关闭 relay 端点，403 拦在鉴权与计费之前
+    // 对外接口开关
     id: 'endpoints',
     titleKey: 'Relay Endpoints',
     build: (settings: OperationsSettings) => (

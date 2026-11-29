@@ -24,11 +24,9 @@ export type RelayEndpoint = {
 }
 
 /**
- * 对外 relay 端点分组，与后端 `endpoint_setting` 一一对应。
+ * 对外 relay 端点分组，id 与 `setting/operation_setting/endpoint_setting.go` 一一对应。
  *
- * id 必须与 `setting/operation_setting/endpoint_setting.go` 保持一致：/api/status 的
- * `endpoints` 只回布尔值，展示用的名字与路径都在这里维护，两边一旦对不上，
- * 客户端看到的开关状态就会和实际能否调用不一致。
+ * /api/status 只下发布尔值，展示用的名字与路径都在这里维护；改 id 时要同时改后端。
  */
 export const RELAY_ENDPOINTS: RelayEndpoint[] = [
   {
@@ -115,10 +113,7 @@ export const RELAY_ENDPOINTS: RelayEndpoint[] = [
 ]
 
 /**
- * 站点当前开放的端点。
- *
- * /api/status 没下发（旧后端）时按「全部开放」处理：宁可显示得保守，
- * 也不要让旧实例的客户端以为自己什么都不能调。
+ * 读取 /api/status 下发的 endpoints；没有该字段（旧后端）时按开放处理。
  */
 export function endpointAvailability(
   status: SystemStatus | null | undefined

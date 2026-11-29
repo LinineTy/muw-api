@@ -72,7 +72,7 @@ export function ApiKeysPrimaryButtons({
   const { status, loading } = useStatus()
   const user = useAuthStore((state) => state.auth.user)
   const serverAddress = siteAddress(status)
-  // 站点开放了哪些接口：管理端关掉的端点在这里也能看到，省得用户拿 403 自己试
+  // /api/status 下发的端点开关状态
   const endpointOpen = endpointAvailability(status)
   const [selectedEndpointId, setSelectedEndpointId] =
     useState<RelayEndpointId>('chat_completions')

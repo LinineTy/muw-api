@@ -10,13 +10,12 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-// EndpointDisabledCode 关闭接口时回给客户端的机器码，与 /api/status 的 endpoints 字段对应。
+// EndpointDisabledCode 是关闭接口时返回的错误码，与 /api/status 的 endpoints 字段对应。
 const EndpointDisabledCode = "ENDPOINT_DISABLED"
 
-// EndpointGroupForRequest 把一次请求归到「接口开关」的某一组。
+// EndpointGroupForRequest 返回请求所属的开关分组；空串表示不受开关管辖。
 //
-// 返回空串 = 不受开关管辖（站内 Playground、Midjourney 任务、面板路由、未实现的路由等）。
-// 未实现的路由刻意不归类：它们本来就只回 not implemented，开关对它们没有意义。
+// 未实现的路由不归类：它们本来就只返回 not implemented。
 func EndpointGroupForRequest(method, path string) string {
 	p := strings.TrimSuffix(path, "/")
 	if p == "" {
@@ -61,10 +60,9 @@ func EndpointGroupForRequest(method, path string) string {
 	return ""
 }
 
-// EndpointGate 关掉某一组接口后，在鉴权与计费之前直接回 403。
+// EndpointGate 在鉴权与计费之前拦下被关闭的分组，返回 403。
 //
-// 挂载位置固定在 TokenAuth 之前：不这样的话，被关掉的端点仍会走一次密钥校验与
-// 使用日志，用户看到的还是「扣了额度但接口不可用」。
+// 必须挂在 TokenAuth 之前，否则被关掉的端点仍会写一条使用日志。
 func EndpointGate() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		group := EndpointGroupForRequest(c.Request.Method, c.Request.URL.Path)

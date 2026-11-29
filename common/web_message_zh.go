@@ -9,7 +9,7 @@ import (
 // webMessagesZH 是 web 控制台消息（英文源文本 → 中文）的本地化表。
 // 上游把这类消息的翻译放在前端 locale 里，本仓库的 web-next 没接那套翻译，
 // 因此在这里做一次后端本地化，只影响响应里的 message 字段（message_key 不变）。
-// 表由 /工具箱/生成web消息中文表.py 扫描 + 人工翻译生成；同步上游后重跑核对新条目。
+// 表由脚本扫描源文本 + 人工翻译生成；同步上游后重跑核对新条目。
 var webMessagesZH = map[string]string{
 	"A channel test task is already running or queued. Cannot start this manual task": "已有渠道测试任务在运行或排队中，无法启动本次手动任务",
 	"A repair task is already running. Please try again later":                        "已有修复任务在运行，请稍后再试",

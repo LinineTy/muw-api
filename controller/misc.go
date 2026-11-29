@@ -97,8 +97,7 @@ func GetStatus(c *gin.Context) {
 		// 并决定代码示例该给真实地址还是占位符。
 		"api_domains":        append([]string{}, common.ApiDomains...),
 		"api_domain_enforce": common.ApiDomainEnforce,
-		// 对外接口开关：关掉的协议在客户端侧表现为 403 ENDPOINT_DISABLED，
-		// 公开这几个布尔值让客户端先知道自己能调哪些接口。
+		// 对外接口开关，供客户端提前知道自己能调用哪些接口。
 		"endpoints":          operation_setting.EndpointSnapshot(),
 		"turnstile_check":    common.TurnstileCheckEnabled,
 		"turnstile_site_key": common.TurnstileSiteKey,

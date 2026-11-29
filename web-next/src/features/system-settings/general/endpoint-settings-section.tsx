@@ -28,9 +28,7 @@ type EndpointFormValues = Record<RelayEndpointId, boolean>
 /**
  * 对外接口开关：按协议族关闭站点对外的 relay 端点。
  *
- * 关掉的端点在后端 TokenAuth 之前就回 403（code=ENDPOINT_DISABLED），不写使用日志、
- * 不扣费、不进健康度。十条规则收在一张带分隔线的卡片里，绿点=开放、红点=未开放，
- * 一眼能看出当前对外形态。
+ * 关闭后的请求在鉴权与计费之前返回 403（code=ENDPOINT_DISABLED）。
  */
 export function EndpointSettingsSection({
   defaultValues,
