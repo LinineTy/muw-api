@@ -79,7 +79,7 @@ func GetOptions(c *gin.Context) {
 		}
 		value := common.Interface2String(v)
 		if k == common.EmailProvidersOptionKey {
-			// 清单里带 Resend 密钥，只回「配没配」，值不出库
+			// 清单含 Resend 密钥，只返回是否已配置。
 			value = common.MaskEmailProvidersJSON(value)
 		}
 		isSensitiveKey := strings.HasSuffix(k, "Token") ||
@@ -210,7 +210,7 @@ func UpdateOption(c *gin.Context) {
 			common.ApiErrorMsg(c, mergeErr.Error())
 			return
 		}
-		// 有通道就必须有一条启用，否则存下去的是一份发不出邮件的配置。
+		// 有通道时至少保留一条启用。
 		if entries, parseErr := common.ParseEmailProviders(merged); parseErr == nil {
 			if normalized, changed := common.NormalizeEmailProviders(entries); changed {
 				if data, marshalErr := common.MarshalEmailProviders(normalized); marshalErr == nil {
@@ -220,8 +220,7 @@ func UpdateOption(c *gin.Context) {
 		}
 		option.Value = merged
 	case "BackgroundImage":
-		// 外链先拉到本地再存：跨域图片的像素读不到，前端就永远只能回落默认色；
-		// 落地成同源文件后服务端顺手算好色相，前端直接读，不必再自己画 canvas。
+		// 外链图片先下载到本地，并由服务端计算主色，前端直接读取。
 		localURL, hue, err := service.LocalizeBackgroundImage(option.Value.(string), c.GetInt("id"))
 		if err != nil {
 			common.ApiErrorMsg(c, err.Error())
@@ -515,7 +514,7 @@ func UpdateOption(c *gin.Context) {
 			go service.NotifyApiDomainsChanged(oldApiDomains, append([]string{}, common.ApiDomains...))
 		}
 	}
-	// 背景图换/清之后，色相同步更新：-1 落成空串，前端据此回落预设色相。
+	// 背景图变更后同步色相：-1 存为空串，前端回落预设色相。
 	if option.Key == "BackgroundImage" {
 		hueValue := ""
 		if backgroundHue >= 0 {
@@ -555,7 +554,7 @@ type OptionBulkUpdateRequest struct {
 }
 
 // UpdateOptionsBulk 原子保存一批配置：任一条校验或写库失败就整批回滚。
-// 支付网关这类「一组密钥必须同时生效」的配置用它，避免逐条保存只写进去一半。
+// 支付网关等多键配置使用批量保存，避免只写入一部分。
 // 与单条保存一致：审计只记录键名，不记录值。
 func UpdateOptionsBulk(c *gin.Context) {
 	var request OptionBulkUpdateRequest

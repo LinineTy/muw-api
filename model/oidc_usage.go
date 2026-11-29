@@ -16,7 +16,7 @@ import (
 // 口径分两档，不能混：
 //   - 管理员（scope=all）：全站；
 //   - 站内用户（scope=self）：只看自己创建的应用的调用情况。终端用户的身份（user_id）
-//     与来源（IP / UA）不在这一档的返回里 —— 站内用户对应用只有使用权。
+//     与来源（IP / UA）不在这一档的返回里。
 //
 // ⚠️ ClientIds 为空时语义由 ClientIdsEmpty 决定：为 true 表示"限定这些应用但一个都
 // 没有"（结果必须是 0），为 false 才是"不限应用"。少了这个区分，空集合会静默退化成
@@ -197,8 +197,8 @@ type OIDCDailyUsageRow struct {
 	Failed int64  `json:"failed"`
 }
 
-// OIDCDailyUsageRows 按天聚合调用明细。tzOffsetSeconds 是展示时区相对 UTC 的偏移
-// （+08:00 传 28800）：分桶要按用户看到的"天"切，不能按 UTC 切。
+// OIDCDailyUsageRows 按天聚合调用明细。tzOffsetSeconds 为展示时区相对 UTC 的偏移
+// （+08:00 传 28800），用于按本地日期分桶。
 func OIDCDailyUsageRows(scope OIDCUsageScope, since int64, tzOffsetSeconds int64) ([]*OIDCDailyUsageRow, error) {
 	// 三种库的整数除法语义不同（MySQL 的 / 出小数），显式取整。
 	bucket := "(created_at + " + strconv.FormatInt(tzOffsetSeconds, 10) + ") / 86400"
@@ -223,7 +223,7 @@ func OIDCDailyUsageRows(scope OIDCUsageScope, since int64, tzOffsetSeconds int64
 	rows := make([]*OIDCDailyUsageRow, 0, len(raw))
 	for _, item := range raw {
 		// 分桶序号是"加了偏移之后的天序号"：第 N 桶覆盖 ts ∈ [N*86400-offset, (N+1)*86400-offset)，
-		// 换算成北京时间的 00:00~24:00 恰好就是 UTC 日历上的第 N 天 ⇒ 直接按 UTC 还原日期，
+		// 北京时间 00:00~24:00 对应 UTC 日历的同一天，按 UTC 还原日期。
 		// 不要再减偏移（减了会整体前移一天）。
 		day := time.Unix(item.Bucket*86400, 0).UTC().Format("2006-01-02")
 		rows = append(rows, &OIDCDailyUsageRow{Day: day, Calls: item.Calls, Failed: item.Failed})

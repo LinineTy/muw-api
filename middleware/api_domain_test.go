@@ -96,8 +96,7 @@ func TestApiDomainHostGuard(t *testing.T) {
 	assert.Equal(t, http.StatusOK, guardRequest(engine, "panel.example.com", "/v1/models").Code)
 }
 
-// 风控「本站套娃」：回环 Host + 内部分析 token 必须放行，否则配了 API 母域后
-// 标记词分析全部 403（生产实测 marker analysis http 403: API_DOMAIN_REQUIRED）。
+// 回环 Host 与内部分析 token 必须放行；否则配置 API 母域后标记词分析会返回 403。
 func TestApiDomainHostGuardExemptsInternalRelay(t *testing.T) {
 	setupApiDomainGuardTest(t, []string{"api.example.com"}, true)
 	setting := operation_setting.GetCreditScoreSetting()
@@ -143,7 +142,7 @@ func TestApiDomainBindingGuardMatchesKeyOwner(t *testing.T) {
 	assert.Equal(t, http.StatusOK, guardRequest(engine, "abcdefgh.api.example.com", "/v1/models").Code)
 	// 同一把密钥换到别人的域上：拒绝，泄露的 key 不能借道别人的地址。
 	assert.Equal(t, http.StatusForbidden, guardRequest(engine, "ijklmnop.api.example.com", "/v1/models").Code)
-	// 没分配的标签一律 404：不区分「不存在」与「未分配」。
+	// 未分配的标签一律 404。
 	assert.Equal(t, http.StatusNotFound, guardRequest(engine, "zzzzzzzz.api.example.com", "/v1/models").Code)
 	// 不属于专属域体系的 Host：这里放行，由 ApiDomainHostGuard 决定去留。
 	assert.Equal(t, http.StatusOK, guardRequest(engine, "panel.example.com", "/v1/models").Code)
@@ -155,7 +154,7 @@ func TestApiDomainBindingGuardMatchesKeyOwner(t *testing.T) {
 	assert.Equal(t, http.StatusOK, guardRequest(engine, "abcdefgh.api.example.com", "/v1/models").Code)
 }
 
-// API 域（母域与子域）只承载模型调用：这条守卫在生产里是全局挂载的，所以测试也全局挂。
+// API 域只承载模型调用；守卫全局挂载，测试同样全局挂载。
 func TestApiDomainRelayPathGuard(t *testing.T) {
 	setupApiDomainGuardTest(t, []string{"api.example.com"}, false)
 	engine := newTestRouteEngine(ApiDomainRelayPathGuard())

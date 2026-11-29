@@ -41,7 +41,7 @@ export function EndpointSettingsSection({
   useResetForm(form, defaultValues)
 
   const onSubmit = async (data: EndpointFormValues) => {
-    // 只提交改过的项：每个开关是独立键，未改的不必重写、也不会触发各自的副作用
+    // 只提交改动项；每个开关是独立配置键。
     const changed = RELAY_ENDPOINTS.filter(
       (endpoint) => data[endpoint.id] !== defaultValues[endpoint.id]
     )

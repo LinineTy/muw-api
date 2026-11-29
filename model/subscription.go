@@ -34,8 +34,8 @@ const (
 	SubscriptionWindowUnitDay   = "day"
 	SubscriptionWindowUnitWeek  = "week"
 	SubscriptionWindowUnitMonth = "month"
-	// SubscriptionWindowUnitPeriod 是「当期上限」窗口：它没有固定时长，重置点就是当前
-	// 计费周期结束的下一秒 —— 也就是每个计费周期各给一份 limit。value 固定为 1。
+	// SubscriptionWindowUnitPeriod 表示当期上限窗口：没有固定时长，
+	// 重置点为当前计费周期结束，每个计费周期各给一份 limit。value 固定为 1。
 	SubscriptionWindowUnitPeriod = "period"
 )
 
@@ -178,10 +178,10 @@ type SubscriptionPlan struct {
 
 	AllowBalancePay *bool `json:"allow_balance_pay"`
 
-	// AllowRenew 是「允许续费」的策略性开关（指针 bool，nil = 允许）。与 AllowBalancePay
-	// 同构但不共用：AllowBalancePay 卡的是「能不能用余额买/领」，它在首次购买与续费两处
-	// 都生效；本开关只卡续费（手动余额续费、epay 下单、自动续费），不影响首次购买 ——
-	// 因此拿 AllowBalancePay 兼职「不许续费」会把领取免费套餐一起关掉。策略性开关，
+	// AllowRenew 是允许续费的策略性开关（指针 bool，nil = 允许）。与 AllowBalancePay
+	// 同构但不共用：AllowBalancePay 控制能否用余额购买或领取，在首次购买与续费两处
+	// 都生效；本开关只控制续费（手动余额续费、epay 下单、自动续费），不影响首次购买。
+	// 用 AllowBalancePay 兼作禁止续费会同时关闭免费套餐领取。策略性开关，
 	// 不进续费条款快照，读套餐当前配置。
 	AllowRenew *bool `json:"allow_renew"`
 
@@ -322,7 +322,7 @@ func (s *UserSubscription) SetWindowStates(states []WindowState) {
 // ResetWindowsEqual 判断两份 reset_windows 原始文本是否表示相同的窗口列表。
 // 语义比较（解析后逐项比对）而非字节比较：管理端保存套餐时前端会重新序列化
 // （键序/空白/美元额度浮点往返都可能造成字节差异），若用字符串判等，仅改标题也会
-// 误触发「改动即重置」清空该套餐全部活跃订阅的窗口计数。解析失败时退回字节比较，
+// 误触发改动即重置，清空该套餐全部活跃订阅的窗口计数。解析失败时退回字节比较，
 // 保守不判等，避免畸形数据误重置。
 func ResetWindowsEqual(a, b string) bool {
 	a = strings.TrimSpace(a)
@@ -468,7 +468,7 @@ type UserSubscription struct {
 
 	Source string `json:"source" gorm:"type:varchar(32);default:'order'"` // order/admin/balance
 
-	// 自然日历周/月展示计数（供钱包卡「订阅抵扣」按日历月统计；动态模型下不作额度
+	// 自然日历周/月展示计数，供钱包卡按日历月统计订阅抵扣；动态模型下不作额度
 	// 上限，仅展示）。legacy 移除后只保留展示语义。
 	WeekStartAt  int64 `json:"week_start_at" gorm:"type:bigint;not null;default:0"`
 	WeekUsed     int64 `json:"week_used" gorm:"type:bigint;not null;default:0"`
@@ -532,7 +532,7 @@ func (s *UserSubscription) BeforeUpdate(tx *gorm.DB) error {
 
 type SubscriptionSummary struct {
 	Subscription *UserSubscription `json:"subscription"`
-	// 套餐快照（含已禁用套餐）：用户侧列表据此渲染套餐名/限额等详情，即使套餐被停售
+	// 套餐快照（含已禁用套餐）：用户侧列表渲染套餐名与限额，即使套餐已停售
 	// 也不会退化成 #id。未命中（套餐已被删除）时省略。
 	Plan *SubscriptionPlan `json:"plan,omitempty"`
 }
@@ -565,9 +565,9 @@ func calcPlanEndTime(start time.Time, plan *SubscriptionPlan) (int64, error) {
 }
 
 // addPlanPeriod 返回 t 之后一个计费周期的边界（计费周期 = duration_unit ×
-// duration_value）。月/年按日历 AddDate —— 与 calcPlanEndTime 同一套算术，月末溢出
+// duration_value）。月/年按日历 AddDate，与 calcPlanEndTime 同一套算术，月末溢出
 // 按 Go 归一化（01-31 + 1 月 = 03-03，不压到月末）；周/天/小时按固定时长；custom 按秒。
-// 周期非法或零长度返回 ok=false（调用方据此避免死循环）。
+// 周期非法或零长度返回 ok=false，避免死循环。
 func addPlanPeriod(t time.Time, plan *SubscriptionPlan) (time.Time, bool) {
 	if plan == nil {
 		return t, false
@@ -602,9 +602,9 @@ func addPlanPeriod(t time.Time, plan *SubscriptionPlan) (time.Time, bool) {
 	return t, false
 }
 
-// subscriptionPeriodBounds 返回订阅计费周期中「包含 baseUnix 的那一期」的起止秒。
+// subscriptionPeriodBounds 返回包含 baseUnix 的计费周期的起止秒。
 // 周期边界从订阅 StartTime 起按 addPlanPeriod 逐期推进（订阅相对锚定），与
-// calcPlanEndTime 同源，因此月份溢出行为也一致。
+// calcPlanEndTime 同源，月份溢出行为一致。
 func subscriptionPeriodBounds(baseUnix int64, plan *SubscriptionPlan, subStartUnix int64) (int64, int64, bool) {
 	if plan == nil || subStartUnix <= 0 || baseUnix <= 0 {
 		return 0, 0, false
@@ -655,7 +655,7 @@ func PlanDurationSeconds(plan *SubscriptionPlan, startUnix int64) int64 {
 	return planDurationSeconds(plan, startUnix)
 }
 
-// SnapshotRenewTerms 把当前套餐条款写入订阅快照（购买时调用）。续费/升降配估值据此
+// SnapshotRenewTerms 在购买时把套餐条款写入订阅快照。续费与升降配按此估值。
 // 使用旧条款；计算失败时清空快照，让后续回退到套餐当前条款。
 func (s *UserSubscription) SnapshotRenewTerms(plan *SubscriptionPlan, startUnix int64) {
 	if s == nil || plan == nil {
@@ -713,7 +713,7 @@ func monthStartUnix(t time.Time) int64 {
 // week/month display counters for a subscription to now, resetting each
 // independent usage counter at its own boundary. Returns whether anything changed;
 // the caller must persist the subscription when it returns true. 动态模型下
-// week_used/month_used 仅作展示统计（钱包卡「订阅抵扣」），不作额度上限。
+// week_used/month_used 仅作展示统计，不作额度上限。
 func advanceSubscriptionWindows(sub *UserSubscription, plan *SubscriptionPlan, now int64) bool {
 	if sub == nil || plan == nil {
 		return false
@@ -773,7 +773,7 @@ func advanceWindowState(w ResetWindow, s *WindowState, now int64, endUnix int64,
 		return true
 	}
 	if s.NextResetAt > 0 && s.NextResetAt <= now {
-		// 到期：以**上一次边界**为基准顺延整数个周期，而不是从 now 重新锚。
+		// 到期：以上一次边界为基准顺延整数个周期，而不是从 now 重新锚。
 		// now 是维护任务跑到的那一刻（tick 10s，任务停摆或批次积压时更晚），拿它当
 		// 基准等于每个周期都把边界往后推一点：6 小时窗一年能滑出将近两小时，任务停
 		// 一次几小时则永久后移。从边界顺延则永远落在原来的时间网格上，停摆后由下面的
@@ -837,14 +837,11 @@ var subscriptionWindowSweepCursor int64
 // AdvanceActiveSubscriptionWindows 把一批 active 且未到期的订阅动态窗口推进到 now，
 // 返回实际写回的条数。按 id 游标分批轮转，扫到末尾自动绕回开头。
 //
-// 为什么需要它：窗口状态原先只在预扣（真发请求）时推进，读接口返回的是库里的原样快照
-// —— 于是"打开页面刷新"永远读到同一份过期状态（续费后周窗口还停在封顶态、重置时间停在
-// 过去）。展示层现在会按 now 推进一份**副本**（只读，不改库），所以显示永远是对的；
-// 这个任务让**库**也随时间收敛，供逻辑路径（剩余额度、管理端统计、直接查库排查）读到
-// 真实状态。
+// 窗口状态原先只在预扣时推进，读接口返回的是库里的原样快照；
+// 本任务按 now 推进窗口，使库内状态随时间收敛，供剩余额度、管理端统计与排查读取。
 //
 // 单写者约定：必须带行锁推进，否则会和预扣/续费那条路径互相覆盖 cycle_used。先在不带锁
-// 的副本上试探，只有真的要变才开事务重读并写回 —— 绝大多数订阅每轮都是空转，不起事务。
+// 的副本上试探，仅在需要变更时开事务重读并写回。
 func AdvanceActiveSubscriptionWindows(batchSize int) (int, error) {
 	if batchSize <= 0 {
 		batchSize = 200
@@ -912,7 +909,7 @@ func addWindowUsage(sub *UserSubscription, windows []ResetWindow, amount int64) 
 }
 
 // WindowDurationSeconds 返回时长窗口的时长（秒）。当期窗口（period）没有固定时长，
-// 返回 ok=false —— 调用方应按"不可比较、排在最后"处理。
+// 返回 ok=false 时按不可比较处理。
 func WindowDurationSeconds(w ResetWindow) (int64, bool) {
 	switch w.Unit {
 	case SubscriptionWindowUnitHour:
@@ -928,7 +925,7 @@ func WindowDurationSeconds(w ResetWindow) (int64, bool) {
 }
 
 // migrateWindowPeriodUnit 把套餐里"比整个计费周期还长"的窗口改写成当期上限窗口：
-// 它们要表达的本来就是「每个计费周期各给一份」，只是以前借用 12 个月窗口来写。
+// 语义为每个计费周期各给一份。
 // 额度原样保留，订阅侧窗口状态不动（窗口个数不变，下标照旧）。幂等。
 func migrateWindowPeriodUnit(db *gorm.DB) error {
 	var plans []SubscriptionPlan
@@ -978,8 +975,8 @@ func migrateWindowPeriodUnit(db *gorm.DB) error {
 // calcWindowNextReset 返回动态窗口 w 从 baseUnix 起的下一次重置时刻（秒）；0 = 封顶
 // （边界超出订阅 EndTime，本订阅期内不再重置，limit 即剩余总额度）。
 //   - 时长窗口（hour/day/week/month）：只按自身时长走，月按日历 AddDate（与
-//     calcPlanEndTime 同一套算术、订阅相对锚定），跨过计费周期边界也不钳位 ——
-//     否则续费点会把「每周」窗口提前清零（7 天不到就重置）。
+//     calcPlanEndTime 同一套算术、订阅相对锚定），跨过计费周期边界也不钳位。
+//     否则续费点会提前清零每周窗口。
 //   - 当期上限窗口（period）：重置点 = 当前计费周期结束的下一秒，每个周期各一份。
 func calcWindowNextReset(w ResetWindow, baseUnix int64, endUnix int64, plan *SubscriptionPlan, subStartUnix int64) int64 {
 	if baseUnix <= 0 || endUnix <= 0 {
@@ -1142,9 +1139,9 @@ func downgradeUserGroupForSubscriptionTx(tx *gorm.DB, sub *UserSubscription, now
 		}
 		return target, nil
 	}
-	// 其他活跃订阅赋予的最高优先级组（降级终点不得低于它——有订阅撑着就降到那个组）。
+	// 其他活跃订阅赋予的最高优先级组；降级终点不得低于它。
 	// 撑组判定（legacy 行为：有其他活跃升级订阅就保组）无条件生效；两处优先级数值
-	// 比较仅在运营配置了组优先级时生效——未配置全为 0，"同级拦"会把"过期回退"
+	// 比较仅在配置了组优先级时生效；未配置时全为 0。
 	// 误伤成"永不回退"，用户被永久卡在升级组（2026-09-09 main 存量回归）。
 	prioritiesEnabled := SubscriptionGroupPrioritiesEnabled()
 	var otherSubs []UserSubscription
@@ -1203,7 +1200,7 @@ func defaultUserGroupFallback() string {
 
 // subscriptionGroupRecognized 报告组名当前是否仍然可用：在组优先级阶梯里，或仍在分组
 // 倍率配置里。两者都没有的组名 = 已下线/更名的历史组（如 tier0-trail、tier1-permanent），
-// 不允许再写回 users.group——用户停在那种组里既没有倍率、也没有可用分组。
+// 不允许再写回 users.group；该组既没有倍率，也没有可用分组。
 func subscriptionGroupRecognized(group string) bool {
 	g := strings.TrimSpace(group)
 	if g == "" {
@@ -1214,7 +1211,7 @@ func subscriptionGroupRecognized(group string) bool {
 
 // subscriptionAnchorGroup 返回订阅当前贡献的用户组锚点（空串 = 不贡献）：
 // 仅 active 订阅贡献其 upgrade_group（订阅生效期间拿到的档）；expired/cancelled/deleted
-// 一律不贡献——"到期仍固定在档"的诉求由固定分组钉（GroupPin，见 group_pin.go）承载，
+// 一律不贡献；到期仍固定在档由固定分组钉（GroupPin）承载，
 // 订阅行自身不再有钉子语义。
 func subscriptionAnchorGroup(s *UserSubscription) string {
 	if s == nil {
@@ -1255,7 +1252,7 @@ func subscriptionDrainGroup(s *UserSubscription) string {
 // settleUserSubscriptionGroupTx 是锚点态（已配置组优先级）下订阅生命周期事件后的组收敛：
 // 组 = 现存最高锚点（active 订阅 upgrade_group + active 固定分组钉，见 subscriptionAnchorGroup
 // 与 activeGroupPinGroupTx）；现存无锚点（彻底断档）时按 drainTarget 兜底，且只允许
-// "真降"（目标优先级 < 当前，同级也拦——防错配把人在过期时平移到/抬到不该去的组）。
+// 真降指目标优先级低于当前，同级也拦，防止过期时被平移到错误分组。
 // drainTarget 由调用方按事件语义给定（订阅结束 = subscriptionDrainGroup(ended)；
 // 解除固定分组钉 = 最近 ended 订阅的 drain 或默认分组），空串 = 断档时不移动组。
 // 已下线/更名的历史组（不在组优先级阶梯、也不在分组倍率配置里）不参与收敛：既不能作为
@@ -1326,7 +1323,7 @@ func settleUserSubscriptionGroupTx(tx *gorm.DB, userId int, drainTarget string) 
 // 的单一入口，按运营是否配置组优先级分流：
 //   - 未配置（legacy 态）：downgradeUserGroupForSubscriptionTx 逐订阅 legacy 回退
 //     （按 down/prev 回退；有其他活跃升级订阅撑组则保组），数值优先级比较全部关闭。
-//   - 已配置（锚点态）：settleUserSubscriptionGroupTx 全局锚点重算——active 订阅锚点 +
+//   - 已配置（锚点态）：settleUserSubscriptionGroupTx 全局锚点重算：active 订阅锚点 +
 //     固定分组钉取 max，彻底断档按 ended 降级目标兜底。
 //
 // 返回收敛后的组（变更时非空）与是否变更。调用方在变更后负责刷用户组缓存。
@@ -1352,7 +1349,7 @@ const SubscriptionSourceAdmin = "admin"
 
 // checkPlanSaleLimitsTx 校验套餐级名额：累计售出份数与同时生效份数。
 //
-// 两个数字都是全站口径，因此先锁套餐行把同套餐的并发下单串行化；SQLite 下
+// 两个数字都是全站口径，先锁套餐行把同套餐的并发下单串行化；SQLite 下
 // lockForUpdate 退化为普通查询，由写事务本身串行。
 func checkPlanSaleLimitsTx(tx *gorm.DB, plan *SubscriptionPlan) error {
 	if plan.MaxPurchaseTotal <= 0 && plan.MaxActiveTotal <= 0 {
@@ -1364,7 +1361,7 @@ func checkPlanSaleLimitsTx(tx *gorm.DB, plan *SubscriptionPlan) error {
 	}
 	if plan.MaxPurchaseTotal > 0 {
 		var sold int64
-		// 口径包含人工发放：名额是「一共能发多少份」，不是「卖了多少钱」。
+		// 口径包含人工发放：名额是一共能发多少份，不是卖了多少钱。
 		if err := tx.Model(&UserSubscription{}).Where("plan_id = ?", plan.Id).Count(&sold).Error; err != nil {
 			return err
 		}
@@ -1497,7 +1494,7 @@ func refreshSubscriptionUserGroupCache(userId int, operation string) {
 }
 
 // refreshSubscriptionStamp 把订阅到期标记（全部活跃订阅中最大的 end_time）写进用户缓存，
-// TokenAuth 据此惰性判断该用户是否有订阅已到期。无活跃订阅时清除标记（写 0）。
+// TokenAuth 以此判断该用户是否有订阅已到期。
 // 仅需在订阅生命周期事件（购买/续费/取消/过期）后调用；Redis 未启用或缓存缺失时为空操作，
 // 缺失/陈旧只退化为维护任务兜底，不破坏正确性。
 func refreshSubscriptionStamp(userId int) {
@@ -1596,8 +1593,8 @@ func CompleteSubscriptionOrder(tradeNo string, providerPayload string, expectedP
 				return errors.New("续费目标订阅不存在")
 			}
 			// 续费开关关闭后不再接受新订单（下单处已拦）。订单可能是关闭前创建、支付后才
-			// 回来，此时照常交付并留一条日志：拒单会造出「已付款未交付」的订单，得人工退
-			// 款，代价比多给一期大。开关的作用域是「新下单 + 自动续费」。
+			// 回来，此时照常交付并留一条日志：拒单会造成已付款未交付，需要人工退
+			// 款，代价比多给一期大。开关作用于新下单与自动续费。
 			if !plan.RenewAllowed() {
 				common.SysLog(common.LogText("subscription order %s completes a renewal for plan %d (user %d) after its renewal switch was turned off; delivered as ordered", order.TradeNo, plan.Id, order.UserId))
 			}
@@ -1651,7 +1648,7 @@ func CompleteSubscriptionOrder(tradeNo string, providerPayload string, expectedP
 		// 购买与续费都会改变活跃订阅的到期时间，到期标记须同步（续费不升组也要刷）。
 		refreshSubscriptionStamp(logUserId)
 		// 固定分组订单与订阅共用这张表和这个回调，日志文案按 kind 分流：写成
-		// 「订阅购买成功，套餐: X」会把固定分组商品说成套餐。
+		// 订阅购买成功，套餐: X 会把固定分组商品说成套餐。
 		msg := fmt.Sprintf("订阅购买成功，套餐: %s，支付金额: %.2f，支付方式: %s", logPlanTitle, logMoney, logPaymentMethod)
 		if logKind == OrderKindGroupPin {
 			msg = fmt.Sprintf("固定分组购买成功，商品: %s，支付金额: %.2f，支付方式: %s", logPlanTitle, logMoney, logPaymentMethod)
@@ -1841,7 +1838,7 @@ func calcSubscriptionRemainingValue(sub *UserSubscription, plan *SubscriptionPla
 
 // calcSubscriptionRemainingValueAt 是 calcSubscriptionRemainingValue 的可注入时钟版本。
 // 事务内必须传应用时钟 now：GetDBTimestamp() 是一次全局 DB 往返，在事务内需要第二个
-// 连接——单连接池（SQLite 测试库）直接死锁，生产上也引入跨连接时钟漂移。
+// 连接；单连接池（SQLite 测试库）会直接死锁。
 func calcSubscriptionRemainingValueAt(sub *UserSubscription, plan *SubscriptionPlan, now int64) (float64, error) {
 	if sub == nil || plan == nil {
 		return 0, errors.New("invalid subscription or plan")
@@ -2262,7 +2259,7 @@ func RenewSubscriptionTx(tx *gorm.DB, sub *UserSubscription, plan *SubscriptionP
 	// 单期账本：续费开启新的预付期，period_used 清零重开。退款 clamp 按"当前预付期
 	// 快照价格 − period_used 折算已消耗"封顶，清零保证续费后的退款不会误用上一期的
 	// 消耗；提前续费的误差方向是少退（用户当期未用完的预付不作退款），不会放大退款。
-	// 注意：不改各窗口 next_reset_at——续费只延长订阅，重置窗口照常按各自 cadence 推进
+	// 不改各窗口 next_reset_at；续费只延长订阅，重置窗口按各自 cadence 推进。
 	// （动态窗口的"封顶态重算"由 advanceSubscriptionWindows 在续费后的下一次预扣时惰性
 	// 处理）；若在此重新武装，会吞掉已排期的下一次重置（用户损失一个周期的重置额度）。
 	// A user-initiated renewal overrides a pending cancel-at-end and clears any
@@ -2298,7 +2295,7 @@ func renewSubscriptionWithBalanceTx(tx *gorm.DB, userId int, plan *SubscriptionP
 		return 0, 0, errors.New("套餐价格不能为负数")
 	}
 	// 续费门沿用套餐当前配置（策略性开关，不算续费条款）。拦在这里同时覆盖
-	// 「用户主动续费」与「自动续费任务」——两者最后都汇聚到本函数。
+	// 用户主动续费与自动续费任务最终都调用本函数。
 	if !plan.RenewAllowed() {
 		return 0, 0, errors.New("该套餐不允许续费")
 	}
@@ -2523,9 +2520,9 @@ func AutoRenewDueSubscriptions(limit int) (int, error) {
 			}
 			// 短周期订阅（一期 ≤ 24h）不允许自动续费：到期窗口判据是
 			// end_time <= now+24h 且含等号，这类订阅刚建好就落在候选集里，下一跳（10s）
-			// 就会被续一期 —— "一天有效"直接变成两天。写入端已拒绝开启，这里是最后防线：
-			// 存量行或直接改库都炸不了。不置 auto_renew_failed（那是给用户看的脏标记），
-			// 直接把开关关掉，省得每跳重复扫到它。
+			// 就会被续一期，一天有效变成两天。写入端已拒绝开启，这里是最后防线：
+			// 存量行或直接改库同样拦截。不置 auto_renew_failed，
+			// 直接关闭开关，避免每跳重复扫描。
 			if terms := locked.RenewTermsOrPlan(plan); terms.DurationSeconds > 0 && terms.DurationSeconds <= SubscriptionShortPeriodMaxSeconds {
 				clearSubscriptionAutoRenewTx(tx, locked.Id)
 				common.SysLog(common.LogText("auto-renew disabled for short-period subscription %d (plan %d, period %ds)", locked.Id, plan.Id, terms.DurationSeconds))
@@ -2693,8 +2690,8 @@ func buildSubscriptionSummaries(subs []UserSubscription) []SubscriptionSummary {
 		if p, ok := plans[sub.PlanId]; ok {
 			summary.Plan = p
 			// 展示前在内存里把动态窗口推进到 now：窗口状态原先只在预扣时推进，续费或
-			// 长时间不用的订阅读到的是一份过期快照 —— 重置时间停在过去，本该按周重置
-			// 的窗口还被判成「总上限」（续费后最明显：周窗口的上一次边界超出旧 EndTime
+			// 长时间不用的订阅读到过期快照：重置时间停在过去，本该按周重置
+			// 的窗口还被判成总上限（续费后最明显：周窗口的上一次边界超出旧 EndTime
 			// 被标成封顶，续费把 EndTime 拉长后没有请求就不会恢复）。
 			// 只推进这份副本、不落库：写回仍由预扣那条带行锁的路径负责，读接口不写库。
 			if subCopy.Status == "active" && subCopy.EndTime > now {
@@ -2890,12 +2887,12 @@ type SubscriptionWindowResetResult struct {
 	NextResetAt    int64  `json:"next_reset_at"`
 }
 
-// AdminResetUserSubscriptionWindow 把某条订阅的**单个**动态窗口计数清零并重锚（客服补偿
+// AdminResetUserSubscriptionWindow 把某条订阅的单个动态窗口计数清零并重锚（客服补偿
 // 用：用户撞上周窗口或本期上限时提前放行）。窗口按 plan.reset_windows 的下标寻址。
 //
-// 只动 cycle_used / cycle_start_at / next_reset_at，**不动 period_used** —— 后者是钱账
-// （退款 clamp 按"当期快照价 − period_used"折算已消耗），跟着清零会把「重置 → 烧满 →
-// 降级退款」变成套利路径。重置释放的是额度，不是已经发生的消费。
+// 只动 cycle_used / cycle_start_at / next_reset_at，不动 period_used；后者是钱账
+// 退款按当期快照价减去 period_used 折算，清零会形成重置、烧满、
+// 降级退款的套利路径。重置释放额度，不返还已发生消费。
 //
 // 写入必须走行锁并在拿锁后重判：window_state 的推进有三处合法写者（预扣、维护任务、
 // 读接口只写副本），这是第四处，无锁写会和预扣互相覆盖 cycle_used。
@@ -2929,7 +2926,7 @@ func AdminResetUserSubscriptionWindow(userSubscriptionId int, windowIndex int) (
 			return errors.New("该窗口没有额度上限，无需重置")
 		}
 		// 先把窗口推进到 now：不然拿几小时前的旧计数当"已用"，freed 不准；处于封顶态的
-		// 窗口也要先按续费后的 EndTime 重算边界，才能判出这一下到底放出多少。
+		// 窗口也要先按续费后的 EndTime 重算边界，才能判断释放了多少额度。
 		advanceDynamicWindows(&sub, windows, now, plan)
 		states := sub.WindowStates()
 		for len(states) <= windowIndex {
@@ -3129,7 +3126,7 @@ func resetUserSubscriptionTx(tx *gorm.DB, sub *UserSubscription, plan *Subscript
 	if len(windows) == 0 {
 		return errors.New("动态窗口至少需要配置一个窗口")
 	}
-	// 动态模型：重置全部窗口——计数清零、从 now 锚定；advance 决定是否顺延下次
+	// 动态模型：重置全部窗口，计数清零并从 now 锚定；advance 决定是否顺延下次
 	// 重置（否则保留原窗口的 next_reset_at）。
 	oldStates := sub.WindowStates()
 	states := make([]WindowState, 0, len(windows))
@@ -3243,16 +3240,16 @@ func adminResetPlanSubscriptionsTx(tx *gorm.DB, plan *SubscriptionPlan, now int6
 	return buildSubscriptionResetResult(plan, subs, advanceResetTime), nil
 }
 
-// PlanAutoRenewStat 是某套餐「仍在自动续费」的订阅面：关闭套餐续费前先让管理员看到影响面。
+// PlanAutoRenewStat 是某套餐仍在自动续费的订阅面。
 // 开关关闭后，到期时续费任务直接跳过（不置 auto_renew_failed），订阅会静默到期。
 type PlanAutoRenewStat struct {
 	PlanId    int    `json:"plan_id"`
 	PlanTitle string `json:"plan_title"`
-	// ActiveCount/AutoRenewCount 是「当前」的面：AutoRenewCount 是还剩多少条开着自动续费。
+	// ActiveCount/AutoRenewCount 是当前数量：AutoRenewCount 为仍在自动续费的数量。
 	ActiveCount    int64 `json:"active_count"`
 	AutoRenewCount int64 `json:"auto_renew_count"`
 	// AffectedCount 只在批量关闭的返回里出现：这一次实际改了多少条。与上面的剩余量分开，
-	// 调用方才能既报「关了 N 条」又能立刻按剩余量重画提示。
+	// 调用方可以报告关闭数量并按剩余量重绘提示。
 	AffectedCount int64 `json:"affected_count,omitempty"`
 }
 
@@ -3294,7 +3291,7 @@ func GetPlanAutoRenewStat(planId int) (*PlanAutoRenewStat, error) {
 }
 
 // DisablePlanAutoRenew 一次关掉某套餐下所有活跃订阅的自动续费开关。只动 auto_renew，
-// 不碰状态与账本；用户想继续续期可以自己重开（套餐允许续费时），因此是可逆动作。
+// 不碰状态与账本；用户可自行重开（套餐允许续费时），属于可逆操作。
 func DisablePlanAutoRenew(planId int) (*PlanAutoRenewStat, error) {
 	if planId <= 0 {
 		return nil, errors.New("invalid planId")
@@ -3374,7 +3371,7 @@ type SubscriptionPreConsumeResult struct {
 	PeriodUsedBefore int64
 	PeriodUsedAfter  int64
 	// Remaining 是预扣后的窗口剩余额度（subscriptionRemaining 的 min-over-windows；
-	// 无限额度 = math.MaxInt64）。告警/消费日志据此展示真实剩余，替代已移除的总额模型。
+	// 无限额度 = math.MaxInt64）。告警与消费日志展示真实剩余。
 	Remaining int64
 }
 
@@ -3405,7 +3402,7 @@ func expireUserSubscriptionsTx(tx *gorm.DB, userId int, now int64) (int, string,
 	// (an explicit downgrade target or an upgrade snapshot to revert). 组变更判定
 	// 统一委托 applyGroupAfterSubscriptionEndTx（legacy/锚点两态分流）：
 	// legacy 态逐订阅回退（down/prev，有其它活跃升级订阅撑组则保组）；锚点态全局重算
-	// （钉子永久、非钉子释放，断档按 ended 降级目标兜底）——lastExpired 仅作锚点态
+	// （钉子永久、非钉子释放，断档按 ended 降级目标兜底）；lastExpired 仅作锚点态
 	// 彻底断档时的兜底候选，锚点本身以全量现存订阅重算。
 	var lastExpired UserSubscription
 	expiredQuery := tx.Where("user_id = ? AND status = ? AND (downgrade_group <> '' OR upgrade_group <> '')",
@@ -3414,7 +3411,7 @@ func expireUserSubscriptionsTx(tx *gorm.DB, userId int, now int64) (int, string,
 		Limit(1).
 		Find(&lastExpired)
 	if expiredQuery.Error != nil || expiredQuery.RowsAffected == 0 {
-		// 旧格式订阅行没有 upgrade_group / downgrade_group，上面按快照筛选一条也选不出来 ——
+		// 旧格式订阅行没有 upgrade_group / downgrade_group，按快照筛选选不出来。
 		// 历史实现到此直接返回，用户于是被永久留在购买时升上去的组（假永久）。这里改走
 		// 统一锚点收敛：钉 / 其他 active 订阅照常撑组，彻底无锚才收敛到默认用户组。
 		target, changed, ferr := settleUserSubscriptionGroupTx(tx, userId, defaultUserGroupFallback())
@@ -3437,7 +3434,7 @@ func expireUserSubscriptionsTx(tx *gorm.DB, userId int, now int64) (int, string,
 }
 
 // LazyExpireUserSubscriptions 在请求路径惰性处理该用户已到期的活跃订阅：标记 expired
-// 并按订阅回退分组。与 ExpireDueSubscriptions（维护任务）互补——任务受 tick 间隔约束，
+// 并按订阅回退分组。与 ExpireDueSubscriptions 互补：任务受 tick 间隔约束，
 // 惰性路径让降级在到期后的下一次请求即生效。幂等：并发请求时后到者 UPDATE 0 行即跳过
 // 回退，只顺带把到期标记修复正确。Redis 未启用时同样会标记过期并回退，仅跳过缓存刷新。
 func LazyExpireUserSubscriptions(userId int) (bool, error) {
@@ -3672,7 +3669,7 @@ func PreConsumeUserSubscription(requestId string, userId int, modelName string, 
 			}
 			sub.PeriodUsed += amount
 			// 累加到全部窗口计数（PeriodUsed 是单期账本，续费清零）；自然周/月计数同步累加，
-			// 供钱包卡「订阅抵扣」按日历月统计（不作上限）。
+			// 供钱包卡按日历月统计订阅抵扣。
 			addWindowUsage(&sub, windows, amount)
 			sub.WeekUsed += amount
 			sub.MonthUsed += amount

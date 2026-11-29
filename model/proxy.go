@@ -14,7 +14,7 @@ import (
 	"gorm.io/gorm"
 )
 
-// ⚠️ 这些列**不要**写 `default:`（哪怕留空）—— 见下方 2026-10-17 的生产事故：
+// 这些列不要写 default:（含留空），见下方说明：
 // GORM 见到 default 标签就把零值字段从 INSERT 里省掉，而列是 NOT NULL 且没有库默认值，
 // MySQL 严格模式直接 1364 / SQLite NOT NULL constraint failed，出口根本建不出来。
 // 需要"零值也要显式写库"的列一律只留 `not null`，由代码给值。
@@ -48,14 +48,14 @@ type Proxy struct {
 	// LastProbeMs 上一次探测耗时（毫秒；0 = 还没探过）
 	LastProbeMs int64 `gorm:"type:bigint;not null;default:0" json:"last_probe_ms"`
 	// LastConnectOk/LastConnectMs：纯 TCP 握手那一档（节点延迟）。与上面经代理打真实目标的
-	// HTTP 探测并列 —— TCP 只说明端口活着，后者才说明这条出口能不能干活。
+	// 与 HTTP 探测并列；TCP 只表示端口可达。
 	LastConnectOk bool  `gorm:"not null" json:"last_connect_ok"`
 	LastConnectMs int64 `gorm:"type:bigint;not null;default:0" json:"last_connect_ms"`
 	// LastConnectAt TCP 那一档上次探测时间（与 HTTP 档的 last_probe_at 分开记）
 	LastConnectAt int64  `gorm:"type:bigint;not null;default:0" json:"last_connect_at"`
 	LastProbeOk   bool   `gorm:"not null" json:"last_probe_ok"`
 	LastError     string `gorm:"type:varchar(255);not null" json:"last_error"`
-	// FailStreak 连续失败次数（探测粒度在代理上，所以计数也在这，不在账户上）。
+	// FailStreak 连续失败次数，按代理计数。
 	FailStreak int   `gorm:"type:int;not null;default:0" json:"fail_streak"`
 	CreatedAt  int64 `gorm:"type:bigint;not null;default:0" json:"created_at"`
 	UpdatedAt  int64 `gorm:"type:bigint;not null;default:0" json:"updated_at"`
@@ -65,13 +65,13 @@ func (Proxy) TableName() string {
 	return "proxies"
 }
 
-// ensureProxyTable 幂等建表。存量库走「已最新版本则跳过 AutoMigrate」的路径，新表必须
-// 在这里显式建，否则读列表直接 no such table（与 invite_trap_graces 同一处置）。
+// ensureProxyTable 幂等建表。存量库在迁移版本已是最新时会跳过 AutoMigrate，
+// 新表需要在这里显式创建，否则读取列表时报 no such table。
 func ensureProxyTable(db *gorm.DB) error {
 	if !db.Migrator().HasTable(&Proxy{}) {
 		return db.Migrator().CreateTable(&Proxy{})
 	}
-	// 老库的表已存在：新列在这里补（存量库跳过 AutoMigrate，缺列就是 1146/1364 那类事故）
+	// 老库表已存在：在这里补新列，避免缺列错误。
 	for _, column := range []struct{ name, field string }{
 		{"last_probe_ms", "LastProbeMs"},
 		{"last_connect_ok", "LastConnectOk"},
@@ -142,8 +142,8 @@ func (p *Proxy) ProxyURL() string {
 	return u.String()
 }
 
-// ParseProxyURL 把一条代理 URL 拆成 Proxy 字段，供「手填即新建」与存量 setting.proxy
-// 的回填共用。返回查重键，调用方据此避免重复行。
+// ParseProxyURL 把代理 URL 拆成 Proxy 字段，供手工新建与存量回填共用。
+// 返回查重键。
 func ParseProxyURL(raw string) (*Proxy, error) {
 	trimmed := strings.TrimSpace(raw)
 	if trimmed == "" {
@@ -357,7 +357,7 @@ func CountAccountsUsingProxy(proxyId int) (int64, error) {
 
 // ---- 解析（给请求热路径用）----
 //
-// 账户的 GetSetting() 在每次请求上都会被调用，不能每次都查库，所以解析结果放进一个
+// GetSetting() 在每次请求调用，解析结果缓存在进程内。
 // 短 TTL 的进程内缓存；代理改/删/启停时显式失效，多副本靠 TTL 收敛（30s）。
 const proxyURLResolveCacheTTL = 30
 
@@ -368,7 +368,7 @@ type proxyURLResolveEntry struct {
 
 var proxyURLResolveCache sync.Map // proxy_id -> proxyURLResolveEntry
 
-// ResolveProxyURLById 解析一条代理能否用于请求：不存在或已停用返回空串，调用方据此
+// ResolveProxyURLById 返回可用代理地址；不存在或已停用返回空串。
 // 回退老的 setting.proxy 字符串（回填未跑到的库、老客户端行为都不变）。
 func ResolveProxyURLById(id int) string {
 	if id <= 0 {
@@ -497,7 +497,7 @@ func BackfillProxiesFromAccountSettings(dryRun bool) (*ProxyBackfillSummary, err
 }
 
 // ApplyProxyConnectResult 写回一次纯 TCP 握手的结果（展示用：节点延迟）。
-// ⚠️ 它不参与停用/恢复判定 —— 端口活着不代表这条出口能干活（73 就是 TCP 通、打 zen 全 000），
+// 不参与停用/恢复判定：端口可达不代表上游可用。
 // 只有经代理打真上游的探测才驱动停用。
 // SetProxyProbeResults 只写逐探测源结果那一列（展示用，不参与停用判断）。
 func SetProxyProbeResults(proxy *Proxy, results string) error {

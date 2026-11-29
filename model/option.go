@@ -436,9 +436,9 @@ func UpdateOptionsBulk(values map[string]string) error {
 	if len(values) == 0 {
 		return nil
 	}
-	// 批量保存只放开「一组配置必须同时生效」的键（目前是支付宝直连）。
-	// 其它键必须走单条保存，否则会绕过各自的校验与副作用（密钥合并、
-	// 背景图本地化、OAuth 开启前置检查、公告派发等）。
+	// 批量保存只开放必须同时生效的一组配置（目前为支付宝直连）。
+	// 其它键走单条保存，保留各自的校验与副作用（密钥合并、
+	// 背景图本地化、OAuth 前置检查、公告派发等）。
 	for key := range values {
 		if !operation_setting.IsBulkUpdatableKey(key) {
 			return fmt.Errorf("option %s cannot be saved in a batch", key)
@@ -509,7 +509,7 @@ func updateOptionMap(key string, value string) (err error) {
 	}
 	// 两个后缀都要判:三个限流开关叫 CriticalRateLimitEnable / GlobalApiRateLimitEnable /
 	// GlobalWebRateLimitEnable(结尾 "Enable"),其余布尔开关是 *Enabled(结尾 "Enabled",
-	// 它不以 "Enable" 结尾——少一个 d 就是两批键)。只判 "Enabled" 会漏掉限流开关,
+	// 限流开关以 "Enable" 结尾。只判 "Enabled" 会漏掉限流开关。
 	// 于是设置页改了只写库、运行时永不生效。
 	if strings.HasSuffix(key, "Enabled") || strings.HasSuffix(key, "Enable") || key == "DefaultCollapseSidebar" || key == "DefaultUseAutoGroup" || key == "SMTPForceAuthLogin" || key == "SMTPInsecureSkipVerify" {
 		boolValue := value == "true"
@@ -951,7 +951,7 @@ func EnsureEmailProvidersMaterialized() {
 	raw := strings.TrimSpace(common.OptionMap[common.EmailProvidersOptionKey])
 	common.OptionMapRWMutex.RUnlock()
 	if raw != "" {
-		// 清单已存在：只补「一条都没在用」这种状态
+		// 清单已存在：只补齐启用状态。
 		entries, err := common.ParseEmailProviders(raw)
 		if err != nil {
 			return

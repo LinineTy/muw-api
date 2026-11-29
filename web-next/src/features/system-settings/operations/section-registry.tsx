@@ -166,7 +166,7 @@ const OPERATIONS_SECTIONS = [
     ),
   },
   {
-    // 通知目录：站点会发哪些通知、发给谁、模板长什么样、这一类要不要发
+    // 通知目录：类型、接收者、模板与开关。
     id: 'notifications',
     titleKey: 'Notifications',
     build: () => <NotificationSection />,
@@ -195,7 +195,7 @@ const OPERATIONS_SECTIONS = [
     ),
   },
   {
-    // 模型自动禁用：时段 / 编码套餐余量触发，拦在选渠道之前，命中即 503
+    // 模型自动禁用：按时段或套餐余量触发，选渠道前返回 503。
     id: 'model-guard',
     titleKey: 'Model auto-disable',
     build: () => <ModelGuardSection />,

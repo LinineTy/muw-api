@@ -11,24 +11,23 @@ type CodingPlanTier struct {
 	ResetsAt *string `json:"resets_at"`
 
 	// 原始数值(仅厂商返回时才有;Kimi 给 limit/remaining,智谱/MiniMax 只有百分比
-	// → 缺省为 0,omitempty 省略,前端据此回退成百分比展示)。
-	// 2026-09-21 起为小数:credits 类厂商(Command Code)的额度就是小数(13.93),
-	// 之前用 int64 只能取整显示,与百分比对不上。
+	// 缺省为 0，omitempty 省略，前端回退为百分比。
+	// 额度可能为小数（如 Command Code 的 13.93），按 float 处理。
 	Limit     float64 `json:"limit,omitempty"`     // 窗口额度
 	Remaining float64 `json:"remaining,omitempty"` // 剩余
 	Used      float64 `json:"used,omitempty"`      // 已用 = Limit - Remaining(下限 0)
 
 	// 自有站(muw-api)专用的附加信息,厂商类不填:
 	//
-	// WindowUnit / WindowValue 是窗口的「时长」本身(hour/day/week/month × value)。自家站套餐的
+	// WindowUnit / WindowValue 是窗口时长（hour/day/week/month × value）。
 	// 窗口个数与时长都不固定,名字没法在 adapter 里拼死,交给前端按语言渲染("6 小时")。
 	WindowUnit  string `json:"window_unit,omitempty"`
 	WindowValue int    `json:"window_value,omitempty"`
 	// QuotaUnits = Limit/Remaining/Used 是站点原始 quota 计数,展示前要按 QuotaPerUnit
-	// 折算成金额(厂商类的额度本来就是钱/credits,不带这个标记)。
+	// 折算成金额。
 	QuotaUnits bool `json:"quota_units,omitempty"`
-	// IsCap = 封顶窗口:窗口时长超过订阅剩余期,订阅内不再重置,limit 就是本订阅的总上限
-	// (下一期续费才重新开始)。前端据此显示「总上限」,而不是「12 个月 + 重置 —」。
+	// IsCap 表示封顶窗口：时长超过订阅剩余期，订阅内不重置。
+	// 前端显示为总上限。
 	IsCap bool `json:"is_cap,omitempty"`
 }
 
@@ -42,7 +41,7 @@ type CodingPlanExtraCredits struct {
 }
 
 // CodingPlanResetCard 一张额度重置卡。用掉后额度直接回满，卡的持有与过期由厂商侧记录，
-// 本站只做展示与「用一张」的转发。
+// 本站只做展示与转发。
 type CodingPlanResetCard struct {
 	// ID 厂商侧的记录 id（用卡时原样带回）
 	ID string `json:"id"`
@@ -53,7 +52,7 @@ type CodingPlanResetCard struct {
 }
 
 // CodingPlanResets 额度重置卡持仓。目前只有智谱 GLM Coding Plan 有这个概念，
-// 其他厂商为 nil（前端据此不显示这一块）。
+// 其他厂商为 nil，前端不显示该区域。
 type CodingPlanResets struct {
 	// FiveHour 可用的 5 小时额度重置卡；按过期时间升序（先过期的排在前面）
 	FiveHour []CodingPlanResetCard `json:"five_hour"`
@@ -79,11 +78,11 @@ type CodingPlanQuota struct {
 	QueriedAt int64 `json:"queried_at"`
 }
 
-// CodingPlanProbe 用一组还没落库的凭证做的一次校验结果（前端「授权」流程用）。
+// CodingPlanProbe 是未落库凭证的校验结果。
 //
-// 与 CodingPlanQuota 的区别：这里除了能不能查，还要回答「这是谁的凭证、什么时候过期、
-// 凭证该以什么形态保存」——会话型厂商（OpenDesign）需要拿 token 换出 workspace 再拼成
-// `<token>|<workspaceId>`，所以多一个 Credential 回填字段。
+// 与 CodingPlanQuota 相比，还返回凭证归属、过期时间与保存形态。
+// 会话型厂商（OpenDesign）需要拼接 <token>|<workspaceId>。
+// Credential 为回填字段。
 type CodingPlanProbe struct {
 	Success bool   `json:"success"`
 	Error   string `json:"error,omitempty"`

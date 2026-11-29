@@ -21,7 +21,7 @@ const proxyHealthFailThreshold = 3
 // proxyHealthTimeout 单次探测超时。
 const proxyHealthTimeout = 12 * time.Second
 
-// proxyHealthHandler 代理存活检查（）：一轮只探**每个代理**一次（代理已实体化，
+// proxyHealthHandler 代理存活检查（）：一轮只探每个代理一次（代理已实体化，
 // 同一出口被 N 个账户共用时不再重复探），结果记在 proxies 上。连接类错误（连不上/超时/
 // 407/502/503/504）连续失败到阈值 ⇒ 停用该代理下的所有账户（status=3 + 原因
 // proxy unreachable）；通了自动把因这个原因停用的账户拉回。停用动作仍是账户级：
@@ -126,13 +126,11 @@ func runProxyHealthCheck(ctx context.Context) (map[string]int, error) {
 	return stats, nil
 }
 
-// 探测源要挑"这条出口真会去打的上游"。顺序与中继一致：账户自己的 base_url →
-// 该账户绑定的渠道（渠道自己的 base_url → 渠道类型默认上游，如 OpenCode Zen 的
-// https://opencode.ai/inference）。
+// proxyProbeSource 返回该出口实际使用的上游地址，顺序与中继一致：
+// 账户的 base_url → 绑定渠道的 base_url → 渠道类型默认上游。
 //
-// ⚠️ 不能只看账户的 base_url：Zen 这类账户本就不填 base_url（上游由渠道类型决定），
-// 只看账户会让这些出口永远没有探测源 —— 手动"探一下"直接报错、定时探测永远跳过
-// （mihomo 节点全部报探测失败就是这个原因）。
+// 账户可能不填 base_url（由渠道类型决定，如 OpenCode Zen），
+// 不能只读取账户字段。
 func proxyProbeSource(proxy *model.Proxy) (target string, fallback bool) {
 	accounts, err := model.GetAccountsByProxy(proxy)
 	if err != nil {
@@ -166,7 +164,7 @@ func proxyProbeSource(proxy *model.Proxy) (target string, fallback bool) {
 	return "", true
 }
 
-// probeFallbackSources 出口自己解析不出上游时的通用兜底探测源——只回答"这条出口还活着吗"。
+// probeFallbackSources 返回通用兜底探测源。
 //
 // ⚠️ 别用它替代真上游：2026-10-17 实测，出口 73 打 microsoft/apple/github/jsdelivr 全
 // 200，打它真正要服务的 zen（opencode.ai）却 000 ⇒ 只用通用探测源会把它误判成"好"。
@@ -178,8 +176,8 @@ var probeFallbackSources = []string{
 }
 
 // probeProxyForHealth 探一条出口：有真上游就打真上游；没有真上游时依次试通用兜底探测源。
-// probeProxyTCP 纯 TCP 握手到出口端口（代理软件里「节点延迟」那一档）。
-// 只回答「端口活着吗 + 多快」，不代表能用 —— 能不能用看下面经代理打真上游的探测。
+// probeProxyTCP 对出口端口做 TCP 握手。
+// 只表示端口可达，不代表上游可用。
 func probeProxyTCP(proxy *model.Proxy) (bool, int64) {
 	hostPort := net.JoinHostPort(proxy.Host, strconv.Itoa(proxy.Port))
 	started := time.Now()
@@ -255,7 +253,7 @@ func proxyProbeSources(proxy *model.Proxy) (targets []string, fallback bool) {
 }
 
 // probeProxyForHealth 穿过代理把所有探测源打一遍：
-// 指定的（或自动解析出的）探测源要求**条条可达**才算这条出口能用；通用兜底探测源只要求
+// 指定的（或自动解析出的）探测源要求条条可达才算这条出口能用；通用兜底探测源只要求
 // 任一条通（它只回答"还活着吗"，不代表服务可用）。
 func probeProxyForHealth(ctx context.Context, proxy *model.Proxy) (ok bool, detail, target string, elapsedMs int64, fallback bool, results []proxyProbeResult) {
 	targets, fallback := proxyProbeSources(proxy)
@@ -292,7 +290,7 @@ func probeProxyForHealth(ctx context.Context, proxy *model.Proxy) (ok bool, deta
 }
 
 // probeViaProxy 穿过代理请求目标地址。
-// 拿到任何 HTTP 响应（除 407/502/503/504）都算"这条链路通"——401/404 同样说明代理和上游都在。
+// 除 407/502/503/504 外的 HTTP 响应都表示链路可用。
 func probeViaProxy(ctx context.Context, proxyURL string, target string) (bool, string, int64) {
 	client, err := service.GetHttpClientWithProxy(proxyURL)
 	if err != nil {

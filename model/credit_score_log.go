@@ -94,8 +94,7 @@ func ApplyCreditScoreRevert(sourceLogID int64, userId int, delta int, maxScore i
 			return err
 		}
 		// 幂等：只把未打回的记录置为已打回；RowsAffected=0 说明已被打回，拒绝。
-		// 用 COALESCE 兼容存量 NULL（AutoMigrate 加列无默认值，老行 reverted_at 是 NULL，
-		// 裸 `reverted_at = 0` 匹配不到 NULL 行，会误判"已打回"）。
+		// COALESCE 兼容存量 NULL：`reverted_at = 0` 不匹配 NULL 行。
 		result := tx.Model(&CreditScoreLog{}).
 			Where("id = ? AND COALESCE(reverted_at, 0) = 0", sourceLogID).
 			Update("reverted_at", common.GetTimestamp())
@@ -252,7 +251,7 @@ func GetUserCreditScoreExempt(userId int) (bool, error) {
 
 // ApplyCreditScoreDeduction 在用户行锁内原子完成"24h 同源倍率 + 24h 每日上限 + 扣分 +
 // 审计"。倍率与上限统计放在拿到锁之后、事务内进行：并发扣分会在行锁上排队，后到的
-// 请求能读到先前扣分（锁内首读建立于锁后快照），每日上限因此有效，不会被并发突发绕过。
+// 锁内首读建立快照，每日上限不会被并发绕过。
 // 返回实际扣除点数（0=被上限拦下/无需扣）与更新后余额。
 // CreditScoreChangeHook 在自动扣分提交后调用（service 注册发通知）。
 var CreditScoreChangeHook func(userId, applied, newBalance int, reason string)
@@ -341,7 +340,7 @@ func ApplyCreditScoreDeduction(userId int, source string, basePoints int, maxSco
 
 // multiplierForRepeat 返回第 occurrence 次命中应用的倍率：取 from <= occurrence 中
 // from 最大的一档；occurrence <= 1 或 tiers 为空返回 1（×1）。无效档（from<2、
-// 倍率非正/NaN/Inf）跳过——倍率是管理员配置，防御损坏值绝不参与扣分计算。
+// 倍率非正/NaN/Inf 时跳过。
 func multiplierForRepeat(occurrence int, tiers []operation_setting.RepeatMultiplierTier) float64 {
 	if occurrence <= 1 || len(tiers) == 0 {
 		return 1
@@ -441,8 +440,7 @@ type CreditScoreSegmentCount struct {
 // 自动排除）。百分比桶与 full_score 配置解耦：改满分/冻结阈值等数值时桶等比缩放，不会出现
 // "上限调低后全员落入最低桶"的失真。桶：<50% / 50-79% / 80-99% / 100%，按桶顺序返回
 // （整数运算避免浮点误差）。注意 ORDER BY 必须按 GROUP BY 的 segment 别名排序，不能引用
-// 原始 credit_score 表达式——MySQL 的 only_full_group_by 会拒绝非聚合列进 ORDER BY（SQLite
-// 不强制所以容易漏测，见 TestCountUsersByCreditScoreSegment）。
+// 使用原始 credit_score 表达式，避免 only_full_group_by 拒绝非聚合列。
 func CountUsersByCreditScoreSegment(fullScore int) ([]CreditScoreSegmentCount, error) {
 	if fullScore <= 0 {
 		fullScore = 650 // 兜底，避免除零
@@ -610,7 +608,7 @@ type UserSourceHitCount struct {
 
 // ListUserHitCountsBySource 统计 since 之后 local_keyword 与 upstream_violation 两种来源的
 // 扣分明细按 (user_id, source) 的条数（每次命中落一条明细，命中次数=明细条数）。
-// 供「用户命中」图用：同一用户的关键词命中 + 上游违规命中拼成一根堆叠柱。
+// 供用户命中图使用：同一用户的关键词命中与上游违规命中合成堆叠柱。
 func ListUserHitCountsBySource(since int64) ([]UserSourceHitCount, error) {
 	var rows []UserSourceHitCount
 	err := DB.Model(&CreditScoreLog{}).

@@ -89,7 +89,7 @@ func UpdateProbeFlag(c *gin.Context) {
 	common.ApiSuccess(c, result)
 }
 
-// probeFlagReason 按命中数据生成"给人看"的停用原因（会渲染在被封账号登录被拒的页面上）。
+// probeFlagReason 生成停用原因文本，展示在被封账号的登录拒绝页。
 func probeFlagReason(flag *model.ProbeFlag) string {
 	minutes := (flag.WindowEnd - flag.WindowStart) / 60
 	if minutes <= 0 {
@@ -106,7 +106,7 @@ func probeFlagReason(flag *model.ProbeFlag) string {
 		when, minutes, flag.PromptSample, flag.DistinctModels, flag.RequestCount)
 }
 
-// cadencePromptCount 从证据 JSON 里取话术条数；解析失败就给 0（文案退回不写条数）。
+// cadencePromptCount 从证据 JSON 取提示词条数；解析失败返回 0。
 func cadencePromptCount(flag *model.ProbeFlag) int {
 	var ev struct {
 		DistinctPrompts int `json:"distinct_prompts"`
@@ -117,7 +117,7 @@ func cadencePromptCount(flag *model.ProbeFlag) int {
 	return ev.DistinctPrompts
 }
 
-// truncateRunes 按 rune 边界截断（remark 是 varchar(255)，中文按 1 字符算）。
+// truncateRunes 按 rune 边界截断（remark 为 varchar(255)）。
 func truncateRunes(s string, max int) string {
 	if utf8.RuneCountInString(s) <= max {
 		return s

@@ -223,8 +223,7 @@ func validateAccount(account *model.Account, isAdd bool) error {
 		return fmt.Errorf("账户名称不能为空")
 	}
 	if isAdd && account.Key == "" {
-		// 账户允许空密钥吗？渠道侧 OpenCode Zen 允许；账户是凭证载体，允许空密钥
-		//（由绑定渠道的类型决定是否可用），不做强校验。
+		// 空密钥允许：是否可用由绑定渠道的类型决定。
 	}
 	keyless := account.GetSetting().Keyless
 	if keyless && account.ChannelInfo.IsMultiKey {
@@ -245,8 +244,8 @@ func validateAccount(account *model.Account, isAdd bool) error {
 			return fmt.Errorf("编码套餐恢复阈值必须在 0-100 之间")
 		}
 	}
-	// 两套自动停用互斥：编码套餐按余量停、手动停用规则按错误停，都改同一个账户
-	// 状态（各自写 status_reason），同时开必然互相覆盖 —— 只允许留一个。
+	// 编码套餐停用与手动规则停用互斥：两者都写账户状态与 status_reason，
+	// 同时开启会互相覆盖。
 	planOn := account.CodingPlanProvider != nil &&
 		strings.TrimSpace(*account.CodingPlanProvider) != "" &&
 		*account.CodingPlanProvider != string(service.CodingPlanProviderDisabled)
@@ -584,7 +583,7 @@ func GetAccountCodingPlanQuota(c *gin.Context) {
 	common.ApiSuccess(c, quota)
 }
 
-// ProbeCodingPlanCredential 校验一组还没落库的编码套餐凭证（账户抽屉的「授权」流程）。
+// ProbeCodingPlanCredential 校验尚未落库的编码套餐凭证。
 //
 // 只做只读检查：会话型厂商会额外回填规范化后的凭证（OpenDesign 的
 // `<session token>|<workspaceId>`）与到期时间，方便前端直接写回表单。
@@ -611,7 +610,7 @@ func ProbeCodingPlanCredential(c *gin.Context) {
 
 // ResetAccountCodingPlanCard 用掉账户的一张额度重置卡（目前只有智谱 GLM 有这个概念）。
 //
-// 这是**不可逆**的花费动作：卡用掉就没了，所以只由管理员在账户面板上手动点，不做任何自动调用。
+// 不可逆操作：仅允许管理员手动触发。
 // 后端不信任前端给的发放渠道：先用同一个 key 重新拉一次持仓、按 recordId 命中才动手，
 // 同时取出厂商要求原样带回的 grantType。
 func ResetAccountCodingPlanCard(c *gin.Context) {
@@ -669,7 +668,7 @@ func accountBaseURL(account *model.Account) string {
 // ── 账户余额 ────────────────────────────────────────────────
 
 // UpdateAccountBalance 查询账户在上游的余额并落库到 accounts 表。
-// 复用渠道侧的分发逻辑：账户与渠道的凭证字段同构，这里构造一个**不落库**的临时
+// 复用渠道侧的分发逻辑：账户与渠道的凭证字段同构，这里构造一个不落库的临时
 // channel 交给 updateStandardChannelBalance，避免把十几种上游的余额查询各写一份。
 func UpdateAccountBalance(c *gin.Context) {
 	id, err := strconv.Atoi(c.Param("id"))
@@ -710,9 +709,8 @@ func updateAccountBalanceFromUpstream(account *model.Account) (float64, error) {
 		Setting:     account.Setting,
 		OtherInfo:   account.OtherInfo,
 		ChannelInfo: account.ChannelInfo,
-		// 关键：挂上账户，让 probe.UpdateBalance() 按「余额归账户」写回 accounts 表。
-		// 不挂的话它会退回按 probe.Id 写 channels 表 —— 而这里带的是账户 id，
-		// 会误伤同 id 的渠道记录。
+		// 挂上账户，使 UpdateBalance 写回 accounts 表。
+		// 不挂会按 probe.Id 写 channels 表。
 		Account: account,
 	}
 	return updateStandardChannelBalance(probe)

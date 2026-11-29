@@ -15,11 +15,11 @@ export type RelayEndpointId =
 
 export type RelayEndpoint = {
   id: RelayEndpointId
-  /** i18n key（英文原句），同时也是设置页与客户端提示里的名字 */
+  /** i18n key（英文原句），同时作为设置页与客户端提示的显示名 */
   label: string
   /** 展示用路径；同一组有多条时逐条列出 */
   paths: string[]
-  /** 设置页里的一句话说明（i18n key） */
+  /** 设置页说明（i18n key） */
   description: string
 }
 

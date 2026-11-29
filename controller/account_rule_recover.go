@@ -15,13 +15,12 @@ import (
 	"github.com/QuantumNous/new-api/service"
 )
 
-// 手动规则停用的账户：定期探测，通了就恢复。
+// 手动规则停用的账户：定期探测，成功后恢复。
 //
-// 为什么需要主动探测：规则命中停的是【账户】（额度/凭证是账户属性），而账户一旦
-// 不可用就不会再被选路选中 —— 不会再有请求去打它，"等下一次请求自然恢复"这条路
-// 是不通的。所以只能反过来探：借它的一条绑定渠道发一次最小请求，通了就放回去。
+// 规则停用的是账户，停用后选路会跳过该账户，不再有请求到达；
+// 需要主动借用绑定渠道发起探测。
 //
-// 探测本身复用渠道测活的那套（testChannel），不另造轮子。
+// 探测复用渠道测活逻辑（testChannel）。
 const (
 	// accountRuleRecoverTick 任务轮询节拍：只判断"到点没到点"，真正间隔按账户算。
 	accountRuleRecoverTick = time.Minute
@@ -36,8 +35,7 @@ const (
 
 // accountProbeHandler 停用账户的恢复探测，跑在系统任务框架里：调度器每分钟建一行，
 // 真正的间隔按账户 setting.probe_interval_min 判到点（见 runAccountRuleRecoverOnce）。
-// 每任务超时 + 失锁清理保证它卡住时不会永久占住这个类型 —— 这正是它当初被从框架里
-// 摘出去的原因，问题（无超时）修好后搬回来。
+// 每任务超时与失锁清理保证不会永久占用该任务类型。
 type accountProbeHandler struct{}
 
 func (accountProbeHandler) Type() string { return model.SystemTaskTypeAccountProbe }
@@ -80,8 +78,7 @@ func runAccountRuleRecoverOnce(ctx context.Context) (map[string]int, error) {
 		return stats, nil
 	}
 	// 探测需要一个真实用户身份：testChannel 靠它装载用户缓存与计费上下文。
-	// 之前传 0，GetUserCache 直接回 "ID is empty!"，探测在第一步就失败 —— 被停的
-	// 账户因此永远回不来（这层坑与流式无关，比下面那条更外层）。
+	// 传 0 会使 GetUserCache 返回 "ID is empty!"。
 	probeUserID, userErr := resolveChannelTestUserID(nil)
 	if userErr != nil {
 		logger.LogWarn(ctx, "account rule recover: resolve probe user failed: "+userErr.Error())
@@ -109,12 +106,10 @@ func runAccountRuleRecoverOnce(ctx context.Context) (map[string]int, error) {
 		markAccountProbed(ctx, account, now)
 		ok, failures := probeBoundChannels(ctx, account, members, probeUserID, accountRecoverProbe)
 		if !ok {
-			// 留痕：以前这里静默 continue，线上只看到 probe_at 在动却永远不恢复，
-			// 无法判断是探不通还是恢复写库失败（2026-10-17 排查账户 43 时踩到）。
-			// 逐条列出失败原因，便于判断是哪条渠道的模型被上游下架。
+			// 逐条记录失败原因，用于区分探测失败与写库失败。
 			logger.LogWarn(ctx, common.LogText("account rule recover: probe failed on all bound channels: account_id=%d attempts=%d %s",
 				account.Id, len(failures), strings.Join(failures, " | ")))
-			// 只写日志等于没人看得见（2026-10-21 账户 38 卡了 18 小时）：再推一条站内消息给管理员。
+			// 同时推送站内消息给管理员。
 			notifyAccountProbeFailure(ctx, account, failures)
 			continue
 		}
@@ -132,9 +127,8 @@ func runAccountRuleRecoverOnce(ctx context.Context) (map[string]int, error) {
 	return stats, nil
 }
 
-// accountRuleRecoverMaxProbeChannels 单轮恢复探测最多试几条绑定渠道。
-// 只探第一条会卡死：首条渠道的模型被上游下架时每次都返回 400，账户永远等不到成功。
-// 逐条试，任意一条通过即恢复；上限用于避免账户渠道很多时打满上游。
+// accountRuleRecoverMaxProbeChannels 单轮恢复探测尝试的绑定渠道上限。
+// 逐条尝试，任意一条通过即恢复；上限避免请求过多。
 const accountRuleRecoverMaxProbeChannels = 8
 
 // accountRecoverProbe 探测单条渠道，返回 (失败原因, 是否通过)。抽成变量便于单测替换。
@@ -159,8 +153,7 @@ func probeBoundChannels(
 	userID int,
 	probe func(context.Context, *model.Channel, int) (string, bool),
 ) (bool, []string) {
-	// 账户一停，选路就会跳过它（getNextKeyAcrossAccounts 只认启用账户），所以给渠道挂
-	// 一份「已启用」的账户内存副本（不落库），探的是这个账户自己的凭证与出口。
+	// 停用账户不会被选路，探测时使用已启用的内存副本（不落库）。
 	probeAccount := *account
 	probeAccount.Status = common.ChannelStatusEnabled
 	failures := make([]string, 0, len(members))

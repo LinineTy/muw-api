@@ -15,7 +15,7 @@ const EndpointDisabledCode = "ENDPOINT_DISABLED"
 
 // EndpointGroupForRequest 返回请求所属的开关分组；空串表示不受开关管辖。
 //
-// 未实现的路由不归类：它们本来就只返回 not implemented。
+// 未实现的路由返回空串。
 func EndpointGroupForRequest(method, path string) string {
 	p := strings.TrimSuffix(path, "/")
 	if p == "" {

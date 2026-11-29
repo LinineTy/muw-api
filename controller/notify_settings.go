@@ -16,7 +16,7 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-// notifyCatalogEntry 是「通知」设置页一行所需的一切：说明书 + 当前覆盖 + 默认文案 + 实际发送统计。
+// notifyCatalogEntry 是通知设置页的单行数据：说明、覆盖、默认文案与发送统计。
 type notifyCatalogEntry struct {
 	notification_setting.Descriptor
 	Override       notification_setting.Override   `json:"override"`
@@ -29,7 +29,7 @@ type notifyCatalogEntry struct {
 }
 
 // GetNotifyCatalog 返回站点所有通知类型。主题与正文按请求语言渲染默认值，
-// 编辑器据此同时展示默认值与自定义值。
+// 编辑器同时展示默认值与自定义值。
 func GetNotifyCatalog(c *gin.Context) {
 	lang := i18n.StatedLang(c)
 	overrides := notification_setting.Snapshot()
@@ -139,9 +139,9 @@ func UpdateNotifyTemplate(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"success": true, "message": ""})
 }
 
-// saveNotifyTypeChannels 保存「这类通知走哪些通道」。
-// 一个都不勾 = 这类通知整类停发（含站内），与旧的「停用这类通知」等价：
-// 所以这里同时把 override.disabled 标上，页面与统计仍能显示「已关闭」。
+// saveNotifyTypeChannels 保存通知类型与通道的对应关系。
+// 不勾选任何通道时停发该类通知（含站内）。
+// 同时写入 override.disabled。
 func saveNotifyTypeChannels(notifyType string, channels []string) error {
 	clean := make([]string, 0, len(channels))
 	for _, channel := range channels {
@@ -186,7 +186,7 @@ type notifyChannelUpdateRequest struct {
 	Channels map[string]bool `json:"channels"`
 }
 
-// UpdateNotifyChannels 保存「整条通道」的站点开关：关掉的通道对所有类型、所有用户都不再投递。
+// UpdateNotifyChannels 保存通道级站点开关，关闭后停止投递。
 func UpdateNotifyChannels(c *gin.Context) {
 	var request notifyChannelUpdateRequest
 	if err := common.DecodeJson(c.Request.Body, &request); err != nil {
@@ -210,7 +210,7 @@ func UpdateNotifyChannels(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"success": true, "message": ""})
 }
 
-// GetNotifyAccounts 返回「按用户」的通知配置列表：一行一个用户，带全部通道状态。
+// GetNotifyAccounts 按用户返回通知配置与全部通道状态。
 func GetNotifyAccounts(c *gin.Context) {
 	page, _ := strconv.Atoi(c.DefaultQuery("page", "1"))
 	size, _ := strconv.Atoi(c.DefaultQuery("size", "20"))
@@ -363,7 +363,7 @@ type notifyTestRequest struct {
 }
 
 // SendNotifyTestEmail 用当前模板给管理员自己发一封测试邮件。
-// 配完发信商能不能真的发出去，只能靠这个按钮自证——等第一个真人来注册太晚了。
+// 发送测试邮件，用于验证发信配置。
 func SendNotifyTestEmail(c *gin.Context) {
 	var request notifyTestRequest
 	if err := common.DecodeJson(c.Request.Body, &request); err != nil {

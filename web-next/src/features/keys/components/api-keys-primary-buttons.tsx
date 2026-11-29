@@ -80,19 +80,19 @@ export function ApiKeysPrimaryButtons({
     RELAY_ENDPOINTS.find((endpoint) => endpoint.id === selectedEndpointId) ??
     RELAY_ENDPOINTS[0]
   const selectedEndpointOpen = endpointOpen[selectedEndpoint.id]
-  // 专属地址放在最前：所有母域共用同一个 label，第一个母域是主地址，其余为备用地址。
+  // 专属地址在前；首个母域为主地址，其余为备用地址。
   const personalAddress = personalApiUrls(user).map((url, index) => ({
     url,
     route: index === 0 ? t('Your API address') : t('Backup API address'),
     description: t('Only API keys of this account work on this address'),
   }))
-  // 站点启用专属域后面板域调不了模型，只有未分域时才把站点地址当兜底。
+  // 启用专属域时站点地址不可调用模型；未分域时作为兜底。
   const fallbackAddresses: {
     url: string
     route: string
     description: string
   }[] = []
-  // 母域本身（未开强制时）也能用：不带前缀，任何账号的密钥都行。
+  // 未开启强制时母域本身可用（不带前缀）。
   for (const url of publicApiUrls(status)) {
     fallbackAddresses.push({
       url,

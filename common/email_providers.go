@@ -19,8 +19,8 @@ const (
 )
 
 // EmailProviderEntry 是一条发信通道。同一时间只有 active 那条发信：
-// 这里不做失败转移或负载均衡——超时的语义是「不确定有没有发出去」，
-// 再换一条重发会让收件人拿到两份验证码/重置链接。
+// 不做失败转移或负载均衡：超时不代表邮件没有发出。
+// 换通道重发会让收件人收到两份。
 type EmailProviderEntry struct {
 	ID     string `json:"id"`
 	Name   string `json:"name"`
@@ -59,7 +59,7 @@ func (entry EmailProviderEntry) SMTPConfig() smtpConfig {
 	}
 }
 
-// EmailProviderDisplay 是返回给前端的形态：密钥只说明「配没配」，值不出库。
+// EmailProviderDisplay 是返回给前端的形态：只标记密钥是否配置。
 type EmailProviderDisplay struct {
 	ID                 string `json:"id"`
 	Name               string `json:"name"`
@@ -187,7 +187,7 @@ func EffectiveEmailProviders() []EmailProviderEntry {
 	}
 
 	if entries, err := ParseEmailProviders(raw); err == nil && len(entries) > 0 {
-		// 读的时候也补齐：库里可能存着「一条都没在用」（删掉在用那条留下的）
+		// 读取时补齐：库里可能没有任何一条启用。
 		entries, _ = NormalizeEmailProviders(entries)
 		return entries
 	}
@@ -230,10 +230,9 @@ func MarshalEmailProviders(entries []EmailProviderEntry) (string, error) {
 	return string(data), nil
 }
 
-// NormalizeEmailProviders 维持一条不变式：清单里有通道，就有一条在用。
-// 删掉原来在用的那条之后清单会一条都不在用，此时页面每条都写着「已配置」，
-// 而整体状态是「未配置发信」—— 两边自相矛盾。这里把第一条已配置的设为在用。
-// 返回是否发生了变化，调用方据此决定要不要写库。
+// NormalizeEmailProviders 保证清单非空时恰有一条处于启用状态：
+// 原启用项被删除后，选中第一条已配置的通道。
+// 返回是否有变化。
 func NormalizeEmailProviders(entries []EmailProviderEntry) ([]EmailProviderEntry, bool) {
 	if len(entries) == 0 {
 		return entries, false
@@ -252,10 +251,10 @@ func NormalizeEmailProviders(entries []EmailProviderEntry) ([]EmailProviderEntry
 	return entries, false
 }
 
-// MaterializableEmailProviders 是「老配置 → 清单」一次性落库用的形态：
+// MaterializableEmailProviders 是老配置转清单的一次性落库形态。
 // 只保留真正配过的通道（没配过的条目本来也没有密钥），一条都不剩就返回 nil，
-// 让设置页如实显示「还没有通道」。
-// 原来在用的那条如果没配过，不替用户改选别的通道 —— 迁移只搬数据，不改发信行为。
+// 设置页显示为没有通道。
+// 原启用项未配置时不改选其他通道；迁移只搬数据。
 func MaterializableEmailProviders() []EmailProviderEntry {
 	entries := EffectiveEmailProviders()
 	kept := make([]EmailProviderEntry, 0, len(entries))
@@ -294,7 +293,7 @@ func EmailProviderIsConfigured(entry EmailProviderEntry) bool {
 	}
 }
 
-// EmailProviderEntriesForDisplay 去掉密钥，只留「配没配」与是否在用。
+// EmailProviderEntriesForDisplay 去掉密钥，只保留配置与启用状态。
 func EmailProviderEntriesForDisplay() []EmailProviderDisplay {
 	entries := EffectiveEmailProviders()
 	out := make([]EmailProviderDisplay, 0, len(entries))
@@ -321,7 +320,7 @@ func MaskEmailProvidersJSON(raw string) string {
 	return string(masked)
 }
 
-// MergeEmailProviderSecrets 实现「留空即保留原密钥」：前端永远拿不到明文，
+// MergeEmailProviderSecrets 实现留空保留原密钥。
 // 只改名称或发件地址时不该把已有密钥冲掉。
 func MergeEmailProviderSecrets(incomingRaw string, storedRaw string) (string, error) {
 	incoming, err := ParseEmailProviders(incomingRaw)
