@@ -24,6 +24,9 @@ const CLIENT_RULES: ClientRule[] = [
   { pattern: /claude-cli|claude-code/i, name: 'Claude Code' },
   // Codex CLI 的交互界面（TUI）发的是 codex-tui，与 codex-cli 是同一个工具
   { pattern: /codex[-_](cli|tui)/i, name: 'Codex CLI' },
+  // Codex 桌面端发的是 `Codex Desktop/<版本>`（也见 codex_desktop），名字带空格，
+  // 首段兜底的正则不吃空格，必须单列规则
+  { pattern: /codex[\s_-]*desktop/i, name: 'Codex Desktop' },
   { pattern: /gemini-cli/i, name: 'Gemini CLI' },
   { pattern: /qwen-code/i, name: 'Qwen Code' },
   { pattern: /opencode/i, name: 'OpenCode' },
@@ -98,10 +101,13 @@ const CLIENT_RULES: ClientRule[] = [
 ]
 
 const PLATFORMS: Array<[RegExp, string]> = [
-  [/Windows NT/, 'Windows'],
+  // Codex 桌面端等原生客户端写「Windows 10.0.26100」，不带 NT 段；
+  // 只认「Windows 数字」，否则 WSL 里 WindowsTerminal 会把 Ubuntu 判成 Windows
+  [/Windows NT|Windows \d/, 'Windows'],
   [/iPhone|iPad|iPod/, 'iOS'],
   [/Android/, 'Android'],
-  [/Macintosh|Mac OS X/, 'macOS'],
+  // 原生客户端（Codex 桌面端等）写「Mac OS 15.3.2」，不带 X 段
+  [/Macintosh|Mac OS X|Mac OS \d/, 'macOS'],
   [/CrOS/, 'ChromeOS'],
   [/Linux/, 'Linux'],
 ]

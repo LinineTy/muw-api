@@ -33,7 +33,18 @@ describe('describeUserAgent', () => {
       describeUserAgent(
         'codex-tui/0.167.0 (Mac OS 15.3.2; arm64) iTerm.app/3.6.9 (codex-tui; 0.167.0)'
       )
-    ).toBe('Codex CLI')
+    ).toBe('Codex CLI · macOS')
+  })
+
+  test('Codex 桌面端的 UA 归到 Codex Desktop', () => {
+    expect(
+      describeUserAgent(
+        'Codex Desktop/0.171.0-alpha.13 (Windows 10.0.26100; x86_64) unknown (Codex Desktop; 26.1117.41037)'
+      )
+    ).toBe('Codex Desktop · Windows')
+    expect(
+      describeUserAgent('codex_desktop/0.172.0 (Mac OS 15.3.2; arm64)')
+    ).toBe('Codex Desktop · macOS')
   })
 
   test('Kelivo 是 Flutter 客户端，不会被当成 Dart', () => {
