@@ -26,6 +26,7 @@ func TestEndpointGroupForRequest(t *testing.T) {
 		{http.MethodPost, "/v1/responses", operation_setting.EndpointResponses},
 		{http.MethodPost, "/v1/responses/", operation_setting.EndpointResponses},
 		{http.MethodPost, "/v1/responses/compact", operation_setting.EndpointResponses},
+		{http.MethodGet, "/v1/responses/resp_123", operation_setting.EndpointResponses},
 		// WebSocket 走 GET，和 POST 归同一组
 		{http.MethodGet, "/v1/responses", operation_setting.EndpointResponses},
 		{http.MethodPost, "/v1/messages", operation_setting.EndpointAnthropicMessages},
@@ -47,6 +48,9 @@ func TestEndpointGroupForRequest(t *testing.T) {
 		{http.MethodPost, "/v1/moderations", operation_setting.EndpointMisc},
 		{http.MethodPost, "/v1/alpha/search", operation_setting.EndpointMisc},
 		{http.MethodPost, "/v1/tools/search", operation_setting.EndpointMisc},
+		{http.MethodPost, "/v1/videos", operation_setting.EndpointMisc},
+		{http.MethodGet, "/v1/videos/task_1", operation_setting.EndpointMisc},
+		{http.MethodGet, "/v1/videos/task_1/content", operation_setting.EndpointMisc},
 		// 不受管辖：站内 Playground、Midjourney 任务、未实现的路由
 		{http.MethodPost, "/pg/chat/completions", ""},
 		{http.MethodPost, "/mj/submit/imagine", ""},

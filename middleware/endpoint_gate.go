@@ -33,12 +33,16 @@ func EndpointGroupForRequest(method, path string) string {
 		return operation_setting.EndpointGemini
 	case strings.HasPrefix(p, "/v1/models"):
 		return operation_setting.EndpointModels
+	case strings.HasPrefix(p, "/v1/responses"):
+		// 建单、压缩、按 id 取回同属 responses
+		return operation_setting.EndpointResponses
+	case strings.HasPrefix(p, "/v1/videos"):
+		// 视频任务没有独立开关，归入其它接口
+		return operation_setting.EndpointMisc
 	}
 	switch p {
 	case "/v1/chat/completions", "/v1/completions":
 		return operation_setting.EndpointChatCompletions
-	case "/v1/responses", "/v1/responses/compact":
-		return operation_setting.EndpointResponses
 	case "/v1/messages":
 		return operation_setting.EndpointAnthropicMessages
 	case "/v1/embeddings":

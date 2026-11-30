@@ -39,7 +39,11 @@ export const RELAY_ENDPOINTS: RelayEndpoint[] = [
   {
     id: 'responses',
     label: 'Responses',
-    paths: ['POST /v1/responses', 'POST /v1/responses/compact'],
+    paths: [
+      'POST /v1/responses',
+      'POST /v1/responses/compact',
+      'GET /v1/responses/{response_id}',
+    ],
     description:
       'OpenAI Responses API, including the Codex client and its compaction helper.',
   },
@@ -105,6 +109,9 @@ export const RELAY_ENDPOINTS: RelayEndpoint[] = [
       'POST /v1/moderations',
       'POST /v1/alpha/search',
       'POST /v1/tools/*',
+      'POST /v1/videos',
+      'GET /v1/videos/{task_id}',
+      'GET /v1/videos/{task_id}/content',
       'GET /v1/realtime',
     ],
     description:
