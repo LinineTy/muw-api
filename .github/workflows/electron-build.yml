@@ -9,7 +9,34 @@ on:
   workflow_dispatch:  # Allows manual triggering
 
 jobs:
+  guard:
+    name: Check release channel
+    runs-on: ubuntu-latest
+    outputs:
+      build: ${{ steps.check.outputs.build }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          fetch-depth: 1
+      - id: check
+        run: |
+          if [ "${{ github.event_name }}" != "push" ]; then
+            echo "build=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          VERSION="${GITHUB_REF#refs/tags/}"
+          STABLE="$(tr -d '[:space:]' < STABLE)"
+          if [ "$VERSION" = "$STABLE" ]; then
+            echo "build=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "build=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::$VERSION is not the current stable version ($STABLE); skipping release build"
+          fi
+
   build:
+    needs: [guard]
+    if: needs.guard.outputs.build == 'true'
     strategy:
       matrix:
         # os: [macos-latest, windows-latest]
