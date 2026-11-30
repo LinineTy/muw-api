@@ -19,7 +19,7 @@ import (
 // MySQL 严格模式直接 1364 / SQLite NOT NULL constraint failed，出口根本建不出来。
 // 需要"零值也要显式写库"的列一律只留 `not null`，由代码给值。
 //
-// Proxy 是一条可供账户使用的出口代理（）。此前代理只以 setting.proxy 的 URL
+// Proxy 是一条可供账户使用的出口代理。此前代理只以 setting.proxy 的 URL
 // 字符串挂在账户上：同一出口被 N 个账户重复配置、各探各的，状态也各记各的。实体化后
 // 一条出口一行，探测按代理做，账户通过 setting.proxy_id 引用（老字段保留一个发版周期）。
 type Proxy struct {

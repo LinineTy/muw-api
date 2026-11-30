@@ -75,7 +75,7 @@ test('language changes preserve draft mappings and explain the same direction in
   )
 
   await act(() => i18n.changeLanguage('zh'))
-  // 现有口径：这两列的表头 key 是 'Request Model' / 'Upstream Model'
+  // 口径：这两列的表头 key 是 'Request Model' / 'Upstream Model'
   //（上游新版文案是 'Request Model Name' / 'Upstream Model Name'，本仓库未采用）
   expect(screen.getByText('请求模型')).toBeVisible()
   expect(screen.getByText('上游模型')).toBeVisible()

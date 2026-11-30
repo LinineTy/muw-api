@@ -15,7 +15,7 @@ import (
 	"github.com/QuantumNous/new-api/setting/system_setting"
 )
 
-// NotifyRootUser 给 root 用户发一条通知（：账户恢复探测告警在用）。
+// NotifyRootUser 给 root 用户发一条通知（账户恢复探测告警在用）。
 func NotifyRootUser(t string, subject string, content string) {
 	user := model.GetRootUser()
 	if user == nil {

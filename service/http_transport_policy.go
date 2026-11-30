@@ -19,7 +19,7 @@ type HTTPTransportPolicy struct {
 	Protocol              string // dto.HTTPProtocolAuto or dto.HTTPProtocolHTTP1
 	Shards                int    // 1..dto.MaxHTTP2ConnectionShards
 	TLSInsecureSkipVerify bool
-	// IPFamily 出站拨号的协议族偏好（）：dto.IPFamily* 之一，空 = 不干预。
+	// IPFamily 出站拨号的协议族偏好：dto.IPFamily* 之一，空 = 不干预。
 	// 连接建立参数属于 policy，客户端按 policy 缓存。
 	IPFamily string
 }

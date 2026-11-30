@@ -71,7 +71,7 @@ function renderAddresses(status: StatusData) {
   return render(
     <QueryClientProvider client={client}>
       <ApiKeysProvider>
-        {/* 我方：批量操作开关为必填 props */}
+        {/* 我方批量操作开关为必填 props */}
         <ApiKeysPrimaryButtons batchMode={false} onBatchModeChange={() => {}} />
       </ApiKeysProvider>
     </QueryClientProvider>

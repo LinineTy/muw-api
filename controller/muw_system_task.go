@@ -21,7 +21,7 @@ const proxyHealthFailThreshold = 3
 // proxyHealthTimeout 单次探测超时。
 const proxyHealthTimeout = 12 * time.Second
 
-// proxyHealthHandler 代理存活检查（）：一轮只探每个代理一次（代理已实体化，
+// proxyHealthHandler 代理存活检查：一轮只探每个代理一次（代理已实体化，
 // 同一出口被 N 个账户共用时不再重复探），结果记在 proxies 上。连接类错误（连不上/超时/
 // 407/502/503/504）连续失败到阈值 ⇒ 停用该代理下的所有账户（status=3 + 原因
 // proxy unreachable）；通了自动把因这个原因停用的账户拉回。停用动作仍是账户级：

@@ -15,7 +15,7 @@ func TestUploadSlug(t *testing.T) {
 		{"alice", "alice"},
 		{"Alice", "alice"},
 		{"  xiao  mu  ", "xiao-mu"},
-		{"暮离", "user"},
+		{"测试", "user"},
 		{"root_2026", "root-2026"},
 		{"a.b.c", "a-b-c"},
 		{"", "user"},

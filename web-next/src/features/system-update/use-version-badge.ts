@@ -25,7 +25,7 @@ import { useAuthStore } from '@/stores/auth-store'
 /** 角标状态：绿 = 已是最新，黄 = 有新版本，灰（unknown）= 检查失败/未启用。 */
 export type VersionBadgeState = 'latest' | 'update' | 'unknown'
 
-export type ProjectUpdateCheckData = {
+export type UpdateCheckData = {
   has_update: boolean
   latest_tag: string
   current_version: string
@@ -33,9 +33,9 @@ export type ProjectUpdateCheckData = {
 }
 
 /**
- * 项目：版本角标。
+ * 版本角标。
  *
- * 上游的版本呈现是「品牌名旁常驻版本号文本 + 去 GitHub 查 release」，本项目 改成
+ * 上游的版本呈现是「品牌名旁常驻版本号文本 + 去 GitHub 查 release」，本项目改成
  * 「logo 右下角一个小球」：绿 = 已是最新、黄 = 有新版本、灰 = 检查失败或未知。
  *
  * 数据源是本仓库自己的 `/api/status/update-check`（后端读**公网 Gitea releases**，
@@ -62,7 +62,7 @@ export function useVersionBadge(options: { enabled?: boolean } = {}) {
     queryFn: async () => {
       const res = await api.get<{
         success: boolean
-        data: ProjectUpdateCheckData
+        data: UpdateCheckData
       }>('/api/status/update-check')
       return res.data?.data
     },

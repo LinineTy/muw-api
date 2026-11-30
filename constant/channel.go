@@ -64,7 +64,7 @@ const (
 	// Upstream assigned 61 to TaskPlugin; this project already uses 61/62 for
 	// SenseNova/OpenCodeZen, so TaskPlugin is renumbered to the next free slot.
 	ChannelTypeTaskPlugin = 63
-	// 上游新增 vLLM(62)/SGLang(63) 与本项目 的 62/63 撞号。项目侧编号已随线上库落地
+	// 上游新增 vLLM(62)/SGLang(63) 与本项目的 62/63 撞号。项目侧编号已随线上库落地
 	// （SenseNova/OpenCodeZen 渠道在库），不可反向迁移，故把上游这两个新类型顺延到 64/65。
 	ChannelTypeVLLM   = 64
 	ChannelTypeSGLang = 65

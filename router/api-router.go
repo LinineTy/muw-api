@@ -140,8 +140,8 @@ func SetApiRouter(router *gin.Engine) {
 				selfRoute.POST("/aff_transfer", middleware.UserCriticalRateLimit("aff-transfer"), controller.TransferAffQuota)
 				selfRoute.PUT("/setting", controller.UpdateUserSetting)
 
-				// 站内消息（）：网页「消息」窗口。只读自己的，userId 取会话。
-				// 个人通知矩阵（）：能配哪些类型、每类型走哪些渠道
+				// 站内消息：网页「消息」窗口。只读自己的，userId 取会话。
+				// 个人通知矩阵：能配哪些类型、每类型走哪些渠道
 				selfRoute.GET("/notify", controller.GetSelfNotifyProfile)
 				selfRoute.GET("/notifications", controller.GetUserNotifications)
 				selfRoute.POST("/notifications/read", controller.MarkUserNotificationsRead)
@@ -185,7 +185,7 @@ func SetApiRouter(router *gin.Engine) {
 				adminRoute.PUT("/", controller.UpdateUser)
 				adminRoute.DELETE("/:id", controller.DeleteUser)
 				adminRoute.DELETE("/:id/reset_passkey", controller.AdminResetPasskey)
-				// 用户 × 渠道 的永久禁用（）：被拿掉的渠道对该用户直接从选路候选里消失。
+				// 用户 × 渠道 的永久禁用：被拿掉的渠道对该用户直接从选路候选里消失。
 				adminRoute.GET("/:id/channel_blocks", controller.GetUserChannelBlocks)
 				adminRoute.POST("/:id/channel_blocks", controller.AddUserChannelBlock)
 				adminRoute.DELETE("/:id/channel_blocks/:channel_id", controller.DeleteUserChannelBlock)
@@ -321,10 +321,10 @@ func SetApiRouter(router *gin.Engine) {
 		optionRoute.Use(middleware.RootAuth())
 		{
 			optionRoute.GET("/", controller.GetOptions)
-			// 通知目录与站点级模板覆盖（）：设置页读一份、改一条
+			// 通知目录与站点级模板覆盖：设置页读一份、改一条
 			optionRoute.GET("/notifications", controller.GetNotifyCatalog)
 			optionRoute.PUT("/notifications", controller.UpdateNotifyTemplate)
-			// 整条通道的站点开关、邮件全局外壳、通道用户名单（）
+			// 整条通道的站点开关、邮件全局外壳、通道用户名单
 			optionRoute.PUT("/notification_channels", controller.UpdateNotifyChannels)
 			optionRoute.PUT("/notification_email_shell", controller.UpdateNotifyEmailShell)
 			optionRoute.GET("/notification_accounts", controller.GetNotifyAccounts)
@@ -332,8 +332,8 @@ func SetApiRouter(router *gin.Engine) {
 			optionRoute.GET("/email_providers/usage", controller.GetEmailProviderUsage)
 			// 测试发信：用当前模板给管理员自己发一封，验证发信商配置
 			optionRoute.POST("/notifications/test", controller.SendNotifyTestEmail)
-			// 模型自动禁用规则（）：时段 / 编码套餐余量触发，到点自动放回
-			// 专属 API 域诊断（）：使用统计与母域连通性
+			// 模型自动禁用规则：时段 / 编码套餐余量触发，到点自动放回
+			// 专属 API 域诊断：使用统计与母域连通性
 			optionRoute.GET("/api_domain_stats", controller.GetApiDomainStats)
 			optionRoute.POST("/api_domain_check", controller.CheckApiDomains)
 			optionRoute.GET("/model_guard", controller.GetModelGuard)
@@ -347,9 +347,8 @@ func SetApiRouter(router *gin.Engine) {
 			optionRoute.PATCH("/model_pricing", controller.UpdateModelPricingConfig)
 			optionRoute.POST("/model_pricing/convert", controller.PreviewModelPricingConversion)
 			optionRoute.POST("/model_pricing/preview", controller.PreviewModelPricing)
-			// upstream 的 POST /option/payment_compliance 未保留——
-			// project 已删除 controller/payment_compliance.go 及其依赖的 Stripe/Creem/Waffo
-			// 支付合规子系统(本合并按 项目的删除解决),注册该路由会引用不存在的 handler。
+			// POST /option/payment_compliance 未注册——支付合规子系统
+			// (Stripe/Creem/Waffo)未包含在本仓库，注册该路由会引用不存在的 handler。
 			optionRoute.GET("/channel_affinity_cache", controller.GetChannelAffinityCacheStats)
 			optionRoute.DELETE("/channel_affinity_cache", controller.ClearChannelAffinityCache)
 			optionRoute.POST("/rest_model_ratio", controller.ResetModelRatio)

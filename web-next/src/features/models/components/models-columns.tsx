@@ -266,7 +266,7 @@ export function useModelsColumns(
         )
       },
     },
-    // 列集以 project 为准（含 Context Window），仅并入上游的定价列。
+    // 列集包含 Context Window 与定价列。
     // Context Window column
     {
       accessorKey: 'context_window',
@@ -328,7 +328,7 @@ export function useModelsColumns(
         )
       },
     },
-    // 状态列：文案与渲染换回 现有口径（上游 rework 改成了「展示策略 / 允许 / 隐藏」纯文本，
+    // 状态列：文案与渲染换回 本仓库口径（上游 rework 改成了「展示策略 / 允许 / 隐藏」纯文本，
     // 与工具栏那张「状态（显示/未显示）」筛选对不上，且"允许"说不清允许什么）
     {
       accessorKey: 'status',

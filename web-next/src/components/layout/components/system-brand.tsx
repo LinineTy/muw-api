@@ -54,7 +54,7 @@ export function SystemBrand(props: SystemBrandProps) {
   const { logo } = useSystemConfig()
   const { state: versionBadgeState } = useVersionBadge()
 
-  // 项目：版本角标小球——绿 = 已是最新、黄 = 有新版本、不渲染 = 检查失败或非管理员。
+  // 版本角标小球——绿 = 已是最新、黄 = 有新版本、不渲染 = 检查失败或非管理员。
   const versionBadge =
     versionBadgeState === 'unknown' ? null : (
       <span

@@ -8,7 +8,7 @@ import (
 
 const changelogFixture = `# 更新日志 (Changelog)
 
-本文件记录 muw 项目的发布版本与变更。
+本文件记录 muw 发布版本与变更。
 
 ## v26.09.11.muw.6 (2026-09-11)
 

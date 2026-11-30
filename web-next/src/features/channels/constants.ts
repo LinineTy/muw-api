@@ -32,11 +32,11 @@ export const CHANNEL_TYPE_OLLAMA = 4
 export const CHANNEL_TYPE_SUB2API = 59
 
 export const CHANNEL_TYPE_NEW_API = 60
-// 撞号对齐 Go 侧 constant/channel.go —— SenseNova=61、OpenCodeZen=62、TaskPlugin=63。
+// 编号与 Go 侧 constant/channel.go 一致：SenseNova=61、OpenCodeZen=62、TaskPlugin=63。
 export const CHANNEL_TYPE_OPENCODE_ZEN = 62
 export const CHANNEL_TYPE_TASK_PLUGIN = 63
 
-// 上游把 vLLM/SGLang 定为 62/63，与本项目 的 OpenCode Zen(62)/TaskPlugin(63) 撞号；
+// 上游把 vLLM/SGLang 定为 62/63，与本项目的 OpenCode Zen(62)/TaskPlugin(63) 撞号；
 // 线上库里已有 61/62 的渠道，不能反迁，故上游这两个新类型顺延为 64/65。
 export const CHANNEL_TYPE_VLLM = 64
 

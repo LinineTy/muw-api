@@ -85,7 +85,7 @@ export function visualNodeId(): string {
  *
  * ⚠️ 默认探针是 `len`（完整输入长度）而不是 `hour`：本函数只服务**阶梯条件**
  * （visitor：visual-billing-document-editor 的"添加计费分支"、visual-condition-tree 的"添加条件"），
- * 而阶梯条件按 现有口径只吃 计费/长度 变量，时间类变量归条件乘数区（请求规则）。
+ * 而阶梯条件按 本仓库口径只吃 计费/长度 变量，时间类变量归条件乘数区（请求规则）。
  * 「添加计费分支」的默认条件不能落成「小时」—— 上游把两套变量合并后默认值会指向时间类。
  */
 export function createEmptyVisualCondition(): VisualComparison {

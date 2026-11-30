@@ -502,7 +502,7 @@ export function ModelMappingEditor(props: ModelMappingEditorProps) {
                 </div>
               )}
               <div className='grid grid-cols-[1fr_1fr_auto] gap-2 text-sm font-medium'>
-                {/* 现有口径：可见表头沿用本仓库的 'Request Model' / 'Upstream Model'；
+                {/* 口径：可见表头沿用本仓库的 'Request Model' / 'Upstream Model'；
                     input 的 aria-label 仍是上游的 '... Name'（上游测试按 aria-label 取元素） */}
                 <div>{t('Request Model')}</div>
                 <div>{t('Upstream Model')}</div>

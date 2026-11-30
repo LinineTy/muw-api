@@ -19,7 +19,7 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-// 限速（）：一次请求命中的每条限速各自判定，任一超限回 429（谁写响应见下）。
+// 限速：一次请求命中的每条限速各自判定，任一超限回 429（谁写响应见下）。
 // 计数口径：渠道 × 模型 = 全站共享一个桶（保护上游）；用户侧各档按用户各自计数。
 // 超限后的处置按桶区分：桶按渠道分开算的（channel / channel_model / channel_model_group /
 // user_channel / user_channel_model）只说明这一条渠道满了 ⇒ 换渠道重试；其余档对所有

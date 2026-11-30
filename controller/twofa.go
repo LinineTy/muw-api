@@ -158,7 +158,7 @@ func RegenerateBackupCodes(c *gin.Context) {
 
 // Verify2FALogin 登录时验证2FA
 func Verify2FALogin(c *gin.Context) {
-	// 统一验证流程对已禁用用户只返回笼统的会话失效错误；项目的登录被拒中间态页
+	// 统一验证流程对已禁用用户只返回笼统的会话失效错误；登录被拒中间态页
 	// 依赖结构化的 login_status，因此在委派前补一次禁用检查（TOCTOU 兜底）。
 	var request struct {
 		FlowToken string `json:"flow_token"`

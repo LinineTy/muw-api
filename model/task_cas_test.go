@@ -65,7 +65,7 @@ func TestMain(m *testing.M) {
 		&SystemTask{},
 		&SystemTaskLock{},
 		&UserAccessToken{},
-		// ：代理实体化（回填/探测相关用例要建表）
+		// 代理实体化（回填/探测相关用例要建表）
 		&Proxy{},
 		&Account{},
 	); err != nil {

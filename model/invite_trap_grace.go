@@ -8,7 +8,7 @@ import (
 	"gorm.io/gorm"
 )
 
-// InviteTrapGrace 钓鱼邀请码（Redemption.IsTrap）命中后的宽限记录（）。
+// InviteTrapGrace 钓鱼邀请码（Redemption.IsTrap）命中后的宽限记录。
 //
 // 命中钩子不再立刻停用账号，而是先落一条宽限记录：用户在宽限期内用**有效邀请码**
 // 完成激活即结清（ResolvedReason=activated）；到期仍未激活的，由定时任务统一停用

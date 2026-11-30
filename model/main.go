@@ -358,7 +358,7 @@ func migrateDB() error {
 	if err := ensureSubscriptionPlanTableSQLite(); err != nil {
 		return err
 	}
-	// subscription_plans.allow_renew 列（套餐级「允许续费」开关，）：已有表上的新列，
+	// subscription_plans.allow_renew 列（套餐级「允许续费」开关）：已有表上的新列，
 	// 已最新版本库走"跳过 AutoMigrate"路径，必须在这里幂等补齐。
 	if err := ensureSubscriptionPlanAllowRenewColumn(DB); err != nil {
 		return err
@@ -462,23 +462,23 @@ func migrateDB() error {
 	if err := ensureAccountDisableRuleThresholdColumn(DB); err != nil {
 		return err
 	}
-	// users.credit_score_exempt 列（信誉分白名单，）：已有表上的新列，已最新版本库
+	// users.credit_score_exempt 列（信誉分白名单）：已有表上的新列，已最新版本库
 	// 走"跳过 AutoMigrate"路径，必须在这里幂等补齐。
 	if err := ensureUserCreditScoreExemptColumn(DB); err != nil {
 		return err
 	}
-	// redemptions.assigned_user_id / listed / remark 列（兑换码领取页，）：
+	// redemptions.assigned_user_id / listed / remark 列（兑换码领取页）：
 	// 已有表上的新列，已最新版本库走"跳过 AutoMigrate"路径，必须在这里幂等补齐。
 	if err := ensureRedemptionClaimColumns(DB); err != nil {
 		return err
 	}
 	// quota_claim_records.base_quota / rate / for_date 列与 quota_makeup_cards 表
-	// （连续签到倍率与补签，）：新列/新表，存量库走"跳过 AutoMigrate"路径，
+	// （连续签到倍率与补签）：新列/新表，存量库走"跳过 AutoMigrate"路径，
 	// 必须在这里幂等补齐。
 	if err := ensureQuotaPoolActivityColumns(DB); err != nil {
 		return err
 	}
-	// user_channel_blocks 表（用户 × 渠道 永久禁用，）：新表，存量库走"跳过
+	// user_channel_blocks 表（用户 × 渠道 永久禁用）：新表，存量库走"跳过
 	// AutoMigrate"路径，必须在这里幂等建表并装载内存索引。
 	if err := EnsureUserChannelBlockTable(DB); err != nil {
 		return err
@@ -491,7 +491,7 @@ func migrateDB() error {
 	if err := ensureChannelTestRecordPerfColumns(DB); err != nil {
 		return err
 	}
-	// oidc_* 表（对外提供 OAuth2/OIDC 身份验证，）：新表，存量库走"跳过
+	// oidc_* 表（对外提供 OAuth2/OIDC 身份验证）：新表，存量库走"跳过
 	// AutoMigrate"路径，必须在这里幂等建表，否则 OIDC 端点报 no such table。
 	if err := ensureOIDCProviderTables(DB); err != nil {
 		return err

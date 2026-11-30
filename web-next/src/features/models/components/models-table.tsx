@@ -156,7 +156,7 @@ export function ModelsTable({ batchMode }: { batchMode: boolean }) {
   const vendorCounts = data?.data?.vendor_counts
 
   // Pricing data for the pricing column (upstream feature merged into the
-  // the project's single-page metadata table).
+  // the single-page metadata table).
   const pricingQuery = useModelPricing(
     models
       .filter((item) => item.name_rule === 0)

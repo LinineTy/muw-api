@@ -7,7 +7,7 @@
  *
  * 非日期制版本号（上游 semver、packaged tag、未知字符串）一律原样返回。
  * 这里只负责"怎么显示"，不参与任何版本比较——比较逻辑在后端
- * `controller/update_check.go` 的 parseProjectVersion。
+ * `controller/update_check.go` 的 parseVersion。
  */
 
 import type { TFunction } from 'i18next'

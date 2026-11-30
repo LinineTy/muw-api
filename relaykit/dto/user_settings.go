@@ -30,7 +30,7 @@ var (
 	NotifyTypeWebhook = "webhook" // Webhook
 	NotifyTypeBark    = "bark"    // Bark 推送
 	NotifyTypeGotify  = "gotify"  // Gotify 推送
-	NotifyTypeWeb     = "web"     // 站内消息（网页「消息」窗口，）
+	NotifyTypeWeb     = "web"     // 站内消息（网页「消息」窗口）
 )
 
 // EffectiveNotifyTypes 返回实际要投递的通道列表（去重、丢掉非法值）。

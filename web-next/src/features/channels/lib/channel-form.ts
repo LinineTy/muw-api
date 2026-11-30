@@ -758,7 +758,7 @@ export type IpFamilyValue =
   | 'only_v4'
   | 'only_v6'
 
-/** 出站协议族偏好（）：只认这五个取值，其它一律当"不干预"。 */
+/** 出站协议族偏好：只认这五个取值，其它一律当"不干预"。 */
 export function normalizeIpFamily(value: unknown): IpFamilyValue {
   switch (value) {
     case 'prefer_v4':

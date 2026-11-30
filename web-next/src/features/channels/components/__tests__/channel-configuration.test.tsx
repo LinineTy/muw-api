@@ -41,7 +41,7 @@ import { createAppQueryClient } from '@/lib/query-client'
 import { ROLE } from '@/lib/roles'
 import { useAuthStore } from '@/stores/auth-store'
 
-// muw-api：渠道抽屉的账户绑定区（）带一个「Manage in Accounts」链接，
+// muw-api：渠道抽屉的账户绑定区带一个「Manage in Accounts」链接，
 // 用的是 @tanstack/react-router 的 Link。本测试不提供 RouterProvider，Link 会在
 // useLinkProps 里因缺少路由上下文直接抛错（整棵抽屉渲染失败）。这里把 Link 降级成
 // 普通 <a>，其余导出保持上游原样。
@@ -143,7 +143,7 @@ function ConfigurationHarness(props: {
 
 // muw-api：新建渠道的凭证来源默认是「使用账户」，渠道侧的 API Key / Base URL /
 // Add Mode 按设计不渲染。以下用例覆盖上游表单、插件与批量请求契约。
-// 所以统一切到「手动填写」再填表；账户模式自己的契约由 project 自有用例覆盖。
+// 所以统一切到「手动填写」再填表；账户模式自己的契约由 项目自有用例覆盖。
 async function switchToManualEntry() {
   fireEvent.click(await screen.findByRole('button', { name: 'Manual entry' }))
   await waitFor(() =>
@@ -209,7 +209,7 @@ beforeEach(() => {
       return { data: { success: true, data: [] } }
     }
     if (url === '/api/account/') {
-      // 项目账户体系：抽屉会拉可绑定账户列表
+      // 账户体系：抽屉会拉可绑定账户列表
       return {
         data: {
           success: true,
@@ -259,7 +259,7 @@ test('changing built-in providers updates server-provided URL placeholders witho
   const user = userEvent.setup()
   render(<ConfigurationHarness />)
   await user.click(screen.getByRole('option', { name: /^DeepSeek / }))
-  // project：新建渠道默认「使用账户」，渠道侧 Base URL 输入框按设计不渲染
+  // 新建渠道默认「使用账户」，渠道侧 Base URL 输入框按设计不渲染
   await switchToManualEntry()
   const address = await screen.findByRole('textbox', { name: 'Base URL' })
   await waitFor(() =>
@@ -2386,7 +2386,7 @@ test('closing an edited channel retains its left exit direction after the parent
     await waitFor(() => expect(drawer).toHaveAttribute('data-ending-style'))
     expect(drawer).toBeInTheDocument()
     expect(drawer).toHaveAttribute('data-side', 'left')
-    // 项目的抽屉是浮动卡片式（左右各留 0.75rem 间距 + 圆角），
+    // 抽屉是浮动卡片式（左右各留 0.75rem 间距 + 圆角），
     // 上游贴边写法是 left-0/right-0；这里校验方向仍然正确即可。
     expect(drawer).toHaveClass('left-3')
     expect(drawer).not.toHaveClass('right-3')

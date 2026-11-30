@@ -6,7 +6,7 @@ type Notify struct {
 	Title   string `json:"title"`
 	Content string `json:"content"`
 	Values  []any  `json:"values"`
-	// Vars 命名占位符（）：模板覆盖用 {{name}} 取，比位置参数稳定。
+	// Vars 命名占位符：模板覆盖用 {{name}} 取，比位置参数稳定。
 	// 只有同时提供 Values 与 Vars 的调用点才有结构化变量，其余类型模板里只能用 {{value}}。
 	Vars map[string]string `json:"vars,omitempty"`
 }
@@ -21,12 +21,12 @@ const (
 	NotifyTypeAccountProbe = "account_probe"
 	// NotifyTypeAccountStatus 账户被自动控制停用/启用（管理员收）
 	NotifyTypeAccountStatus = "account_status"
-	// NotifyTypeModelChange 用户可用模型变化（，普通用户收）
+	// NotifyTypeModelChange 用户可用模型变化（普通用户收）
 	NotifyTypeModelChange = "model_change"
-	// NotifyTypeHealthDigest 每日模型健康摘要（，管理员收）
+	// NotifyTypeHealthDigest 每日模型健康摘要（管理员收）
 	NotifyTypeHealthDigest = "health_digest"
 
-	// 用户侧事件通知（）：钱包、安全、订阅与站点变更。
+	// 用户侧事件通知：钱包、安全、订阅与站点变更。
 	NotifyTypeTopUpSuccess                = "topup_success"
 	NotifyTypeRedemptionClaim             = "redemption_claim"
 	NotifyTypeQuotaAdjusted               = "quota_adjusted"

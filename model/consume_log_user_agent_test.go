@@ -37,7 +37,7 @@ func TestRecordConsumeLogStoresUserAgent(t *testing.T) {
 	recorder := httptest.NewRecorder()
 	c, _ := gin.CreateTestContext(recorder)
 	c.Request = httptest.NewRequest(http.MethodPost, "/v1/chat/completions", nil)
-	c.Request.Header.Set("User-Agent", "muw-test/1.0 (smoke)")
+	c.Request.Header.Set("User-Agent", "test-agent/1.0 (smoke)")
 
 	RecordConsumeLog(c, 1, RecordConsumeLogParams{
 		ModelName:        "smoke-model",
@@ -51,5 +51,5 @@ func TestRecordConsumeLogStoresUserAgent(t *testing.T) {
 	require.NoError(t, DB.Where("model_name = ?", "smoke-model").Last(&row).Error)
 	parsed, err := common.StrToMap(row.Other)
 	require.NoError(t, err)
-	require.Equal(t, "muw-test/1.0 (smoke)", parsed["user_agent"])
+	require.Equal(t, "test-agent/1.0 (smoke)", parsed["user_agent"])
 }

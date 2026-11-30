@@ -98,7 +98,7 @@ export function mapStatusDataToConfig(
     systemName: (data.system_name as string | undefined) || DEFAULT_SYSTEM_NAME,
     logo: (data.logo as string | undefined) || DEFAULT_LOGO,
     footerHtml: data.footer_html as string | undefined,
-    // 项目：琉璃主题背景（上游无此字段，合并时从 use-system-config 迁到本模块）
+    // 琉璃主题背景（上游无此字段，合并时从 use-system-config 迁到本模块）
     backgroundImage: data.background_image as string | undefined,
     // 背景图主色相：保存背景图时服务端算好（跨域外链拉回本地后也能算），
     // 前端优先用它，省掉浏览器里再画 canvas 取色。

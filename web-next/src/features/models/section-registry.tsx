@@ -20,7 +20,7 @@ import { createSectionRegistry } from '@/features/system-settings/utils/section-
 
 /**
  * Models page section definitions
- * 不采用上游部署功能，deployments section 已删除。
+ * deployments section 已移除。
  */
 const MODELS_SECTIONS = [
   {

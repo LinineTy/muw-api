@@ -22,8 +22,8 @@ func init() {
 }
 
 // SystemName 是"数据库里没有 SystemName 选项时"的默认站点名；线上实例由选项
-// 覆盖（设置 → 站点与品牌）。project 使用自己的品牌名（改这个不影响
-// 上游署名：README/版权头/module path/镜像名仍保持原样，见 AGENTS.md project note）。
+// 覆盖（设置 → 站点与品牌）。项目使用自己的品牌名（改这个不影响
+// 上游署名：README/版权头/module path/镜像名仍保持原样）。
 var SystemName = "Muw API"
 var Footer = ""
 var Logo = ""

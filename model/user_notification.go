@@ -9,7 +9,7 @@ import (
 	"github.com/QuantumNous/new-api/setting/notification_setting"
 )
 
-// UserNotification 站内消息（）：只服务网页端的「消息」窗口。
+// UserNotification 站内消息：只服务网页端的「消息」窗口。
 //
 // 与站外推送（email / webhook / bark / gotify）同属「通知方式」：用户在个人设置里勾了才
 // 落库（见 service.NotifyUser）。运维告警是唯一例外——service.NotifyAdmins 会给管理员

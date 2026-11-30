@@ -16,7 +16,7 @@ type ChannelSettings struct {
 	ForceFormat       bool   `json:"force_format,omitempty"`
 	ThinkingToContent bool   `json:"thinking_to_content,omitempty"`
 	Proxy             string `json:"proxy"`
-	// ProxyId 引用 model.Proxy 的出口（）。选路与发送侧 proxy_id 优先、回退老
+	// ProxyId 引用 model.Proxy 的出口。选路与发送侧 proxy_id 优先、回退老
 	// Proxy 字符串；老字段保留一个发版周期，回填完成后即可退场。
 	ProxyId                   int    `json:"proxy_id,omitempty"`
 	PassThroughBodyEnabled    bool   `json:"pass_through_body_enabled,omitempty"`
@@ -32,20 +32,20 @@ type ChannelSettings struct {
 	// HTTPProtocol controls outbound HTTP version negotiation for this channel.
 	// Accepted values: "", "auto" (default), "http1".
 	HTTPProtocol string `json:"http_protocol,omitempty"`
-	// IPFamily 出站拨号的协议族偏好（）。取值见 IPFamily* 常量；空 = 不干预。
+	// IPFamily 出站拨号的协议族偏好。取值见 IPFamily* 常量；空 = 不干预。
 	IPFamily string `json:"ip_family,omitempty"`
 	// HTTP2ConnectionShards spreads HTTP/2 traffic across N independent transports
 	// (1-8). Zero/unset means 1. Ignored when HTTPProtocol is "http1".
 	HTTP2ConnectionShards int `json:"http2_connection_shards,omitempty"`
-	// RetryEnabled 渠道级重试开关（）。关 = 完全跟随全局重试策略。
+	// RetryEnabled 渠道级重试开关。关 = 完全跟随全局重试策略。
 	RetryEnabled bool `json:"retry_enabled,omitempty"`
-	// RetryAddStatusCodes 在全局重试码表之外额外重试的状态码（），
+	// RetryAddStatusCodes 在全局重试码表之外额外重试的状态码，
 	// 形如 "429" / "500-599"，逗号分隔。
 	RetryAddStatusCodes string `json:"retry_add_status_codes,omitempty"`
-	// RetryRemoveStatusCodes 从全局重试码表里消去的状态码（），
+	// RetryRemoveStatusCodes 从全局重试码表里消去的状态码，
 	// 形如 "500-503"，逗号分隔；消去优先于共用与追加。
 	RetryRemoveStatusCodes string `json:"retry_remove_status_codes,omitempty"`
-	// RetryTimes 渠道级重试次数上限（）。留空 = 跟随全局 RetryTimes。
+	// RetryTimes 渠道级重试次数上限。留空 = 跟随全局 RetryTimes。
 	RetryTimes *int `json:"retry_times,omitempty"`
 	// Keyless marks a credential that needs no upstream secret (self-hosted
 	// addition). Selection accepts an empty key and outbound requests carry no
@@ -54,7 +54,7 @@ type ChannelSettings struct {
 	// TLSInsecureSkipVerify accepts upstream certificates that fail
 	// verification, such as self-signed ones, for this channel only.
 	TLSInsecureSkipVerify bool `json:"tls_insecure_skip_verify,omitempty"`
-	// ProbeIntervalMin 该账户被规则停用后的探测间隔（分钟，）。
+	// ProbeIntervalMin 该账户被规则停用后的探测间隔（分钟）。
 	// 0/缺省 = 用全局默认（MUW_ACCOUNT_PROBE_DEFAULT_MIN，兜底 10 分钟）。
 	// 额度型停用（周/小时级上限）适合调大，速率型（429 短窗口）适合调小。
 	ProbeIntervalMin int `json:"probe_interval_min,omitempty"`
@@ -90,7 +90,7 @@ const (
 	HTTPProtocolHTTP1        = "http1"
 	MaxHTTP2ConnectionShards = 8
 
-	// IPFamily*：出站拨号的协议族偏好（）。四种组合，空 = 不干预（跟随系统解析）。
+	// IPFamily*：出站拨号的协议族偏好。四种组合，空 = 不干预（跟随系统解析）。
 	IPFamilyPreferV4 = "prefer_v4"
 	IPFamilyPreferV6 = "prefer_v6"
 	IPFamilyOnlyV4   = "only_v4"

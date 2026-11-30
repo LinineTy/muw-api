@@ -3,7 +3,7 @@ package notification_setting
 
 import "github.com/QuantumNous/new-api/relaykit/dto"
 
-// 用户侧事件通知（）：钱包、安全、订阅与站点变更。
+// 用户侧事件通知：钱包、安全、订阅与站点变更。
 //
 // 目录里标了 DefaultDisabled 的类型，在管理员没单独配过「这类通知发往」时整类停发
 // （等价于一个通道都不勾，站内也不留档）；管理员打开后按常规路由投递。

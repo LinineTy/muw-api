@@ -26,9 +26,9 @@ func RegisterScheduledSystemTasks() {
 	service.RegisterSystemTaskHandler(asyncTaskPollHandler{})
 	service.RegisterSystemTaskHandler(linuxDoTrustRefreshHandler{})
 	service.RegisterSystemTaskHandler(creditScoreRecoverHandler{})
-	service.RegisterSystemTaskHandler(proxyHealthHandler{})  // ：代理存活检查
-	service.RegisterSystemTaskHandler(accountProbeHandler{}) // ：停用账户恢复探测
-	service.RegisterSystemTaskHandler(notifyDigestHandler{}) // ：每日通知巡检（模型变化 + 健康摘要）
+	service.RegisterSystemTaskHandler(proxyHealthHandler{})  // 代理存活检查
+	service.RegisterSystemTaskHandler(accountProbeHandler{}) // 停用账户恢复探测
+	service.RegisterSystemTaskHandler(notifyDigestHandler{}) // 每日通知巡检（模型变化 + 健康摘要）
 	service.RegisterSystemTaskHandler(conversationCleanupHandler{})
 	// creditMarkerAnalysisHandler 非定时调度：由写错误日志路径 / 手动按钮 / 强制重跑
 	// 通过 service.EnqueueSystemTask 触发。
@@ -652,7 +652,7 @@ func deleteInBatches(ctx context.Context, fn func(context.Context, int64, int) (
 	return total, nil
 }
 
-// inviteTrapGraceHandler 钓鱼邀请码宽限到期处置（）：命中钩子只落一条宽限记录，
+// inviteTrapGraceHandler 钓鱼邀请码宽限到期处置：命中钩子只落一条宽限记录，
 // 到期仍未用有效邀请码激活的账号在这里统一停用（status=2 + remark 写封禁原因）。
 // 一分钟一次：窗口默认 15 分钟，一分钟粒度足够，也避免用户在"能登录但进不去"的状态久挂。
 type inviteTrapGraceHandler struct{}

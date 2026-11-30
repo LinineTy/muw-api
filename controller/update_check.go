@@ -65,7 +65,7 @@ type giteaReleaseItem struct {
 	Draft      bool   `json:"draft"`
 }
 
-// parseProjectVersion 解析 muw-api 版本号,支持两种体系,返回可比数组:
+// parseVersion 解析 muw-api 版本号,支持两种体系,返回可比数组:
 //   - 旧 semver:vX.Y.Z[-rc.N][-muw.M][后缀] → [1, X, Y, Z, 稳定度(1=正式,0=rc), rc号, muw号]
 //   - 日期制:vYY.MM.DD[.muw.N]             → [2, YY, MM, DD, muw号]
 //
@@ -73,7 +73,7 @@ type giteaReleaseItem struct {
 // 的实例只要源里出现日期制版本就提示更新(「旧版本号一律提示升级到
 // 新体系」)。无法解析(如 latest、普通 tag)返回 nil。历史误标的杂后缀(如 .ts)
 // 直接忽略。
-func parseProjectVersion(s string) []int {
+func parseVersion(s string) []int {
 	s = strings.TrimPrefix(s, "v")
 	if s == "" {
 		return nil
@@ -106,7 +106,7 @@ func parseProjectVersion(s string) []int {
 	rest := append([]string{}, dotParts[k:]...)
 	rest = append(rest, parts[1:]...)
 	// 日期制的 "muw" 与后一数字段被点拆开,合并成 "muw.N" 再解析。
-	stable, stage, project := 1, 0, 0
+	stable, stage, muw := 1, 0, 0
 	for j := 0; j < len(rest); j++ {
 		seg := rest[j]
 		if seg == "muw" && j+1 < len(rest) {
@@ -121,7 +121,7 @@ func parseProjectVersion(s string) []int {
 			}
 		case strings.HasPrefix(seg, "muw."):
 			if n, ok := parseIntPrefix(seg, "muw."); ok {
-				project = n
+				muw = n
 			}
 		}
 		// 其他段忽略
@@ -130,9 +130,9 @@ func parseProjectVersion(s string) []int {
 	// 日期制判别:首段三位中 YY∈[20,99](年份 2020+)且 MM/DD 是合理日期。
 	// 上游 semver 主版本不会达到 20,阈值判别可靠。
 	if nums[0] >= 20 && nums[0] <= 99 && nums[1] >= 1 && nums[1] <= 12 && nums[2] >= 1 && nums[2] <= 31 {
-		return []int{2, nums[0], nums[1], nums[2], project}
+		return []int{2, nums[0], nums[1], nums[2], muw}
 	}
-	return []int{1, nums[0], nums[1], nums[2], stable, stage, project}
+	return []int{1, nums[0], nums[1], nums[2], stable, stage, muw}
 }
 
 // parseIntPrefix 取段前缀后的连续数字(如 "muw.3.ts" -> 3,"rc.24" -> 24)。
@@ -228,7 +228,7 @@ func pickRelease(items []giteaReleaseItem, includePrerelease bool) (string, stri
 			continue
 		}
 		tag := strings.TrimSpace(item.TagName)
-		vals := parseProjectVersion(tag)
+		vals := parseVersion(tag)
 		if vals == nil {
 			continue
 		}
@@ -265,8 +265,8 @@ func GetUpdateCheck(c *gin.Context) {
 		return
 	}
 
-	current := parseProjectVersion(common.Version)
-	latestVals := parseProjectVersion(latestTag)
+	current := parseVersion(common.Version)
+	latestVals := parseVersion(latestTag)
 	// 源里版本号解析不出来(手抖写错 tag)时按"无更新"处理,不误报。
 	hasUpdate := latestVals != nil && (current == nil || compareProjectVersions(latestVals, current) > 0)
 

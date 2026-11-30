@@ -51,8 +51,7 @@ type ModelsContextType = {
   setOpen: (open: DialogType) => void
   currentRow: Model | null
   setCurrentRow: (model: Model | null) => void
-  // 保留上游 currentVendor/tabCategory 与 vendor 对话框类型，
-  // 供合并树里仍在的 vendors-table.tsx 复用；单页方案不消费。
+  // currentVendor/tabCategory 与 vendor 对话框类型供 vendors-table.tsx 复用。
   currentVendor: Vendor | null
   setCurrentVendor: (vendor: Vendor | null) => void
   selectedVendor: string | null

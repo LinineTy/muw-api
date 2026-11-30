@@ -111,12 +111,12 @@ describe('theme preference persistence', () => {
 
     expect(screen.getByLabelText('Theme mode')).toHaveTextContent('system')
     expect(document.documentElement).toHaveClass('light')
-    // NOTE(project): 本仓库 preset 轴总是写属性（默认是琉璃），用默认值断言
+    // NOTE: 本仓库 preset 轴总是写属性（默认是琉璃），用默认值断言
     expect(document.body).toHaveAttribute(
       'data-theme-preset',
       DEFAULT_THEME_CUSTOMIZATION.preset
     )
-    // NOTE(project): 默认字体由 DEFAULT_THEME_CUSTOMIZATION 决定（现为 MiSans），跟着默认值断言
+    // NOTE: 默认字体由 DEFAULT_THEME_CUSTOMIZATION 决定（现为 MiSans），跟着默认值断言
     expect(document.body).toHaveAttribute(
       'data-theme-font',
       DEFAULT_THEME_CUSTOMIZATION.font
@@ -165,12 +165,12 @@ describe('theme preference persistence', () => {
 
     expect(screen.getByLabelText('Theme mode')).toHaveTextContent('system')
     expect(document.documentElement).toHaveClass('light')
-    // NOTE(project): 本仓库 preset 轴总是写属性（默认是琉璃），用默认值断言
+    // NOTE: 本仓库 preset 轴总是写属性（默认是琉璃），用默认值断言
     expect(document.body).toHaveAttribute(
       'data-theme-preset',
       DEFAULT_THEME_CUSTOMIZATION.preset
     )
-    // NOTE(project): 默认字体由 DEFAULT_THEME_CUSTOMIZATION 决定（现为 MiSans），跟着默认值断言
+    // NOTE: 默认字体由 DEFAULT_THEME_CUSTOMIZATION 决定（现为 MiSans），跟着默认值断言
     expect(document.body).toHaveAttribute(
       'data-theme-font',
       DEFAULT_THEME_CUSTOMIZATION.font
@@ -195,12 +195,12 @@ describe('theme preference persistence', () => {
       render(<ThemeFixture />)
 
       expect(screen.getByLabelText('Theme mode')).toHaveTextContent('system')
-      // NOTE(project): 本仓库 preset 轴总是写属性（默认是琉璃），用默认值断言
+      // NOTE: 本仓库 preset 轴总是写属性（默认是琉璃），用默认值断言
       expect(document.body).toHaveAttribute(
         'data-theme-preset',
         DEFAULT_THEME_CUSTOMIZATION.preset
       )
-      // NOTE(project): 默认字体由 DEFAULT_THEME_CUSTOMIZATION 决定（现为 MiSans），跟着默认值断言
+      // NOTE: 默认字体由 DEFAULT_THEME_CUSTOMIZATION 决定（现为 MiSans），跟着默认值断言
       expect(document.body).toHaveAttribute(
         'data-theme-font',
         DEFAULT_THEME_CUSTOMIZATION.font
@@ -219,7 +219,7 @@ describe('theme preference persistence', () => {
     render(<ThemeFixture />)
 
     expect(screen.getByLabelText('Theme mode')).toHaveTextContent('system')
-    // NOTE(project): 本仓库 preset 轴总是写属性（默认是琉璃），用默认值断言
+    // NOTE: 本仓库 preset 轴总是写属性（默认是琉璃），用默认值断言
     expect(document.body).toHaveAttribute(
       'data-theme-preset',
       DEFAULT_THEME_CUSTOMIZATION.preset
@@ -244,7 +244,7 @@ describe('theme preference persistence', () => {
     await user.click(screen.getByRole('button', { name: 'Reset' }))
 
     expect(screen.getByLabelText('Theme mode')).toHaveTextContent('system')
-    // NOTE(project): 本仓库 preset 轴总是写属性（默认是琉璃），用默认值断言
+    // NOTE: 本仓库 preset 轴总是写属性（默认是琉璃），用默认值断言
     expect(document.body).toHaveAttribute(
       'data-theme-preset',
       DEFAULT_THEME_CUSTOMIZATION.preset

@@ -310,8 +310,8 @@ test('keeps the condition tree as the default after switching models and applyin
   )
 })
 
-test('keeps time probes out of tier conditions after the project split', async () => {
-  // 现有口径：阶梯条件只给计费/长度变量，时间类变量归乘数区。
+test('keeps time probes out of tier conditions after the split', async () => {
+  // 口径：阶梯条件只给计费/长度变量，时间类变量归乘数区。
   // 上游 rework 把两套变量合成一套，这里锁住拆分后的行为，防止下次同步再被合回去。
   const onBillingExprChange = vi.fn()
   render(
@@ -799,7 +799,7 @@ test('copies prices into a new branch and retains the original as its otherwise 
     ).toHaveValue('3')
   }
   expect(onBillingExprChange).not.toHaveBeenCalled()
-  // 新分支的默认探针是「完整输入长度」（现有口径：阶梯条件不吃时间变量），
+  // 新分支的默认探针是「完整输入长度」（口径：阶梯条件不吃时间变量），
   // 填个长度阈值就应能生成表达式并命中新分支
   const empty = screen
     .getAllByRole('textbox', { name: 'Condition value' })

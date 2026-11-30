@@ -108,7 +108,7 @@ func tokenBatchAuditParams(c *gin.Context, ids []int) model.AuditFields {
 }
 
 // recordPasskeyDomainAudit 记录 Passkey 域名（RP ID）变更审计。
-// 来自上游「safe multi-RP ID passkey support」；内容渲染走本项目 的
+// 来自上游「safe multi-RP ID passkey support」；内容渲染走本项目的
 // common.AuditContentEN（模板集中在 common/audit_content.go）。
 func recordPasskeyDomainAudit(c *gin.Context, change *model.PasskeyDomainChange, confirmed bool, err error) {
 	confirmed = confirmed && err == nil && change != nil && len(change.RemovedRPIDs) > 0

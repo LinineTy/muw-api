@@ -52,7 +52,7 @@ type MultiKeyActionInput =
   | { action: 'enable' | 'disable' | 'delete'; keyIndex: number }
 
 /**
- * 项目：账户抽屉里的多密钥管理区块。
+ * 账户抽屉里的多密钥管理区块。
  *
  * 为什么要有它：账户凭证是多密钥的唯一真相源，但页面只有「整体替换 key」的入口
  * （抽屉里的 key 输入框不回填旧值，填了就是整串替换），既看不到现有几把 key，

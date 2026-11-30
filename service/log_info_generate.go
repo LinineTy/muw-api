@@ -253,11 +253,9 @@ func appendBillingInfo(relayInfo *relaycommon.RelayInfo, other *model.LogOther) 
 		if consumed < 0 {
 			consumed = 0
 		}
-		// 上游新增的 subscription_total / subscription_used /
-		// subscription_remain(总额-已用) 依赖 RelayInfo.SubscriptionAmountTotal 与
-		// RelayInfo.SubscriptionAmountUsedAfterPreConsume；项目的订阅已改为动态窗口
-		// 模型，这两个字段在合并后的 relay/common/relay_info.go 中已不存在，直接保留
-		// 上游代码无法编译。此处保留 项目的窗口语义（仅写 subscription_remain）。
+		// subscription_total / subscription_used 依赖 RelayInfo.SubscriptionAmountTotal 与
+		// RelayInfo.SubscriptionAmountUsedAfterPreConsume；订阅已改为动态窗口模型，
+		// 这两个字段不存在，此处保留窗口语义（仅写 subscription_remain）。
 		if consumed > 0 {
 			other.SetPublic("subscription_consumed", consumed)
 		}

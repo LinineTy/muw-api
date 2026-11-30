@@ -37,7 +37,7 @@ export function ModelsDialogs() {
       />
 
       {/* Model Create/Update Drawer（含 pricing 表单字段） */}
-      {/* 保留 抽屉；price-model 同样打开它（抽屉无上游 initialSection 分区）。 */}
+      {/* 抽屉由 price-model 共用，不按 initialSection 分区。 */}
       <ModelMutateDrawer
         open={
           open === 'create-model' ||
@@ -48,7 +48,7 @@ export function ModelsDialogs() {
         currentRow={currentRow}
       />
 
-      {/* Vendor Management（项目：列表 + 编辑表单一体） */}
+      {/* Vendor Management（列表 + 编辑表单一体） */}
       <VendorManagement
         open={open === 'vendor-management'}
         onOpenChange={(v) => !v && setOpen(null)}

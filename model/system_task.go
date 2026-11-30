@@ -27,15 +27,15 @@ const (
 	SystemTaskTypeCreditMarkerAnalysis = "credit_marker_analysis"
 	SystemTaskTypeCreditAuditCleanup   = "credit_audit_cleanup"
 	SystemTaskTypeCreditScoreReset     = "credit_score_reset"
-	// SystemTaskTypeInviteTrapGrace 钓鱼邀请码宽限到期处置（）：扫描
+	// SystemTaskTypeInviteTrapGrace 钓鱼邀请码宽限到期处置：扫描
 	// invite_trap_graces 里已到期仍未结清的记录，停用对应账号。
 	SystemTaskTypeInviteTrapGrace = "invite_trap_grace"
-	// SystemTaskTypeProxyHealth 代理存活检查（）：账户配了代理时定期穿过代理探一次，
+	// SystemTaskTypeProxyHealth 代理存活检查：账户配了代理时定期穿过代理探一次，
 	// 连接类错误连续失败到阈值就停用该账户（status=3 + 原因 proxy unreachable），通了自动恢复。
 	SystemTaskTypeProxyHealth = "proxy_health"
-	// SystemTaskTypeAccountProbe 停用账户恢复探测（）：按账户的 probe_interval_min 复查。
+	// SystemTaskTypeAccountProbe 停用账户恢复探测：按账户的 probe_interval_min 复查。
 	SystemTaskTypeAccountProbe = "account_probe"
-	// SystemTaskTypeNotifyDigest 每日通知巡检（）：可用模型变化 + 模型健康摘要。
+	// SystemTaskTypeNotifyDigest 每日通知巡检：可用模型变化 + 模型健康摘要。
 	SystemTaskTypeNotifyDigest = "notify_digest"
 	// SystemTaskTypeCodexCredentialRefresh Codex 凭证自动刷新（原自起常驻循环，已并入框架）。
 	SystemTaskTypeCodexCredentialRefresh = "codex_credential_refresh"
@@ -44,7 +44,7 @@ const (
 	// SystemTaskTypeSubscriptionReset 订阅维护（过期回退/自动续费/窗口重置）；10s 粒度，
 	// 靠调度器 5s 节拍保证不慢于原自起循环。
 	SystemTaskTypeSubscriptionReset = "subscription_reset"
-	// SystemTaskTypeProxyBackfill 代理实体化回填（，手动触发）：把账户上还在用的老
+	// SystemTaskTypeProxyBackfill 代理实体化回填（手动触发）：把账户上还在用的老
 	// setting.proxy 字符串按 URL 去重实体化成代理行并写回 proxy_id。
 	SystemTaskTypeProxyBackfill = "proxy_backfill"
 )
