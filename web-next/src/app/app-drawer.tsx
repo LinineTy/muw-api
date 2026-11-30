@@ -116,10 +116,10 @@ export function AppDrawer(props: {
 
   return (
     <div className='flex h-full min-h-0 flex-col'>
-      {/* 顶部一行：左边是 tab（仅管理员，切「应用 / 管理」两片图标），
-          右边是设置（齿轮）—— 位置照参考图右上角那颗 */}
-      <div className='border-border/60 flex items-center gap-1 border-b px-3 pt-3'>
-        {isAdmin && (
+      {/* 顶部一行：管理员切「应用 / 管理」两片图标。普通用户没有这一行，
+          只留 padding 与分隔线会变成一条空白带 */}
+      {isAdmin && (
+        <div className='border-border/60 flex items-center gap-1 border-b px-3 pt-3'>
           <div
             role='tablist'
             data-testid='app-drawer-tabs'
@@ -147,8 +147,8 @@ export function AppDrawer(props: {
               </button>
             ))}
           </div>
-        )}
-      </div>
+        </div>
+      )}
 
       <div className='relative flex min-h-0 flex-1'>
         <div
