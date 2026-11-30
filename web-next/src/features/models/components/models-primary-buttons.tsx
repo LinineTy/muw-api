@@ -108,7 +108,7 @@ export function ModelsPrimaryButtons({
             onCheckedChange={onBatchModeChange}
           />
 
-          <DropdownMenuSeparator />
+          <DropdownMenuSeparator className='sm:hidden' />
 
           <DropdownMenuItem onClick={handleMissingModels}>
             {t('Missing Models')}
