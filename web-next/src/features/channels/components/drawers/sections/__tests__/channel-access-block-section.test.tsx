@@ -70,7 +70,7 @@ describe('渠道侧禁用名单', () => {
       items: [
         {
           user_id: 25,
-          username: 'maintainer',
+          username: 'alice',
           display_name: '',
           remark: '',
           created_at: 1,
@@ -80,7 +80,7 @@ describe('渠道侧禁用名单', () => {
     })
     renderSection(12)
 
-    const badge = await screen.findByText(/#25 maintainer/)
+    const badge = await screen.findByText(/#25 alice/)
     expect(badge).toBeInTheDocument()
 
     await userEvent.click(screen.getByRole('button', { name: 'Remove' }))
@@ -94,7 +94,7 @@ describe('渠道侧禁用名单', () => {
       items: [
         {
           user_id: 25,
-          username: 'maintainer',
+          username: 'alice',
           display_name: '',
           remark: '',
           created_at: 1,
@@ -105,7 +105,7 @@ describe('渠道侧禁用名单', () => {
     searchUsers.mockResolvedValue({
       data: {
         items: [
-          { id: 25, username: 'maintainer', display_name: '' },
+          { id: 25, username: 'alice', display_name: '' },
           { id: 31, username: 'bob', display_name: '' },
         ],
       },

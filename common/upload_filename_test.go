@@ -12,8 +12,8 @@ func TestUploadSlug(t *testing.T) {
 		in   string
 		want string
 	}{
-		{"maintainer", "maintainer"},
-		{"XiaoMu", "maintainer"},
+		{"alice", "alice"},
+		{"Alice", "alice"},
 		{"  xiao  mu  ", "xiao-mu"},
 		{"暮离", "user"},
 		{"root_2026", "root-2026"},
