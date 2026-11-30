@@ -16,7 +16,6 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { EndpointSettingsSection } from '../general/endpoint-settings-section'
 import { SystemBehaviorSection } from '../general/system-behavior-section'
 import { UserPreferencePolicySection } from '../general/user-preference-policy-section'
 import { EmailSettingsSection } from '../integrations/email-settings-section'
@@ -27,6 +26,7 @@ import { PerformanceSection } from '../maintenance/performance-section'
 import { UpdateCheckerSection } from '../maintenance/update-checker-section'
 import type { OperationsSettings } from '../types'
 import { createSectionRegistry } from '../utils/section-registry'
+import { EndpointSettingsSection } from './endpoint-settings-section'
 import { IpGeoSection } from './ip-geo-section'
 import { ModelGuardSection } from './model-guard-section'
 import { NotificationSection } from './notification-section'
