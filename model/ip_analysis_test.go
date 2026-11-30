@@ -25,7 +25,7 @@ func openIpAnalysisTestDB(t *testing.T) *gorm.DB {
 }
 
 // GetIpAnalysisTrend 的 ip_version 过滤子句里含 `LIKE '%:%'`。
-// 教训（2026-09-19 生产 1064）：该子句若被 fmt.Sprintf 当成格式串解析，
+// 该子句若被 fmt.Sprintf 当成格式串解析，
 // `%` 会变成 `%!:(MISSING)` 原样拼进 SQL —— 语法错误且只在这个筛选条件下复现，
 // 「全部 IP」路径完全正常，所以本地/接口自测极易漏过。
 func TestGetIpAnalysisTrendAppliesIpVersionFilter(t *testing.T) {

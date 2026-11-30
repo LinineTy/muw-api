@@ -8,7 +8,7 @@ import type { UserNotificationPage } from './types'
  * 站内消息（网页「消息」窗口）。
  *
  * 走 requireServerSuccess：后端业务失败也是 HTTP 200 + success:false（此时没有 data），
- * 直接取 data.data 会变成 undefined 再炸在调用处（2026-09-20 账户余额那个事故同款）。
+ * 直接取 data.data 会变成 undefined，到调用处才暴露。
  */
 export async function getUserNotifications(params: {
   page?: number

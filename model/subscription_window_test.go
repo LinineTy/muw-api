@@ -462,7 +462,7 @@ func TestWindowDynamicMaintainsCalendarMonthCounter(t *testing.T) {
 }
 
 // 时长窗口只按自己的时长走：跨过计费周期边界也不被钳到本期结束
-// （2026-10-27 定稿：否则会出现"买 7 天不到就重置"）。
+// 否则会出现"买 7 天不到就重置"。
 func TestCalcWindowNextResetLengthWindowIgnoresBillingBoundary(t *testing.T) {
 	plan := &SubscriptionPlan{DurationUnit: SubscriptionDurationMonth, DurationValue: 1}
 	start := time.Date(2026, 1, 10, 0, 0, 0, 0, time.UTC).Unix()

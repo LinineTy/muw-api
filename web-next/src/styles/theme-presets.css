@@ -911,7 +911,7 @@ body[data-theme-radius='xl'] {
   --table-disabled-hover: oklch(1 0 0 / var(--glass-a-edge));
   --table-disabled-border: oklch(0.85 0 0 / calc(var(--glass-a-edge) * 0.9));
 
-  /* 琉璃的圆角默认值：原 1.25rem，2026-09-12 定 0.95rem
+  /* 琉璃的圆角默认值 0.95rem（原 1.25rem）
    *（1.25 太大 —— 大卡 rounded-xl 会到 28px，肉眼比"圆角=1.0"档还大；
    * 0.95rem 让 Auto 略小于 1.0 档，观感更收。）
    * 注意：这个值只在用户没手动选过圆角时生效（body 上没有 data-theme-radius）。 */

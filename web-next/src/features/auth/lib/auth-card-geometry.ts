@@ -26,7 +26,7 @@ export const CARD_FOOT = {
  * 主卡底部保留区的总高（含与上方内容之间的间距）：gap 14 + 文字带 32 = 46。
  * ⚠️ **没有底部入口时也要留这么多**：角标与最后一个内容块之间的视觉间距才与有入口时一致
  * （46 − BADGE_CLEARANCE 38 = 8px）。只留 BADGE_CLEARANCE(38) 会让角标正好贴住内容块
- * （2026-09-24 实测：无 OAuth 的登录页角标贴住主按钮）。
+ * （无 OAuth 的登录页上，角标会贴住主按钮）。
  */
 export const CARD_FOOT_RESERVED = CARD_FOOT.gap + CARD_FOOT.height
 

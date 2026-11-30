@@ -49,7 +49,7 @@ const PIE_COLORS = [
 ]
 
 /** 环形图 spec（注册来源 / 分组分布共用）。
- * ⚠️ 写法必须照 VChart 2.x 的规矩（2026-09-19 踩坑修正，此前饼图整块不渲染）：
+ * ⚠️ 写法必须照 VChart 2.x 的规矩（不照做饼图整块不渲染）：
  *  - data 要 `[{ id, values }]`，直接给裸数组 `[...]` 画不出来（折线那类用 `{ values }` 是对的）
  *  - 扇区配色走顶层 `color: { type: 'ordinal', range }`，
  *    写在数据项的 `style.fill` 上不生效
