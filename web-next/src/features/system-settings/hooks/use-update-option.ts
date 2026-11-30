@@ -64,6 +64,16 @@ const STATUS_RELATED_KEYS = new Set([
   'passkey.rp_id',
   'passkey.legacy_rp_ids',
   'passkey.origins',
+  'endpoint_setting.chat_completions',
+  'endpoint_setting.responses',
+  'endpoint_setting.anthropic_messages',
+  'endpoint_setting.gemini',
+  'endpoint_setting.models',
+  'endpoint_setting.embeddings',
+  'endpoint_setting.audio',
+  'endpoint_setting.images',
+  'endpoint_setting.rerank',
+  'endpoint_setting.misc',
 ])
 
 export function useUpdateOption() {
