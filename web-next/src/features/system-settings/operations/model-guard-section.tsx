@@ -106,7 +106,7 @@ const WEEK_LABEL_KEY: Record<number, string> = {
   6: 'Sat',
 }
 
-// crypto.randomUUID 只在安全上下文可用（本地环境是 http://localhost），所以自己拼一个。
+// crypto.randomUUID 只在安全上下文可用（http 下没有），所以自己拼一个。
 const newRuleId = () =>
   `rule-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`
 

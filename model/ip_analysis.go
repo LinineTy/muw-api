@@ -652,7 +652,7 @@ func GetIpAnalysisOverview(days int, version string, mergeV6 bool) (*IpAnalysisO
 	since := ipAnalysisSince(days)
 	v := ipVersionClause(version)
 
-	// 字段名要与 SQL 别名严格一致，否则 GORM 静默扫成零值（2026-09-19 请求数恒 0 的教训）。
+	// 字段名要与 SQL 别名严格一致，否则 GORM 静默扫成零值。
 	var pairs []struct {
 		UserId int    `json:"user_id"`
 		Ip     string `json:"ip"`

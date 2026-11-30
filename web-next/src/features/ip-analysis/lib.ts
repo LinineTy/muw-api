@@ -32,7 +32,7 @@ export function dayIdxToDate(dayIdx: number, tzOffsetSeconds: number): string {
 /** 单序列柱状图 spec（用户 IP 数分布）。
  * ⚠️ 写法必须照 VChart 2.x 的规矩：data 用 `[{ id, values }]` 包裹，
  * 配色走顶层 `color` —— 直接在 data 里给裸数组/写 style.fill 会整块画不出来
- * （2026-09-19 饼图不渲染的教训，诊断顺序见 the chart rendering notes）。
+ * （按主题变量到渲染的链路逐层排查）。
  */
 export function buildBarSpec(
   categories: string[],

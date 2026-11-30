@@ -56,7 +56,7 @@ func codingPlanTargetOfChannel(channel *model.Channel) (service.CodingPlanProvid
 }
 
 // CodingPlanQueryKeyOfAccount 账户的余量查询 key：套餐专用 key 优先；留空用账户自身 key
-// （多 key 账户取第一把——2026-09-10 定，取代此前"多 key 拒绝查询"）。
+// （多 key 账户取第一把）。
 func CodingPlanQueryKeyOfAccount(account *model.Account) (string, error) {
 	if key := strings.TrimSpace(account.CodingPlanKey); key != "" {
 		return key, nil

@@ -13,7 +13,7 @@ import { Widget, WIDGET_CLICKABLE_CLASS } from './widget'
 /**
  * OS 桌面 · 今日请求数小组件（1x1）
  *
- * 2026-09-12 定的首批桌面组件之一。数据源与概览页的请求趋势**同源**：
+ * 首批桌面组件之一。数据源与概览页的请求趋势**同源**：
  * `getUserQuotaDates`（普通用户走 `/api/data/self`）按小时返回 `count`，这里把今天 0 点起的
  * 求和 —— 与余额卡的"今天 $x"同一时间窗，读起来是一套。
  *

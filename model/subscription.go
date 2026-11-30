@@ -1142,7 +1142,7 @@ func downgradeUserGroupForSubscriptionTx(tx *gorm.DB, sub *UserSubscription, now
 	// 其他活跃订阅赋予的最高优先级组；降级终点不得低于它。
 	// 撑组判定（legacy 行为：有其他活跃升级订阅就保组）无条件生效；两处优先级数值
 	// 比较仅在配置了组优先级时生效；未配置时全为 0。
-	// 误伤成"永不回退"，用户被永久卡在升级组（2026-09-09 main 存量回归）。
+	// 误伤成"永不回退"，用户会被永久卡在升级组。
 	prioritiesEnabled := SubscriptionGroupPrioritiesEnabled()
 	var otherSubs []UserSubscription
 	if err := tx.Where("user_id = ? AND status = ? AND end_time > ? AND id <> ? AND upgrade_group <> ''",

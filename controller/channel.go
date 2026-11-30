@@ -932,7 +932,7 @@ func AddChannel(c *gin.Context) {
 			})
 			return
 		}
-		// 类型不做校验（2026-09-10 定）：OpenAI 兼容端点在多数渠道类型下通用，
+		// 类型不做校验：OpenAI 兼容端点在多数渠道类型下通用，
 		// 拿类型卡绑定会卡死自己；能不能通由使用者判断、由渠道测试验证。
 		for _, accountId := range boundAccountIDs {
 			account, err := model.GetAccountById(accountId, true)

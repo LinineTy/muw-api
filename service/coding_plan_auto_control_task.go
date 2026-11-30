@@ -76,8 +76,7 @@ func RunCodingPlanAutoControlOnce() {
 		}
 		key := strings.TrimSpace(account.CodingPlanKey)
 		if key == "" {
-			// 无套餐专用 key 时用账户自己的 key；多 key 账户取第一把（2026-09-10 定，
-			// 取代此前"多 key 直接跳过"的行为）。
+			// 无套餐专用 key 时用账户自己的 key；多 key 账户取第一把。
 			keys := account.GetKeys()
 			if len(keys) == 0 {
 				continue
@@ -138,7 +137,7 @@ func RunCodingPlanAutoControlOnce() {
 // 渠道侧 status_reason 用套餐耗尽标记,恢复只认这个标记(手动禁用不误伤)。
 // disableAccountWithChannels 禁用账户自身（套餐耗尽）。
 //
-// 语义（2026-09-10定，随渠道↔账户 N:N 改造）：**不再连带禁用引用它的渠道**——
+// 语义（渠道↔账户 N:N）：**不连带禁用引用它的渠道**——
 // 一个渠道可绑多个账户，某个账户烧完只让该渠道在选路时跳过它（见
 // model.Channel.getNextKeyAcrossAccounts）。只有当渠道绑定的账户**全部**不可用时，
 // 才把渠道自己也置为不可用，保持"渠道不可用"的对外语义（单账户渠道行为与旧版一致）。

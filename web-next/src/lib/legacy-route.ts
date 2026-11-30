@@ -75,7 +75,7 @@ export function resolveLegacyRoute(rawHref: string): string | null {
   }
   if (pathname === '/console/chat') {
     // 「回控制台首页」的语义 = 壳首页（/next）。
-    // 这里以前落 /dashboard（概览页）自相矛盾（2026-09-12定：统一到桌面）。
+    // 统一到桌面壳首页，不落到 /dashboard（概览页）。
     return buildTargetHref('/next', source)
   }
   if (pathname.startsWith('/console/chat/')) {
