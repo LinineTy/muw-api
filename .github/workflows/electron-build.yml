@@ -57,6 +57,14 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Determine version
+        run: |
+          if [[ -n "${{ github.event.inputs.tag }}" ]]; then
+            echo "VERSION=${{ github.event.inputs.tag }}" >> "$GITHUB_ENV"
+          else
+            echo "VERSION=$(git describe --tags)" >> "$GITHUB_ENV"
+          fi
+
       - name: Setup Bun
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
@@ -79,7 +87,7 @@ jobs:
         run: |
           cd web-next
           bun install --frozen-lockfile
-          DISABLE_ESLINT_PLUGIN='true' VITE_REACT_APP_VERSION=$(git describe --tags) bun run build
+          DISABLE_ESLINT_PLUGIN='true' VITE_REACT_APP_VERSION=$VERSION bun run build
           cd ..
 
       # - name: Build Go binary (macos/Linux)
@@ -92,12 +100,11 @@ jobs:
         if: runner.os == 'Windows'
         run: |
           go mod download
-          go build -pgo="$(go list -m -f '{{.Dir}}' github.com/Calcium-Ion/moejs)/default.pgo" -ldflags "-s -w -X 'github.com/QuantumNous/new-api/common.Version=$(git describe --tags)'" -o muw-api.exe
+          go build -pgo="$(go list -m -f '{{.Dir}}' github.com/Calcium-Ion/moejs)/default.pgo" -ldflags "-s -w -X 'github.com/QuantumNous/new-api/common.Version=$VERSION'" -o muw-api.exe
 
       - name: Update Electron version
         run: |
           cd electron
-          VERSION=$(git describe --tags)
           VERSION=${VERSION#v}  # Remove 'v' prefix if present
           # Convert to valid semver: take first 3 components and convert rest to prerelease format
           # e.g., 0.9.3-patch.1 -> 0.9.3-patch.1
