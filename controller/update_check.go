@@ -51,7 +51,7 @@ import (
 // 未登录实例读得到：该仓库本身保持私有，但「公开访问」里把**发布 + 软件包**放开为可读
 // 匿名 GET releases 返回 200；自建分发时使用
 // UPDATE_CHECK_RELEASES_URL 指向自己的 releases API。
-const updateCheckURLDefault = "https://git.example.com/api/v1/repos/owner/muw-api/releases"
+const updateCheckURLDefault = ""
 
 // updateCheckUserAgent 给源站一个可识别的 UA（有的反代/WAF 会拦空 UA 或默认 UA）。
 const updateCheckUserAgent = "muw-api-update-check"
